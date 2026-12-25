@@ -62,6 +62,15 @@ pub const FONDU_MAX_S: f64 = 10.0;
 pub const VITESSE_MIN: f64 = 0.7;
 pub const VITESSE_MAX: f64 = 1.2;
 pub const LEGENDE_CARACTERES: usize = 5_000;
+/// Les paroles d'une vidéo : douze heures de parole en demandent 10 Mo.
+pub const PAROLES_OCTETS: u64 = 16 * 1024 * 1024;
+pub const PHRASES_MAX: usize = 20_000;
+pub const PHRASE_CARACTERES: usize = 1_000;
+/// Un sous-titre : deux lignes de 42 caractères, l'usage de la télévision.
+pub const SOUS_TITRE_LIGNES: usize = 2;
+pub const SOUS_TITRE_LIGNE_CARACTERES: usize = 42;
+pub const SOUS_TITRE_MIN_S: f64 = 1.0;
+pub const SOUS_TITRE_MAX_S: f64 = 7.0;
 /// Ce que Régie retient d'un fichier qu'elle a refait plusieurs fois, pour le reconnaître après une annulation.
 pub const FABRIQUE_VERSIONS: usize = 100;
 pub const COMPTES_MAX: usize = 20;

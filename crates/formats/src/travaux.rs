@@ -15,6 +15,13 @@ pub enum GenreTravail {
     Couverture,
     /// Le volume et les passages figés d'une vidéo.
     Analyser,
+    Onde,
+    /// Les images à regarder sous les boutons des réseaux.
+    Planche,
+    /// Les paroles d'une vidéo.
+    Ecoute,
+    /// Le modèle qui écoute.
+    Telechargement,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]

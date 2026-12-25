@@ -74,6 +74,15 @@ pub enum Reponse {
     EcrireLecon(Fait),
     RetirerLecon(Fait),
 
+    Paroles(ParolesVues),
+    Ecouter(Travail),
+    CorrigerPhrase(Fait),
+    ExporterSousTitres(Exporte),
+    OutilEcoute(OutilEcoute),
+    TelechargerModele(Travail),
+    ChoisirModele(Travail),
+    EffacerModele(Fait),
+
     ArreterTravail(Fait),
     /// L'action annulée.
     Annuler(ActionPassee),

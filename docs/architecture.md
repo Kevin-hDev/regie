@@ -91,6 +91,7 @@ fiches/<id>.json          Fiche : une par vidéo ; 16 Mo au plus, et 256 Mo pour
 textes/<id>/<cle>/<version>.txt    20 versions par texte ; <cle> = empreinte du chemin
 historique/<id>.json      une par action qui touche plusieurs vidéos, l'atelier ou la bibliothèque, ou qui fait entrer ou sortir une vidéo ; 100 au plus
 historique/<video>/<id>.json    celles d'une vidéo : 100 au plus, pour les 12 dernières vidéos touchées
+paroles/<id>.json         Paroles : ce qui est dit dans une vidéo, mot par mot ; 16 Mo au plus
 bibliotheque/<id>.json    Element : un son ou une image ; 1 Mo au plus, et 64 Mo pour tous
 bibliotheque/<id>/<fichier>     le son ou l'image lui-même ; ne change jamais
 bibliotheque/<id>/preuves/<fichier>
@@ -101,7 +102,7 @@ Videos/                   une source, créée quand on y copie le premier fichie
 
 Les fiches ne sont pas dans `videos/` : sur un disque qui ne distingue pas les majuscules, ce serait le même dossier que `Videos/`.
 
-L'ordinateur, dans `Lieux::donnees` : `reglages.json` (emplacement de l'atelier et des sources), `cache/` (5 Go au plus, les plus anciens retirés d'abord), `journal.jsonl` (5 Mo au plus), `intention-<atelier>.json` (ce qu'on est en train d'écrire, relu après une coupure ; gardé hors de l'atelier pour qu'un autre ordinateur ne le rejoue pas).
+L'ordinateur, dans `Lieux::donnees` : `reglages.json` (emplacement de l'atelier et des sources), `cache/` (5 Go au plus, les plus anciens retirés d'abord), `journal.jsonl` (5 Mo au plus), `modeles/` (celui qui écoute les paroles, 1,6 Go, hors du cache : *il serait à reprendre sans prévenir*), `intention-<atelier>.json` (ce qu'on est en train d'écrire, relu après une coupure ; gardé hors de l'atelier pour qu'un autre ordinateur ne le rejoue pas).
 
 L'exemple, dans `Lieux::donnees` lui aussi :
 
@@ -157,6 +158,17 @@ Avant de publier, `crates/commandes/src/controle/` dit ce qui reste à régler, 
 - **Les erreurs qui reviennent se comptent une fois par vidéo**, corrigées ou non. Notée par l'utilisateur, une erreur cesse d'être comptée s'il se reprend, ou la juge bonne sur le même fichier. *Rien n'a pu y être corrigé : c'était un clic de trop.* Celle que la mesure trouve n'est pas un geste : rien dans l'historique, et l'annulation d'un geste ne l'efface pas.
 - **Une image arrêtée se juge par demi-seconde** (`medias/figes.rs`) : sur chaque suite de 15 images, l'écart entre la valeur la plus haute et la plus basse de chaque point ; elle est arrêtée quand aucun point ne s'écarte de plus de 16 sur 255. *Une moyenne de toute l'image (`freezedetect`) prend les retouches de l'encodeur pour un mouvement, ou un petit objet qui bouge pour un arrêt.* Voulu aussi : un chiffre qui change chaque seconde donne des passages d'une seconde, un éclair d'une image coupe l'arrêt en deux, un motif qui clignote deux fois par seconde n'est pas un arrêt, une lumière qui baisse de 3 % par seconde en est un.
 - **Limite connue** : une image couverte de bruit fort, exportée avec peu de débit, voit encore son arrêt coupé en morceaux. *Les recoller prendrait un diaporama pour une image figée.*
+
+## Les paroles
+
+`whisper-cli` écoute la vidéo sur l'ordinateur : ni le son ni le texte ne partent ailleurs.
+
+- **Rien sans un clic** : ni écoute, ni téléchargement, et la taille du modèle est dite avant. Il se télécharge avec le `curl` du système, en `https` seulement, et reprend après une coupure ; déjà sur l'ordinateur, il se choisit. Il ne sert qu'une fois son empreinte vérifiée. *Elle garde de tout ce que le réseau peut abîmer ou remplacer, sans brique réseau à entretenir.*
+- **On écoute la vidéo sans la musique de Régie**, et les paroles gardent le repère du fichier écouté. S'il change, le texte reste, et l'écran dit qu'il vient de la version d'avant.
+- **Corriger une phrase** renvoie le texte que l'écran montrait (`avant`) : s'il n'est plus le même, la correction est refusée (`change_ailleurs`). Les mots inchangés gardent leur instant, les nouveaux se partagent le temps laissé entre leurs voisins.
+- **Réécouter remplace tout, et s'annule** : l'action garde les paroles d'avant, corrections comprises. *Des corrections faites à la main ne se refont pas.*
+- **Le modèle invente dans les silences** : une phrase sans lettre ni chiffre, ou entièrement dans un silence, est retirée. Limite connue : sur de la musique seule, rien ne le voit.
+- **Des langues qui séparent les mots par une espace** seulement, pour l'instant (`Langue`).
 
 ## Vérifier
 

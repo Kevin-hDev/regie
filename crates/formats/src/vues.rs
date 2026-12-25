@@ -193,6 +193,8 @@ pub enum Trouvaille {
         /// Ce qui correspond : son titre, son auteur ou une étiquette.
         extrait: String,
     },
+    /// Une phrase dite dans une vidéo.
+    Parole { video: Id, titre: String, instant_s: f64, extrait: String },
 }
 
 /// Une action de l'historique, faite ou annulée.

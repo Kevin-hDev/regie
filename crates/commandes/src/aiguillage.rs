@@ -88,6 +88,10 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::Lecons {} => Reponse::Lecons(lecons::lister(etat.atelier(donnees)?)),
         Action::EcrireLecon { lecon, consigne } => Reponse::EcrireLecon(lecons::ecrire(etat.atelier(donnees)?, lecon, consigne)?),
         Action::RetirerLecon { lecon } => Reponse::RetirerLecon(lecons::retirer(etat.atelier(donnees)?, &lecon)?),
+        // Provisoire : disparaît avec le moteur des paroles (tranche 4).
+        Action::Paroles { .. } | Action::Ecouter { .. } | Action::CorrigerPhrase { .. } | Action::ExporterSousTitres { .. } | Action::OutilEcoute {} | Action::TelechargerModele {} | Action::ChoisirModele { .. } | Action::EffacerModele {} => {
+            return Err(refus(CodeErreur::Interne, "Les paroles ne sont pas encore prêtes dans cette version de Régie."));
+        }
         // Servies par `aiguiller`.
         Action::Bibliotheque {}
         | Action::Element { .. }

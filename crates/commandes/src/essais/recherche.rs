@@ -12,6 +12,7 @@ fn resumer(trouvaille: &Trouvaille) -> (&str, Option<&str>, &str) {
     match trouvaille {
         Trouvaille::Video { titre, fichier, extrait, .. } => (titre, fichier.as_deref(), extrait),
         Trouvaille::Element { titre, rayon, extrait, .. } => (titre, Some(if *rayon == Rayon::Image { "une image" } else { "un son" }), extrait),
+        Trouvaille::Parole { titre, extrait, .. } => (titre, Some("une phrase dite"), extrait),
     }
 }
 

@@ -4,6 +4,7 @@
 mod bibliotheque;
 mod controle;
 mod finition;
+mod paroles;
 
 use crate::{bornes::*, Action, CodeErreur, Erreur, Fiche, FicheAtelier, ListeEtapes, Point};
 use std::collections::HashSet;
@@ -167,6 +168,9 @@ impl Action {
             Self::Juger { sujet, verdict, raison, .. } => controle::jugement(sujet, *verdict, raison.as_deref()),
             Self::Vouloir { passage, .. } => controle::passage(passage),
             Self::EcrireLecon { consigne, .. } => controle::consigne(consigne),
+            Self::CorrigerPhrase { avant, texte, .. } => paroles::correction(avant, texte),
+            Self::ExporterSousTitres { lieu, .. } | Self::ChoisirModele { lieu } => chemin(lieu),
+            Self::Paroles { .. } | Self::Ecouter { .. } | Self::OutilEcoute {} | Self::TelechargerModele {} | Self::EffacerModele {} => Ok(()),
             Self::Analyser { .. } | Self::Planche { .. } | Self::Lecons {} | Self::RetirerLecon { .. } => Ok(()),
         }
     }

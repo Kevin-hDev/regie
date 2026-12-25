@@ -17,7 +17,7 @@ impl Medias {
     pub(crate) fn planche(&self, chemin: &Path, trace: Trace) -> Result<Vec<ImagePlanche>, Erreur> {
         self.programmes.ffmpeg().and(self.programmes.ffprobe())?;
         // Quelqu'un attend devant l'écran. Le contrat n'a pas de genre pour la planche.
-        self.travaux.sans_attendre(GenreTravail::Mesurer, |suivi| {
+        self.travaux.sans_attendre(GenreTravail::Planche, |suivi| {
             let mesures = mesurer(&self.programmes, chemin, suivi.arret).map_err(|e| e.dire(ILLISIBLE))?;
             let nombre = if a_une_image(&mesures) { PLANCHE_IMAGES } else { 0 };
             let mut planche = Vec::with_capacity(nombre);

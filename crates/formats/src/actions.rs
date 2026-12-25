@@ -1,4 +1,4 @@
-use crate::{ChampElement, ChoixMusique, Compte, Consigne, Decoupe, DepartCouverture, EtatRetour, Etape, GesteMusique, Id, ListeEtapes, Modele, Passage, Piste, Point, Rayon, Reseau, Role, Sujet, Verdict};
+use crate::{ChampElement, ChoixMusique, Compte, Consigne, Decoupe, DepartCouverture, EtatRetour, Etape, FormatSousTitres, GesteMusique, Id, Langue, ListeEtapes, Modele, Passage, Piste, Point, Rayon, Reseau, Role, Sujet, Verdict};
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use ts_rs::TS;
@@ -112,6 +112,23 @@ pub enum Action {
     /// `lecon` null : une nouvelle.
     EcrireLecon { lecon: Option<Id>, consigne: Consigne },
     RetirerLecon { lecon: Id },
+
+    // Les paroles
+    Paroles { video: Id },
+    /// `langue` null : celle que le programme reconnaît. Remplace les paroles d'avant, corrections comprises ; l'annulation les rend.
+    Ecouter { video: Id, langue: Option<Langue> },
+    /// `avant` : le texte tel qu'il était à l'écran ; autre chose à présent, et la correction est refusée. `texte` vide : la phrase s'en va.
+    CorrigerPhrase { video: Id, phrase: Id, avant: String, texte: String },
+    /// Écrit les sous-titres dans le dossier `lieu`, sans rien y remplacer.
+    ExporterSousTitres { video: Id, format: FormatSousTitres, lieu: String },
+    /// Ce que cet ordinateur a pour écouter.
+    OutilEcoute {},
+    /// Reprend là où un téléchargement s'est arrêté.
+    TelechargerModele {},
+    /// Le même modèle, déjà sur cet ordinateur : copié si c'est bien lui.
+    ChoisirModele { lieu: String },
+    /// Et ce qui en était déjà téléchargé. Les paroles restent.
+    EffacerModele {},
 
     ArreterTravail { travail: Id },
     /// La dernière action pas encore annulée si `action` est null.

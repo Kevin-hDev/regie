@@ -34,6 +34,7 @@ fn les_ecrans_recoivent_les_memes_limites() {
         ("NOM_CARACTERES", bornes::NOM_CARACTERES),
         ("ONDE_BARRES", bornes::ONDE_BARRES),
         ("PARTIES_MAX", bornes::PARTIES_MAX),
+        ("PHRASE_CARACTERES", bornes::PHRASE_CARACTERES),
         ("PISTES_MAX", bornes::PISTES_MAX),
         ("PLANCHE_IMAGES", bornes::PLANCHE_IMAGES),
         ("POINTS_VOLUME_MAX", bornes::POINTS_VOLUME_MAX),
@@ -130,6 +131,38 @@ fn le_controle_refuse_ce_qui_n_a_pas_de_sens() {
     assert!(!refusee(lecon("Pas de texte sous les boutons", json!({ "type": "a_regarder" }))));
     assert!(refusee(lecon("  ", json!({ "type": "a_regarder" }))));
     assert!(refusee(lecon("Trop figé", json!({ "type": "fige", "max_s": 0.1 }))));
+}
+
+#[test]
+fn une_phrase_se_corrige_et_se_vide_mais_reste_bornee() {
+    let corriger = |texte: &str| json!({ "type": "corriger_phrase", "video": "a", "phrase": "p", "avant": "Bonjour", "texte": texte });
+    assert!(!refusee(corriger("")), "vider une phrase la retire");
+    assert!(!refusee(corriger(&"é".repeat(bornes::PHRASE_CARACTERES))));
+    assert!(refusee(corriger(&"é".repeat(bornes::PHRASE_CARACTERES + 1))));
+    assert!(refusee(json!({ "type": "exporter_sous_titres", "video": "a", "format": "srt", "lieu": "" })));
+    assert!(from_value::<Action>(json!({ "type": "ecouter", "video": "a", "langue": "klingon" })).is_err());
+}
+
+#[test]
+fn des_paroles_demesurees_ou_hors_du_temps_sont_refusees() {
+    let paroles = |debut: f64, mots: usize| -> Paroles {
+        let mots: Vec<_> = (0..mots).map(|_| json!({ "debut_s": debut, "fin_s": debut, "texte": "oui" })).collect();
+        from_value(json!({ "version": 1, "revision": 1, "video": "a", "repere": { "octets": 1, "bouts": "b" }, "modele": "m", "ecoutees_le": "2026-12-25T03:00:00Z", "phrases": [{ "id": "p", "debut_s": debut, "fin_s": debut, "mots": mots }] })).unwrap()
+    };
+    assert_eq!(paroles(1.0, 2).phrases[0].texte(), "oui oui");
+    paroles(1.0, 2).verifier().unwrap();
+    assert!(paroles(-1.0, 2).verifier().is_err());
+    assert!(paroles(bornes::INSTANT_MAX_S + 1.0, 2).verifier().is_err());
+    assert!(paroles(1.0, bornes::PHRASE_CARACTERES).verifier().is_err());
+}
+
+#[test]
+fn chaque_langue_se_retrouve_par_son_code() {
+    for langue in Langue::TOUTES {
+        assert_eq!(Langue::du_code(langue.code()), Some(langue));
+        assert_eq!(from_value::<Langue>(json!(langue.code())).unwrap(), langue);
+    }
+    assert_eq!(Langue::du_code("tlh"), None);
 }
 
 #[test]

@@ -27,7 +27,7 @@ pub(crate) fn onde(regie: &Regie, video: &Id, relatif: &str) -> Result<Vec<u8>, 
     }
     medias.programmes.ffmpeg().and(medias.programmes.ffprobe())?;
     // Le contrat n'a pas de genre pour l'onde : c'est une mesure, mais que quelqu'un attend devant l'écran.
-    medias.travaux.sans_attendre(GenreTravail::Mesurer, |suivi| {
+    medias.travaux.sans_attendre(GenreTravail::Onde, |suivi| {
         let _seule = medias.onde.lock().unwrap_or_else(|e| e.into_inner());
         // Demandée deux fois en même temps, la première vient de la faire.
         if let Some(gardee) = medias.onde_gardee(&cle) {

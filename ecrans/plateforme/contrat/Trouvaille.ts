@@ -13,4 +13,4 @@ fichier: string | null, extrait: string, } | { "type": "element", element: Id, t
 /**
  * Ce qui correspond : son titre, son auteur ou une étiquette.
  */
-extrait: string, };
+extrait: string, } | { "type": "parole", video: Id, titre: string, instant_s: number, extrait: string, };
