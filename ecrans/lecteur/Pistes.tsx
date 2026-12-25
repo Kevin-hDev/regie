@@ -1,8 +1,8 @@
 // Les pistes sous la vidéo : une règle en secondes, une tête de lecture, et un rail par piste.
 import { useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { fr } from '../textes/francais.ts';
-import { duree } from '../textes/temps.ts';
-import { horloge } from '../textes/temps.ts';
+import { duree, horloge } from '../textes/temps.ts';
+import { INSTANT, PISTES } from '../textes/video.ts';
 import { useInstant } from './useInstant.ts';
 import type { Lecteur } from './useLecteur.ts';
 import './pistes.css';
@@ -70,7 +70,8 @@ function Regle({ lecteur, reperes, zoom }: { lecteur: Lecteur; reperes: Repere[]
 	};
 	return (
 		<div className="regle">
-			<div className="graduations" role="slider" tabIndex={0} aria-label="Instant de la vidéo" aria-valuemin={0} aria-valuemax={Math.round(dureeS)} aria-valuenow={Math.round(instant)} aria-valuetext={fr(duree(instant, { dixieme: true }))} onKeyDown={surTouche} {...balayer(lecteur)}>
+			<div className="graduations" role="slider" tabIndex={0} aria-label={INSTANT} aria-valuemin={0} aria-valuemax={Math.round(dureeS)}
+				aria-valuenow={Math.round(instant)} aria-valuetext={fr(duree(instant, { dixieme: true }))} onKeyDown={surTouche} {...balayer(lecteur)}>
 				{graduations(dureeS, 10 * zoom).map((graduation) => <span key={graduation} style={{ left: partDe(graduation, dureeS) }}>{horloge(graduation, { long: dureeS >= 3600 })}</span>)}
 			</div>
 			{reperes.map(({ cle, instantS, nom, ouvert, aller }) => <button key={cle} type="button" className="repere" data-ouvert={ouvert || undefined} style={{ left: partDe(instantS, dureeS) }} aria-label={fr(nom)} onClick={aller}><i aria-hidden /></button>)}
@@ -85,9 +86,17 @@ export function Piste({ nom, commande, className = '', children, ...reste }: Pro
 
 type PropsPistes = { lecteur: Lecteur; reperes: Repere[]; /** 1 : toute la vidéo tient dans la largeur. */ zoom?: number; outils?: ReactNode; children: ReactNode };
 export function Pistes({ lecteur, reperes, zoom = 1, outils, children }: PropsPistes) {
+	const bande = useRef<HTMLElement>(null);
 	const cadre = useRef<HTMLDivElement>(null);
+	// La bande et les commandes du lecteur tiennent le bas de la fenêtre : un avis se pose au-dessus des deux (avis.css).
+	useLayoutEffect(() => {
+		const { style } = document.documentElement;
+		const veille = new ResizeObserver(() => style.setProperty('--bas-occupe', `calc(${bande.current!.offsetHeight}px + var(--outils))`));
+		veille.observe(bande.current!);
+		return () => { veille.disconnect(); style.removeProperty('--bas-occupe'); };
+	}, []);
 	return (
-		<section className="pistes" aria-label="Pistes">
+		<section ref={bande} className="pistes" aria-label={PISTES}>
 			{outils}
 			<div ref={cadre} className="pistes-defile">
 				<div className="pistes-large" data-agrandi={zoom > 1 || undefined} style={{ '--zoom-pistes': zoom } as CSSProperties}>

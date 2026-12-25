@@ -16,6 +16,8 @@
 .finition .boutons { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--e3); }
 /* Fenêtre étroite : l'un sous l'autre, et c'est l'écran entier qui défile. */
 @media (max-width: 600px) {
+	/* La bande défile avec le reste : elle ne tient plus le bas. */
+	.avis { --bas-occupe: 0px; }
 	.finition { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto; grid-template-areas: 'bandeau' 'lecteur' 'pistes' 'inspecteur'; }
 	.finition > .lecteur { height: 60dvh; }
 	.finition > .inspecteur { border-left: 0; }

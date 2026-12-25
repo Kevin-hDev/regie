@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { ActionPassee } from '../ecrans/plateforme/contrat/ActionPassee.ts';
 import type { ListeEtapes } from '../ecrans/plateforme/contrat/ListeEtapes.ts';
 import { bancJoue, demarrage } from './bancJoue.ts';
-import { atelier, proposition } from './donneesEcrans.ts';
+import { annonces, atelier, proposition } from './donneesEcrans.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 
 const BILAN = { ajoutees: 2, retrouvees: 0, introuvables: 1, sources_absentes: 1 };
@@ -87,6 +87,29 @@ test('les étapes : renommer, ajouter, réordonner au clavier et à la souris, e
 	await etapes.getByRole('button', { name: 'Ajouter une liste' }).click();
 	await expect.poll(() => changees(demandes).length).toBe(6);
 	expect(changees(demandes)[5].listes[1].etapes.map(({ nom }) => nom)).toEqual(['À faire', 'Prête']);
+});
+
+test('au clavier, une étape menée au bord garde le clavier sur la flèche qui reste', async ({ page }) => {
+	let complet = atelier();
+	let change = false;
+	await bancJoue(page, {
+		demarrage: () => demarrage(complet), videos: [], travaux: [], historique: [],
+		changer_listes: ({ listes }: { listes: ListeEtapes[] }) => { complet = { ...complet, fiche: { ...complet.fiche, listes } }; change = true; return { action: 'c1' }; },
+	});
+	await annonces(page, () => {
+		if (!change) return [];
+		change = false;
+		return [{ nom: 'message', donnees: { type: 'atelier' } }];
+	});
+	await page.goto('/#/reglages');
+	const etapes = page.getByRole('region', { name: 'Étapes' });
+	const bouton = (nom: string) => etapes.getByRole('button', { name: nom });
+	await bouton('Monter Script').press('Enter');
+	await expect(bouton('Monter Script')).toHaveCount(0);
+	await expect(bouton('Descendre Script')).toBeFocused();
+	await bouton('Descendre Finition').press('Enter');
+	await expect(bouton('Descendre Finition')).toHaveCount(0);
+	await expect(bouton('Monter Finition')).toBeFocused();
 });
 
 test('retirer une étape occupée : la phrase de Régie s’affiche', async ({ page }) => {

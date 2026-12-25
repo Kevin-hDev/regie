@@ -1,5 +1,6 @@
 import { Search, X } from 'lucide-react';
 import { useId, useRef, type InputHTMLAttributes, type KeyboardEvent } from 'react';
+import { EFFACER_RECHERCHE, RECHERCHER } from '../textes/composants.ts';
 import { fr } from '../textes/francais.ts';
 import './champ.css';
 
@@ -29,8 +30,10 @@ export function Recherche({ nom, valeur, quand }: { nom: string; valeur: string;
 	return (
 		<div className="recherche" role="search">
 			<Search className="icone petite" aria-hidden />
-			<input ref={saisie} type="text" inputMode="search" enterKeyHint="search" autoComplete="off" data-recherche aria-label={fr(nom)} placeholder="Rechercher" value={valeur} onChange={({ target }) => quand(target.value)} onKeyDown={(evenement) => { if (evenement.key === 'Escape' && valeur !== '') { evenement.stopPropagation(); effacer(); } }} />
-			{valeur !== '' && <button type="button" aria-label="Effacer la recherche" onClick={effacer}><X className="icone petite" aria-hidden /></button>}
+			<input ref={saisie} type="text" inputMode="search" enterKeyHint="search" autoComplete="off" data-recherche aria-label={fr(nom)} placeholder={RECHERCHER}
+				value={valeur} onChange={({ target }) => quand(target.value)}
+				onKeyDown={(evenement) => { if (evenement.key === 'Escape' && valeur !== '') { evenement.stopPropagation(); effacer(); } }} />
+			{valeur !== '' && <button type="button" aria-label={EFFACER_RECHERCHE} onClick={effacer}><X className="icone petite" aria-hidden /></button>}
 		</div>
 	);
 }

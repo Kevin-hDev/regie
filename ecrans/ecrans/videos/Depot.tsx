@@ -1,6 +1,6 @@
 // Ce qu'on fait des fichiers déposés sur la fenêtre, et l'ajout de dossier qui n'a pas abouti. Posé une seule fois.
 import { FolderPlus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAvis } from '../../composants/Avis.tsx';
 import { Bouton } from '../../composants/Bouton.tsx';
 import { Feuille } from '../../composants/Feuille.tsx';
@@ -74,19 +74,27 @@ export function Depot() {
 	const dire = useAvis();
 	const [tombes, setTombes] = useState<Tombe[] | 'examen' | null>(null);
 	const [dossier, setDossier] = useState<string | null>(null);
+	/** Change à chaque dépôt et à chaque fermeture : une réponse d'avant n'est plus attendue. */
+	const examen = useRef(0);
 
 	useEffect(() => plateforme.quandDepot((lieux) => {
+		const celui = ++examen.current;
 		setTombes('examen');
 		plateforme.agir({ type: 'examiner_depot', lieux }).then((trouves) => {
+			if (celui !== examen.current) return;
 			const [seul] = trouves;
 			// Un seul fichier déjà connu, ou un seul dossier : la suite ne fait pas de doute.
 			if (trouves.length === 1 && seul.type === 'connu' && seul.video !== null) { setTombes(null); return aller(lienVideo(seul.video)); }
 			if (trouves.length === 1 && seul.type === 'dossier') { setTombes(null); return setDossier(seul.lieu); }
 			setTombes(trouves.length === 0 ? null : trouves);
-		}, (cause: unknown) => { setTombes(null); dire(enErreur(cause).message, { erreur: true }); });
+		}, (cause: unknown) => {
+			if (celui !== examen.current) return;
+			setTombes(null);
+			dire(enErreur(cause).message, { erreur: true });
+		});
 	}), [plateforme, dire]);
 
-	const fermer = () => setTombes(null);
+	const fermer = () => { examen.current += 1; setTombes(null); };
 	const ailleurs = Array.isArray(tombes) ? tombes.filter((un) => un.type === 'ailleurs') : [];
 	const copier = async () => {
 		try {

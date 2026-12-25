@@ -1,18 +1,7 @@
 // L'écran d'une vidéo, avec un banc joué et de vraies vidéos d'essai.
-import { expect, test, type Page } from '@playwright/test';
-import { banc, detail, lecture, retour, type Forme } from './videoDonnees.ts';
+import { expect, test } from '@playwright/test';
+import { FAIT, banc, bouton, detail, jouer, lecture, ouvrir, retour } from './videoDonnees.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
-
-const FAIT = { action: 'a1' };
-const jouer = (page: Page) => page.waitForFunction(() => (document.querySelector('video')?.readyState ?? 0) >= 2);
-const bouton = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-
-async function ouvrir(page: Page, forme: Forme = 'vertical', options: Parameters<typeof detail>[1] = {}) {
-	const video = detail(forme, options);
-	const joue = await banc(page, { video, ajouter_retour: FAIT, modifier_retour: FAIT, retirer_retour: FAIT, designer: FAIT, renommer: FAIT, classer: FAIT });
-	await page.goto('/#/video/v1');
-	return joue;
-}
 
 const RETOURS = [retour('r1', 3, 'Couper la respiration avant cette phrase.', { point: { x: 0.3, y: 0.6 } }), retour('r2', 8, 'Le son baisse ici.', { etat: 'fait', reponse: 'Niveau remonté.', par: 'ia' })];
 
@@ -183,6 +172,12 @@ test('les fichiers : choisir lequel regarder, changer un rôle, montrer, glisser
 	await jouer(page);
 	await capture(page, 'video-fichiers');
 	await sansFauteGrave(page);
+	// L'état et l'action ne se confondent pas : une coche et un texte discret d'un côté, un lien de l'autre.
+	const regarde = page.locator('.regarde');
+	await expect(regarde).toHaveText('Fichier regardé');
+	await expect(regarde.locator('svg')).toHaveCount(1);
+	const couleur = (element: Element) => getComputedStyle(element).color;
+	expect(await regarde.evaluate(couleur)).not.toBe(await bouton(page, 'Regarder celui-ci').evaluate(couleur));
 	await bouton(page, 'Regarder celui-ci').click();
 	await page.getByRole('button', { name: 'Actions sur notes.md' }).click();
 	await page.getByRole('menuitemcheckbox', { name: 'Légende' }).click();
@@ -259,13 +254,13 @@ test('une vidéo de douze heures garde des temps lisibles', async ({ page }) => 
 	await expect(page.getByRole('button', { name: /1:02:03,0/ })).toBeVisible();
 });
 
-test('J K L, la vitesse, le volume, la boucle ; « Laisser Régie choisir » rend le choix', async ({ page }) => {
+test('J K L et la vitesse ; « Laisser Régie choisir » rend le choix', async ({ page }) => {
 	const video = detail();
 	video.fiche.pieces.regarder = { chemin: video.fichiers[0]!.chemin, repere: { octets: 1, bouts: 'x' }, choisi: true };
 	const joue = await banc(page, { video, designer: FAIT });
 	await page.goto('/#/video/v1?onglet=fichiers');
 	await jouer(page);
-	const vu = () => page.evaluate(() => { const { paused, playbackRate, volume, loop } = document.querySelector('video')!; return { paused, playbackRate, volume, loop }; });
+	const vu = () => page.evaluate(() => { const { paused, playbackRate } = document.querySelector('video')!; return { paused, playbackRate }; });
 	await page.keyboard.press('k');
 	await page.keyboard.press('l');
 	await expect.poll(vu).toMatchObject({ paused: false, playbackRate: 1 });
@@ -274,11 +269,6 @@ test('J K L, la vitesse, le volume, la boucle ; « Laisser Régie choisir » ren
 	await expect.poll(vu).toMatchObject({ paused: false, playbackRate: 1.5 });
 	await page.keyboard.press('k');
 	await expect.poll(async () => (await vu()).paused).toBe(true);
-	await page.getByRole('slider', { name: 'Volume' }).focus();
-	await page.keyboard.press('ArrowLeft');
-	await expect.poll(async () => (await vu()).volume).toBeCloseTo(0.95);
-	await bouton(page, 'Lire en boucle').click();
-	await expect.poll(async () => (await vu()).loop).toBe(true);
 	await bouton(page, 'Laisser Régie choisir').click();
 	await expect.poll(() => joue.demandes.filter(({ type }) => type === 'designer')).toEqual([{ type: 'designer', video: 'v1', role: 'regarder', chemin: null }]);
 });

@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { ANNULER, FERMER } from '../textes/composants.ts';
 import { fr } from '../textes/francais.ts';
 import { BoutonIcone } from './Bouton.tsx';
 import { useFenetreDevant } from './fenetres.ts';
@@ -42,8 +43,9 @@ export function FournirAvis({ children }: { children: ReactNode }) {
 			{message && createPortal(
 				<div ref={couche} popover="manual" className="avis" data-erreur={message.erreur || undefined} onPointerEnter={() => setSurvole(true)} onPointerLeave={() => setSurvole(false)} onFocus={() => setSurvole(true)} onBlur={() => setSurvole(false)}>
 					<span>{fr(message.texte)}</span>
-					{message.annuler && <button type="button" className="annuler" onClick={() => { message.annuler?.(); fermer(); }}>Annuler</button>}
-					<BoutonIcone icone={X} nom="Fermer" onClick={fermer} />
+					{/* Fermé d'abord : annuler peut à son tour dire quelque chose. */}
+					{message.annuler && <button type="button" className="annuler" onClick={() => { fermer(); message.annuler?.(); }}>{ANNULER}</button>}
+					<BoutonIcone icone={X} nom={FERMER} onClick={fermer} />
 				</div>, devant ?? document.body)}
 		</Avis>
 	);

@@ -1,5 +1,6 @@
 // Les gestes sur les retours d'une vidéo : écrire, montrer, changer d'état, retirer.
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useAvis } from '../../../composants/Avis.tsx';
 import { useAction } from '../../../donnees/useAction.ts';
 import { useAnnulation } from '../../../donnees/useAnnulation.ts';
@@ -21,23 +22,47 @@ export function useRetours(video: string, retours: Retour[], lecteur: Lecteur) {
 
 	const changer = (suite: Brouillon | null) => { setBrouillon(suite); noterBrouillon(video, suite); };
 	const aller = (instantS: number) => { lecteur.pause(); lecteur.aller(instantS); };
-	const ouvrir = (suite: Brouillon) => { aller(suite.instantS); changer(suite); setMontre(null); setErreur(null); setOuverte(true); };
+	/** Un texte commencé ne s'efface pas sans de quoi le reprendre. Une correction encore identique au retour n'est pas un texte perdu. */
+	const annoncerEfface = (efface: Brouillon | null) => {
+		if (!efface?.texte.trim() || retours.some(({ id, texte }) => id === efface.id && texte === efface.texte)) return;
+		dire(T.BROUILLON_JETE, { annuler: () => ouvrir(efface) });
+	};
+	const ouvrir = (suite: Brouillon) => {
+		// Relu, et non pris dans l'état : « Annuler » sur un avis rappelle cette fonction bien après le geste.
+		const avant = lireBrouillon(video);
+		aller(suite.instantS);
+		changer(suite);
+		setMontre(null);
+		setErreur(null);
+		setOuverte(true);
+		if (avant?.id !== suite.id || avant.texte !== suite.texte) annoncerEfface(avant);
+	};
+	/** Le bouton qui ouvre la saisie revient à sa place : il reprend le clavier, sauf si la personne l'a emmené ailleurs. */
+	const fermer = (rendre = true) => {
+		flushSync(() => setOuverte(false));
+		if (rendre) document.querySelector<HTMLElement>('.volet-retours .ecrire')?.focus();
+	};
 	/** Un texte commencé se reprend là où il était ; sinon, à la seconde affichée. */
 	const ecrire = () => ouvrir(brouillon?.texte.trim() ? brouillon : { id: null, instantS: Math.round(lecteur.instant() * 10) / 10, texte: '', point: null });
 	const corriger = ({ id, instant_s, texte, point }: Retour) => ouvrir(brouillon?.id === id ? brouillon : { id, instantS: instant_s, texte, point });
 	const jeter = () => {
-		const garde = brouillon;
 		changer(null);
-		setOuverte(false);
-		if (garde?.texte.trim()) dire(T.BROUILLON_JETE, { annuler: () => ouvrir(garde) });
+		fermer();
+		annoncerEfface(brouillon);
 	};
 	const enregistrer = () => {
 		const texte = brouillon?.texte.trim();
 		if (!brouillon || !texte || enCours) return;
+		const clavier = document.activeElement;
 		const envoi = brouillon.id === null
 			? agir({ type: 'ajouter_retour', video, instant_s: brouillon.instantS, texte, point: brouillon.point })
 			: agir({ type: 'modifier_retour', video, retour: brouillon.id, texte, etat: null, reponse: null });
-		envoi.then((fait) => { changer(null); setOuverte(false); setErreur(null); direAvecAnnuler(brouillon.id === null ? T.AJOUTE : T.CORRIGE, fait); }, (cause: unknown) => setErreur(enErreur(cause).message));
+		envoi.then((fait) => {
+			changer(null);
+			setErreur(null);
+			fermer(document.activeElement === clavier);
+			direAvecAnnuler(brouillon.id === null ? T.AJOUTE : T.CORRIGE, fait);
+		}, (cause: unknown) => setErreur(enErreur(cause).message));
 	};
 	const signaler = (cause: unknown) => dire(enErreur(cause).message, { erreur: true });
 	const passer = (retour: Retour, etat: EtatRetour, reponse: string | null = null) =>
@@ -49,8 +74,7 @@ export function useRetours(video: string, retours: Retour[], lecteur: Lecteur) {
 	return {
 		liste, brouillon, ouverte, erreur, enCours,
 		montre: liste.find(({ id }) => id === montre) ?? null,
-		ecrire, corriger, changer, jeter, enregistrer, passer, retirer, montrer,
-		fermer: () => setOuverte(false),
+		ecrire, corriger, changer, jeter, enregistrer, passer, retirer, montrer, fermer: () => fermer(),
 	};
 }
 export type Retours = ReturnType<typeof useRetours>;

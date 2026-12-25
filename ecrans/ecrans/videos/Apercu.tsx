@@ -7,15 +7,14 @@ import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
 import { fr } from '../../textes/francais.ts';
 import { duree, jour } from '../../textes/temps.ts';
-import { APERCU, DETAILS, FICHIERS, MANQUES, OUVRIR, RETIRER, choisies, nomEtape, plusTard } from '../../textes/videos.ts';
+import { APERCU, DETAILS, FICHIERS, MANQUES, OUVRIR, RETIRER, nomEtape, plusTard } from '../../textes/videos.ts';
 import { sectionsEtapes, type useClassement } from './classement.ts';
 import { genreFichier, useAffiche } from './LigneVideo.tsx';
 
-type Props = { video: VideoVue; nombre: number; listes: ListeEtapes[]; ouvrir: (id: string) => void } & Pick<ReturnType<typeof useClassement>, 'classer' | 'retirer'>;
+type Props = { video: VideoVue; listes: ListeEtapes[]; ouvrir: (id: string) => void } & Pick<ReturnType<typeof useClassement>, 'classer' | 'retirer'>;
 
-export function Apercu({ video, nombre, listes, ouvrir, classer, retirer }: Props) {
+export function Apercu({ video, listes, ouvrir, classer, retirer }: Props) {
 	const affiche = useAffiche();
-	if (nombre > 1) return <aside className="apercu defile detail" aria-label={APERCU}><h2>{choisies(nombre)}</h2></aside>;
 	// L'absence de fichier se dit déjà, avec quoi faire.
 	const manques = video.etape.type === 'en_cours' ? video.manque.filter(({ quoi }) => quoi !== 'video' || video.fichier !== 'aucun') : [];
 	const gestes = [...sectionsEtapes(listes, (etape) => void classer([video.id], etape), { actuelle: video.etape }), { entrees: [{ cle: 'retirer', texte: RETIRER, faire: () => void retirer([video.id]) }] }];

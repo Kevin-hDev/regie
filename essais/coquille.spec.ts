@@ -7,7 +7,7 @@ import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 
 const video = (rang: number, etape: VideoVue['etape'], retours_ouverts = 0): VideoVue => ({ id: `v${rang}`, titre: `Vidéo ${rang}`, source: 's', etape, fichier: 'present', mesures: null, affiche: null, retours_ouverts, manque: [], modifiee_le: '2026-01-01T00:00:00Z' });
 const EN_COURS = { type: 'en_cours', liste: 'l', etape: 'e' } as const;
-const VIDEOS = [video(1, { type: 'a_trier' }), video(2, EN_COURS, 1), video(3, EN_COURS), video(4, { type: 'publiee' })];
+const VIDEOS = [video(1, { type: 'a_trier' }), video(2, EN_COURS, 2), video(3, EN_COURS, 1), video(4, { type: 'publiee' })];
 const TRAVAUX: Travail[] = [{ id: 't', genre: 'mesurer', video: 'v1', etat: { type: 'en_cours', part: 0.4 } }];
 const ATELIER = { fiche: { version: 1, id: 'a', revision: 1, listes: [], sources: [], cree_le: '' }, exemple: false, lieu: 'l', sources: [] };
 
@@ -20,7 +20,7 @@ test('la barre montre ses rubriques, leurs nombres et les travaux', async ({ pag
 	const erreurs = suivreErreurs(page);
 	await banc(page);
 	await page.goto('/');
-	await expect(barre(page).getByRole('link')).toHaveText(['Accueil', 'À trier1', 'À finir2', 'Toutes', 'Publiées', 'Retours1', 'Réglages']);
+	await expect(barre(page).getByRole('link')).toHaveText(['Accueil', 'À trier1', 'À finir2', 'Toutes', 'Publiées', 'Retours3', 'Réglages']);
 	await expect(barre(page).getByRole('list', { name: 'Travaux en cours' })).toContainText('40');
 	await expect(page.getByRole('heading', { name: 'Accueil' })).toBeVisible();
 	await capture(page, 'coquille-ouverte');

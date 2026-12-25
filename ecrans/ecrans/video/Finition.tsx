@@ -1,11 +1,11 @@
 // La vidéo au centre, les volets à droite, la bande du temps en bas.
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type CSSProperties } from 'react';
 import { Capsule } from '../../composants/Capsule.tsx';
 import { Poignee } from '../../composants/Poignee.tsx';
 import { Bandeau, Message, Zone } from '../../composants/Zone.tsx';
 import { noterParametres } from '../../coquille/route.ts';
 import type { EtatLecture } from '../../donnees/useLecture.ts';
-import { useBande } from '../../lecteur/bande.ts';
+import { IMAGES, useBande } from '../../lecteur/bande.ts';
 import { Lecteur } from '../../lecteur/Lecteur.tsx';
 import { Piste, Pistes, balayer } from '../../lecteur/Pistes.tsx';
 import { useLecteur } from '../../lecteur/useLecteur.ts';
@@ -51,7 +51,7 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 	const images = useBande(lisible && !son ? adresse : null);
 	const retours = useRetours(fiche.id, fiche.retours, lecteur);
 	const ecrire = () => { choisirOnglet('retours'); retours.ecrire(); };
-	useTouches(lecteur, { r: ecrire });
+	useTouches(lecteur, lisible ? { r: ecrire } : {});
 
 	// Venu de l'écran Retours : la vidéo se place sur le retour demandé, une fois prête.
 	const [voulu, setVoulu] = useState(() => parametres.get('retour'));
@@ -81,7 +81,7 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 			<aside className="inspecteur" aria-label={T.INSPECTEUR}>
 				<Capsule pleine nom={T.VOLETS} onglets={volet} valeur={onglet} quand={choisirOnglet} choix={(Object.keys(T.ONGLETS) as Onglet[]).map((valeur) => ({ valeur, texte: T.ONGLETS[valeur], compte: valeur === 'retours' ? vue.retours_ouverts : undefined }))} />
 				<div id={volet} className="volet defile" role="tabpanel" aria-label={T.ONGLETS[onglet]}>
-					{onglet === 'retours' && <VoletRetours retours={retours} image={lisible && !son} />}
+					{onglet === 'retours' && <VoletRetours retours={retours} lisible={lisible} image={lisible && !son} />}
 					{onglet === 'script' && <VoletScript detail={detail} demande={parametres.get('fichier')} />}
 					{onglet === 'fichiers' && (fichiers.length === 0 && !enPlace ? <Bandeau texte={FICHIERS[vue.fichier === 'present' ? 'aucun' : vue.fichier].quoiFaire} /> : <VoletFichiers detail={detail} regarde={fichier?.chemin ?? null} />)}
 				</div>
@@ -89,7 +89,12 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 			<Poignee nom={T.LARGEUR_VOLET} garde="inspecteur" variable="--inspecteur" zone=".inspecteur" vers="gauche" min={260} max={520} />
 			{lisible && (
 				<Pistes lecteur={lecteur} reperes={reperes}>
-					{!son && <Piste nom="Image" className="image"><div className="balayage" {...balayer(lecteur)} />{images.map((image, rang) => <img key={rang} src={image} alt="" />)}</Piste>}
+					{!son && (
+						<Piste nom={T.PISTE_IMAGE} className="image" style={{ '--images': IMAGES } as CSSProperties}>
+							{images === null ? <p className="dans-rail">{T.SANS_APERCU}</p> : images.map((image, rang) => <img key={rang} src={image} alt="" />)}
+							<div className="balayage" {...balayer(lecteur)} />
+						</Piste>
+					)}
 				</Pistes>
 			)}
 		</EcranVideo>

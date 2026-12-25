@@ -138,7 +138,10 @@
 	--affiche-rayon: calc(84px * var(--zoom));
 	--affiche-grille: calc(92px * var(--zoom));
 	--onglets-bas: calc(0px * var(--zoom));
+	/* Ce que la bande du temps et les commandes prennent en bas, quand elles sont là (posé par Pistes.tsx). */
+	--bas-occupe: 0px;
 	--menu-l: calc(220px * var(--zoom));
+	--colonne-min: calc(165px * var(--zoom));
 	--feuille-l: calc(460px * var(--zoom));
 	--lecture-l: calc(620px * var(--zoom));
 	/* Ce que les séparateurs réglables laissent au lecteur et aux listes, et leur zone d'accroche. */

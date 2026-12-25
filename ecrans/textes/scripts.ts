@@ -38,5 +38,4 @@ export const VERSIONS = 'Versions gardées';
 export const AUCUNE_VERSION = 'Aucune version gardée pour le moment';
 export const versionDu = (quand: string): string => `Version du ${quand}`;
 export const REPRENDRE_VERSION = 'Reprendre cette version';
-export const FERMER = 'Fermer';
 export const VERSION_REPRISE = 'Version reprise';

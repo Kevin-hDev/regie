@@ -11,21 +11,26 @@ export const AUCUNE_VIDEO = "Cette vidéo n'est plus dans Régie. Elle a peut-ê
 export const VOIR_TOUTES = 'Voir toutes les vidéos';
 
 export const LECTEUR = 'Lecteur';
+export const VIDEO = 'Vidéo';
 export const COMMANDES = 'Commandes de lecture';
 export const DEBUT = 'Revenir au début';
-export const RECULER = "Reculer d'une seconde";
-export const AVANCER = "Avancer d'une seconde";
+export const IMAGE_PRECEDENTE = 'Image précédente';
+export const IMAGE_SUIVANTE = 'Image suivante';
 export const LIRE = 'Lire';
 export const PAUSE = 'Pause';
+export const ESPACE = 'Espace';
+export const LECTURE_REFUSEE = "La lecture n'a pas démarré. Appuie sur le bouton Lire.";
 export const COUPER_SON = 'Couper le son';
 export const REMETTRE_SON = 'Remettre le son';
-export const VOLUME = 'Volume';
-export const BOUCLE = 'Lire en boucle';
 export const PLEIN_ECRAN = 'Plein écran';
 export const SANS_PLEIN_ECRAN = "Le plein écran n'est pas permis ici.";
 export const VITESSE_TITRE = 'Vitesse de lecture';
 export const vitesse = (valeur: number): string => `Vitesse : ${String(valeur).replace('.', ',')}`;
 export const SON_SEUL = 'Son seul';
+export const PISTES = 'Pistes';
+export const PISTE_IMAGE = 'Image';
+export const INSTANT = 'Instant de la vidéo';
+export const SANS_APERCU = "Pas d'aperçu pour ce fichier";
 
 export const ILLISIBLE = 'Ce fichier ne se lit pas ici. Régie peut en préparer une copie pour la lecture, sans toucher à ton fichier.';
 export const PREPARER = 'Préparer une copie de lecture';

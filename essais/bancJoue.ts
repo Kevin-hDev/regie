@@ -31,3 +31,18 @@ export async function bancJoue(page: Page, reponses: Reponses, refus: { [T in Ac
 	});
 	return demandes;
 }
+
+/** Retient la première réponse à un type d'action jusqu'à l'appel de la fonction rendue. À poser après le banc. */
+export async function retenir(page: Page, type: Action['type']): Promise<() => void> {
+	let lacher = () => {};
+	const attente = new Promise<void>((suite) => { lacher = suite; });
+	let retenue = false;
+	await page.route('**/agir', async (route) => {
+		if (!retenue && (route.request().postDataJSON() as Action).type === type) {
+			retenue = true;
+			await attente;
+		}
+		return route.fallback();
+	});
+	return lacher;
+}

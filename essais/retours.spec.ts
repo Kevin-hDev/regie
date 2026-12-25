@@ -31,6 +31,39 @@ test('les retours ouverts, lus peu à peu ; « fait » sur place ; un clic ouvre
 	expect(erreurs).toEqual([]);
 });
 
+test('« fait » au clavier : la ligne part, le clavier passe à la suivante, puis à la page', async ({ page }) => {
+	const videos = [1, 2].map((rang) => detail('vertical', {
+		id: `v${rang}`, titre: `Vidéo ${rang}`,
+		retours: [retour(`a${rang}`, 2, `Premier de ${rang}.`), retour(`b${rang}`, 7, `Second de ${rang}.`)].slice(0, 3 - rang),
+	}));
+	const joue = await banc(page, {
+		videos: () => videos.map(({ vue }) => vue), video: ({ video: id }: { video: string }) => videos.find(({ vue }) => vue.id === id),
+		modifier_retour: ({ video: id, retour: lequel }: { video: string; retour: string }) => {
+			const { vue, fiche } = videos.find((une) => une.vue.id === id)!;
+			fiche.retours.find((un) => un.id === lequel)!.etat = 'fait';
+			vue.retours_ouverts -= 1;
+			return { action: 'a' };
+		},
+	});
+	await page.goto('/#/retours');
+	const faits = page.getByRole('button', { name: 'Marquer comme fait' });
+	const ligne = (texte: string) => page.locator('.ses-retours li').filter({ hasText: texte });
+	await expect(faits).toHaveCount(3);
+	await faits.first().focus();
+	for (const [parti, video, suivant] of [['Premier de 1.', 'v1', 'Second de 1.'], ['Second de 1.', 'v1', 'Premier de 2.']]) {
+		await page.keyboard.press('Enter');
+		await expect(page.locator('.avis')).toBeVisible();
+		await joue.annoncer({ type: 'videos', videos: [video] });
+		await expect(ligne(parti)).toHaveCount(0);
+		await expect(ligne(suivant).getByRole('button')).toBeFocused();
+	}
+	await page.keyboard.press('Enter');
+	await expect.poll(() => joue.demandes.filter(({ type }) => type === 'modifier_retour').length).toBe(3);
+	await joue.annoncer({ type: 'videos', videos: ['v2'] });
+	await expect(faits).toHaveCount(0);
+	await expect(page.getByRole('main')).toBeFocused();
+});
+
 test('aucun retour ouvert, puis en panne', async ({ page }) => {
 	await banc(page, { videos: [] });
 	await page.goto('/#/retours');

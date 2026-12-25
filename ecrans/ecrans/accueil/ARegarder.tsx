@@ -8,11 +8,11 @@ import * as T from '../../textes/accueil.ts';
 import { fr } from '../../textes/francais.ts';
 
 export function ARegarder({ demarrage: { atelier, illisibles, conflits }, videos }: { demarrage: Demarrage; videos: VideoVue[] }) {
-	const { aTrier, retours } = compter(videos);
+	const { aTrier, retours, aRetoucher } = compter(videos);
 	const absents = atelier?.sources.filter(({ presente }) => !presente).map(({ nom }) => nom) ?? [];
 	const lignes = [
 		aTrier > 0 && { vers: 'videos/a-trier', icone: Inbox, texte: T.aTrier(aTrier) },
-		retours > 0 && { vers: 'retours', icone: MessageSquare, texte: T.retours(videos.reduce((total, { retours_ouverts }) => total + retours_ouverts, 0), retours) },
+		retours > 0 && { vers: 'retours', icone: MessageSquare, texte: T.retours(retours, aRetoucher) },
 		absents.length > 0 && { vers: 'reglages', icone: FolderX, texte: T.dossiersAbsents(absents) },
 		illisibles.length + conflits.length > 0 && { vers: 'reglages', icone: FileWarning, texte: T.fichesDeCote(illisibles.length, conflits.length) },
 	].filter((ligne) => ligne !== false);

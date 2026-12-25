@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { FERMER } from '../textes/composants.ts';
 import { fr } from '../textes/francais.ts';
 import { BoutonIcone } from './Bouton.tsx';
 import { ouvrirFenetre } from './fenetres.ts';
@@ -15,7 +16,7 @@ export function Feuille({ titre, quandFerme, children, actions, large = false }:
 	return (
 		<dialog ref={fenetre} tabIndex={-1} className="feuille" data-large={large || undefined} aria-labelledby={id} onCancel={(evenement) => { evenement.preventDefault(); quandFerme(); }} onPointerDown={({ target, currentTarget }) => { if (target === currentTarget) quandFerme(); }}>
 			<div>
-				<header><h2 id={id} className="coupe">{fr(titre)}</h2><BoutonIcone icone={X} nom="Fermer" onClick={quandFerme} /></header>
+				<header><h2 id={id} className="coupe">{fr(titre)}</h2><BoutonIcone icone={X} nom={FERMER} onClick={quandFerme} /></header>
 				<div className="defile corps-feuille">{children}</div>
 				{actions && <footer>{actions}</footer>}
 			</div>

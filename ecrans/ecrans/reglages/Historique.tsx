@@ -3,8 +3,9 @@ import { Bouton } from '../../composants/Bouton.tsx';
 import { Zone } from '../../composants/Zone.tsx';
 import { useAnnulation } from '../../donnees/useAnnulation.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
+import { ANNULER } from '../../textes/composants.ts';
 import { fr } from '../../textes/francais.ts';
-import { ANNULER, AUCUNE_ACTION, HISTORIQUE, PAR, annulerQuoi } from '../../textes/reglages.ts';
+import { AUCUNE_ACTION, HISTORIQUE, PAR, annulerQuoi } from '../../textes/reglages.ts';
 import { jourHeure } from '../../textes/temps.ts';
 
 const MONTREES = 100;

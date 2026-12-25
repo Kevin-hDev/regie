@@ -21,4 +21,4 @@
 /* Le texte du lien s'aligne sur le nom du fichier, pas le bord du bouton. */
 .volet-fichiers li .bouton.lien { margin-inline-start: calc(-1 * var(--e3)); }
 .nom-fichier { overflow-wrap: anywhere; }
-.volet-fichiers .regarde { color: var(--accent-texte); }
+.volet-fichiers .regarde { display: flex; align-items: center; gap: var(--e2); }

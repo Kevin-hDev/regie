@@ -1,6 +1,7 @@
 // L'écran d'une vidéo et sa barre du haut : le titre modifiable sur place, ce qui manque, l'étape, la vidéo d'avant et d'après.
 import { ChevronLeft, ChevronRight, ListChecks, Pencil } from 'lucide-react';
-import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { BoutonIcone } from '../../composants/Bouton.tsx';
 import { useAvis } from '../../composants/Avis.tsx';
 import { Infobulle } from '../../composants/Infobulle.tsx';
@@ -32,23 +33,38 @@ function ordreVu(id: string, toutes: string[]): string[] {
 
 function Titre({ video, titre }: { video: string; titre: string }) {
 	const [saisi, setSaisi] = useState<string | null>(null);
-	const { agir } = useAction();
+	const champ = useRef<HTMLInputElement>(null);
+	const crayon = useRef<HTMLButtonElement>(null);
+	const { agir, enCours } = useAction();
 	const { direAvecAnnuler } = useAnnulation();
 	const dire = useAvis();
+	/** Le champ disparaît avec le clavier : le crayon le reprend, sauf si la personne l'a déjà emmené ailleurs. */
+	const fermer = () => {
+		const rendre = document.activeElement === champ.current;
+		flushSync(() => setSaisi(null));
+		if (rendre) crayon.current?.focus();
+	};
+	// Entrée puis un clic ailleurs : le second geste ne renvoie pas le même titre.
 	const noter = () => {
+		if (enCours) return;
 		const nouveau = saisi?.trim();
-		if (!nouveau || nouveau === titre) return setSaisi(null);
-		agir({ type: 'renommer', video, titre: nouveau }).then((fait) => { setSaisi(null); direAvecAnnuler(T.TITRE_CHANGE, fait); }, (cause: unknown) => dire(enErreur(cause).message, { erreur: true }));
+		if (!nouveau || nouveau === titre) return fermer();
+		agir({ type: 'renommer', video, titre: nouveau }).then((fait) => { fermer(); direAvecAnnuler(T.TITRE_CHANGE, fait); }, (cause: unknown) => dire(enErreur(cause).message, { erreur: true }));
 	};
 	const surTouche = (evenement: KeyboardEvent) => {
 		if (evenement.key === 'Enter') noter();
-		if (evenement.key === 'Escape') { evenement.stopPropagation(); setSaisi(null); }
+		if (evenement.key === 'Escape') { evenement.stopPropagation(); fermer(); }
 	};
-	if (saisi !== null) return <input className="titre-saisi" aria-label={T.TITRE} value={saisi} maxLength={NOM_CARACTERES} autoFocus onFocus={({ target }) => target.select()} onChange={({ target }) => setSaisi(target.value)} onKeyDown={surTouche} onBlur={noter} />;
+	if (saisi !== null) {
+		return (
+			<input ref={champ} className="titre-saisi" aria-label={T.TITRE} value={saisi} maxLength={NOM_CARACTERES} readOnly={enCours} autoFocus
+				onFocus={({ target }) => target.select()} onChange={({ target }) => setSaisi(target.value)} onKeyDown={surTouche} onBlur={noter} />
+		);
+	}
 	return (
 		<div className="titre-ligne">
 			<Infobulle texte={titre} siCoupe><h1 className="coupe">{fr(titre)}</h1></Infobulle>
-			<BoutonIcone icone={Pencil} nom={T.RENOMMER} onClick={() => setSaisi(titre)} />
+			<BoutonIcone ref={crayon} icone={Pencil} nom={T.RENOMMER} onClick={() => setSaisi(titre)} />
 		</div>
 	);
 }

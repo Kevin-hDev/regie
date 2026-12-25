@@ -1,7 +1,7 @@
 // Les écrans des vidéos, avec un banc joué.
 import { expect, test, type Page } from '@playwright/test';
 import type { VideoVue } from '../ecrans/plateforme/contrat/VideoVue.ts';
-import { bancJoue, demarrage } from './bancJoue.ts';
+import { bancJoue, demarrage, retenir } from './bancJoue.ts';
 import { EN_COURS, affiches, annonces, atelier, lot, proposition, video } from './donneesEcrans.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 
@@ -27,6 +27,14 @@ async function banc(page: Page, videos = MELANGE) {
 	});
 }
 
+/** Laisse partir la réponse retenue sur ce fichier, puis le temps que l'écran la dessine. */
+async function apresReponse(page: Page, nom: string, repondre: () => void) {
+	const tardive = page.waitForResponse((reponse) => reponse.request().postData()?.includes(nom) ?? false);
+	repondre();
+	await (await tardive).finished();
+	await page.evaluate(() => new Promise((suite) => { requestAnimationFrame(() => requestAnimationFrame(suite)); }));
+}
+
 const lignes = (page: Page) => page.getByRole('main').getByRole('option');
 const ligne = (page: Page, titre: string) => lignes(page).filter({ hasText: titre });
 const classements = (demandes: { type: string }[]) => demandes.filter(({ type }) => type === 'classer');
@@ -46,6 +54,10 @@ test('la liste, la grille et les colonnes, et le choix se garde', async ({ page 
 	await page.getByRole('radio', { name: 'Colonnes par étape' }).click();
 	await expect(page.getByRole('region', { name: 'Publiées' }).getByRole('option')).toHaveCount(1);
 	await expect(page.getByRole('region', { name: 'Finition' }).getByRole('option')).toHaveCount(4);
+	// Les cinq étapes se lisent en entier, sans défiler.
+	const zone = (await page.locator('.colonnes').boundingBox())!;
+	const cinquieme = (await page.getByRole('region', { name: 'Prête' }).boundingBox())!;
+	expect(cinquieme.x + cinquieme.width).toBeLessThanOrEqual(zone.x + zone.width);
 	await capture(page, 'videos-colonnes');
 	await sansFauteGrave(page);
 	await page.reload();
@@ -79,11 +91,17 @@ test('on choisit comme dans le Finder, et Entrée ouvre', async ({ page }) => {
 	await page.goto('/#/videos/finir');
 	const choisies = page.getByRole('main').getByRole('option', { selected: true });
 	await expect(choisies).toHaveCount(1);
+	const apercu = page.getByRole('complementary', { name: 'Vidéo choisie' });
+	await expect(apercu).toBeVisible();
 	await lignes(page).nth(1).click();
 	await lignes(page).nth(4).click({ modifiers: ['Shift'] });
 	await expect(choisies).toHaveCount(4);
 	await lignes(page).nth(6).click({ modifiers: ['ControlOrMeta'] });
 	await expect(choisies).toHaveCount(5);
+	// Un aperçu ne montre qu'une vidéo : à plusieurs, la liste prend sa place.
+	await expect(apercu).toHaveCount(0);
+	const largeur = (element: Element) => element.getBoundingClientRect().width;
+	expect(await page.getByRole('listbox', { name: 'À finir' }).evaluate(largeur)).toBe(await page.getByRole('main').evaluate(largeur));
 	// Une ligne choisie est bleue, rayée ou non.
 	const fonds = await choisies.evaluateAll((elements) => [...new Set(elements.map((element) => getComputedStyle(element).backgroundColor))]);
 	expect(fonds).toHaveLength(1);
@@ -263,6 +281,39 @@ test('déposer : un fichier connu ouvre sa vidéo ; un fichier d’ailleurs ne s
 	expect(demandes.filter(({ type }) => type === 'copier_dans_atelier')).toHaveLength(0);
 	await feuille.getByRole('button', { name: 'Copier dans le dossier de Régie' }).click();
 	await expect(page.locator('.avis')).toContainText('1 vidéo ajoutée');
+	await expect(feuille).toHaveCount(0);
+});
+
+test('deux dépôts coup sur coup : le dernier reste, même si le premier répond après', async ({ page }) => {
+	await bancJoue(page, {
+		demarrage: demarrage(atelier()), videos: MELANGE, travaux: [],
+		examiner_depot: ({ lieux: [lieu] }: { lieux: string[] }) => [{ type: 'ailleurs', nom: lieu.split('/').at(-1), lieu, genre: 'video' }],
+	});
+	const repondre = await retenir(page, 'examiner_depot');
+	const lieux: string[] = [];
+	await annonces(page, () => lieux.splice(0).map((lieu) => ({ nom: 'depot', donnees: [lieu] })));
+	await page.goto('/#/videos/finir');
+	await expect(lignes(page)).toHaveCount(8);
+	lieux.push('/Bureau/lent.mp4', '/Bureau/vite.mp4');
+	const feuille = page.getByRole('dialog', { name: 'Fichiers déposés' });
+	await expect(feuille).toContainText('vite.mp4');
+	await apresReponse(page, 'lent.mp4', repondre);
+	await expect(feuille).toContainText('vite.mp4');
+});
+
+test('un dépôt refermé pendant l’examen ne se rouvre pas tout seul', async ({ page }) => {
+	await bancJoue(page, { demarrage: demarrage(atelier()), videos: MELANGE, travaux: [], examiner_depot: [{ type: 'ailleurs', nom: 'lent.mp4', lieu: '/Bureau/lent.mp4', genre: 'video' }] });
+	const repondre = await retenir(page, 'examiner_depot');
+	const lieux: string[] = [];
+	await annonces(page, () => lieux.splice(0).map((lieu) => ({ nom: 'depot', donnees: [lieu] })));
+	await page.goto('/#/videos/finir');
+	await expect(lignes(page)).toHaveCount(8);
+	lieux.push('/Bureau/lent.mp4');
+	const feuille = page.getByRole('dialog', { name: 'Fichiers déposés' });
+	await expect(feuille).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(feuille).toHaveCount(0);
+	await apresReponse(page, 'lent.mp4', repondre);
 	await expect(feuille).toHaveCount(0);
 });
 

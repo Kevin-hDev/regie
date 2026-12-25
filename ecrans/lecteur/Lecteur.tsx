@@ -1,5 +1,5 @@
 // La vidéo sur fond noir et ses commandes. Ce qui se pose sur l'image (points des retours) vient de children.
-import { Maximize, Pause, Play, Repeat, SkipBack, StepBack, StepForward } from 'lucide-react';
+import { Maximize, Pause, Play, SkipBack, StepBack, StepForward } from 'lucide-react';
 import { useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { BoutonIcone } from '../composants/Bouton.tsx';
 import { useAvis } from '../composants/Avis.tsx';
@@ -32,7 +32,7 @@ function OndeSeule({ adresse }: { adresse: string }) {
 export function Lecteur({ lecteur, adresse, affiche, absence, illisible, son = false, quandTouche, children }: Props) {
 	const cadre = useRef<HTMLDivElement>(null);
 	const dire = useAvis();
-	const { lecture, dureeS, panne, format, boucle } = lecteur;
+	const { lecture, dureeS, panne, format } = lecteur;
 	const lisible = adresse !== null && !panne;
 	const toucher = (evenement: PointerEvent<HTMLElement>) => {
 		if (!quandTouche) return lecteur.basculer();
@@ -50,7 +50,10 @@ export function Lecteur({ lecteur, adresse, affiche, absence, illisible, son = f
 		<section className="lecteur" aria-label={T.LECTEUR}>
 			<div className="scene">
 				<div ref={cadre} className={son && lisible ? 'cadre son' : 'cadre'} style={son && lisible ? undefined : ({ aspectRatio: format, '--format': format } as CSSProperties)}>
-					{adresse !== null && <video className={son ? 'cache' : undefined} hidden={panne} ref={lecteur.poser} src={adresse} poster={affiche ?? undefined} playsInline preload="auto" aria-label="Vidéo" />}
+					{adresse !== null && (
+						<video ref={lecteur.poser} className={son ? 'cache' : undefined} hidden={panne} aria-label={T.VIDEO}
+							src={adresse} poster={affiche ?? undefined} playsInline preload="auto" />
+					)}
 					{son && lisible && <OndeSeule adresse={adresse} />}
 					{!lisible && affiche !== null && <img src={affiche} alt="" />}
 					{!lisible && <div className="sans-copie">{panne ? illisible : absence}</div>}
@@ -63,13 +66,12 @@ export function Lecteur({ lecteur, adresse, affiche, absence, illisible, son = f
 					<p><Instant lecteur={lecteur} /><span className="discret"> / {horloge(dureeS)}</span></p>
 					<div className="centre">
 						<BoutonIcone icone={SkipBack} nom={T.DEBUT} onClick={() => lecteur.aller(0)} />
-						<BoutonIcone icone={StepBack} nom="Image précédente" touche="," onClick={() => image(-1)} />
-						<BoutonIcone icone={lecture ? Pause : Play} className="lire" nom={lecture ? T.PAUSE : T.LIRE} touche="Espace" onClick={lecteur.basculer} />
-						<BoutonIcone icone={StepForward} nom="Image suivante" touche="." onClick={() => image(1)} />
+						<BoutonIcone icone={StepBack} nom={T.IMAGE_PRECEDENTE} touche="," onClick={() => image(-1)} />
+						<BoutonIcone icone={lecture ? Pause : Play} className="lire" nom={lecture ? T.PAUSE : T.LIRE} touche={T.ESPACE} onClick={lecteur.basculer} />
+						<BoutonIcone icone={StepForward} nom={T.IMAGE_SUIVANTE} touche="." onClick={() => image(1)} />
 					</div>
 					<div className="cote">
 						<ReglageSon lecteur={lecteur} />
-						<BoutonIcone icone={Repeat} nom={T.BOUCLE} aria-pressed={boucle} onClick={lecteur.changerBoucle} />
 						<BoutonIcone icone={Maximize} nom={T.PLEIN_ECRAN} onClick={agrandir} />
 					</div>
 				</div>

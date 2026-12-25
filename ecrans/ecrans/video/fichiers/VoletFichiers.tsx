@@ -1,5 +1,5 @@
 // Les fichiers du dossier : lequel se regarde, à quoi sert chacun, et comment l'emporter ailleurs.
-import { Ellipsis, FileText, Film, Image, Music, File, type LucideIcon } from 'lucide-react';
+import { Check, Ellipsis, FileText, Film, Image, Music, File, type LucideIcon } from 'lucide-react';
 import type { DragEvent } from 'react';
 import { useAvis } from '../../../composants/Avis.tsx';
 import { Bouton } from '../../../composants/Bouton.tsx';
@@ -56,7 +56,7 @@ export function VoletFichiers({ detail: { fiche, fichiers, tronque }, regarde }:
 								<p className="nom-fichier">{fichier.nom}</p>
 								<p className="discret petit">{fr([fichier.role && T.ROLES[fichier.role], poids(fichier.octets), jourHeure(fichier.modifie_le)].filter(Boolean).join(', '))}</p>
 								{fichier.chemin === regarde
-									? <p className="petit regarde">{T.FICHIER_REGARDE}</p>
+									? <p className="discret petit regarde"><Check className="icone petite" aria-hidden />{T.FICHIER_REGARDE}</p>
 									: seRegarde(fichier) && <Bouton genre="lien" onClick={() => void designer('regarder', fichier.chemin)}>{T.REGARDER}</Bouton>}
 							</div>
 							<Menu nom={T.actionsSur(fichier.nom)} icone={Ellipsis} sections={sections(fichier)} />

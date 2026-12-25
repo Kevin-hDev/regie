@@ -1,5 +1,7 @@
 // Le lecteur : une vidéo, son état réel et son instant. L'instant se suit à part, pour ne pas redessiner l'écran 60 fois par seconde.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAvis } from '../composants/Avis.tsx';
+import { LECTURE_REFUSEE } from '../textes/video.ts';
 
 export const VITESSES = [0.5, 1, 1.5, 2];
 /** Quand la cadence du fichier n'est pas connue. */
@@ -7,15 +9,15 @@ const IMAGES_PAR_S = 30;
 
 export type Lecteur = {
 	poser: (video: HTMLVideoElement | null) => void; element: () => HTMLVideoElement | null; pret: boolean; panne: boolean;
-	lecture: boolean; dureeS: number; vitesse: number; muet: boolean; volume: number; boucle: boolean; format: number; /** La durée d'une image, en secondes. */ imageS: number;
+	lecture: boolean; dureeS: number; vitesse: number; muet: boolean; format: number; /** La durée d'une image, en secondes. */ imageS: number;
 	instant: () => number; suivre: (quand: () => void) => () => void;
 	lire: () => void; pause: () => void; basculer: () => void; aller: (secondes: number) => void;
-	changerVitesse: (vitesse: number) => void; changerMuet: () => void; changerVolume: (volume: number) => void; changerBoucle: () => void; recharger: () => void;
+	changerVitesse: (vitesse: number) => void; changerMuet: () => void; recharger: () => void;
 };
 
 export function useLecteur(dureeConnue: number | null, imagesParS: number | null = null): Lecteur {
 	const [video, setVideo] = useState<HTMLVideoElement | null>(null);
-	const [etat, setEtat] = useState({ pret: false, panne: false, lecture: false, dureeS: 0, vitesse: 1, muet: false, volume: 1, boucle: false, format: 9 / 16 });
+	const [etat, setEtat] = useState({ pret: false, panne: false, lecture: false, dureeS: 0, vitesse: 1, muet: false, format: 9 / 16 });
 	const abonnes = useRef(new Set<() => void>());
 	// Pendant un déplacement, la vidéo rend encore l'ancien instant : on montre celui qui est demandé.
 	const cible = useRef<number | null>(null);
@@ -29,7 +31,11 @@ export function useLecteur(dureeConnue: number | null, imagesParS: number | null
 		let image = 0;
 		const boucle = () => { prevenir(); image = video.paused ? 0 : requestAnimationFrame(boucle); };
 		const relire = () => {
-			setEtat({ pret: video.readyState >= 1, panne: video.error !== null, lecture: !video.paused && !video.ended, dureeS: Number.isFinite(video.duration) ? video.duration : 0, vitesse: video.playbackRate, muet: video.muted, volume: video.volume, boucle: video.loop, format: video.videoWidth > 0 ? video.videoWidth / video.videoHeight : 9 / 16 });
+			setEtat({
+				pret: video.readyState >= 1, panne: video.error !== null, lecture: !video.paused && !video.ended,
+				dureeS: Number.isFinite(video.duration) ? video.duration : 0, vitesse: video.playbackRate, muet: video.muted,
+				format: video.videoWidth > 0 ? video.videoWidth / video.videoHeight : 9 / 16,
+			});
 			if (!video.paused && image === 0) image = requestAnimationFrame(boucle);
 			if (video.readyState >= 1) dernier.current = { instant: video.currentTime, lisait: !video.paused && !video.ended };
 			prevenir();
@@ -66,9 +72,17 @@ export function useLecteur(dureeConnue: number | null, imagesParS: number | null
 	}, [video, prevenir]);
 
 	const dureeS = etat.dureeS || dureeConnue || 0;
+	const dire = useAvis();
 	return useMemo((): Lecteur => {
 		const instant = () => suivante.current ?? cible.current ?? video?.currentTime ?? 0;
-		const lire = () => { video?.play().catch((cause: DOMException) => { if (cause.name !== 'AbortError') console.warn('Lecture refusée', cause.name); }); };
+		const lire = () => {
+			video?.play().catch((cause: DOMException) => {
+				if (cause.name === 'AbortError') return;
+				console.warn('Lecture refusée', cause.name);
+				// Un fichier illisible se dit déjà à la place de la vidéo.
+				if (video.error === null) dire(LECTURE_REFUSEE, { erreur: true });
+			});
+		};
 		const pause = () => video?.pause();
 		return {
 			...etat, dureeS, imageS: 1 / (imagesParS || IMAGES_PAR_S), poser: setVideo, element: () => video, instant,
@@ -83,9 +97,7 @@ export function useLecteur(dureeConnue: number | null, imagesParS: number | null
 			},
 			changerVitesse: (vitesse) => { if (video) { video.defaultPlaybackRate = vitesse; video.playbackRate = vitesse; } },
 			changerMuet: () => { if (video) video.muted = !video.muted; },
-			changerVolume: (volume) => { if (video) { video.volume = Math.max(0, Math.min(1, volume)); video.muted = volume <= 0; } },
-			changerBoucle: () => { if (video) { video.loop = !video.loop; setEtat((avant) => ({ ...avant, boucle: video.loop })); } },
 			recharger: () => { video?.load(); },
 		};
-	}, [video, etat, dureeS, imagesParS, prevenir]);
+	}, [video, etat, dureeS, imagesParS, prevenir, dire]);
 }

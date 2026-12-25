@@ -76,3 +76,14 @@ export async function banc(page: Page, reponses: Parameters<typeof bancJoue>[1],
 }
 
 export const lecture = (page: Page) => page.evaluate(() => { const video = document.querySelector('video')!; return { instant: video.currentTime, arretee: video.paused }; });
+
+export const FAIT = { action: 'a1' };
+export const jouer = (page: Page) => page.waitForFunction(() => (document.querySelector('video')?.readyState ?? 0) >= 2);
+export const bouton = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
+/** L'écran d'une vidéo, où chaque geste réussit. */
+export async function ouvrir(page: Page, forme: Forme = 'vertical', options: Parameters<typeof detail>[1] = {}): Promise<Banc> {
+	const joue = await banc(page, { video: detail(forme, options), ajouter_retour: FAIT, modifier_retour: FAIT, retirer_retour: FAIT, designer: FAIT, renommer: FAIT, classer: FAIT });
+	await page.goto('/#/video/v1');
+	return joue;
+}

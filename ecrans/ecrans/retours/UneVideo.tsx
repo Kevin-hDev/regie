@@ -32,8 +32,20 @@ export function UneVideo({ video }: { video: VideoVue }) {
 	const { agir } = useAction();
 	const { direAvecAnnuler } = useAnnulation();
 	const dire = useAvis();
-	const fait = (retour: Retour) => agir({ type: 'modifier_retour', video: video.id, retour: retour.id, texte: null, etat: 'fait', reponse: null })
-		.then((rendu) => direAvecAnnuler(T.MARQUE_FAIT, rendu), (cause: unknown) => dire(enErreur(cause).message, { erreur: true }));
+	const fait = async (retour: Retour, bouton: HTMLElement) => {
+		// La ligne va disparaître avec le clavier : il passe à la suivante, ou à la précédente si c'était la dernière.
+		const tous = [...document.querySelectorAll<HTMLElement>('.ses-retours li button')];
+		const rang = tous.indexOf(bouton);
+		const voisin = tous[rang + 1] ?? tous[rang - 1];
+		const auClavier = document.activeElement === bouton;
+		try {
+			direAvecAnnuler(T.MARQUE_FAIT, await agir({ type: 'modifier_retour', video: video.id, retour: retour.id, texte: null, etat: 'fait', reponse: null }));
+			const actuel = document.activeElement;
+			if (auClavier && (actuel === bouton || actuel === document.body)) (voisin?.isConnected ? voisin : document.querySelector('main'))?.focus();
+		} catch (cause) {
+			dire(enErreur(cause).message, { erreur: true });
+		}
+	};
 	const ouverts = donnees?.fiche.retours.filter(({ etat: un }) => un === 'ouvert').sort((un, autre) => un.instant_s - autre.instant_s) ?? [];
 	return (
 		<li ref={approche} className="video-a-retoucher" style={{ '--reserve': video.retours_ouverts } as React.CSSProperties}>
@@ -50,7 +62,7 @@ export function UneVideo({ video }: { video: VideoVue }) {
 									<span className="instant">{horloge(retour.instant_s)}</span>
 								</a>
 								<p className="texte-libre">{retour.texte}{retour.par === 'ia' && <span className="par-ia">{T.PAR_IA}</span>}</p>
-								<BoutonIcone icone={Check} nom={T.FAIT} onClick={() => void fait(retour)} />
+								<BoutonIcone icone={Check} nom={T.FAIT} onClick={({ currentTarget }) => void fait(retour, currentTarget)} />
 							</li>
 						))}
 					</ul>

@@ -17,7 +17,8 @@
 .onde path { stroke: var(--onde); stroke-width: 1.6; stroke-linecap: round; }
 .piste.voix .rail { background: var(--fond-voix); }
 .piste.voix .onde path { stroke: var(--onde-voix); }
-.piste.image .rail { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; touch-action: none; }
+/* Toutes les places dès le départ : chaque image arrive à la sienne. */
+.piste.image .rail { display: grid; grid-template-columns: repeat(var(--images), 1fr); touch-action: none; }
 .piste.voix .rail { touch-action: none; }
 .piste.image img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .dans-rail { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--texte-petit); color: var(--encre-2); }

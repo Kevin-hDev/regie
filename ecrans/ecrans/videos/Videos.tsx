@@ -62,7 +62,7 @@ export function Videos({ vue }: { vue: Vue }) {
 		noterOrdre(visibles.map((video) => video.id), vue);
 		aller(lienVideo(id));
 	};
-	const choisie = selection.size > 0 ? visibles.find(({ id }) => selection.has(id) && id === choisi) ?? visibles.find(({ id }) => selection.has(id)) : undefined;
+	const choisie = selection.size === 1 ? visibles.find(({ id }) => selection.has(id)) : undefined;
 	const filtre = nombreDeFiltres(filtres) > 0 || filtres.mots !== '';
 	// « À finir » montre aussi la colonne « Publiées », sans la compter.
 	const comptees = vue === 'finir' ? visibles.filter(({ etape }) => etape.type !== 'publiee') : visibles;
@@ -89,9 +89,9 @@ export function Videos({ vue }: { vue: Vue }) {
 						: <Liste key={forme} nom={VUES[vue]} defile grille={forme === 'grille'} elements={visibles} cle={({ id }) => id} selection={selection} quandSelection={setChoix} {...commun}
 							rendu={(video) => (forme === 'grille' ? <CarteVideo video={video} listes={listes} /> : <LigneVideo video={video} listes={listes} />)} />}
 				</Zone>
-				{(selection.size > 1 || (selection.size === 1 && !apercu)) && <BarreSelection ids={[...selection]} listes={listes} classer={classer} retirer={retirer} enCours={enCours} />}
+				{selection.size > 0 && !apercu && <BarreSelection ids={[...selection]} listes={listes} classer={classer} retirer={retirer} enCours={enCours} />}
 			</div>
-			{apercu && <Apercu video={choisie} nombre={selection.size} listes={listes} ouvrir={ouvrir} classer={classer} retirer={retirer} />}
+			{apercu && <Apercu video={choisie} listes={listes} ouvrir={ouvrir} classer={classer} retirer={retirer} />}
 			{apercu && <Poignee nom={LARGEUR_APERCU} garde="apercu" variable="--apercu" zone=".apercu" vers="gauche" min={220} max={520} />}
 		</Ecran>
 	);

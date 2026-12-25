@@ -12,7 +12,7 @@ export const TOUT_VOIR = 'Tout voir';
 export const SANS_VIDEO = "Aucune vidéo pour l'instant. Ajoute le dossier où tu les ranges : tu verras ici celles à finir, ce qu'il leur manque, et les dernières modifiées.";
 
 export const aTrier = (nombre: number): string => combien(nombre, 'vidéo à trier', 'vidéos à trier');
-/** La barre latérale compte les vidéos à retoucher : quand les deux nombres diffèrent, la ligne dit les deux. */
+/** Un retour par vidéo : le nombre de vidéos n'apprendrait rien de plus. */
 export const retours = (nombre: number, videos: number): string => (nombre === videos ? retoursOuverts(nombre) : `${retoursOuverts(nombre)} dans ${combien(videos, 'vidéo')}`);
 export const dossiersAbsents = (noms: string[]): string => (noms.length === 1 ? `Le dossier « ${noms[0]} » est absent de cet ordinateur` : `${noms.length} dossiers de vidéos sont absents de cet ordinateur`);
 export const fichesDeCote = (illisibles: number, conflits: number): string => [

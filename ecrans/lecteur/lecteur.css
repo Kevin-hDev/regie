@@ -10,17 +10,16 @@
 .toucher { position: absolute; inset: 0; touch-action: manipulation; }
 .toucher[data-vise] { cursor: crosshair; }
 .sans-copie { position: absolute; inset: 0; display: grid; place-content: center; padding: var(--e9); background: var(--voile); text-align: center; text-wrap: balance; }
-.commandes { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: var(--outils); padding: 0 var(--e7); }
+/* Rangées de droite à gauche et de bas en haut : quand la place manque, c'est l'instant qui passe seul, au-dessus des boutons. */
+.commandes { display: flex; flex-flow: row-reverse wrap-reverse; align-items: center; min-height: var(--outils); padding: 0 var(--e7); }
 .commandes > div { display: flex; align-items: center; gap: var(--e2); }
-.commandes .cote { justify-content: flex-end; }
-.commandes .reglage { display: block; width: calc(var(--commande) * 2.5); }
-.commandes .reglage :is(label, output) { position: absolute; width: var(--trait); height: var(--trait); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.commandes > :is(p, .cote) { flex: 1 0 0; min-width: max-content; }
+.commandes .cote { order: -1; justify-content: flex-end; }
 .commandes .lire { color: var(--encre-forte); }
 .commandes .lire .icone { fill: currentColor; }
-.commandes p { white-space: nowrap; }
-/* Lecteur étroit (volets élargis, zoom) : les boutons passent avant l'instant. */
+.commandes > p { order: 1; white-space: nowrap; }
+/* Lecteur étroit : volets élargis, zoom. */
 @container (max-width: 30em) {
-	.commandes { padding: 0 var(--e4); grid-template-columns: auto 1fr; }
-	.commandes p, .commandes .reglage { display: none; }
+	.commandes { padding: 0 var(--e4); }
 	.commandes > div { gap: 0; }
 }

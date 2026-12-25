@@ -1,7 +1,7 @@
 // Quelques images de la vidéo, prises à intervalles réguliers, pour la piste « Image ».
 import { useEffect, useState } from 'react';
 
-const IMAGES = 12;
+export const IMAGES = 12;
 const LARGEUR = 54;
 const VIDEOS_GARDEES = 20;
 const gardees = new Map<string, string[]>();
@@ -37,12 +37,17 @@ async function prendre(adresse: string, arret: AbortSignal, montrer: (images: st
 	}
 }
 
-export function useBande(adresse: string | null): string[] {
-	const [prises, setPrises] = useState<{ adresse: string; images: string[] } | null>(null);
+/** Les images déjà prises, au plus `IMAGES` ; null : ce fichier n'en donne pas. */
+export function useBande(adresse: string | null): string[] | null {
+	const [prises, setPrises] = useState<{ adresse: string; images: string[] | null } | null>(null);
 	useEffect(() => {
 		if (adresse === null || gardees.has(adresse)) return;
 		const arret = new AbortController();
-		prendre(adresse, arret.signal, (images) => setPrises({ adresse, images })).catch((cause: unknown) => { if (!arret.signal.aborted) console.warn('Images de la piste', cause); });
+		prendre(adresse, arret.signal, (images) => setPrises({ adresse, images })).catch((cause: unknown) => {
+			if (arret.signal.aborted) return;
+			console.warn('Images de la piste', cause);
+			setPrises({ adresse, images: null });
+		});
 		return () => arret.abort();
 	}, [adresse]);
 	if (adresse === null) return [];

@@ -2,8 +2,9 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { Bouton } from '../../../composants/Bouton.tsx';
 import { Champ } from '../../../composants/Champ.tsx';
-import { fr } from '../../../textes/francais.ts';
 import { RETOUR_CARACTERES } from '../../../plateforme/contrat/bornes.ts';
+import { FERMER } from '../../../textes/composants.ts';
+import { fr } from '../../../textes/francais.ts';
 import * as T from '../../../textes/retours.ts';
 import { horloge } from '../../../textes/temps.ts';
 import type { Retours } from './useRetours.ts';
@@ -39,7 +40,7 @@ export function Saisie({ retours, image }: { retours: Retours; /** Faux : rien Ã
 			)}
 			<div className="boutons">
 				<Bouton genre="fort" enCours={enCours} disabled={brouillon.texte.trim() === ''} onClick={retours.enregistrer}>{T.ENREGISTRER}</Bouton>
-				<Bouton onClick={retours.fermer}>{T.FERMER}</Bouton>
+				<Bouton onClick={retours.fermer}>{FERMER}</Bouton>
 				<Bouton onClick={retours.jeter}>{T.JETER}</Bouton>
 			</div>
 		</div>
