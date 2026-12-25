@@ -54,6 +54,8 @@ pub enum EtatFichier {
     SourceAbsente,
     /// Sa taille change encore, ou sa durée ne se lit pas : sans doute un export en cours.
     EnEcriture,
+    /// Rangé par iCloud ou OneDrive, pas encore sur cet ordinateur : l'ouvrir lancerait son téléchargement.
+    DansLeNuage,
 }
 
 /// Mesuré par FFprobe, gardé en cache, refait si le fichier change.
