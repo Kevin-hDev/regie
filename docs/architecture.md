@@ -87,7 +87,12 @@ L'atelier, un dossier visible choisi par l'utilisateur :
 atelier.json              FicheAtelier : étapes, sources ; 32 Mo au plus
 fiches/<id>.json          Fiche : une par vidéo ; 16 Mo au plus, et 256 Mo pour toutes
 textes/<id>/<cle>/<version>.txt    20 versions par texte ; <cle> = empreinte du chemin
-historique/<id>.json      une par action annulable, 100 au plus
+historique/<id>.json      une par action qui touche plusieurs vidéos, l'atelier ou la bibliothèque ; 100 au plus
+historique/<video>/<id>.json    celles d'une vidéo : 100 au plus, pour les 12 dernières vidéos touchées
+bibliotheque/<id>.json    Element : un son ou une image ; 1 Mo au plus, et 64 Mo pour tous
+bibliotheque/<id>/<fichier>     le son ou l'image lui-même ; ne change jamais
+bibliotheque/<id>/preuves/<fichier>
+couvertures/<video>/<empreinte>.jpg    les 10 dernières images fabriquées pour une vidéo, pour y revenir
 Videos/                   une source, créée quand on y copie le premier fichier
 .verrou
 ```
@@ -115,14 +120,24 @@ exemple-garde/<date>/         ce que l'utilisateur y avait mis, ou remplacé
 
 1. **Écrire** : fichier à côté, `sync_all`, renommage, dans `ecriture.rs` seulement. Un lot de fiches se note d'abord en entier dans l'intention, puis ne vide le cache du disque qu'une fois, à la fin. Ce que Régie ne saurait pas relire ne s'écrit pas : l'action est refusée avant la première écriture. Une fois le fichier en place, un ménage qui échoue (rendre le nom durable, retirer les actions ou les versions en trop) se note au journal, et l'action est réussie. *Dire « raté » ferait effacer, ou refaire, ce qui est écrit.* Une action coupée en route se finit dans `Etat::atelier`, par où passent toutes les actions, avant que la suivante lise quoi que ce soit. *Sinon elle calcule sur une mémoire en retard, et une vidéo change sans l'autre.* Un fichier réécrit garde ses droits, sa date de création (Mac et Windows) et ses étiquettes (Mac) : `identite.rs`.
 2. **Révision** : une fiche est relue juste avant d'être écrite. Si sa révision a changé, la modification est reposée sur la version du disque quand elle porte sur autre chose ; sinon l'erreur est `change_ailleurs`.
-3. **Annuler** : une action garde l'état d'avant et l'empreinte de l'état d'après. Elle ne s'annule que si rien n'a changé depuis. L'annulation la retire de l'historique. Elle ne touche qu'à des textes : celui qu'elle remplace est d'abord gardé dans `textes/`, et celui qu'elle efface doit être encore vide. La liste montre toujours la plus récente, quoi qu'elle pèse, puis les autres tant qu'elles tiennent ensemble dans 128 Mo. *Une action sur des milliers de vidéos pèse des centaines de Mo.*
+3. **Annuler et rétablir** : une action garde l'état d'avant et l'empreinte de l'état d'après. Elle ne s'annule que si rien n'a changé depuis. Annulée, elle reste dans l'historique et garde à son tour l'état qu'elle vient de défaire : rétablir est le même geste joué dans l'autre sens. Une nouvelle action au même endroit (la même vidéo, ou l'historique commun) fait oublier celles qui y sont annulées. L'annulation ne touche qu'à des textes : celui qu'elle remplace est d'abord gardé dans `textes/`, et celui qu'elle efface doit être encore vide. La liste montre toujours la plus récente, quoi qu'elle pèse, puis les autres tant qu'elles tiennent ensemble dans 128 Mo. *Une action sur des milliers de vidéos pèse des centaines de Mo.*
 4. **Chemins** : relatif, sans `..`, résolu liens compris, puis comparé à la source ou à l'atelier. Un dossier jamais passé par `autoriser` est refusé. L'atelier peut venir de quelqu'un d'autre : chacun de ses morceaux passe par `chemins::morceau`, qui refuse un lien ou une autre sorte de fichier ; seule la racine peut être un lien, puisque l'utilisateur l'a choisie.
-5. **Fichiers de l'utilisateur** : jamais modifiés, sauf un texte qu'il modifie dans l'appli. Un seul endroit efface un dossier entier, `exemple/effacer.rs` : il ne reçoit aucun chemin, ne suit aucun lien et refuse un dossier sans marque. Il n'efface que ce que Régie a écrit : dans l'atelier de l'exemple, ce qui porte la place et le nom exacts d'un de ses fichiers ; à côté des vidéos, les fichiers de la marque restés tels quels, les textes de la marque même retouchés, et les textes vides ; partout, les fichiers du système (`.DS_Store`…). Tout le reste part dans `exemple-garde/`, `Videos/` compris, et l'appli dit où. *L'utilisateur a pu supprimer l'original depuis.*
+5. **Fichiers de l'utilisateur** : jamais modifiés, sauf un texte qu'il modifie dans l'appli. À côté de ses vidéos, Régie fabrique deux fichiers, `<nom>-finale.mp4` et `<nom>-couverture.jpg`, et ne remplace que ceux-là, tant que leur contenu est l'une des versions qu'elle y a écrites (`Fabrique::empreintes`). Changés par un autre programme, ils sont à l'utilisateur : la version suivante prend un autre nom. Un seul endroit efface un dossier entier, `exemple/effacer.rs` : il ne reçoit aucun chemin, ne suit aucun lien et refuse un dossier sans marque. Il n'efface que ce que Régie a écrit : dans l'atelier de l'exemple, ce qui porte la place et le nom exacts d'un de ses fichiers ; à côté des vidéos, les fichiers de la marque restés tels quels, les textes de la marque même retouchés, et les textes vides ; partout, les fichiers du système (`.DS_Store`…). Tout le reste part dans `exemple-garde/`, `Videos/` compris, et l'appli dit où. *L'utilisateur a pu supprimer l'original depuis.*
 6. **Lecture tolérante** : champ inconnu ignoré, champ manquant rempli par défaut, fichier illisible mis de côté et signalé. Une `version` plus récente que l'appli : lecture seule, et on le dit. Un fichier de l'atelier ou un texte se lit par `chemins::lire_borne` : fichier ordinaire vérifié avant de l'ouvrir, et taille bornée. Une fiche, `atelier.json` ou une action de l'historique qui dépasse ce que Régie peut écrire (`formats/verifier.rs`) compte pour illisible : signalée ou passée, jamais écrasée.
 7. **Programmes** : arguments en liste, durée bornée, arrêtables, `-nostdin -protocol_whitelist file,pipe`.
 8. **Travaux longs** : tous dans un même registre, qui sait les arrêter et attendre leur fin.
 9. **Erreurs** : une phrase simple qui dit pourquoi et quoi faire. Le détail va au journal, avec l'identifiant de l'opération, sans chemin ni nom de fichier.
-10. **Écrans** : chaque zone a ses quatre états (vide, en cours, en erreur, avec contenu). Tout se fait au clavier.
+10. **Bibliothèque** : un élément porte les 40 premiers caractères de l'empreinte de son fichier : le même fichier ajouté deux fois, ici ou sur un autre ordinateur, est le même élément. Retirer un élément ou une preuve n'efface que sa fiche : l'annulation retrouve le fichier. Régie dit ce que la licence notée exige, jamais « tu as le droit ».
+11. **Écrans** : chaque zone a ses quatre états (vide, en cours, en erreur, avec contenu). Tout se fait au clavier.
+
+## La musique d'une vidéo
+
+La pose part toujours de la vidéo sans musique, jamais de la dernière version finale. *Sinon chaque essai ajouterait une musique par-dessus la précédente.* L'image n'est pas recompressée.
+
+- **Même son à l'écoute et dans le fichier** : `ecrans/son/mixage.ts` et `crates/commandes/src/pose/mixage.rs` appliquent la même règle, tenue par les mêmes exemples chiffrés, `crates/commandes/src/pose/vecteurs-*.json`. L'un ne change pas sans l'autre.
+- **À jour ou dépassée** : `Fabrique::reglages` est l'empreinte de tout ce qui change le son (recette, vidéo de départ, pistes allumées). Un élément étant nommé d'après son contenu, son identifiant suffit.
+- **La pose n'est pas une action annulable** : défaire un volume après avoir posé rend la version finale dépassée, sans y toucher. Une seule exception : quand elle prend la place d'une version finale choisie par l'utilisateur.
+- **Ce que Régie fabrique n'est jamais pris pour une nouvelle vidéo**, et ne change pas ce qui se regarde : la vidéo de départ, avec les pistes par-dessus, a le même son.
 
 ## Vérifier
 

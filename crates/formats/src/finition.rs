@@ -32,6 +32,9 @@ pub struct Fabrique {
     /// La version finale seulement : l'empreinte de tout ce qui l'a produite.
     #[serde(default)]
     pub reglages: String,
+    /// La couverture seulement : l'image de la bibliothèque dont elle est partie.
+    #[serde(default)]
+    pub element: Option<Id>,
     pub le: String,
 }
 
