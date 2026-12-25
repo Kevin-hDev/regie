@@ -17,6 +17,7 @@ pub(crate) use revenir::revenir_a;
 pub(crate) use verifier::place_libre;
 
 use crate::atelier::Atelier;
+use crate::auteur::auteur;
 use crate::chemins::{morceau, Sorte};
 use crate::couvertures::Version;
 use crate::erreurs::disque;
@@ -117,7 +118,7 @@ pub(crate) struct Entree {
 
 impl Entree {
     pub(crate) fn nouvelle(quoi: impl Into<String>, video: Option<Id>, defaire: Vec<Defaire>) -> Self {
-        Self { version: VERSION_ENTREE, id: id_date(), le: maintenant(), quoi: quoi.into(), video, par: Auteur::Utilisateur, annulee: None, defaire }
+        Self { version: VERSION_ENTREE, id: id_date(), le: maintenant(), quoi: quoi.into(), video, par: auteur(), annulee: None, defaire }
     }
 }
 

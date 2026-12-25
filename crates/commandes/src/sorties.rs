@@ -1,10 +1,11 @@
 //! Quand une vidéo sort, et ce qu'elle y fait. Tout vient de l'utilisateur, et tout est dans la fiche de la vidéo.
 use crate::atelier::Atelier;
+use crate::auteur::auteur;
 use crate::erreurs::refus;
 use crate::horloge::{date, millis, nouvel_id, relue};
 use crate::videos::changer;
 use regie_formats::bornes::RELEVES_MAX;
-use regie_formats::{Auteur, Chiffres, CodeErreur, Erreur, Fait, Fiche, Id, LigneChiffres, Releve, Reseau, Sortie};
+use regie_formats::{Chiffres, CodeErreur, Erreur, Fait, Fiche, Id, LigneChiffres, Releve, Reseau, Sortie};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// L'horloge de cet ordinateur peut retarder un peu sur celle qui a donné la date.
@@ -92,10 +93,10 @@ pub(crate) fn noter_chiffres(atelier: &mut Atelier, video: &Id, reseau: Reseau, 
         match releve {
             Some(id) => {
                 let corrige = releves.iter_mut().find(|r| r.id == id).ok_or_else(releve_introuvable)?;
-                (corrige.le, corrige.chiffres) = (le, chiffres);
+                (corrige.le, corrige.chiffres, corrige.par) = (le, chiffres, auteur());
             }
             None if releves.len() >= RELEVES_MAX => return Err(refus(CodeErreur::Plein, &format!("Cette sortie a déjà {RELEVES_MAX} relevés. Retires-en, puis recommence."))),
-            None => releves.push(Releve { id: nouvel_id(), le, chiffres, par: Auteur::Utilisateur }),
+            None => releves.push(Releve { id: nouvel_id(), le, chiffres, par: auteur() }),
         }
         Ok(())
     })

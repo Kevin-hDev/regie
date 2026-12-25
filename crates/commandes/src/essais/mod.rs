@@ -3,6 +3,7 @@ mod adresses;
 mod annulation;
 mod atelier;
 mod attaques;
+mod auteur;
 mod bibliotheque;
 mod bibliotheque_ajout;
 mod bibliotheque_arret;

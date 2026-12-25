@@ -2,6 +2,7 @@
 mod aiguillage;
 mod annonces;
 mod atelier;
+mod auteur;
 mod autorisations;
 mod bibliotheque;
 mod cache;
