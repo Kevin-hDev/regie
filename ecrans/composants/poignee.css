@@ -1,0 +1,12 @@
+/* Posée sur le bord d'une zone de grille : elle ne prend aucune place. À droite d'une liste, elle reste du côté du volet :
+   à cheval, elle couvrirait la barre de défilement de la liste. */
+.poignee { position: absolute; z-index: 6; touch-action: none; }
+.poignee::after { content: ''; position: absolute; border-radius: var(--rond); }
+.poignee:hover::after, .poignee:focus-visible::after, .poignee[data-tire]::after { background: var(--accent-anneau); }
+.poignee:focus-visible { outline: none; }
+.poignee[data-vers='droite'], .poignee[data-vers='gauche'] { top: 0; bottom: 0; width: var(--prise-bord); cursor: col-resize; }
+.poignee[data-vers='droite'] { right: calc(-1 * var(--prise-bord)); }
+.poignee[data-vers='gauche'] { left: 0; }
+.poignee[data-vers='haut'] { left: 0; right: 0; top: calc(var(--prise-bord) / -2); height: var(--prise-bord); cursor: row-resize; }
+.poignee:is([data-vers='droite'], [data-vers='gauche'])::after { top: 0; bottom: 0; left: 0; width: var(--e1); }
+.poignee[data-vers='haut']::after { left: 0; right: 0; top: calc(50% - var(--e1) / 2); height: var(--e1); }

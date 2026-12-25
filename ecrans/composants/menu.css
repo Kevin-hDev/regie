@@ -1,0 +1,12 @@
+.bouton-menu { display: inline-flex; align-items: center; justify-content: center; gap: var(--e2); height: var(--commande); padding: 0 var(--e4) 0 var(--e5); border-radius: var(--rond); background: var(--champ); font-weight: 500; flex: none; max-width: 100%; }
+.bouton-menu.seul { width: var(--commande); padding: 0; background: none; color: var(--encre-2); }
+.bouton-menu:hover { background: var(--bouton-survol); }
+.bouton-menu[data-actif] { color: var(--accent-texte); }
+.bouton-menu .petite { color: var(--encre-2); }
+.menu { position: fixed; inset: auto; margin: 0; border: 0; padding: var(--e2); min-width: var(--menu-l); max-width: calc(100vw - 2 * var(--e4)); max-height: calc(100dvh - 2 * var(--e4)); border-radius: var(--rayon-moyen); background: var(--feuille); color: var(--encre); box-shadow: var(--ombre-flottante); overscroll-behavior: contain; }
+.menu [role='group'] + [role='group'] { border-top: var(--trait) solid var(--filet); margin-top: var(--e2); padding-top: var(--e2); }
+.menu p { padding: var(--e2) var(--e4); font-size: var(--texte-mini); font-weight: 600; color: var(--encre-3); }
+.menu button { display: flex; align-items: center; gap: var(--e3); width: 100%; height: var(--commande); padding: 0 var(--e5) 0 var(--e3); border-radius: var(--rayon); }
+.menu button .icone { opacity: 0; }
+.menu button .icone[data-visible='true'] { opacity: 1; }
+.menu button:hover, .menu button:focus-visible { background: var(--ligne); color: var(--encre-forte); outline: none; }

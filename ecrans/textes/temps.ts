@@ -1,0 +1,54 @@
+// Dates et durées, à l'heure de Paris quel que soit l'appareil.
+import { fr } from './francais.ts';
+
+const PARIS = 'Europe/Paris';
+const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fr-FR', { timeZone: PARIS, ...options });
+const JOUR = format({ day: 'numeric', month: 'short' });
+const JOUR_AN = format({ day: 'numeric', month: 'short', year: 'numeric' });
+const JOUR_SEMAINE = format({ weekday: 'short', day: 'numeric', month: 'short' });
+const JOUR_LONG = format({ weekday: 'long', day: 'numeric', month: 'long' });
+const MOIS = format({ month: 'long', year: 'numeric' });
+const CLE = new Intl.DateTimeFormat('en-CA', { timeZone: PARIS, year: 'numeric', month: '2-digit', day: '2-digit' });
+const HEURE = new Intl.DateTimeFormat('en-GB', { timeZone: PARIS, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+export type Instant = string | number | Date;
+const date = (instant: Instant) => new Date(instant);
+export const estInstant = (instant: Instant): boolean => !Number.isNaN(date(instant).getTime());
+const ecrire = (outil: Intl.DateTimeFormat) => (instant: Instant): string => (estInstant(instant) ? fr(outil.format(date(instant))) : 'date inconnue');
+
+/** « 24 déc. », avec l'année quand ce n'est pas celle en cours. */
+export const jour = (instant: Instant, maintenant: Instant = Date.now()): string => ecrire(estInstant(instant) && cleJour(instant).slice(0, 4) !== cleJour(maintenant).slice(0, 4) ? JOUR_AN : JOUR)(instant);
+export const jourSemaine = ecrire(JOUR_SEMAINE);
+export const jourLong = ecrire(JOUR_LONG);
+export const mois = ecrire(MOIS);
+
+/** « 15 h 07 » */
+export function heure(instant: Instant): string {
+	if (!estInstant(instant)) return 'heure inconnue';
+	const [heures, minutes] = HEURE.format(date(instant)).split(':');
+	return `${Number(heures)}\u00a0h\u00a0${minutes}`;
+}
+export const jourHeure = (instant: Instant): string => (estInstant(instant) ? `${jour(instant)} à ${heure(instant)}` : 'date inconnue');
+
+/** Le jour de Paris, en « 2026-12-24 » : sert à ranger, jamais à afficher. */
+export const cleJour = (instant: Instant): string => CLE.format(date(instant));
+
+/** « 1 min 03 », « 42 s », « 12,4 s » si dixieme. */
+export function duree(secondes: number, { dixieme = false } = {}): string {
+	const total = dixieme ? Math.round(secondes * 10) / 10 : Math.round(secondes);
+	if (total < 60) return `${total.toLocaleString('fr-FR', { minimumFractionDigits: dixieme ? 1 : 0 })}\u00a0s`;
+	return `${Math.floor(total / 60)}\u00a0min\u00a0${String(Math.floor(total % 60)).padStart(2, '0')}`;
+}
+
+/** « 1:03 », ou « 1:03,4 » : la forme d'une horloge de lecteur. */
+export function horloge(secondes: number, { dixieme = false } = {}): string {
+	const dixiemes = Math.max(0, dixieme ? Math.round(secondes * 10) : Math.floor(secondes + 1e-6) * 10);
+	const reste = `${Math.floor(dixiemes / 600)}:${String(Math.floor(dixiemes / 10) % 60).padStart(2, '0')}`;
+	return dixieme ? `${reste},${dixiemes % 10}` : reste;
+}
+
+/** « 12 Mo », « 0,4 Mo ». */
+export function poids(octets: number): string {
+	const mega = octets / 1e6;
+	return `${mega.toLocaleString('fr-FR', { maximumFractionDigits: mega < 10 ? 1 : 0 })}\u00a0Mo`;
+}

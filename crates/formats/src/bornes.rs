@@ -1,0 +1,19 @@
+//! Les limites de l'appli. Une collection nourrie de l'extérieur a toujours la sienne ici.
+pub const VIDEOS_MAX: usize = 5_000;
+pub const SOURCES_MAX: usize = 50;
+pub const LISTES_MAX: usize = 20;
+pub const ETAPES_MIN: usize = 2;
+pub const ETAPES_MAX: usize = 12;
+pub const RETOURS_MAX: usize = 500;
+pub const RETOUR_CARACTERES: usize = 2_000;
+pub const NOM_CARACTERES: usize = 200;
+pub const CHEMIN_CARACTERES: usize = 4_096;
+pub const RECHERCHE_CARACTERES: usize = 200;
+pub const TEXTE_OCTETS: usize = 20 * 1024 * 1024;
+pub const VERSIONS_PAR_TEXTE: usize = 20;
+pub const ACTIONS_ANNULABLES: usize = 100;
+pub const DEPOT_FICHIERS: usize = 500;
+pub const CACHE_OCTETS: u64 = 5 * 1024 * 1024 * 1024;
+pub const JOURNAL_OCTETS: u64 = 5 * 1024 * 1024;
+/// Douze heures : au-delà, une seconde donnée par un écran est une erreur.
+pub const INSTANT_MAX_S: f64 = 43_200.0;

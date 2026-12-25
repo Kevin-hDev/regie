@@ -1,0 +1,13 @@
+.liste { padding: var(--e2) var(--e4) var(--e8); }
+.liste > li { display: flex; align-items: center; min-height: var(--ligne-liste); padding: 0 var(--e6); border-radius: var(--rayon); }
+.liste > li:nth-child(odd) { background: var(--rayure); }
+.liste > li:hover { background: var(--survol); }
+.liste > li[aria-selected='true'] { background: var(--ligne); color: var(--encre-forte); }
+.liste > li[aria-selected='true'] .discret { color: var(--encre-choisie); }
+.liste > li:focus-visible, .grille > li:focus-visible { outline-offset: calc(-1 * var(--e1)); }
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--affiche-grille), 1fr)); gap: var(--e8) var(--e7); padding: var(--e8) var(--e9); }
+.grille > li { border-radius: var(--rayon-moyen); }
+.grille > li[aria-selected='true'] .affiche { box-shadow: 0 0 0 var(--e1) var(--fond), 0 0 0 calc(var(--e1) + var(--anneau)) var(--accent); }
+.grille > li:hover .affiche { filter: brightness(1.12); }
+.fin-de-liste { height: var(--trait); }
+@media (max-width: 600px) { .liste > li { padding-block: var(--e4); } }

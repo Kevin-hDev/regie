@@ -1,0 +1,8 @@
+.feuille { border: 0; padding: 0; margin: auto; width: min(var(--feuille-l), calc(100vw - 2 * var(--e6))); max-height: min(85dvh, 100dvh - 2 * var(--e8)); border-radius: var(--rayon-grand); background: var(--feuille); color: var(--encre); box-shadow: var(--ombre-flottante); overflow: hidden; }
+.feuille[data-large] { width: min(var(--lecture-l), calc(100vw - 2 * var(--e6))); }
+.feuille::backdrop { background: var(--voile); }
+.feuille > div { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: inherit; }
+.feuille header { display: flex; align-items: center; gap: var(--e4); padding: var(--e5) var(--e6) var(--e5) var(--e8); border-bottom: var(--trait) solid var(--filet); }
+.feuille header h2 { flex: 1; }
+.corps-feuille { overscroll-behavior: contain; padding: var(--e7) var(--e8) var(--e8); display: grid; gap: var(--e6); align-content: start; }
+.feuille footer { display: flex; justify-content: flex-end; gap: var(--e4); padding: var(--e6) var(--e8); border-top: var(--trait) solid var(--filet); }

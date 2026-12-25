@@ -1,0 +1,91 @@
+# Architecture
+
+Régie suit des vidéos du tournage à la publication. Tout reste sur l'ordinateur de l'utilisateur, dans des fichiers simples.
+
+## Les morceaux
+
+```
+crates/formats/     les données et la liste fermée des actions ; ne touche ni au disque, ni à l'écran
+crates/commandes/   tout ce que fait l'appli, sans Tauri ni écran
+crates/appli/       la fenêtre Tauri : fait passer les actions, sert les médias, ouvre les dialogues
+crates/banc/        jamais livré : les vraies commandes derrière une adresse locale, pour essayer les écrans dans un navigateur
+ecrans/             React ; plateforme/ est la seule porte vers le reste
+ecrans/plateforme/contrat/   fabriqué par ts-rs avec `cargo test -p regie-formats` ; ne se modifie pas à la main
+essais/             Playwright, contre le banc
+verifs/             contrôles du dépôt
+```
+
+Les dépendances vont dans un seul sens : écrans → appli → commandes → formats.
+
+## Une seule porte
+
+```rust
+pub struct Lieux {
+    /// Réglages de l'ordinateur, cache et journal.
+    pub donnees: PathBuf,
+    /// Où proposer le premier atelier.
+    pub personnel: PathBuf,
+}
+pub struct Programmes { pub ffmpeg: Option<PathBuf>, pub ffprobe: Option<PathBuf> }
+
+impl Regie {
+    pub fn ouvrir(lieux: Lieux, programmes: Programmes, version_appli: &str) -> Result<Self, Erreur>;
+    /// Vérifie la demande, l'exécute, rend la réponse qui porte le même nom.
+    pub fn agir(&self, action: Action) -> Result<Reponse, Erreur>;
+    /// Un dossier ou des fichiers que l'utilisateur vient de choisir ou de déposer. Rend les `lieu` à redonner dans une action.
+    pub fn autoriser(&self, lieux: &[PathBuf]) -> Result<Vec<String>, Erreur>;
+    /// Le fichier derrière une adresse de média, ou un refus.
+    pub fn media(&self, adresse: &str) -> Result<PathBuf, Erreur>;
+    /// Le chemin réel d'un fichier d'une vidéo, pour le montrer ou le glisser dehors.
+    pub fn fichier(&self, video: &Id, chemin: &str) -> Result<PathBuf, Erreur>;
+    pub fn ecouter(&self, oreille: Box<dyn Fn(Evenement) + Send + Sync>);
+    /// Arrête les travaux, attend leur fin (5 s au plus), rend le verrou.
+    pub fn fermer(&self);
+}
+```
+
+`Regie` se partage entre fils (`Send + Sync`). La fenêtre, le banc et la porte des IA appellent cette même fonction `agir`. *Une commande par action obligerait à recopier chaque signature côté écran.*
+
+Quatre gestes n'y passent pas, parce qu'ils appartiennent à la machine : choisir un dossier, montrer un fichier, glisser un fichier dehors, ouvrir un lien `https`.
+
+**Adresse de média** : `m/<jeton>`, le jeton étant fabriqué par `commandes` pour un fichier précis et gardé en mémoire (20 000 au plus, les plus anciens retirés). L'écran n'y voit aucun chemin et ne peut pas en inventer. La fenêtre et le banc y ajoutent leur début d'adresse et servent des plages d'octets, par morceaux de 1 Mo.
+
+## Sur le disque
+
+L'atelier, un dossier visible choisi par l'utilisateur :
+
+```
+atelier.json              FicheAtelier : étapes, sources
+fiches/<id>.json          Fiche : une par vidéo
+textes/<id>/<cle>/<version>.txt    20 versions par texte ; <cle> = empreinte du chemin
+historique/<id>.json      une par action annulable, 100 au plus
+Videos/                   une source, créée quand on y copie le premier fichier
+.verrou
+```
+
+Les fiches ne sont pas dans `videos/` : sur un disque qui ne distingue pas les majuscules, ce serait le même dossier que `Videos/`.
+
+L'ordinateur, dans `Lieux::donnees` : `reglages.json` (emplacement de l'atelier et des sources), `cache/` (5 Go au plus, les plus anciens retirés d'abord), `journal.jsonl` (5 Mo au plus).
+
+## Règles
+
+1. **Écrire** : fichier à côté, `sync_all`, renommage. Une seule fonction le fait, dans `ecriture.rs`.
+2. **Révision** : une fiche est relue juste avant d'être écrite. Si sa révision a changé, la modification est reposée sur la version du disque quand elle porte sur autre chose ; sinon l'erreur est `change_ailleurs`.
+3. **Annuler** : une action garde l'état d'avant et l'empreinte de l'état d'après. Elle ne s'annule que si rien n'a changé depuis. L'annulation la retire de l'historique.
+4. **Chemins** : relatif, sans `..`, résolu liens compris, puis comparé à la source ou à l'atelier. Un dossier jamais passé par `autoriser` est refusé.
+5. **Fichiers de l'utilisateur** : jamais modifiés, sauf un texte qu'il modifie dans l'appli.
+6. **Lecture tolérante** : champ inconnu ignoré, champ manquant rempli par défaut, fichier illisible mis de côté et signalé. Une `version` plus récente que l'appli : lecture seule, et on le dit.
+7. **Programmes** : arguments en liste, durée bornée, arrêtables, `-nostdin -protocol_whitelist file,pipe`.
+8. **Travaux longs** : tous dans un même registre, qui sait les arrêter et attendre leur fin.
+9. **Erreurs** : une phrase simple qui dit pourquoi et quoi faire. Le détail va au journal, avec l'identifiant de l'opération, sans chemin ni nom de fichier.
+10. **Écrans** : chaque zone a ses quatre états (vide, en cours, en erreur, avec contenu). Tout se fait au clavier.
+
+## Vérifier
+
+```bash
+cargo test && cargo clippy --all-targets -- -D warnings
+```
+
+```bash
+npm run types && npm test && npm run ecran
+```

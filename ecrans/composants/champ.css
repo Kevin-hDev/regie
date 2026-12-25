@@ -1,0 +1,12 @@
+.champ { display: grid; gap: var(--e2); }
+.champ label { font-size: var(--texte-petit); color: var(--encre-2); }
+.champ input, .champ textarea { width: 100%; background: var(--champ); border: 0; border-radius: var(--rayon-moyen); padding: 0 var(--e5); height: var(--commande); }
+.champ textarea { height: auto; padding: var(--e4) var(--e5); resize: vertical; line-height: 1.45; }
+.champ input[aria-invalid], .champ textarea[aria-invalid] { box-shadow: inset 0 0 0 var(--trait) var(--erreur); }
+.champ p { font-size: var(--texte-petit); }
+.erreur { color: var(--erreur); }
+.recherche { display: flex; align-items: center; gap: var(--e3); height: var(--commande); padding: 0 var(--e5); border-radius: var(--rond); background: var(--champ); color: var(--encre-2); flex: 0 1 calc(var(--menu-l) * .8); }
+.recherche input { background: none; border: 0; outline: 0; width: 100%; height: 100%; padding: 0; color: var(--encre); text-overflow: ellipsis; }
+.recherche:focus-within { box-shadow: 0 0 0 var(--anneau) var(--accent-anneau); }
+.recherche button { display: grid; place-items: center; width: var(--bouton-dans-champ); height: var(--bouton-dans-champ); margin-inline-end: calc(-1 * var(--e4)); flex: none; }
+::placeholder { color: var(--encre-3); opacity: 1; }

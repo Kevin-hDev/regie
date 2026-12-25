@@ -1,0 +1,8 @@
+.etat { display: inline-flex; gap: var(--e3); align-items: center; color: var(--encre-2); white-space: nowrap; }
+.etat i { width: var(--point); height: var(--point); border-radius: var(--rond); flex: none; background: var(--encre-3); }
+.etat[data-genre='fait'] i { background: var(--fait); }
+.etat[data-genre='erreur'] i { background: var(--erreur); }
+.etat[data-genre='manque'] i { background: none; box-shadow: inset 0 0 0 var(--trait-point) var(--manque); }
+[aria-selected='true'] .etat { color: var(--encre-choisie); }
+[aria-selected='true'] .etat[data-genre='manque'] i { box-shadow: inset 0 0 0 var(--trait-point) var(--encre-forte); }
+[aria-selected='true'] .etat[data-genre='fait'] i { background: var(--encre-forte); }

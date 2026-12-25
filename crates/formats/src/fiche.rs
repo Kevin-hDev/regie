@@ -1,0 +1,58 @@
+use crate::{Etape, Id, Retour};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use ts_rs::TS;
+
+pub const VERSION_FICHE: u32 = 1;
+
+/// Le rôle d'un fichier dans sa vidéo.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum Role {
+    Regarder,
+    Finale,
+    Couverture,
+    Script,
+    Legende,
+}
+
+/// De quoi retrouver un fichier renommé ou déplacé sans le lire en entier : sa taille, et l'empreinte de ses deux bouts.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Repere {
+    pub octets: u64,
+    pub bouts: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Piece {
+    /// Relatif à la source, séparé par des « / » sur tous les systèmes.
+    pub chemin: String,
+    pub repere: Repere,
+    /// Désigné par l'utilisateur : ce choix n'est plus jamais redeviné.
+    #[serde(default)]
+    pub choisi: bool,
+}
+
+/// Tout ce que Régie sait d'une vidéo. `fiches/<id>.json` dans l'atelier, une seule autorité.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Fiche {
+    pub version: u32,
+    pub id: Id,
+    /// Augmente à chaque écriture : c'est ce qui révèle qu'un autre ordinateur est passé par là.
+    pub revision: u32,
+    pub titre: String,
+    pub source: Id,
+    /// Relatif à la source ; vide si la vidéo est un fichier posé à sa racine.
+    pub dossier: String,
+    #[serde(default)]
+    pub pieces: BTreeMap<Role, Piece>,
+    pub etape: Etape,
+    #[serde(default)]
+    pub retours: Vec<Retour>,
+    pub creee_le: String,
+    pub modifiee_le: String,
+}

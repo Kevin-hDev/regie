@@ -1,0 +1,13 @@
+.bouton { display: inline-flex; align-items: center; justify-content: center; gap: var(--e3); height: var(--bouton-haut); padding: 0 var(--e6); border-radius: var(--rayon); font-weight: 500; white-space: nowrap; flex: none; max-width: 100%; background: var(--bouton); box-shadow: var(--ombre-bouton); }
+.bouton:hover { background: var(--bouton-survol); }
+.bouton:active { background: var(--bouton-appui); }
+.bouton.fort { background: var(--accent-fort); color: var(--encre-forte); }
+.bouton.fort:hover { background: var(--accent-fort-survol); }
+.bouton.lien { background: none; box-shadow: none; color: var(--accent-texte); padding: 0 var(--e3); }
+.bouton.lien:hover { background: var(--survol); }
+.bouton:disabled, .bouton[aria-disabled='true'], .rond:disabled, .rond[aria-busy='true'] { opacity: .45; }
+.rond { width: var(--commande); height: var(--commande); border-radius: var(--rond); display: grid; place-items: center; flex: none; color: var(--encre-2); }
+.rond:hover { background: var(--survol); color: var(--encre); }
+.rond[aria-pressed='true'] { background: var(--choisi); color: var(--encre-forte); }
+.tourne { animation: tourner 1s linear infinite; }
+@keyframes tourner { to { transform: rotate(1turn); } }

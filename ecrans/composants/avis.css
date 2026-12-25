@@ -1,0 +1,6 @@
+.avis { position: fixed; inset: auto 0 calc(var(--e8) + var(--onglets-bas) + env(safe-area-inset-bottom)); margin: 0 auto; border: 0; width: fit-content; max-width: calc(100vw - 2 * var(--e6)); padding: var(--e3) var(--e4) var(--e3) var(--e8); border-radius: var(--rayon-grand); background: var(--verre-avis); color: var(--encre); backdrop-filter: var(--flou); box-shadow: var(--ombre-flottante); overflow: visible; }
+.avis:popover-open { display: flex; align-items: center; gap: var(--e6); }
+.avis > span { overflow-wrap: anywhere; }
+.avis .annuler { font-weight: 600; color: var(--accent-texte); height: var(--commande); padding: 0 var(--e3); border-radius: var(--rayon); }
+.avis[data-erreur] > span::before { content: ''; display: inline-block; width: var(--point); height: var(--point); border-radius: var(--rond); background: var(--erreur); margin-inline-end: var(--e4); }
+@media (prefers-reduced-transparency: reduce) { .avis { background: var(--opaque); backdrop-filter: none; } }

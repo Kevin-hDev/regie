@@ -1,0 +1,2 @@
+/* overflow : un popover défile par défaut, et ce qui défile prend un arrêt de la touche Tab. */
+.infobulle { overflow: clip; position: fixed; inset: auto; margin: 0; border: 0; padding: var(--e2) var(--e4); max-width: min(var(--menu-l) * 1.5, 90vw); border-radius: var(--rayon); background: var(--feuille); color: var(--encre); font-size: var(--texte-petit); overflow-wrap: anywhere; box-shadow: var(--ombre-flottante); pointer-events: none; }

@@ -1,0 +1,10 @@
+.groupe { border-bottom: var(--trait) solid var(--filet); padding: var(--e4) 0 var(--e6); }
+.groupe:last-child { border: 0; }
+.groupe[data-ouvert='false'] { padding-bottom: var(--e4); }
+.groupe > header { display: flex; align-items: center; gap: var(--e4); min-height: var(--commande); }
+.groupe > header h2 { flex: none; }
+.groupe > header h2 button { display: flex; align-items: center; gap: var(--e2); height: var(--commande); border-radius: var(--rayon); padding-inline-end: var(--e3); margin-inline-start: calc(-1 * var(--e2)); }
+.groupe > header h2 .icone { color: var(--encre-3); stroke-width: 2.4; transition: transform var(--pose) var(--sortie); }
+.groupe[data-ouvert='true'] > header h2 .icone { transform: rotate(90deg); }
+.groupe > header p { flex: 1; }
+.groupe > header > :last-child:not(h2, p) { margin-inline-start: auto; }

@@ -1,0 +1,10 @@
+node_modules/
+target/
+test-results/
+dist/
+.cache/
+.DS_Store
+.env
+.env.*
+*.pem
+*.key

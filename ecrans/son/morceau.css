@@ -1,0 +1,8 @@
+/* Ce qui se dit d'un morceau, dans une vidéo comme dans la bibliothèque. */
+.alertes { display: grid; gap: var(--e3); font-size: var(--texte-petit); color: var(--encre-2); }
+.alertes li { display: flex; gap: var(--e3); align-items: baseline; overflow-wrap: anywhere; }
+.alertes .icone { color: var(--manque); align-self: start; margin-top: var(--e1); }
+.credit { display: grid; gap: var(--e2); justify-items: start; }
+.fiche-lue { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--e3) var(--e6); }
+.fiche-lue dt { color: var(--encre-2); }
+.fiche-lue dd { text-align: end; overflow-wrap: anywhere; }

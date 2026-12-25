@@ -1,0 +1,30 @@
+.pistes { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--e2); min-width: 0; max-height: 45dvh; padding: var(--e3) 0 var(--e4) var(--e7); background: var(--pistes); border-top: var(--trait) solid var(--filet); }
+.pistes-defile { grid-row: 2; min-height: 0; overflow: auto; overscroll-behavior-x: contain; padding: 0 var(--e7) var(--e2) 0; }
+.pistes-large { position: relative; display: grid; gap: var(--e2); width: calc(var(--piste-nom) + (100% - var(--piste-nom)) * var(--zoom-pistes)); }
+.piste.haut { position: sticky; top: 0; z-index: 2; background: var(--pistes); }
+.piste { display: grid; grid-template-columns: var(--piste-nom) minmax(0, 1fr); align-items: center; }
+.piste-nom { position: sticky; left: 0; z-index: 4; align-self: stretch; display: flex; align-items: center; gap: var(--e1); min-width: 0; padding-inline-end: var(--e2); color: var(--encre-2); background: var(--pistes); }
+.rail { position: relative; height: var(--piste); border-radius: var(--rayon); overflow: hidden; background: var(--rayure); }
+.regle { position: relative; height: var(--prise); }
+.graduations { position: absolute; inset: 0; touch-action: pan-y; }
+.graduations span { position: absolute; bottom: var(--e2); padding-inline-start: var(--e2); border-inline-start: var(--trait) solid var(--filet-fort); font-size: var(--texte-mini); color: var(--encre-2); line-height: 1; pointer-events: none; }
+.repere { position: absolute; top: 0; width: var(--prise); height: 100%; margin-inline-start: calc(var(--prise) / -2); display: grid; place-items: start center; }
+.repere i { width: var(--point); height: var(--e6); border-radius: var(--rond); background: var(--encre-3); }
+.repere[data-ouvert] i { background: var(--manque); }
+.couche-tete { position: absolute; inset: 0 0 0 var(--piste-nom); z-index: 3; pointer-events: none; }
+.tete { position: absolute; top: 0; bottom: 0; width: var(--e1); margin-inline-start: calc(var(--e1) / -2); border-radius: var(--rond); background: var(--encre-forte); }
+.onde { position: absolute; inset: 0; width: 100%; height: 100%; }
+.onde path { stroke: var(--onde); stroke-width: 1.6; stroke-linecap: round; }
+.piste.voix .rail { background: var(--fond-voix); }
+.piste.voix .onde path { stroke: var(--onde-voix); }
+.piste.image .rail { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; touch-action: none; }
+.piste.voix .rail { touch-action: none; }
+.piste.image img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.dans-rail { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--texte-petit); color: var(--encre-2); }
+.a-poser { position: absolute; inset: 0; display: grid; place-items: center; border: var(--trait-point) dashed var(--manque-trait); border-radius: inherit; color: var(--manque); font-weight: 500; }
+.balayage { position: absolute; inset: 0; touch-action: pan-y; }
+.pistes-large[data-agrandi] :is(.graduations, .balayage, .piste .rail) { touch-action: pan-x pan-y; }
+@media (max-width: 600px) { .pistes { max-height: none; padding: var(--e2) 0 var(--e2) var(--e6); } .pistes-defile { padding-inline-end: var(--e6); } .piste.voix, .piste.image, .piste.couverture { display: none; } }
+@media (max-width: 600px) { .regle { height: var(--commande); } span.repere { pointer-events: none; } }
+/* Au téléphone, il ne reste que des pistes de musique : le haut-parleur suffit à dire laquelle, et le rail gagne la place du nom. */
+@media (max-width: 600px) { .piste-nom .coupe { position: absolute; clip-path: inset(50%); } }

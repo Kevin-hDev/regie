@@ -1,0 +1,5 @@
+.raccourcis { display: grid; gap: var(--e7); }
+.raccourcis dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--e3) var(--e6); padding-top: var(--e3); }
+.raccourcis dt { order: 0; }
+.raccourcis kbd { font: inherit; padding: 0 var(--e3); border-radius: var(--e2); box-shadow: inset 0 0 0 var(--trait) var(--filet-fort); color: var(--encre-2); }
+.raccourcis dd { text-align: end; }

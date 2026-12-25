@@ -1,0 +1,46 @@
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html, body, #racine { height: 100%; }
+body { margin: 0; overflow: hidden; background: transparent; color: var(--encre); font: 400 var(--texte)/var(--interligne) var(--police); letter-spacing: var(--serre); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2 { font-size: var(--texte-titre); line-height: 1.25; font-weight: 650; letter-spacing: var(--serre-titre); }
+h3 { font-size: var(--texte); font-weight: 600; }
+img, svg, video { display: block; max-width: 100%; }
+button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button { background: none; border: 0; padding: 0; cursor: default; text-align: start; touch-action: manipulation; }
+a { color: var(--accent-texte); }
+:focus-visible { outline: var(--anneau) solid var(--accent-anneau); outline-offset: var(--trait); border-radius: var(--rayon); }
+[hidden] { display: none !important; }
+
+.icone { width: var(--icone); height: var(--icone); flex: none; stroke-width: 1.8; }
+.icone.petite { width: var(--icone-petite); height: var(--icone-petite); }
+.discret { color: var(--encre-2); }
+.petit { font-size: var(--texte-petit); }
+.coupe { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Au doigt, pas de survol pour lire la suite : un titre prend deux lignes, et l'en-tête s'écrit en entier. */
+@media (max-width: 600px) {
+	b.coupe, .nom > .coupe { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+	h1.coupe, h2.coupe, p.coupe { white-space: normal; overflow-wrap: anywhere; }
+}
+.fin { text-align: end; }
+.texte-libre { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.45; user-select: text; }
+.defile { overflow: auto; }
+/* À la souris, la barre d'une zone ne paraît qu'à son survol ; sa place reste prise, rien ne bouge. Au doigt, celle du système.
+   La couleur passe par --pouce : Chrome ne redessine pas une barre sur un simple « :hover::-webkit-scrollbar-thumb ». */
+@media (hover: hover) and (pointer: fine) {
+	.defile, .pistes-defile, .finition { --pouce: transparent; }
+	.defile:hover, .pistes-defile:hover, .finition:hover { --pouce: var(--curseur); }
+	:is(.defile, .pistes-defile, .finition)::-webkit-scrollbar { width: var(--defilement); height: var(--defilement); }
+	:is(.defile, .pistes-defile, .finition)::-webkit-scrollbar-corner { background: transparent; }
+	:is(.defile, .pistes-defile, .finition)::-webkit-scrollbar-thumb { border: var(--e1) solid transparent; border-radius: var(--rond); background: var(--pouce) padding-box; }
+	:is(.defile, .pistes-defile, .finition)::-webkit-scrollbar-thumb:is(:hover, :active) { background-color: var(--encre-3); }
+}
+/* La place de la barre est prise d'avance, sur la marge du volet : une recherche qui raccourcit la liste ne décale rien. */
+@supports selector(::-webkit-scrollbar) {
+	@media (hover: hover) and (pointer: fine) and (min-width: 600.02px) {
+		.defile:is(.gauche, .volet, .detail, .apercu) { --gouttiere: var(--defilement); scrollbar-gutter: stable; }
+	}
+}
+.lu-seulement { position: absolute; width: var(--trait); height: var(--trait); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }

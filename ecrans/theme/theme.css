@@ -1,0 +1,194 @@
+/* Toutes les valeurs d'apparence de Régie. Aucune couleur ni taille ne s'écrit ailleurs (page/tests/unites/theme.test.mjs). */
+/* impeccable-disable-next-line overused-font -- Inter est le choix de la conception (§ 4) : San Francisco est interdite hors d'Apple. */
+@font-face { font-family: 'Inter Regie'; src: url('/polices/InterVariable.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+
+:root {
+	color-scheme: dark;
+	/* Le zoom de l'appli (coquille/zoom.ts) : chaque taille le multiplie. Les traits fins et les ombres restent. */
+	--zoom: 1;
+
+	/* Fonds, du plus profond au plus proche */
+	--scene: #000;
+	--fond: #161616;
+	--pistes: #111112;
+	--volet: #161616;
+	--feuille: #262628;
+	/* La fenêtre autour du panneau : une teinte posée sur le flou du système. */
+	--cadre: rgba(30, 32, 33, .74);
+	--cadre-opaque: #282b2c;
+	--verre: rgba(44, 44, 47, .72);
+	--verre-barre: rgba(22, 22, 23, .8);
+	--verre-avis: rgba(58, 58, 61, .92);
+	--opaque: #2a2a2c;
+	--vide-image: #1b1b1d;
+	--voile: rgba(0, 0, 0, .5);
+
+	/* Encres */
+	--encre: rgba(255, 255, 255, .88);
+	--encre-2: rgba(255, 255, 255, .6);
+	--encre-3: rgba(255, 255, 255, .52);
+	--encre-forte: #fff;
+	--encre-choisie: rgba(255, 255, 255, .88);
+
+	/* Traits et surfaces des commandes */
+	--filet: rgba(255, 255, 255, .085);
+	--filet-fort: rgba(255, 255, 255, .2);
+	--rayure: rgba(255, 255, 255, .028);
+	--survol: rgba(255, 255, 255, .05);
+	--choisi: rgba(255, 255, 255, .1);
+	--champ: rgba(255, 255, 255, .08);
+	--bouton: rgba(255, 255, 255, .12);
+	--bouton-survol: rgba(255, 255, 255, .16);
+	--bouton-appui: rgba(255, 255, 255, .22);
+	--capsule-choisie: rgba(255, 255, 255, .17);
+	--rail: rgba(255, 255, 255, .16);
+	--curseur: rgba(255, 255, 255, .22);
+
+	/* Une seule couleur d'accent, et trois couleurs qui veulent dire quelque chose */
+	--accent: #0091ff;
+	--accent-fort: #006fd6;
+	--accent-fort-survol: #0a7ae0;
+	--accent-texte: #3ba9ff;
+	--accent-anneau: rgba(0, 145, 255, .6);
+	--ligne: #0058d0;
+	--manque: #ff9f45;
+	--manque-trait: rgba(255, 159, 69, .65);
+	--fait: #30d158;
+	--erreur: #ff6b61;
+	--onde: #8e8e93;
+	--onde-voix: #4fcf72;
+	--fond-voix: rgba(48, 209, 88, .13);
+	--onde-musique: #4db1ff;
+	--fond-musique: rgba(0, 145, 255, .17);
+
+	/* Texte */
+	--police: 'Inter Regie', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+	--texte: calc(13px * var(--zoom));
+	--texte-petit: calc(12px * var(--zoom));
+	--texte-mini: calc(11px * var(--zoom));
+	--texte-titre: calc(15px * var(--zoom));
+	--interligne: 1.35;
+	--serre: -.006em;
+	--serre-titre: -.015em;
+
+	/* Espaces */
+	--e1: calc(2px * var(--zoom));
+	--e2: calc(4px * var(--zoom));
+	--e3: calc(6px * var(--zoom));
+	--e4: calc(8px * var(--zoom));
+	--e5: calc(10px * var(--zoom));
+	--e6: calc(12px * var(--zoom));
+	--e7: calc(14px * var(--zoom));
+	--e8: calc(18px * var(--zoom));
+	--e9: calc(20px * var(--zoom));
+	--e10: calc(28px * var(--zoom));
+
+	/* Formes */
+	--anneau: calc(3px * var(--zoom));
+	--trait: 1px;
+	--demi-trait: .5px;
+	--trait-point: 1.5px;
+	--rayon-petit: calc(3px * var(--zoom));
+	--rayon: calc(6px * var(--zoom));
+	--rayon-moyen: calc(8px * var(--zoom));
+	--rayon-grand: calc(14px * var(--zoom));
+	--rond: 999px;
+
+	/* Mesures des commandes */
+	--barre: calc(216px * var(--zoom));
+	--ligne-barre: calc(28px * var(--zoom));
+	/* Le panneau : son écart au bord de la fenêtre, son arrondi, son trait. */
+	--ecart: 4px;
+	--rayon-panneau: 13px;
+	--trait-panneau: rgba(255, 255, 255, .1);
+	/* La place des trois boutons de la fenêtre : à gauche sur Mac, à droite sur Windows. */
+	--feux-gauche: 92px;
+	--feux-droite: 0px;
+	--commandes: calc(98px * var(--zoom));
+	--outils: calc(52px * var(--zoom));
+	--commande: calc(28px * var(--zoom));
+	--bouton-haut: calc(26px * var(--zoom));
+	--bouton-dans-champ: calc(26px * var(--zoom));
+	--capsule-haut: calc(30px * var(--zoom));
+	--capsule-dedans: calc(26px * var(--zoom));
+	--ligne-liste: calc(44px * var(--zoom));
+	--ligne-tableau: calc(36px * var(--zoom));
+	--icone: calc(16px * var(--zoom));
+	--icone-petite: calc(14px * var(--zoom));
+	--point: calc(7px * var(--zoom));
+	--glissiere: calc(4px * var(--zoom));
+	--prise: calc(24px * var(--zoom));
+	--defilement: calc(11px * var(--zoom));
+	/* La place réservée à la barre de défilement (base.css) : la marge de droite la rend. */
+	--gouttiere: calc(0px * var(--zoom));
+	/* La couleur de la barre de défilement : posée par la zone survolée (base.css). */
+	--pouce: transparent;
+	--poignee-l: calc(22px * var(--zoom));
+	--poignee-h: calc(16px * var(--zoom));
+	--inspecteur: calc(304px * var(--zoom));
+	--apercu: calc(268px * var(--zoom));
+	--apercu-min: calc(200px * var(--zoom));
+	--apercu-max: calc(400px * var(--zoom));
+	--piste: calc(34px * var(--zoom));
+	--rail-haut: calc(30px * var(--zoom));
+	--piste-nom: calc(106px * var(--zoom));
+	/* Au téléphone, la vidéo reste en haut pendant que le reste défile. */
+	--haut-lecteur: 38dvh;
+	--affiche-ligne: calc(20px * var(--zoom));
+	--affiche-rayon: calc(84px * var(--zoom));
+	--affiche-grille: calc(92px * var(--zoom));
+	--onglets-bas: calc(0px * var(--zoom));
+	--menu-l: calc(220px * var(--zoom));
+	--feuille-l: calc(460px * var(--zoom));
+	--lecture-l: calc(620px * var(--zoom));
+	/* Ce que les séparateurs réglables laissent au lecteur et aux listes, et leur zone d'accroche. */
+	--voisin-min: calc(240px * var(--zoom));
+	--lecteur-h-min: calc(200px * var(--zoom));
+	--pistes-haut: 45dvh;
+	--prise-bord: calc(8px * var(--zoom));
+
+	/* Ombres */
+	--ombre-verre: inset 0 0 0 var(--demi-trait) rgba(255, 255, 255, .14), inset 0 1px 0 rgba(255, 255, 255, .09);
+	--ombre-bouton: inset 0 .5px 0 rgba(255, 255, 255, .12);
+	--ombre-flottante: inset 0 0 0 var(--demi-trait) rgba(255, 255, 255, .18), 0 10px 34px rgba(0, 0, 0, .5);
+	--ombre-poignee: 0 1px 3px rgba(0, 0, 0, .45);
+	--flou: blur(24px) saturate(1.6);
+
+	/* Mouvement */
+	--pose: .18s;
+	--sortie: cubic-bezier(.23, 1, .32, 1);
+}
+
+/* Au doigt : texte de 17, zones de 44 */
+@media (pointer: coarse), (max-width: 600px) {
+	:root {
+		--texte: calc(17px * var(--zoom));
+		--texte-petit: calc(15px * var(--zoom));
+		--texte-mini: calc(13px * var(--zoom));
+		--texte-titre: calc(19px * var(--zoom));
+		--ligne-barre: calc(44px * var(--zoom));
+		--commande: calc(44px * var(--zoom));
+		--bouton-haut: calc(44px * var(--zoom));
+		--bouton-dans-champ: calc(44px * var(--zoom));
+		--capsule-haut: calc(48px * var(--zoom));
+		--capsule-dedans: calc(44px * var(--zoom));
+		--ligne-liste: calc(60px * var(--zoom));
+		--ligne-tableau: calc(48px * var(--zoom));
+		--icone: calc(20px * var(--zoom));
+		--icone-petite: calc(18px * var(--zoom));
+		--poignee-l: calc(28px * var(--zoom));
+		--poignee-h: calc(28px * var(--zoom));
+		--piste: calc(48px * var(--zoom));
+		--rail-haut: calc(44px * var(--zoom));
+		--affiche-ligne: calc(28px * var(--zoom));
+		--affiche-rayon: calc(104px * var(--zoom));
+		--affiche-grille: calc(104px * var(--zoom));
+		--barre: calc(220px * var(--zoom));
+		--rayon: calc(10px * var(--zoom));
+		--prise-bord: calc(20px * var(--zoom));
+	}
+}
+
+@media (max-width: 600px) {
+	:root { --onglets-bas: calc(56px * var(--zoom)); --piste-nom: calc(48px * var(--zoom)); }
+}

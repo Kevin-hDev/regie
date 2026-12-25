@@ -1,0 +1,66 @@
+#![allow(clippy::unwrap_used)]
+use regie_formats::*;
+use serde_json::{from_value, json};
+use std::collections::BTreeSet;
+use ts_rs::{Config, TS};
+
+fn noms(declaration: &str) -> BTreeSet<String> {
+    declaration.split("\"type\": \"").skip(1).filter_map(|suite| suite.split('"').next()).map(String::from).collect()
+}
+
+#[test]
+fn chaque_action_a_sa_reponse() {
+    let config = Config::new();
+    let (actions, reponses) = (noms(&Action::decl(&config)), noms(&Reponse::decl(&config)));
+    assert!(actions.len() > 25, "la lecture des noms a changé : {actions:?}");
+    assert_eq!(actions, reponses);
+}
+
+#[test]
+fn une_demande_inconnue_ou_tordue_est_refusee() {
+    for tordue in [
+        json!({ "type": "effacer_tout" }),
+        json!({ "type": "video", "video": "../secret" }),
+        json!({ "type": "video", "video": "ABC" }),
+        json!({ "type": "video", "video": "a", "en_plus": 1 }),
+        json!({ "type": "videos", "en_plus": 1 }),
+        json!({ "type": "renommer", "video": "a" }),
+        json!({ "type": "designer", "video": "a", "role": "patron", "chemin": null }),
+    ] {
+        assert!(from_value::<Action>(tordue.clone()).is_err(), "acceptée : {tordue}");
+    }
+}
+
+fn refusee(demande: serde_json::Value) -> bool {
+    from_value::<Action>(demande).unwrap().verifier().is_err()
+}
+
+#[test]
+fn les_bornes_tiennent() {
+    let retour = |instant: f64, texte: &str, x: f64| json!({ "type": "ajouter_retour", "video": "a", "instant_s": instant, "texte": texte, "point": { "x": x, "y": 0.5 } });
+    assert!(!refusee(retour(0.0, "Trop long ici", 1.0)));
+    assert!(!refusee(retour(1.0, &"é".repeat(bornes::RETOUR_CARACTERES), 0.0)));
+    assert!(refusee(retour(-0.1, "x", 0.5)));
+    assert!(refusee(retour(bornes::INSTANT_MAX_S + 1.0, "x", 0.5)));
+    assert!(refusee(retour(1.0, "  \n", 0.5)));
+    assert!(refusee(retour(1.0, &"é".repeat(bornes::RETOUR_CARACTERES + 1), 0.5)));
+    assert!(refusee(retour(1.0, "x", 1.01)));
+    assert!(refusee(json!({ "type": "renommer", "video": "a", "titre": "deux\nlignes" })));
+    assert!(refusee(json!({ "type": "classer", "videos": [], "etape": { "type": "publiee" } })));
+    assert!(refusee(json!({ "type": "lire_texte", "video": "a", "chemin": "" })));
+    assert!(refusee(json!({ "type": "modifier_retour", "video": "a", "retour": "b", "texte": null, "etat": null, "reponse": null })));
+    let etape = |id: &str| json!({ "id": id, "nom": "Écrire", "exigences": ["script"] });
+    let listes = |etapes: serde_json::Value| json!({ "type": "changer_listes", "listes": [{ "id": "l", "nom": "Courte", "etapes": etapes }] });
+    assert!(!refusee(listes(json!([etape("a"), etape("b")]))));
+    assert!(refusee(listes(json!([etape("a")]))));
+    assert!(refusee(listes(json!([etape("a"), etape("a")]))));
+}
+
+#[test]
+fn une_fiche_ancienne_ou_plus_recente_se_lit() {
+    let fiche: Fiche = from_value(json!({
+        "version": 1, "id": "a", "revision": 3, "titre": "T", "source": "s", "dossier": "", "etape": { "type": "a_trier" },
+        "creee_le": "2026-12-25T03:00:00Z", "modifiee_le": "2026-12-25T03:00:00Z", "venu_du_futur": { "x": 1 }
+    })).unwrap();
+    assert!(fiche.retours.is_empty() && fiche.pieces.is_empty());
+}

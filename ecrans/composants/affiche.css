@@ -1,0 +1,5 @@
+.affiche { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 9 / 16; border-radius: var(--rayon-moyen); overflow: hidden; background: var(--vide-image); color: var(--encre-3); flex: none; }
+.affiche img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.affiche::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 var(--demi-trait) var(--filet-fort); }
+.affiche[data-petite] { width: var(--affiche-ligne); border-radius: var(--rayon-petit); }
+.affiche[data-petite] .icone { width: 60%; height: 60%; }

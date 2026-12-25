@@ -1,0 +1,14 @@
+.tableau { position: relative; }
+.tableau table { border-collapse: separate; border-spacing: 0; width: 100%; }
+.tableau th, .tableau td { text-align: start; font-weight: 400; height: var(--ligne-tableau); padding: 0 var(--e6); white-space: nowrap; }
+.tableau [data-nombre='true'] { text-align: end; }
+.tableau thead th { position: sticky; top: 0; z-index: 2; height: var(--commande); background: var(--fond); border-bottom: var(--trait) solid var(--filet); font-size: var(--texte-petit); font-weight: 500; color: var(--encre-2); }
+.tableau thead button { display: inline-flex; align-items: center; gap: var(--e2); height: var(--commande); color: inherit; }
+.tableau thead button:hover { color: var(--encre); }
+.tableau thead .icone { opacity: 0; }
+.tableau thead .icone[data-actif='true'] { opacity: 1; }
+.tableau tbody th { position: sticky; left: 0; z-index: 1; background: var(--fond); max-width: calc(var(--inspecteur) * 1.1); }
+.tableau thead th:first-child { left: 0; z-index: 3; }
+.tableau tbody tr:nth-child(odd) > * { background-image: linear-gradient(var(--rayure), var(--rayure)); }
+@media (max-width: 600px) { .tableau tbody th { max-width: calc(var(--menu-l) * .75); } }
+.tableau tbody th a { display: block; line-height: var(--ligne-tableau); }

@@ -1,0 +1,5 @@
+.interrupteur { display: flex; align-items: center; justify-content: space-between; gap: var(--e4); width: 100%; min-height: var(--commande); color: var(--encre-2); text-align: start; }
+.interrupteur i { flex: none; width: calc(2 * var(--e8)); height: var(--e9); padding: var(--e1); border-radius: var(--rond); background: var(--rail); }
+.interrupteur i::before { content: ''; display: block; height: 100%; aspect-ratio: 1; border-radius: var(--rond); background: var(--encre-forte); box-shadow: var(--ombre-poignee); transition: translate .15s; }
+.interrupteur[aria-checked='true'] i { background: var(--accent); }
+.interrupteur[aria-checked='true'] i::before { translate: calc(2 * var(--e8) - var(--e9)); }

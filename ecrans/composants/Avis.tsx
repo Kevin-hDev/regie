@@ -1,0 +1,50 @@
+import { X } from 'lucide-react';
+import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { fr } from '../textes/francais.ts';
+import { BoutonIcone } from './Bouton.tsx';
+import { useFenetreDevant } from './fenetres.ts';
+import './avis.css';
+
+type Message = { rang: number; texte: string; annuler?: () => void; erreur?: boolean };
+type Dire = (texte: string, options?: Omit<Message, 'rang' | 'texte'>) => void;
+const Avis = createContext<Dire>(() => {});
+const DUREE_MS = 4000;
+const DUREE_ANNULER_MS = 10_000;
+
+/** Dit en bas de l'écran ce qui vient de se passer. annuler : le geste se défait d'un bouton. */
+export const useAvis = (): Dire => use(Avis);
+
+export function FournirAvis({ children }: { children: ReactNode }) {
+	const [message, setMessage] = useState<Message | null>(null);
+	const [survole, setSurvole] = useState(false);
+	const rang = useRef(0);
+	const couche = useRef<HTMLDivElement>(null);
+	const dire = useCallback<Dire>((texte, options = {}) => setMessage({ rang: ++rang.current, texte, ...options }), []);
+	const devant = useFenetreDevant();
+	const fermer = () => { setSurvole(false); setMessage(null); };
+
+	useEffect(() => {
+		// La fenêtre qui portait l'avis vient de se fermer : il se repose juste après, sur la page.
+		if (message === null || !couche.current?.isConnected) return;
+		if (!couche.current.matches(':popover-open')) couche.current.showPopover();
+	}, [message, devant]);
+	useEffect(() => {
+		if (message === null || survole || message.erreur) return;
+		const minuteur = setTimeout(() => setMessage(null), message.annuler ? DUREE_ANNULER_MS : DUREE_MS);
+		return () => clearTimeout(minuteur);
+	}, [message, survole]);
+
+	return (
+		<Avis value={dire}>
+			{children}
+			<p className="lu-seulement" role="status">{message && fr(message.texte)}</p>
+			{message && createPortal(
+				<div ref={couche} popover="manual" className="avis" data-erreur={message.erreur || undefined} onPointerEnter={() => setSurvole(true)} onPointerLeave={() => setSurvole(false)} onFocus={() => setSurvole(true)} onBlur={() => setSurvole(false)}>
+					<span>{fr(message.texte)}</span>
+					{message.annuler && <button type="button" className="annuler" onClick={() => { message.annuler?.(); fermer(); }}>Annuler</button>}
+					<BoutonIcone icone={X} nom="Fermer" onClick={fermer} />
+				</div>, devant ?? document.body)}
+		</Avis>
+	);
+}

@@ -1,0 +1,36 @@
+import { Search, X } from 'lucide-react';
+import { useId, useRef, type InputHTMLAttributes, type KeyboardEvent } from 'react';
+import { fr } from '../textes/francais.ts';
+import './champ.css';
+
+type Props = { nom: string; valeur: string; quand: (valeur: string) => void; aide?: string; erreur?: string | null; lignes?: number; max?: number; exemple?: string; auClavier?: (evenement: KeyboardEvent) => void; focus?: boolean; type?: InputHTMLAttributes<HTMLInputElement>['type'] };
+
+/** Une saisie avec son nom au-dessus, son aide et son erreur dessous. lignes : plusieurs lignes de texte. */
+export function Champ({ nom, valeur, quand, aide, erreur = null, lignes, max, exemple, auClavier, focus, type = 'text' }: Props) {
+	const id = useId();
+	const commun = {
+		id, value: valeur, maxLength: max, placeholder: exemple && fr(exemple), autoFocus: focus, onKeyDown: auClavier,
+		'aria-invalid': erreur !== null || undefined, 'aria-describedby': aide || erreur ? `${id}-aide` : undefined,
+		onChange: ({ target }: { target: { value: string } }) => quand(target.value),
+	};
+	return (
+		<div className="champ">
+			<label htmlFor={id}>{fr(nom)}</label>
+			{lignes === undefined ? <input type={type} autoComplete="off" {...commun} /> : <textarea rows={lignes} {...commun} />}
+			{(erreur ?? aide) && <p id={`${id}-aide`} className={erreur ? 'erreur' : 'discret'}>{fr(erreur ?? aide ?? '')}</p>}
+		</div>
+	);
+}
+
+/** La recherche d'une barre d'outils. Échap l'efface. */
+export function Recherche({ nom, valeur, quand }: { nom: string; valeur: string; quand: (valeur: string) => void }) {
+	const saisie = useRef<HTMLInputElement>(null);
+	const effacer = () => { quand(''); saisie.current?.focus(); };
+	return (
+		<div className="recherche" role="search">
+			<Search className="icone petite" aria-hidden />
+			<input ref={saisie} type="text" inputMode="search" enterKeyHint="search" autoComplete="off" data-recherche aria-label={fr(nom)} placeholder="Rechercher" value={valeur} onChange={({ target }) => quand(target.value)} onKeyDown={(evenement) => { if (evenement.key === 'Escape' && valeur !== '') { evenement.stopPropagation(); effacer(); } }} />
+			{valeur !== '' && <button type="button" aria-label="Effacer la recherche" onClick={effacer}><X className="icone petite" aria-hidden /></button>}
+		</div>
+	);
+}
