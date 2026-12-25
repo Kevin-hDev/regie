@@ -4,7 +4,7 @@ use super::plateau::{ffmpeg_sans_fin, vivant};
 use super::*;
 use crate::sources::PENDANT;
 use regie_formats::Exigence::{AucunRetour, Couverture, Legende, Musique};
-use regie_formats::{AtelierVu, ChoixMusique, CodeErreur, Demarrage, EtatFichier, EtatRetour, Evenement, Role};
+use regie_formats::{AtelierVu, ChoixMusique, CodeErreur, Demarrage, EtatFichier, EtatRetour, Evenement, Reseau, Role};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -63,7 +63,10 @@ fn l_exemple_montre_huit_videos_a_plusieurs_etapes() {
     for titre in ["Radis en 25 jours", "Basilic qui repart"] {
         assert_eq!(banc.detail(titre).fiche.musique.choix, ChoixMusique::DejaDedans);
     }
-    assert_eq!(banc.demarrage().atelier.map(|a| a.exemple), Some(true));
+    let depart = banc.demarrage().atelier.unwrap();
+    assert!(depart.exemple);
+    let [compte] = &depart.fiche.comptes[..] else { unreachable!() };
+    assert_eq!(compte.reseaux.keys().copied().collect::<Vec<_>>(), [Reseau::Tiktok, Reseau::Instagram]);
 }
 
 /// Rien n'y est à retrouver, et une annulation n'y défait jamais ce que l'utilisateur n'a pas fait.

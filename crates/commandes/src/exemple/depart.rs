@@ -8,7 +8,7 @@ use crate::horloge::{maintenant, nouvel_id};
 use crate::reconnaitre::compose;
 use crate::reperes::repere;
 use crate::Regie;
-use regie_formats::{Action, ChoixMusique, Erreur, Etape, EtatRetour, Fiche, Id, Piece, Point, Role, VERSION_FICHE};
+use regie_formats::{Action, ChoixMusique, Compte, CompteType, Consigne, Erreur, Etape, EtatRetour, Exemple, Fiche, Id, Limites, Modele, Piece, Point, Reseau, Role, Taille, Verification, VERSION_FICHE};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -42,6 +42,13 @@ fn par_dossier<'a>(fiches: impl Iterator<Item = &'a Fiche>) -> BTreeMap<String, 
     fiches.map(|f| (compose(&f.dossier).into_owned(), f.id.clone())).collect()
 }
 
+/// Un compte inventé, à la taille de ces vidéos.
+fn compte() -> Compte {
+    let limites = |reseau: Reseau| (reseau, Limites { taille: Some(Taille { largeur: 540, hauteur: 960 }), ..reseau.limites(Modele::VideoCourte) });
+    let modele = CompteType::de(Modele::VideoCourte);
+    Compte { id: nouvel_id(), nom: "Potager au balcon".into(), reseaux: [Reseau::Tiktok, Reseau::Instagram].map(limites).into(), autre: String::new(), son: modele.son, fige_s: modele.fige_s }
+}
+
 pub(super) fn remplir(regie: &Regie, videos: &Path) -> Result<(), Erreur> {
     let donnees = &regie.lieux.donnees;
     let (par_dossier, etapes) = {
@@ -68,6 +75,10 @@ pub(super) fn remplir(regie: &Regie, videos: &Path) -> Result<(), Erreur> {
     retour(regie, &tomates, 5.8, "Cette grappe rougit après les autres. Décale-la un peu plus tôt.", Some(Point { x: 0.6, y: 0.36 }), None)?;
     retour(regie, &arrosage, 1.6, "Le doigt cache la terre. On voit bien qu'il s'enfonce ?", None, Some((EtatRetour::Clos, Some("Oui, l'ongle disparaît dans le pot. Je garde."))))?;
     retour(regie, &arrosage, 6.6, "La fin est un peu vide. Rapproche la caméra de la plante.", None, None)?;
+
+    regie.agir(Action::ChangerComptes { comptes: vec![compte()] })?;
+    let consigne = Consigne { phrase: "Le titre arrive après la première image.".into(), exemple: Some(Exemple { video: tomates, instant_s: 0.6 }), verification: Verification::ARegarder {}, compte: None, au_repos: false };
+    regie.agir(Action::EcrireLecon { lecon: None, consigne })?;
 
     // La première annulation de l'utilisateur ne doit pas défaire l'exemple lui-même.
     let mut etat = regie.etat()?;

@@ -4,7 +4,8 @@ mod detail;
 
 pub(crate) use detail::video;
 
-use crate::etapes::manquants;
+use crate::controle::{pret, Examen, Regles};
+use crate::etapes::{a_controler, manquants};
 use crate::etat::Racines;
 use crate::fabriques::fraicheur::Lecture;
 use crate::medias::{Connu, Demande};
@@ -44,7 +45,8 @@ fn regarder(fiche: &Fiche, racine: Option<&Path>) -> Aspect {
     Aspect { etat: EtatFichier::Present, couverture, demande: Some(demande) }
 }
 
-fn assembler(regie: &Regie, fiche: &Fiche, listes: &[ListeEtapes], aspect: Aspect, connu: Connu, pose: EtatPose) -> VideoVue {
+fn assembler(regie: &Regie, examen: Examen<'_>, listes: &[ListeEtapes], aspect: Aspect, connu: Connu) -> VideoVue {
+    let Examen { fiche, pose, .. } = examen;
     VideoVue {
         id: fiche.id.clone(),
         titre: fiche.titre.clone(),
@@ -54,30 +56,33 @@ fn assembler(regie: &Regie, fiche: &Fiche, listes: &[ListeEtapes], aspect: Aspec
         mesures: connu.mesures,
         affiche: aspect.couverture.map(|c| regie.medias.adresse(c)).or(connu.affiche),
         retours_ouverts: fiche.retours.iter().filter(|r| r.etat == EtatRetour::Ouvert).count() as u32,
-        manque: manquants(fiche, listes, pose),
+        manque: manquants(fiche, listes, pose, a_controler(fiche, listes) && pret(regie, examen)),
         modifiee_le: fiche.modifiee_le.clone(),
     }
 }
 
 /// `lecture` : `Vite` pour une liste, `Entiere` pour une seule vidéo.
-fn voir(regie: &Regie, fiches: &[Fiche], listes: &[ListeEtapes], racines: &mut Racines, lecture: Lecture) -> Vec<(VideoVue, EtatPose)> {
+fn voir(regie: &Regie, fiches: &[Fiche], listes: &[ListeEtapes], regles: &Regles, racines: &mut Racines, lecture: Lecture) -> Vec<(VideoVue, EtatPose)> {
     let mut aspects: Vec<Aspect> = fiches.iter().map(|f| regarder(f, racines.de(&f.source))).collect();
     let places: Vec<bool> = aspects.iter().map(|a| a.demande.is_some()).collect();
     let mut connus = regie.medias.connaitre(aspects.iter_mut().filter_map(|a| a.demande.take()).collect()).into_iter();
     let connus = places.into_iter().map(|demande| if demande { connus.next().unwrap_or_default() } else { Connu::default() });
     let vues = fiches.iter().zip(aspects).zip(connus).map(|((fiche, aspect), connu)| {
-        let pose = pose::fiche::etat(fiche, racines.de(&fiche.source), &regie.medias.cache, lecture);
-        (assembler(regie, fiche, listes, aspect, connu, pose), pose)
+        let racine = racines.de(&fiche.source);
+        let pose = pose::fiche::etat(fiche, racine, &regie.medias.cache, lecture);
+        (assembler(regie, Examen { regles, fiche, racine, pose }, listes, aspect, connu), pose)
     });
     vues.collect()
 }
 
 pub(crate) fn videos(regie: &Regie) -> Result<Vec<VideoVue>, Erreur> {
-    let (fiches, listes, sources) = {
+    let (fiches, listes, regles, sources) = {
         let mut etat = regie.etat()?;
         let sources = etat.sources();
         let atelier = etat.atelier(&regie.lieux.donnees)?;
-        (atelier.fiches.par_id.values().cloned().collect::<Vec<_>>(), atelier.fiche.listes.clone(), sources)
+        let listes = atelier.fiche.listes.clone();
+        let regles = Regles::de(atelier, atelier.fiches.par_id.values().filter(|f| a_controler(f, &listes)));
+        (atelier.fiches.par_id.values().cloned().collect::<Vec<_>>(), listes, regles, sources)
     };
-    Ok(voir(regie, &fiches, &listes, &mut Racines::new(sources), Lecture::Vite).into_iter().map(|(vue, _)| vue).collect())
+    Ok(voir(regie, &fiches, &listes, &regles, &mut Racines::new(sources), Lecture::Vite).into_iter().map(|(vue, _)| vue).collect())
 }

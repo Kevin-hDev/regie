@@ -37,7 +37,7 @@ fn pret() -> (Banc, Id) {
 }
 
 /// Comme depuis un autre ordinateur : la bibliothèque refuserait de retirer un morceau qui sert.
-fn retirer(banc: &Banc, son: &str) {
+pub(super) fn retirer(banc: &Banc, son: &str) {
     let mut etat = banc.regie.etat().unwrap();
     let atelier = etat.atelier(&banc.regie.lieux.donnees).unwrap();
     inscrire(atelier, Entree::nouvelle("Retiré", None, Vec::new()), vec![Changement::Element(Id::try_from(son.to_owned()).unwrap(), None)]).unwrap();

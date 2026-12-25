@@ -6,6 +6,8 @@ mod autorisations;
 mod bibliotheque;
 mod cache;
 mod chemins;
+mod comptes;
+mod controle;
 mod couverture;
 mod couvertures;
 mod demarrage;
@@ -21,6 +23,7 @@ mod historique;
 mod horloge;
 mod identite;
 mod journal;
+mod lecons;
 mod legendes;
 mod medias;
 mod musique;
@@ -42,6 +45,7 @@ mod vues;
 mod essais;
 
 use annonces::Annonces;
+use controle::Analyses;
 use etat::Etat;
 use journal::{Journal, Ligne};
 use medias::Medias;
@@ -77,6 +81,7 @@ pub struct Regie {
     annonces: Arc<Annonces>,
     travaux: Arc<Travaux>,
     medias: Arc<Medias>,
+    analyses: Arc<Analyses>,
 }
 
 impl Regie {
@@ -93,7 +98,7 @@ impl Regie {
         let annonces = Arc::new(Annonces::default());
         let travaux = Arc::new(Travaux::new(Arc::clone(&annonces), Arc::clone(&journal)));
         let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces)));
-        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias })
+        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default() })
     }
 
     fn etat(&self) -> Result<MutexGuard<'_, Etat>, Erreur> {

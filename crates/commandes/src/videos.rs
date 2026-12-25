@@ -11,7 +11,7 @@ use regie_formats::bornes::IGNORES_MAX;
 use regie_formats::{CodeErreur, Decoupe, Erreur, Etape, Evenement, Fait, Fiche, FicheAtelier, Id, ListeEtapes, Piece, Role, Source};
 use std::collections::BTreeSet;
 
-fn fait(atelier: &mut Atelier, quoi: String, video: Option<Id>, changements: Vec<Changement>) -> Result<Fait, Erreur> {
+pub(crate) fn fait(atelier: &mut Atelier, quoi: String, video: Option<Id>, changements: Vec<Changement>) -> Result<Fait, Erreur> {
     if changements.is_empty() {
         return Ok(Fait { action: None });
     }

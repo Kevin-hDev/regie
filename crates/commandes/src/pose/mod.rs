@@ -5,7 +5,7 @@ mod image;
 mod jonction;
 mod melange;
 mod mixage;
-mod niveau;
+pub(crate) mod niveau;
 mod place;
 mod plan;
 mod preparer;

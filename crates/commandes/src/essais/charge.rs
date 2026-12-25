@@ -158,3 +158,42 @@ fn deux_mille_videos_dont_deux_cents_posees() {
     chrono("ouvrir une vidéo posée, ensuite", || banc.detail("vidéo 0000"));
     lister("videos, une vidéo ouverte, 200 posées");
 }
+
+/// La liste demande le contrôle : il se refait à chaque lecture, sur ce qui est déjà mesuré.
+#[test]
+#[ignore = "mesure, pas une vérification"]
+fn cinq_mille_videos_dont_deux_cents_a_controler() {
+    use super::plateau::{media, programmes};
+    let mut banc = Banc::avec(programmes());
+    for i in 0..regie_formats::bornes::VIDEOS_MAX as u64 {
+        let film = if i < 200 { media("film.mp4") } else { format!("{i}").repeat(60_000).into_bytes() };
+        banc.poser(&format!("clips/vidéo {i:04}/film.mp4"), film, i);
+        banc.poser(&format!("clips/vidéo {i:04}/couverture.png"), super::collection::image(1), i);
+        banc.poser(&format!("clips/vidéo {i:04}/legende.txt"), "Le lac au matin", i);
+    }
+    banc.ajouter("clips", "dossier");
+    let mut fiche = crate::atelier::lire_fiche_atelier(&banc.chemin("Regie")).unwrap();
+    fiche.listes[0].etapes.iter_mut().find(|e| e.id.as_str() == "prete").unwrap().exigences.push(regie_formats::Exigence::Controle);
+    let modele = regie_formats::CompteType::de(regie_formats::Modele::VideoCourte);
+    let compte = regie_formats::Compte { id: fiche.listes[0].id.clone(), nom: "Un compte".into(), reseaux: modele.reseaux, autre: String::new(), son: modele.son, fige_s: modele.fige_s };
+    banc.ok(json!({ "type": "changer_listes", "listes": fiche.listes }));
+    banc.ok(json!({ "type": "changer_comptes", "comptes": [compte] }));
+    let fiches = banc.fiches();
+    let deux_cents: Vec<Id> = (0..200).map(|i| fiches[&format!("vidéo {i:04}")].id.clone()).collect();
+    for cent in deux_cents.chunks(100) {
+        banc.ok(json!({ "type": "classer", "videos": cent, "etape": { "type": "en_cours", "liste": "video-courte", "etape": "finition" } }));
+    }
+    chrono("200 mesures", || for i in 0..200 {
+        super::fabrique::attendre("la mesure", || banc.detail(&format!("vidéo {i:04}")).controle.filter(|c| c.analyse == regie_formats::EtatAnalyse::Faite));
+    });
+    banc.relancer();
+    let lister = |quoi: &str, borne_ms: u128| {
+        let debut = Instant::now();
+        let vues = chrono(quoi, || banc.videos());
+        let ms = debut.elapsed().as_millis();
+        assert_eq!(vues.iter().filter(|v| v.manque.iter().any(|m| m.quoi == regie_formats::Exigence::Controle)).count(), 200);
+        assert!(cfg!(debug_assertions) || ms < borne_ms, "{quoi} : {ms} ms");
+    };
+    lister("videos, première, 5 000 dont 200 contrôlées", 500);
+    lister("videos, ensuite, 5 000 dont 200 contrôlées", 250);
+}

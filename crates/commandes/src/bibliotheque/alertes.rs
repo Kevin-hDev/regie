@@ -7,7 +7,7 @@ use time::format_description::well_known::Iso8601;
 use time::Date;
 
 /// ponytail: le jour en temps universel. À une ou deux heures près en France ; l'heure d'ici demanderait une brique de plus.
-pub(super) fn aujourd_hui() -> Option<Date> {
+pub(crate) fn aujourd_hui() -> Option<Date> {
     jour(&maintenant())
 }
 
@@ -17,7 +17,7 @@ fn jour(texte: &str) -> Option<Date> {
 }
 
 /// `la` : son fichier est dans l'atelier, entier.
-pub(super) fn alertes(element: &Element, la: bool, aujourd_hui: Option<Date>) -> Vec<Alerte> {
+pub(crate) fn alertes(element: &Element, la: bool, aujourd_hui: Option<Date>) -> Vec<Alerte> {
     let mut alertes = Vec::new();
     if !la {
         alertes.push(Alerte::FichierAbsent);

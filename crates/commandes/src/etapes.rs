@@ -33,7 +33,7 @@ pub(crate) fn place<'a>(etape: &Etape, listes: &'a [ListeEtapes]) -> Option<(&'a
     Some((liste, liste.etapes.iter().position(|e| e.id == *etape)?))
 }
 
-fn remplie(fiche: &Fiche, exigence: Exigence, pose: EtatPose) -> bool {
+fn remplie(fiche: &Fiche, exigence: Exigence, pose: EtatPose, prete: bool) -> bool {
     let a = |role| fiche.pieces.contains_key(&role);
     match exigence {
         Video => a(Role::Regarder) || a(Role::Finale),
@@ -46,13 +46,17 @@ fn remplie(fiche: &Fiche, exigence: Exigence, pose: EtatPose) -> bool {
             ChoixMusique::AChoisir => false,
         },
         AucunRetour => fiche.retours.iter().all(|r| r.etat != EtatRetour::Ouvert),
-        // ponytail: provisoire, la tâche 16 le calcule.
-        Controle => false,
+        Controle => prete,
     }
 }
 
-/// Rien hors d'une vidéo en cours : ce qui est à trier, publié ou abandonné ne réclame rien.
-pub(crate) fn manquants(fiche: &Fiche, listes: &[ListeEtapes], pose: EtatPose) -> Vec<Manquant> {
+/// L'étape où elle est, ou l'une de celles qui suivent, demande le contrôle : il ne se calcule que là.
+pub(crate) fn a_controler(fiche: &Fiche, listes: &[ListeEtapes]) -> bool {
+    place(&fiche.etape, listes).is_some_and(|(liste, rang)| liste.etapes.iter().skip(rang).any(|e| e.exigences.contains(&Controle)))
+}
+
+/// Rien hors d'une vidéo en cours : ce qui est à trier, publié ou abandonné ne réclame rien. `prete` : ce que dit le contrôle.
+pub(crate) fn manquants(fiche: &Fiche, listes: &[ListeEtapes], pose: EtatPose, prete: bool) -> Vec<Manquant> {
     let Some((liste, rang)) = place(&fiche.etape, listes) else { return Vec::new() };
-    liste.etapes.iter().enumerate().skip(rang).flat_map(|(i, etape)| etape.exigences.iter().filter(|&&e| !remplie(fiche, e, pose)).map(move |&quoi| Manquant { quoi, etape: etape.id.clone(), maintenant: i == rang })).collect()
+    liste.etapes.iter().enumerate().skip(rang).flat_map(|(i, etape)| etape.exigences.iter().filter(|&&e| !remplie(fiche, e, pose, prete)).map(move |&quoi| Manquant { quoi, etape: etape.id.clone(), maintenant: i == rang })).collect()
 }

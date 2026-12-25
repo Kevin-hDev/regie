@@ -1,5 +1,6 @@
 //! Les vidéos vues de près : adresses, mesures, affiches, copies de lecture. Jamais sous le verrou de l'état.
 mod affiche;
+pub(crate) mod analyse;
 mod connues;
 mod contenu;
 mod file;
@@ -8,11 +9,13 @@ mod lecture;
 mod lot;
 mod mesurer;
 mod onde;
+mod planche;
 mod regards;
 mod veille;
 mod vignette;
 
 pub(crate) use affiche::COULEURS_JPEG;
+pub(crate) use analyse::{a_une_image, Analyse};
 pub(crate) use contenu::{empreinte_lue, empreinte_retenue, retenir_empreinte};
 pub(crate) use lecture::preparer;
 pub(crate) use mesurer::mesurer;

@@ -13,6 +13,7 @@ mod bibliotheque_voir;
 mod charge;
 mod collection;
 mod conflits;
+mod controle;
 mod copie;
 mod coupures;
 mod coupures_historique;

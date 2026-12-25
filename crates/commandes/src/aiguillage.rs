@@ -1,7 +1,7 @@
 //! Chaque action vers son domaine. Ce qui a changé est annoncé ensuite.
 use crate::etat::Etat;
 use crate::erreurs::refus;
-use crate::{bibliotheque, couverture, demarrage, exemple, historique, legendes, medias, musique, pose, recherche, retours, sources, textes, videos, vues, Regie};
+use crate::{bibliotheque, comptes, controle, couverture, demarrage, exemple, historique, lecons, legendes, medias, musique, pose, recherche, retours, sources, textes, videos, vues, Regie};
 use regie_formats::{Action, CodeErreur, Erreur, Evenement, Fait, Reponse, Role};
 
 /// Les actions qui lisent des dossiers ou attendent un travail prennent elles-mêmes le verrou, le temps qu'il faut.
@@ -34,6 +34,10 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::PoserMusique { video } => Reponse::PoserMusique(pose::lancer(regie, video)?),
         Action::Onde { video, chemin } => Reponse::Onde(medias::onde(regie, &video, &chemin)?),
         Action::FabriquerCouverture { video, depart } => Reponse::FabriquerCouverture(couverture::pour(regie, video, depart)?),
+        Action::Analyser { video } => Reponse::Analyser(controle::analyser(regie, video)?),
+        Action::Planche { video } => Reponse::Planche(controle::planche(regie, &video)?),
+        Action::Juger { video, sujet, verdict, raison } => Reponse::Juger(controle::juger(regie, video, sujet, verdict, raison)?),
+        Action::Vouloir { video, passage, voulu } => Reponse::Vouloir(controle::vouloir(regie, video, passage, voulu)?),
         courte => return sous_verrou(regie, courte),
     })
 }
@@ -79,6 +83,11 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::AjouterReclamation { element, texte, video, reseau } => Reponse::AjouterReclamation(bibliotheque::ajouter_reclamation(etat.atelier(donnees)?, &element, texte, video, reseau)?),
         Action::ReglerReclamation { element, reclamation, reglee } => Reponse::ReglerReclamation(bibliotheque::regler_reclamation(etat.atelier(donnees)?, &element, &reclamation, reglee)?),
         Action::RetirerReclamation { element, reclamation } => Reponse::RetirerReclamation(bibliotheque::retirer_reclamation(etat.atelier(donnees)?, &element, &reclamation)?),
+        Action::ChangerComptes { comptes: c } => Reponse::ChangerComptes(comptes::changer(etat.atelier(donnees)?, c)?),
+        Action::Destiner { videos: v, compte, sans } => Reponse::Destiner(comptes::destiner(etat.atelier(donnees)?, v, compte, sans)?),
+        Action::Lecons {} => Reponse::Lecons(lecons::lister(etat.atelier(donnees)?)),
+        Action::EcrireLecon { lecon, consigne } => Reponse::EcrireLecon(lecons::ecrire(etat.atelier(donnees)?, lecon, consigne)?),
+        Action::RetirerLecon { lecon } => Reponse::RetirerLecon(lecons::retirer(etat.atelier(donnees)?, &lecon)?),
         // Servies par `aiguiller`.
         Action::Bibliotheque {}
         | Action::Element { .. }
@@ -102,16 +111,10 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         | Action::PoserMusique { .. }
         | Action::FabriquerCouverture { .. }
         | Action::Onde { .. }
-        // ponytail: provisoire, la tâche 16 les sert ; aucun écran ne les demande avant.
-        | Action::ChangerComptes { .. }
-        | Action::Destiner { .. }
         | Action::Juger { .. }
         | Action::Vouloir { .. }
         | Action::Analyser { .. }
-        | Action::Planche { .. }
-        | Action::Lecons {}
-        | Action::EcrireLecon { .. }
-        | Action::RetirerLecon { .. } => return Err(refus(CodeErreur::Interne, "Régie n'a pas pu faire cette action. Relance-la, puis recommence.")),
+        | Action::Planche { .. } => return Err(refus(CodeErreur::Interne, "Régie n'a pas pu faire cette action. Relance-la, puis recommence.")),
     };
     annoncer(etat, &reponse);
     Ok(reponse)
@@ -119,10 +122,15 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
 
 fn annoncer(etat: &mut Etat, reponse: &Reponse) {
     let evenement = match reponse {
+        // Les règles du contrôle : ce qui est prêt ou non change avec elles.
+        Reponse::ChangerComptes(f) | Reponse::EcrireLecon(f) | Reponse::RetirerLecon(f) if f.action.is_some() => {
+            etat.annonces.push(Evenement::Atelier);
+            Evenement::Videos { videos: None }
+        }
         Reponse::ChangerListes(f) | Reponse::RetirerSource(f) if f.action.is_some() => Evenement::Atelier,
         Reponse::Classer(f) | Reponse::Renommer(f) | Reponse::RetirerVideos(f) | Reponse::AjouterRetour(f) | Reponse::ModifierRetour(f) | Reponse::RetirerRetour(f) | Reponse::EcrireLegende(f) if f.action.is_some() => Evenement::Videos { videos: None },
         Reponse::ModifierElement(f) | Reponse::RetirerElements(f) | Reponse::RetirerPreuve(f) | Reponse::AjouterReclamation(f) | Reponse::ReglerReclamation(f) | Reponse::RetirerReclamation(f) if f.action.is_some() => Evenement::Bibliotheque,
-        Reponse::ChoisirMusique(f) | Reponse::ChangerMusique(f) if f.action.is_some() => Evenement::Videos { videos: None },
+        Reponse::ChoisirMusique(f) | Reponse::ChangerMusique(f) | Reponse::Destiner(f) if f.action.is_some() => Evenement::Videos { videos: None },
         // Rendre le choix à Régie change la fiche sans rien laisser à annuler.
         Reponse::Designer(_) | Reponse::CreerTexte(_) | Reponse::EcrireTexte(regie_formats::TexteEcrit::Ecrit { .. }) => Evenement::Videos { videos: None },
         Reponse::Annuler(a) | Reponse::Retablir(a) => {

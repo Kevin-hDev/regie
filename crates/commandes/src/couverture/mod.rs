@@ -56,6 +56,12 @@ pub(crate) fn fabriquer(programmes: &Programmes, video: &Path, depart: &Depart<'
     }
 }
 
+/// Largeur et hauteur, sans rien décoder. `None` : Régie ne connaît pas cette sorte d'image.
+pub(crate) fn taille(image: &Path) -> Option<(u32, u32)> {
+    let entete = entete::lire(&mut BufReader::new(File::open(image).ok()?)).ok()??;
+    Some((entete.largeur, entete.hauteur))
+}
+
 fn present(chemin: &Path, en_ligne: &str) -> Result<(), Erreur> {
     match chemin.metadata() {
         Ok(infos) if infos.is_file() && dans_le_nuage(&infos) => Err(refus(CodeErreur::FichierIllisible, en_ligne)),

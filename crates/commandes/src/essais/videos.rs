@@ -47,7 +47,7 @@ fn ce_qui_manque_suit_l_etape() {
     let manque = |etape: Value| {
         let mut fiche = banc.fiche(&id);
         fiche.etape = serde_json::from_value(etape).unwrap();
-        crate::etapes::manquants(&fiche, &listes, EtatPose::Jamais).into_iter().map(|m| (m.quoi, m.maintenant)).collect::<Vec<_>>()
+        crate::etapes::manquants(&fiche, &listes, EtatPose::Jamais, false).into_iter().map(|m| (m.quoi, m.maintenant)).collect::<Vec<_>>()
     };
     for calme in ["a_trier", "publiee", "abandonnee"] {
         assert!(manque(json!({ "type": calme })).is_empty());
@@ -70,7 +70,7 @@ fn une_musique_de_l_application_du_reseau_ne_manque_plus() {
     fiche.etape = serde_json::from_value(en_cours("finition")).unwrap();
     for (choix, attendue) in [(ChoixMusique::AChoisir, 1), (ChoixMusique::DansLeReseau, 0), (ChoixMusique::DejaDedans, 0), (ChoixMusique::Sans, 0)] {
         fiche.musique.choix = choix;
-        assert_eq!(crate::etapes::manquants(&fiche, &listes, regie_formats::EtatPose::Jamais).len(), attendue, "{choix:?}");
+        assert_eq!(crate::etapes::manquants(&fiche, &listes, regie_formats::EtatPose::Jamais, false).len(), attendue, "{choix:?}");
     }
 }
 

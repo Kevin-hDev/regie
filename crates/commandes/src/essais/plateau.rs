@@ -12,7 +12,7 @@ pub(super) fn programmes() -> Programmes {
     Programmes { ffmpeg: Some(FFMPEG.into()), ffprobe: Some(FFPROBE.into()) }
 }
 
-fn fabriquer(sortie: &Path, arguments: &str) {
+pub(super) fn fabriquer(sortie: &Path, arguments: &str) {
     let fait = Command::new(FFMPEG).args(["-v", "error", "-nostdin", "-y"]).args(arguments.split_whitespace()).arg(sortie).stdin(Stdio::null()).status().unwrap();
     assert!(fait.success(), "{arguments}");
 }
@@ -43,11 +43,11 @@ pub(super) fn script(place: &Path, lignes: &str) -> PathBuf {
     place.to_owned()
 }
 
-/// Un faux FFmpeg qui note son numéro, écrit un début de fichier, puis ne finit jamais.
+/// Un faux FFmpeg qui note son numéro, écrit un début de fichier quand il en a un à écrire, puis ne finit jamais.
 #[cfg(unix)]
 pub(super) fn ffmpeg_sans_fin(dossier: &Path) -> (Programmes, PathBuf) {
     let numero = dossier.join("numero");
-    let faux = script(&dossier.join("ffmpeg"), &format!("for sortie; do :; done\necho debut > \"$sortie\"\necho $$ > '{}'\nexec sleep 60", numero.display()));
+    let faux = script(&dossier.join("ffmpeg"), &format!("for sortie; do :; done\n[ \"$sortie\" = - ] || echo debut > \"$sortie\"\necho $$ > '{}'\nexec sleep 60", numero.display()));
     (Programmes { ffmpeg: Some(faux), ffprobe: Some(FFPROBE.into()) }, numero)
 }
 

@@ -13,7 +13,7 @@ const PASSES: u32 = 3;
 const ASSEZ_PRES: f64 = 0.1;
 /// 5 ms : le son ne s'arrête pas net.
 const FONDU_FINAL: u64 = 240;
-pub(super) const MESURE: &str = "loudnorm=print_format=json";
+pub(crate) const MESURE: &str = "loudnorm=print_format=json";
 /// Le mélange tel que l'écrit `Brouillon`, sur l'entrée du programme.
 pub(super) const ENTREE: [&str; 8] = ["-f", "f32le", "-ar", "48000", "-ac", "2", "-i", "pipe:0"];
 
@@ -23,13 +23,13 @@ pub(super) fn limiteur(total: u64) -> String {
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(super) struct Niveau {
+pub(crate) struct Niveau {
     pub lufs: f64,
     pub crete_db: f64,
 }
 
 /// Ce que `loudnorm` écrit à la toute fin des plaintes. Avant, il peut y avoir n'importe quel titre lu dans un fichier.
-pub(super) fn lire(plaintes: &str) -> Option<Niveau> {
+pub(crate) fn lire(plaintes: &str) -> Option<Niveau> {
     #[derive(Deserialize)]
     struct Dit {
         input_i: String,

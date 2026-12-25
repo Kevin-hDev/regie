@@ -2,6 +2,7 @@
 use super::voir;
 use crate::bibliotheque::Morceaux;
 use crate::chemins::resoudre_dans;
+use crate::controle::{ouvrir, Examen, Regles};
 use crate::erreurs::video_introuvable;
 use crate::etat::Racines;
 use crate::fabriques::fraicheur::Lecture;
@@ -19,7 +20,7 @@ use std::path::Path;
 const FICHIERS_MAX: usize = 500;
 
 pub(crate) fn video(regie: &Regie, id: &Id) -> Result<VideoDetail, Erreur> {
-    let (fiche, listes, sources, decoupe, aux_autres, morceaux) = {
+    let (fiche, listes, regles, sources, decoupe, aux_autres, morceaux) = {
         let mut etat = regie.etat()?;
         let sources = etat.sources();
         let atelier = etat.atelier(&regie.lieux.donnees)?;
@@ -29,14 +30,15 @@ pub(crate) fn video(regie: &Regie, id: &Id) -> Result<VideoDetail, Erreur> {
         let voisines = atelier.fiches.par_id.values().filter(|f| f.source == fiche.source && f.id != fiche.id && compose(&f.dossier) == dossier);
         let aux_autres: HashSet<String> = voisines.flat_map(fichiers).map(|c| compose(c).into_owned()).collect();
         let morceaux = Morceaux::de(atelier, &fiche);
-        (fiche, atelier.fiche.listes.clone(), sources, decoupe, aux_autres, morceaux)
+        let regles = Regles::de(atelier, [&fiche]);
+        (fiche, atelier.fiche.listes.clone(), regles, sources, decoupe, aux_autres, morceaux)
     };
     let mut racines = Racines::new(sources);
-    let (vue, pose) = voir(regie, std::slice::from_ref(&fiche), &listes, &mut racines, Lecture::Entiere).pop().ok_or_else(video_introuvable)?;
+    let (vue, pose) = voir(regie, std::slice::from_ref(&fiche), &listes, &regles, &mut racines, Lecture::Entiere).pop().ok_or_else(video_introuvable)?;
     let (fichiers, tronque) = racines.de(&fiche.source).map_or_else(Default::default, |racine| lister(regie, racine, &fiche, decoupe, &aux_autres));
     let musique = MusiqueVue { morceaux: morceaux.voir(regie), credits: morceaux.credits(), retires: morceaux.retires, depart: depart(&fiche).map(str::to_owned), pose };
-    // ponytail: provisoire, la tâche 16 le calcule.
-    Ok(VideoDetail { vue, fiche, fichiers, tronque, musique, controle: None })
+    let controle = ouvrir(regie, Examen { regles: &regles, fiche: &fiche, racine: racines.de(&fiche.source), pose });
+    Ok(VideoDetail { vue, fiche, fichiers, tronque, musique, controle })
 }
 
 /// Les fichiers qui ont un rôle, puis les autres dans l'ordre des noms.

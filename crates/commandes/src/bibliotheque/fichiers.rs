@@ -42,7 +42,7 @@ pub(super) fn preuve(racine: &Path, element: &Id, preuve: &Preuve) -> Result<Pat
     dans(racine, &dossier_des_preuves(element), &preuve.fichier)
 }
 
-pub(super) struct Present {
+pub(crate) struct Present {
     pub chemin: PathBuf,
     pub trace: Trace,
     /// Un service de synchronisation n'en garde que le nom ici : le lire le téléchargerait.
@@ -50,7 +50,7 @@ pub(super) struct Present {
 }
 
 /// Là, et de la taille notée : une copie coupée ou un partage en cours n'en a que le début.
-pub(super) fn present(place: Result<PathBuf, Erreur>, octets: u64) -> Option<Present> {
+pub(crate) fn present(place: Result<PathBuf, Erreur>, octets: u64) -> Option<Present> {
     let chemin = place.ok()?;
     let infos = chemin.symlink_metadata().ok().filter(|infos| infos.is_file() && infos.len() == octets)?;
     Some(Present { chemin, trace: Trace::new(&infos), en_ligne: dans_le_nuage(&infos) })

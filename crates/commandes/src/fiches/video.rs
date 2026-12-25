@@ -4,7 +4,7 @@ use crate::atelier::Atelier;
 use crate::historique::Defaire;
 use crate::reperes::inconnu;
 use regie_formats::bornes::{FICHES_OCTETS, FICHE_OCTETS, VIDEOS_MAX};
-use regie_formats::{Erreur, Fiche, Id, Role, VERSION_FICHE};
+use regie_formats::{Erreur, Fiche, Id, Role, Sujet, Verdict, VERSION_FICHE};
 use std::collections::BTreeSet;
 
 pub(crate) fn chemin(id: &Id) -> String {
@@ -45,10 +45,11 @@ impl Rangee for Fiche {
         self.verifier()
     }
 
-    /// Où sont les fichiers, ce que Régie a reconnu et ce qu'elle a fabriqué : relire un dossier ou poser la musique n'est pas un geste.
+    /// Où sont les fichiers, ce que Régie a reconnu, fabriqué ou mesuré : relire un dossier, poser la musique ou finir une mesure n'est pas un geste.
     fn oublier_le_reste(&mut self) {
         self.dossier.clear();
         self.fabriques.clear();
+        self.lecons_vues.clear();
         self.pieces.retain(|_, piece| piece.choisi);
         self.pieces.values_mut().for_each(|p| p.repere = inconnu(0));
     }
@@ -66,7 +67,11 @@ impl Rangee for Fiche {
                 piece.repere = vue.repere.clone();
             }
         }
-        Self { dossier: actuelle.dossier.clone(), fabriques: actuelle.fabriques.clone(), ..self }
+        // Trouvée par une mesure, une erreur reste comptée ; notée par l'utilisateur, elle suit sa décision.
+        let notee = |f: &Self, lecon: &Id| f.controle.decisions.iter().any(|d| d.verdict == Verdict::Present && d.sujet == Sujet::Lecon { lecon: lecon.clone() });
+        let gardee = |lecon: &&Id| if notee(&self, lecon) == notee(actuelle, lecon) { actuelle.lecons_vues.contains(*lecon) } else { self.lecons_vues.contains(*lecon) };
+        let lecons_vues = self.lecons_vues.union(&actuelle.lecons_vues).filter(gardee).cloned().collect();
+        Self { dossier: actuelle.dossier.clone(), fabriques: actuelle.fabriques.clone(), lecons_vues, ..self }
     }
 
     fn defaire(id: Id, avant: Option<Box<Self>>, apres: Option<String>) -> Defaire {
