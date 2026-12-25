@@ -5,7 +5,7 @@ use crate::erreurs::refus;
 use crate::horloge::{maintenant, nouvel_id};
 use crate::videos::changer;
 use regie_formats::bornes::RETOURS_MAX;
-use regie_formats::{CodeErreur, Erreur, EtatRetour, Fait, Fiche, Id, Point, Retour};
+use regie_formats::{Auteur, CodeErreur, Erreur, EtatRetour, Fait, Fiche, Id, Point, Retour};
 
 fn rang(fiche: &Fiche, retour: &Id) -> Result<usize, Erreur> {
     fiche.retours.iter().position(|r| r.id == *retour).ok_or_else(|| refus(CodeErreur::Introuvable, "Ce retour n'est plus là."))
@@ -26,7 +26,10 @@ pub(crate) fn modifier(atelier: &mut Atelier, video: &Id, retour: &Id, texte: Op
         let rang = rang(fiche, retour)?;
         let cible = &mut fiche.retours[rang];
         cible.texte = texte.unwrap_or_else(|| std::mem::take(&mut cible.texte));
-        cible.etat = etat.unwrap_or(cible.etat);
+        // Ce que l'utilisateur a clos, une IA ne le rouvre pas.
+        if auteur() != Auteur::Ia || cible.etat != EtatRetour::Clos {
+            cible.etat = etat.unwrap_or(cible.etat);
+        }
         if reponse.is_some() {
             (cible.reponse, cible.reponse_par) = (reponse, auteur());
         }

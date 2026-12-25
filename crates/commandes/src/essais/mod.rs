@@ -54,6 +54,7 @@ mod pesee;
 #[cfg(unix)]
 mod pieges;
 mod plateau;
+mod porte_ia;
 mod pose;
 mod pose_formats;
 #[cfg(unix)]

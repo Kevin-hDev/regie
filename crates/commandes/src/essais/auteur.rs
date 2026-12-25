@@ -47,3 +47,49 @@ fn la_marque_ne_sort_ni_du_fil_ni_de_la_demande_meme_apres_une_panique() {
     assert_eq!(rate.unwrap_err().downcast_ref(), Some(&Auteur::Ia));
     assert_eq!(auteur(), Auteur::Utilisateur);
 }
+
+fn legende(banc: &Banc, id: &Id, texte: &str) {
+    banc.ok(json!({ "type": "ecrire_legende", "video": id, "reseau": "tiktok", "texte": texte }));
+}
+
+#[test]
+fn deux_auteurs_dans_la_meme_minute_font_deux_actions() {
+    let banc = Banc::pret();
+    let id = banc.poser_fiches(1).remove(0);
+    banc.poser("videos/v0/script.txt", "de lui", 0);
+    let ecrire = |contenu: &str| {
+        let Reponse::LireTexte(lu) = banc.ok(json!({ "type": "lire_texte", "video": id, "chemin": "v0/script.txt" })) else { unreachable!() };
+        banc.ok(json!({ "type": "ecrire_texte", "video": id, "chemin": "v0/script.txt", "contenu": contenu, "empreinte": lu.empreinte }));
+    };
+    legende(&banc, &id, "de lui");
+    {
+        let _ia = au_nom_de_l_ia();
+        legende(&banc, &id, "de l'IA");
+    }
+    legende(&banc, &id, "de lui encore");
+    ecrire("de lui, une fois");
+    {
+        let _ia = au_nom_de_l_ia();
+        ecrire("de l'IA");
+    }
+    ecrire("de lui encore");
+    let auteurs: Vec<Auteur> = historique::actions(&banc, Some(&id)).into_iter().map(|a| a.par).collect();
+    let (lui, ia) = (Auteur::Utilisateur, Auteur::Ia);
+    assert_eq!(auteurs, [lui, ia, lui, lui, ia, lui]);
+}
+
+#[test]
+fn une_ia_qui_passe_sur_treize_videos_laisse_a_l_utilisateur_son_historique() {
+    let banc = Banc::pret();
+    let ids = banc.poser_fiches(27);
+    let (les_siennes, celles_de_l_ia) = ids.split_at(13);
+    les_siennes.iter().for_each(|id| legende(&banc, id, "de lui"));
+    {
+        let _ia = au_nom_de_l_ia();
+        celles_de_l_ia.iter().for_each(|id| legende(&banc, id, "de l'IA"));
+    }
+    let gardees = |ids: &[Id]| ids.iter().map(|id| historique::actions(&banc, Some(id)).len()).collect::<Vec<_>>();
+    assert_eq!(gardees(les_siennes), [[0].as_slice(), &[1; 12]].concat());
+    assert_eq!(gardees(celles_de_l_ia), [[0, 0].as_slice(), &[1; 12]].concat(), "celles d'une IA sont bornées aussi");
+    assert_eq!(historique::actions(&banc, None).iter().filter(|a| a.par == Auteur::Utilisateur && a.video.is_some()).count(), 12);
+}

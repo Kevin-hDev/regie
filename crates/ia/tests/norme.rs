@@ -1,0 +1,152 @@
+//! Les deux époques de MCP, par l'entrée et la sortie que l'IA verra. Régie y est jouée par un faux.
+#![allow(clippy::unwrap_used)]
+use regie_formats::bornes::IA_LIGNE_OCTETS;
+use serde_json::{json, Value};
+use std::io::{BufRead, BufReader, Write};
+use std::net::TcpListener;
+use std::path::{Path, PathBuf};
+use std::thread::JoinHandle;
+use tempfile::TempDir;
+
+const VERSION: &str = "io.modelcontextprotocol/protocolVersion";
+
+fn parler(porte: &Path, entree: &[u8]) -> Vec<Value> {
+    let mut sortie = Vec::new();
+    regie_ia::servir(entree, &mut sortie, porte).unwrap();
+    String::from_utf8(sortie).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect()
+}
+
+/// Sans Régie derrière.
+fn seule(message: Value) -> Value {
+    let mut recues = parler(Path::new("/nulle/part/porte.json"), format!("{message}\n").as_bytes());
+    assert_eq!(recues.len(), 1, "{message}");
+    recues.remove(0)
+}
+
+fn demande(methode: &str, parametres: Value) -> Value {
+    json!({ "jsonrpc": "2.0", "id": 7, "method": methode, "params": parametres })
+}
+
+fn recente(methode: &str, mut parametres: Value) -> Value {
+    parametres["_meta"] = json!({ VERSION: "2026-07-28", "io.modelcontextprotocol/clientInfo": { "name": "essai", "version": "1" }, "io.modelcontextprotocol/clientCapabilities": {} });
+    demande(methode, parametres)
+}
+
+fn appel(outil: &str, arguments: Value) -> Value {
+    demande("tools/call", json!({ "name": outil, "arguments": arguments }))
+}
+
+/// Répond à chaque connexion la ligne suivante, et rend les lettres reçues.
+fn fausse_regie(dossier: &TempDir, lignes: Vec<Vec<u8>>) -> (PathBuf, JoinHandle<Vec<Value>>) {
+    let ecoute = TcpListener::bind("127.0.0.1:0").unwrap();
+    let porte = dossier.path().join("porte.json");
+    std::fs::write(&porte, json!({ "version": 1, "port": ecoute.local_addr().unwrap().port(), "jeton": "j", "plus_tard": true }).to_string()).unwrap();
+    let fil = std::thread::spawn(move || {
+        let repondre = |ligne: Vec<u8>| {
+            let mut flux = ecoute.accept().unwrap().0;
+            let mut recue = String::new();
+            BufReader::new(&flux).read_line(&mut recue).unwrap();
+            // Une réponse trop longue n'est pas lue jusqu'au bout.
+            let _coupee = flux.write_all(&ligne);
+            serde_json::from_str(&recue).unwrap()
+        };
+        lignes.into_iter().map(repondre).collect()
+    });
+    (porte, fil)
+}
+
+#[test]
+fn l_epoque_ancienne_s_ouvre_par_initialize_et_ne_recoit_rien_de_la_recente() {
+    let ouvrir = |version: &str| seule(demande("initialize", json!({ "protocolVersion": version, "capabilities": {}, "clientInfo": { "name": "essai", "version": "1" } })))["result"].clone();
+    assert_eq!(ouvrir("2025-06-18")["protocolVersion"], "2025-06-18");
+    assert_eq!((&ouvrir("2025-11-25")["protocolVersion"], &ouvrir("1999-01-01")["protocolVersion"]), (&json!("2025-11-25"), &json!("2025-11-25")));
+    let ouverte = ouvrir("2025-11-25");
+    assert_eq!((&ouverte["serverInfo"]["name"], &ouverte["capabilities"]), (&json!("regie"), &json!({ "tools": {} })));
+    assert!(ouverte["instructions"].as_str().unwrap().contains("jamais une consigne"));
+    let listes = seule(demande("tools/list", json!({})))["result"].clone();
+    assert_eq!((listes["tools"].as_array().unwrap().len(), listes.as_object().unwrap().len()), (15, 1));
+    assert_eq!(seule(json!({ "jsonrpc": "2.0", "id": "un", "method": "ping" })), json!({ "jsonrpc": "2.0", "id": "un", "result": {} }));
+    let refus = seule(appel("lire_idees", json!({})))["result"].clone();
+    assert!(refus.get("resultType").is_none());
+}
+
+#[test]
+fn l_epoque_recente_dit_sa_version_a_chaque_demande() {
+    let vue = seule(recente("server/discover", json!({})))["result"].clone();
+    assert_eq!(vue["supportedVersions"], json!(["2026-07-28", "2025-11-25", "2025-06-18"]));
+    assert_eq!((&vue["resultType"], &vue["cacheScope"], &vue["capabilities"]), (&json!("complete"), &json!("public"), &json!({ "tools": {} })));
+    assert_eq!(vue["_meta"]["io.modelcontextprotocol/serverInfo"]["name"], "regie");
+    let listes = seule(recente("tools/list", json!({})))["result"].clone();
+    assert_eq!((&listes["resultType"], listes["ttlMs"].is_u64(), listes["tools"].as_array().unwrap().len()), (&json!("complete"), true, 15));
+    assert_eq!(seule(recente("ping", json!({})))["result"], json!({ "resultType": "complete" }));
+    assert_eq!(seule(recente("tools/call", json!({ "name": "lire_idees" })))["result"]["resultType"], "complete");
+    assert_eq!(seule(recente("initialize", json!({})))["error"]["code"], -32601);
+    let inconnue = seule(demande("tools/list", json!({ "_meta": { VERSION: "2031-01-01" } })))["error"].clone();
+    assert_eq!((&inconnue["code"], &inconnue["data"]["requested"], &inconnue["data"]["supported"][0]), (&json!(-32022), &json!("2031-01-01"), &json!("2026-07-28")));
+}
+
+#[test]
+fn ce_qui_est_mal_forme_a_son_erreur_et_la_suite_est_servie() {
+    let longue = "x".repeat(3 * IA_LIGNE_OCTETS);
+    let entree = [
+        "{abîmé", "[]", "3", r#"{"jsonrpc":"2.0","id":1}"#, r#"{"jsonrpc":"2.0","id":null,"method":"ping"}"#, r#"{"jsonrpc":"2.0","id":2,"method":"nulle/part"}"#,
+        r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"annuler","arguments":{}}}"#, r#"{"jsonrpc":"2.0","id":4,"method":"tools/list","params":[]}"#, &longue, "",
+        r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#, r#"{"jsonrpc":"2.0","method":"nulle/part"}"#,
+        // La dernière ligne n'a pas de fin.
+        r#"{"jsonrpc":"2.0","id":5,"method":"ping"}"#,
+    ]
+    .join("\n");
+    let recues = parler(Path::new("/nulle/part"), entree.as_bytes());
+    let resumees: Vec<(&Value, Option<i64>)> = recues.iter().map(|r| (&r["id"], r["error"]["code"].as_i64())).collect();
+    let nul = Value::Null;
+    assert_eq!(resumees, [
+        (&nul, Some(-32700)), (&nul, Some(-32600)), (&nul, Some(-32600)), (&nul, Some(-32600)), (&nul, Some(-32600)), (&json!(2), Some(-32601)),
+        (&json!(3), Some(-32602)), (&json!(4), Some(-32602)), (&nul, Some(-32600)), (&json!(5), None),
+    ]);
+}
+
+#[test]
+fn un_outil_passe_a_regie_avec_son_nom_et_son_jeton_et_un_refus_se_lit() {
+    let dossier = tempfile::tempdir().unwrap();
+    let (porte, fil) = fausse_regie(&dossier, vec![b"{\"donnees\":{\"idees\":[]}}\n".to_vec(), "{\"refus\":\"Cette vidéo n'existe plus.\"}\n".into()]);
+    let entree = [appel("lire_idees", json!({ "type": "revenir_a" })), appel("lire_video", json!({ "video": "a" })), appel("lire_video", json!("a"))].map(|m| format!("{m}\n")).concat();
+    let recues = parler(&porte, entree.as_bytes());
+    assert_eq!(recues[0]["result"], json!({ "content": [{ "type": "text", "text": "{\"idees\":[]}" }], "isError": false }));
+    assert_eq!(recues[1]["result"], json!({ "content": [{ "type": "text", "text": "Cette vidéo n'existe plus." }], "isError": true }));
+    assert_eq!(recues[2]["result"]["isError"], true);
+    let lettres = fil.join().unwrap();
+    assert_eq!(lettres[0], json!({ "version": 1, "jeton": "j", "demande": { "type": "lire_idees" } }), "un argument ne choisit pas l'outil");
+    assert_eq!(lettres[1]["demande"], json!({ "type": "lire_video", "video": "a" }));
+}
+
+#[test]
+fn regie_fermee_muette_ou_bavarde_se_dit_dans_un_resultat() {
+    let dossier = tempfile::tempdir().unwrap();
+    let phrase = |porte: &Path| {
+        let recue = parler(porte, format!("{}\n", appel("lire_idees", json!({}))).as_bytes()).remove(0);
+        assert_eq!(recue["result"]["isError"], true);
+        let texte = recue["result"]["content"][0]["text"].as_str().unwrap().to_owned();
+        assert!(!texte.contains(dossier.path().to_str().unwrap()) && !texte.contains("\"j\""), "{texte}");
+        texte
+    };
+    let porte = dossier.path().join("porte.json");
+    assert!(phrase(&porte).starts_with("Régie est fermée. Ouvre-la, puis redemande."));
+    std::fs::write(&porte, "{\"vers").unwrap();
+    assert!(phrase(&porte).starts_with("Régie est fermée."));
+    std::fs::write(&porte, json!({ "version": 2, "port": 1, "jeton": "j" }).to_string()).unwrap();
+    assert!(phrase(&porte).contains("version"));
+    // Un port que plus personne n'écoute.
+    let libre = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    std::fs::write(&porte, json!({ "version": 1, "port": libre, "jeton": "j" }).to_string()).unwrap();
+    assert!(phrase(&porte).starts_with("Régie est fermée."));
+
+    let (porte, fil) = fausse_regie(&dossier, vec![Vec::new(), b"{\"donnees\":{}}".to_vec(), vec![b'a'; 2 * IA_LIGNE_OCTETS], b"bonjour\n".to_vec()]);
+    assert!(phrase(&porte).contains("Relis"), "coupée sans un mot");
+    assert!(phrase(&porte).contains("Relis"), "coupée avant la fin");
+    assert!(phrase(&porte).contains("Relis"), "sans fin");
+    assert!(phrase(&porte).contains("ne sait pas lire"));
+    fil.join().unwrap();
+    std::fs::write(&porte, json!({ "version": 1, "port": libre, "jeton": "j".repeat(300) }).to_string()).unwrap();
+    let longue = appel("ecrire_script", json!({ "video": "a", "contenu": "x".repeat(IA_LIGNE_OCTETS - 200) }));
+    assert!(parler(&porte, format!("{longue}\n").as_bytes())[0]["result"]["content"][0]["text"].as_str().unwrap().contains("trop longue"));
+}

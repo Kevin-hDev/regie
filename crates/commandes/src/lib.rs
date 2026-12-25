@@ -37,6 +37,7 @@ mod musique;
 mod noms;
 mod outils;
 mod paroles;
+mod porte_ia;
 mod pose;
 mod programmes;
 mod recherche;
@@ -60,7 +61,7 @@ use controle::Analyses;
 pub use envoi::AdresseLocale;
 use envoi::Envois;
 use etat::Etat;
-use journal::{Journal, Ligne};
+use journal::{nom_de, Journal, Ligne};
 use medias::Medias;
 use menage::Menage;
 pub use menage::{Corbeille, PanneCorbeille};
@@ -110,6 +111,7 @@ pub struct Regie {
     corbeille: Option<Corbeille>,
     envois: Arc<Envois>,
     reseau: Option<Arc<AdresseLocale>>,
+    porte_ia: porte_ia::PorteIa,
 }
 
 impl Regie {
@@ -128,7 +130,7 @@ impl Regie {
         let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces)));
         let modele = Arc::new(Modele::new(ModeleAttendu::default(), &lieux.donnees, Arc::clone(&medias), Arc::clone(&annonces)));
         let envois = Arc::new(Envois::new(Arc::clone(&annonces), Duration::from_secs(ENVOI_S)));
-        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), menage: Arc::default(), corbeille: None, envois, reseau: None })
+        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), menage: Arc::default(), corbeille: None, envois, reseau: None, porte_ia: Default::default() })
     }
 
     /// Un autre modèle que celui de Régie : minuscule, pour les essais et le banc. Aucune action ne le permet.
@@ -147,6 +149,17 @@ impl Regie {
     pub fn avec_reseau(mut self, reseau: AdresseLocale) -> Self {
         self.reseau = Some(Arc::new(reseau));
         self
+    }
+
+    /// Le programme de Régie, que l'IA lance avec `--ia`. Sans lui, la porte ne s'ouvre pas.
+    pub fn avec_programme_ia(mut self, programme: PathBuf) -> Self {
+        self.porte_ia.programme = Some(programme);
+        self
+    }
+
+    /// Une fois l'oreille posée : rouvre la porte des IA si l'utilisateur l'a laissée ouverte.
+    pub fn reprendre_porte_ia(self: &Arc<Self>) {
+        porte_ia::reprendre(self);
     }
 
     fn etat(&self) -> Result<MutexGuard<'_, Etat>, Erreur> {
@@ -203,6 +216,7 @@ impl Regie {
         let echeance = Instant::now() + FERMETURE_MAX;
         let etat = || self.etat.lock().unwrap_or_else(|e| e.into_inner());
         etat().ferme = true;
+        porte_ia::fermer(self, echeance);
         if !self.travaux.fermer(echeance) {
             self.journal.noter(Ligne { op: &horloge::nouvel_id(), evenement: "travaux_abandonnes", action: None, detail: None });
         }
@@ -216,22 +230,4 @@ impl Drop for Regie {
     fn drop(&mut self) {
         self.fermer();
     }
-}
-
-/// Le seul morceau d'une demande qui va au journal : son nom.
-fn nom_de(action: &Action) -> String {
-    struct Nom(String);
-    impl std::fmt::Write for Nom {
-        fn write_str(&mut self, morceau: &str) -> std::fmt::Result {
-            if morceau.starts_with(' ') {
-                return Err(std::fmt::Error);
-            }
-            self.0.push_str(morceau);
-            Ok(())
-        }
-    }
-    let mut nom = Nom(String::new());
-    // L'« erreur » rendue ici est l'arrêt voulu après le nom, avant de mettre en forme un texte de 20 Mo.
-    let _arret = std::fmt::Write::write_fmt(&mut nom, format_args!("{action:?}"));
-    nom.0
 }

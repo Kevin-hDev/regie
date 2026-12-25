@@ -1,0 +1,94 @@
+//! Une demande d'IA, de la ligne reçue à la ligne rendue. Tout ce qui arrive est hostile jusqu'à ce que le jeton soit reconnu.
+use super::{ecritures, lectures, prendre};
+use crate::auteur::au_nom_de_l_ia;
+use crate::erreurs::{detail, refus, remis};
+use crate::horloge::{maintenant, nouvel_id};
+use crate::journal::{nom_de, Ligne};
+use crate::reperes::empreinte;
+use crate::Regie;
+use regie_formats::bornes::{IA_ECRITURES_HEURE, IA_LIGNE_OCTETS};
+use regie_formats::{CodeErreur, DemandeIa, Erreur, Evenement, LettreIa, RetourIa, VERSION_PORTE_IA};
+use serde_json::Value;
+use std::time::Instant;
+
+const AUTRE_VERSION: &str = "Cette IA est branchée à une autre version de Régie. Relance-la, puis recommence.";
+const PAS_COMPRISE: &str = "Régie ne comprend pas cette demande : un champ manque, est de trop, ou n'a pas la bonne forme. Relis la description de l'outil.";
+
+/// `attendue` : l'empreinte du jeton. Comparer des empreintes ne dit pas, par le temps mis, combien de signes étaient justes.
+/// `None` : personne que Régie connaisse, donc pas un mot.
+pub(super) fn repondre(regie: &Regie, attendue: &str, ligne: &[u8]) -> Option<Vec<u8>> {
+    let lettre: LettreIa<Value> = serde_json::from_slice(ligne).ok()?;
+    if empreinte(lettre.jeton.as_bytes()) != attendue {
+        return None;
+    }
+    *prendre(&regie.porte_ia.derniere_le) = Some(maintenant());
+    regie.annonces.dire(Evenement::PorteIa);
+    let resultat = if lettre.version == VERSION_PORTE_IA { servir(regie, lettre.demande) } else { Err(refus(CodeErreur::DemandeInvalide, AUTRE_VERSION)) };
+    let retour = resultat.map_or_else(|refus| RetourIa::Refus(refus.message), RetourIa::Donnees);
+    let mut octets = serde_json::to_vec(&retour).ok()?;
+    octets.push(b'\n');
+    Some(octets)
+}
+
+fn servir(regie: &Regie, demande: Value) -> Result<Value, Erreur> {
+    let demande: DemandeIa = serde_json::from_value(demande).map_err(|_| refus(CodeErreur::DemandeInvalide, PAS_COMPRISE))?;
+    let nom = nom_de(&demande);
+    let conseil = a_la_place(&demande);
+    detail();
+    remis();
+    let resultat = aiguiller(regie, demande).and_then(|donnees| tenir(donnees, conseil));
+    let detail = match &resultat {
+        Ok(_) => remis(),
+        Err(e) => Some(format!("{:?} {:?}", e.code, detail())),
+    };
+    regie.journal.noter(Ligne { op: &nouvel_id(), evenement: if resultat.is_ok() { "ia_servie" } else { "ia_refusee" }, action: Some(&nom), detail });
+    resultat
+}
+
+/// Chaque demande vers la seule chose qu'elle permet.
+fn aiguiller(regie: &Regie, demande: DemandeIa) -> Result<Value, Erreur> {
+    if demande.est_une_ecriture() && prendre(&regie.porte_ia.rythme).plein(Instant::now()) {
+        return Err(refus(CodeErreur::Plein, &format!("{IA_ECRITURES_HEURE} écritures en une heure : c'est la limite, pour que l'utilisateur puisse encore annuler les siennes. Attends, ou demande-lui de finir dans Régie.")));
+    }
+    let _ia = au_nom_de_l_ia();
+    let faite = match demande {
+        DemandeIa::LireVideos { etape, page } => return lectures::videos(regie, etape, page),
+        DemandeIa::LireVideo { video } => return lectures::video(regie, video),
+        DemandeIa::LireRetours { video } => return lectures::retours(regie, video),
+        DemandeIa::LireTexte { video, chemin } => return lectures::texte(regie, video, chemin),
+        DemandeIa::LireParoles { video } => return lectures::paroles(regie, video),
+        DemandeIa::LireErreurs {} => return lectures::erreurs(regie),
+        DemandeIa::LireIdees {} => return lectures::idees(regie),
+        DemandeIa::LireChiffres {} => return lectures::chiffres(regie),
+        DemandeIa::Chercher { texte } => return lectures::chercher(regie, texte),
+        DemandeIa::RepondreRetour { video, retour, reponse, fait } => ecritures::retour(regie, video, retour, reponse, fait),
+        DemandeIa::NoterIdee { note } => ecritures::idee(regie, note),
+        DemandeIa::EcrireScript { video, chemin: Some(chemin), contenu, empreinte } => ecritures::script(regie, video, chemin, contenu, empreinte),
+        DemandeIa::EcrireScript { video, chemin: None, contenu, .. } => ecritures::premier_script(regie, video, contenu),
+        DemandeIa::EcrireLegende { video, reseau, texte } => ecritures::legende(regie, video, reseau, texte),
+        DemandeIa::NoterChiffres { video, reseau, le, chiffres } => ecritures::chiffres(regie, video, reseau, le, chiffres),
+        DemandeIa::MontrerVersion { video, chemin } => ecritures::version(regie, video, chemin),
+    };
+    faite.map(|faite| ecritures::rendre(regie, faite))
+}
+
+/// Quoi demander quand la réponse ne tient pas dans une ligne.
+fn a_la_place(demande: &DemandeIa) -> &'static str {
+    match demande {
+        DemandeIa::LireVideos { .. } => "Demande une étape à la fois.",
+        DemandeIa::LireVideo { .. } => "Demande ses retours avec lire_retours, et ses textes avec lire_texte.",
+        DemandeIa::LireRetours { .. } => "Demande ceux d'une seule vidéo.",
+        DemandeIa::LireChiffres {} => "Demande les vidéos une par une avec lire_video.",
+        DemandeIa::Chercher { .. } => "Cherche quelque chose de plus précis.",
+        _ => "Cherche le passage voulu avec chercher.",
+    }
+}
+
+fn tenir(donnees: Value, conseil: &str) -> Result<Value, Erreur> {
+    /// Autour des données : `{"donnees":…}`.
+    const ENVELOPPE: usize = 20;
+    if donnees.to_string().len() + ENVELOPPE > IA_LIGNE_OCTETS {
+        return Err(refus(CodeErreur::HorsLimites, &format!("Cette réponse est trop longue pour passer d'un coup. {conseil}")));
+    }
+    Ok(donnees)
+}

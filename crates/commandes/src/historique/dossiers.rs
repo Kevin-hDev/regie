@@ -5,7 +5,7 @@ use crate::ecriture::{effacer, effacer_dossier};
 use crate::erreurs::disque;
 use crate::fiches::{ids, sous_dossiers};
 use regie_formats::bornes::{ACTIONS_ANNULABLES, HISTORIQUES_VIDEOS};
-use regie_formats::{Erreur, Id};
+use regie_formats::{Auteur, Erreur, Id};
 use std::fs::File;
 use std::io::{ErrorKind, Read};
 use std::path::Path;
@@ -57,11 +57,28 @@ fn videos(atelier: &Path) -> Result<Vec<Id>, Erreur> {
     Ok(datees.into_iter().map(|(_, video)| video).collect())
 }
 
-/// Les actions d'une vidéo, ou toutes ; la plus récente d'abord. Rien n'est ouvert.
+/// Aucun geste de l'utilisateur dans ce dossier. Ce qui ne se lit pas compte pour l'un des siens.
+fn rien_que_l_ia(atelier: &Path, video: &Id) -> bool {
+    let de_l_ia = |id: Id| tete(atelier, &Lieu { video: Some(video.clone()), id }).is_some_and(|e| e.par == Auteur::Ia);
+    ids(atelier, &dossier(Some(video)), ".json").is_ok_and(|ids| ids.into_iter().rev().all(de_l_ia))
+}
+
+/// Les vidéos dont l'historique se garde, puis les autres. Celles où seule une IA a écrit ont leurs propres places :
+/// en passant sur douze vidéos, elle effacerait sinon tout ce que l'utilisateur peut annuler ailleurs.
+fn partager(atelier: &Path) -> Result<(Vec<Id>, Vec<Id>), Erreur> {
+    let (mut les_siennes, mut celles_de_l_ia) = (0, 0);
+    Ok(videos(atelier)?.into_iter().partition(|video| {
+        let places = if rien_que_l_ia(atelier, video) { &mut celles_de_l_ia } else { &mut les_siennes };
+        *places += 1;
+        *places <= HISTORIQUES_VIDEOS
+    }))
+}
+
+/// Les actions d'une vidéo, ou toutes ; la plus récente d'abord. Aucune n'est lue en entier.
 pub(super) fn lieux(atelier: &Path, video: Option<&Id>) -> Result<Vec<Lieu>, Erreur> {
     let dossiers = match video {
         Some(video) => vec![Some(video.clone())],
-        None => std::iter::once(None).chain(videos(atelier)?.into_iter().take(HISTORIQUES_VIDEOS).map(Some)).collect(),
+        None => std::iter::once(None).chain(partager(atelier)?.0.into_iter().map(Some)).collect(),
     };
     let mut lieux = Vec::new();
     for video in dossiers {
@@ -73,7 +90,7 @@ pub(super) fn lieux(atelier: &Path, video: Option<&Id>) -> Result<Vec<Lieu>, Err
 }
 
 /// L'action sans ce qu'elle défait. `None` : illisible, ou écrite autrement que par Régie ; on ne sait pas si elle est annulée.
-fn tete(atelier: &Path, lieu: &Lieu) -> Option<Entree> {
+pub(super) fn tete(atelier: &Path, lieu: &Lieu) -> Option<Entree> {
     const DEFAIRE: &[u8] = b"\"defaire\":";
     let mut debut = Vec::new();
     File::open(morceau(atelier, &lieu.chemin(), Sorte::Fichier).ok()?).ok()?.take(TETE_OCTETS).read_to_end(&mut debut).ok()?;
@@ -112,10 +129,12 @@ fn vider(atelier: &Path, video: Option<&Id>, gardees: usize) -> Result<(), Erreu
     }
 }
 
-/// 100 actions au plus par dossier, et les dossiers des 12 dernières vidéos touchées. Leur nom les range dans le temps.
+/// 100 actions au plus par dossier, et les dossiers des dernières vidéos touchées. Leur nom les range dans le temps.
 pub(super) fn borner(atelier: &Path) -> Result<(), Erreur> {
     vider(atelier, None, ACTIONS_ANNULABLES)?;
-    videos(atelier)?.iter().enumerate().try_for_each(|(rang, video)| vider(atelier, Some(video), if rang < HISTORIQUES_VIDEOS { ACTIONS_ANNULABLES } else { 0 }))
+    let (gardees, en_trop) = partager(atelier)?;
+    gardees.iter().try_for_each(|video| vider(atelier, Some(video), ACTIONS_ANNULABLES))?;
+    en_trop.iter().try_for_each(|video| vider(atelier, Some(video), 0))
 }
 
 pub(crate) fn tout_oublier(atelier: &Path) -> Result<(), Erreur> {

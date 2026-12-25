@@ -15,6 +15,7 @@ tauri-build.workspace = true
 [dependencies]
 regie-commandes.workspace = true
 regie-formats.workspace = true
+regie-ia.workspace = true
 regie-medias.workspace = true
 tauri.workspace = true
 tauri-plugin-dialog.workspace = true
@@ -23,6 +24,7 @@ tauri-plugin-single-instance.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
+tempfile = "3"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2.workspace = true

@@ -22,7 +22,7 @@ use std::fs::{self, File};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
-const SCRIPT: &str = "script.txt";
+pub(crate) const SCRIPT: &str = "script.txt";
 
 pub(crate) struct Projet {
     pub titre: String,

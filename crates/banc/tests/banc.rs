@@ -241,6 +241,43 @@ fn le_banc_refuse_d_ouvrir_un_envoi_sur_le_vrai_reseau() {
     }
 }
 
+/// Les écrans s'essaient devant une vraie porte : le programme annoncé est celui qu'on donne au banc.
+#[test]
+fn la_porte_des_ia_s_ouvre_annonce_une_ecriture_et_disparait_avec_le_banc() {
+    let mut banc = lancer_avec(|commande, dossier| {
+        commande.args(["--programme-ia", "/un dossier/regie"]).stderr(std::fs::File::create(dossier.join("traces.txt")).unwrap());
+    });
+    let porte = banc.dossier.path().join("donnees/porte.json");
+    let atelier = poster(banc.port, "/choisir", Value::Null).1;
+    poster(banc.port, "/agir", json!({"type": "choisir_atelier", "lieu": atelier, "modele": "vide"}));
+    assert!(!porte.exists(), "fermée par défaut");
+    let (statut, reponse) = poster(banc.port, "/agir", json!({"type": "ouvrir_porte_ia", "ouverte": true}));
+    assert!(statut == 200 && reponse["donnees"]["branchement"]["commande"].as_str().unwrap().contains("/un dossier/regie"), "{reponse}");
+
+    let mut flux = ecoute(banc.port);
+    let adresse: Value = serde_json::from_slice(&std::fs::read(&porte).unwrap()).unwrap();
+    let frapper = || TcpStream::connect(("127.0.0.1", u16::try_from(adresse["port"].as_u64().unwrap()).unwrap())).unwrap();
+    // Trois inconnus : raccroché aussitôt, jeton faux, et muet jusqu'à ce que Régie raccroche. Aucun ne laisse de trace : ils les rempliraient.
+    drop(frapper());
+    for debut in ["{\"version\":1,\"jeton\":\"faux\",\"demande\":{}}\n", "{\"version\""] {
+        let mut inconnu = frapper();
+        inconnu.write_all(debut.as_bytes()).unwrap();
+        assert_eq!(inconnu.read_to_end(&mut Vec::new()).unwrap(), 0);
+    }
+    let mut ia = frapper();
+    let demande = json!({"type": "noter_idee", "note": {"genre": "idee", "phrase": "Le lac en hiver"}});
+    writeln!(ia, "{}", json!({"version": 1, "jeton": adresse["jeton"], "demande": demande})).unwrap();
+    let mut recue = String::new();
+    BufReader::new(ia).read_line(&mut recue).unwrap();
+    assert!(recue.starts_with("{\"donnees\""), "{recue}");
+    let annoncee = std::iter::repeat_with(|| annonce(&mut flux).1).take(5).find(|a| a["type"] == "par_ia").unwrap();
+    assert!(annoncee["action"].is_string(), "{annoncee}");
+
+    drop(banc.processus.stdin.take());
+    assert!(banc.processus.wait().unwrap().success() && !porte.exists());
+    assert_eq!(std::fs::read_to_string(banc.dossier.path().join("traces.txt")).unwrap(), "");
+}
+
 /// `Regie::media` ne fabrique encore aucune adresse : le serveur est lancé ici avec une adresse connue.
 #[test]
 fn un_media_par_plage() {

@@ -1,5 +1,6 @@
 //! La légende propre à un réseau. Sans elle, il reprend la légende commune, le texte `legende` de la vidéo.
 use crate::atelier::Atelier;
+use crate::auteur::auteur;
 use crate::fiches;
 use crate::historique::{self, Changement, Defaire, Entree};
 use crate::horloge::{millis, millis_de};
@@ -39,10 +40,10 @@ pub(crate) fn ecrire(atelier: &mut Atelier, video: &Id, reseau: Reseau, texte: S
     Ok(Fait { action })
 }
 
-/// La dernière action, si c'est cette légende, il y a moins d'une minute, et que rien n'a bougé depuis.
+/// La dernière action, si c'est cette légende, de la même main, il y a moins d'une minute, et que rien n'a bougé depuis.
 fn en_cours(atelier: &Atelier, video: &Id, quoi: &str) -> Result<Option<Entree>, Erreur> {
     let Some(entree) = historique::derniere(atelier)? else { return Ok(None) };
-    if entree.quoi != quoi || millis().saturating_sub(millis_de(&entree.id)) >= REGROUPEES_MS {
+    if entree.quoi != quoi || entree.par != auteur() || millis().saturating_sub(millis_de(&entree.id)) >= REGROUPEES_MS {
         return Ok(None);
     }
     let [Defaire::Fiche { id, apres: Some(apres), .. }] = &entree.defaire[..] else { return Ok(None) };

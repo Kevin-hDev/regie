@@ -1,7 +1,7 @@
 //! Chaque action vers son domaine. Ce qui a changé est annoncé ensuite.
 use crate::etat::Etat;
 use crate::erreurs::refus;
-use crate::{bibliotheque, comptes, controle, couverture, demarrage, envoi, exemple, historique, idees, lecons, legendes, medias, menage, modele_ecoute, musique, outils, paroles, pose, recherche, retours, sorties, sources, textes, videos, vues, Regie};
+use crate::{bibliotheque, comptes, controle, couverture, demarrage, envoi, exemple, historique, idees, lecons, legendes, medias, menage, modele_ecoute, musique, outils, paroles, porte_ia, pose, recherche, retours, sorties, sources, textes, videos, vues, Regie};
 use regie_formats::{Action, CodeErreur, Erreur, Evenement, Fait, Reponse, Role};
 
 /// Les actions qui lisent des dossiers ou attendent un travail prennent elles-mêmes le verrou, le temps qu'il faut.
@@ -53,7 +53,8 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::Jeter { fichiers } => Reponse::Jeter(menage::jeter(regie, &fichiers)?),
         Action::ViderReste { reste } => Reponse::ViderReste(menage::vider(regie, reste)?),
         Action::OuvrirEnvoi { fichiers, legende_de } => Reponse::OuvrirEnvoi(envoi::ouvrir(regie, &fichiers, legende_de)?),
-        Action::PorteIa {} | Action::OuvrirPorteIa { .. } => return Err(refus(CodeErreur::Interne, "La porte des IA n'est pas encore construite.")),
+        Action::PorteIa {} => Reponse::PorteIa(porte_ia::voir(regie)?),
+        Action::OuvrirPorteIa { ouverte } => Reponse::OuvrirPorteIa(porte_ia::ouvrir(regie, ouverte)?),
         Action::Envoi {} => Reponse::Envoi(regie.envois.voir()),
         Action::FermerEnvoi {} => Reponse::FermerEnvoi(regie.envois.fermer()?),
         courte => return sous_verrou(regie, courte),

@@ -17,7 +17,7 @@ mod terrain;
 
 pub(crate) use ajouter::{ajouter, examiner};
 pub(crate) use copier::copier;
-pub(crate) use creer::{creer, Projet};
+pub(crate) use creer::{creer, Projet, SCRIPT};
 pub(crate) use depot::examiner as examiner_depot;
 pub(crate) use dupliquer::{dupliquer, nommer, nommer_libre, Depart, Ecart};
 pub(crate) use lieux::dossier_de_l_atelier;

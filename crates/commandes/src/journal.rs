@@ -27,6 +27,24 @@ pub(crate) struct Journal {
     tour: Mutex<()>,
 }
 
+/// Le seul morceau d'une demande qui va au journal : son nom.
+pub(crate) fn nom_de(demande: &impl std::fmt::Debug) -> String {
+    struct Nom(String);
+    impl std::fmt::Write for Nom {
+        fn write_str(&mut self, morceau: &str) -> std::fmt::Result {
+            if morceau.starts_with(' ') {
+                return Err(std::fmt::Error);
+            }
+            self.0.push_str(morceau);
+            Ok(())
+        }
+    }
+    let mut nom = Nom(String::new());
+    // L'« erreur » rendue ici est l'arrêt voulu après le nom, avant de mettre en forme un texte de 20 Mo.
+    let _arret = std::fmt::Write::write_fmt(&mut nom, format_args!("{demande:?}"));
+    nom.0
+}
+
 impl Journal {
     pub(crate) fn new(donnees: &std::path::Path) -> Self {
         Self { chemin: donnees.join(NOM), borne: JOURNAL_OCTETS, tour: Mutex::new(()) }

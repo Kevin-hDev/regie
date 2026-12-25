@@ -43,7 +43,12 @@ fn ouvrir(appli: &AppHandle) -> Result<(), Erreur> {
     };
     let programmes = Programmes { ffmpeg: regie_medias::trouver("ffmpeg"), ffprobe: regie_medias::trouver("ffprobe"), whisper: regie_medias::trouver("whisper-cli"), curl: regie_medias::trouver("curl") };
     let regie = Regie::ouvrir(lieux, programmes, env!("CARGO_PKG_VERSION"))?;
-    let regie = Arc::new(crate::reseau::brancher(crate::corbeille::brancher(regie)));
+    let mut regie = crate::reseau::brancher(crate::corbeille::brancher(regie));
+    // Introuvable, la porte des IA le dira à qui voudra l'ouvrir.
+    if let Ok(programme) = std::env::current_exe() {
+        regie = regie.avec_programme_ia(programme);
+    }
+    let regie = Arc::new(regie);
     let annonce = appli.clone();
     regie.ecouter(Box::new(move |evenement| {
         if let Err(cause) = annonce.emit("regie", evenement) {
@@ -53,6 +58,8 @@ fn ouvrir(appli: &AppHandle) -> Result<(), Erreur> {
     let (a_fermer, sortie) = (regie.clone(), appli.clone());
     let fermeture = Fermeture::preparer(DELAI, move || a_fermer.fermer(), move || sortie.exit(0), || std::process::exit(0))
         .map_err(|_| panne("L'ordinateur n'a plus de quoi lancer Régie. Ferme quelques applis, puis recommence."))?;
+    // Une fois la fermeture prête : elle seule referme cette porte.
+    regie.reprendre_porte_ia();
     appli.manage(regie);
     appli.manage(fermeture);
     let montree = appli.get_webview_window("main").map(|f| f.show());

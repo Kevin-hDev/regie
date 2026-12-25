@@ -155,6 +155,13 @@ pub(crate) fn derniere(atelier: &Atelier) -> Result<Option<Entree>, Erreur> {
     Ok(liste::entree(&atelier.racine, &lieu))
 }
 
+/// La dernière action d'une IA qui répond à `voulue` : de quoi l'annoncer, et l'annuler.
+pub(crate) fn derniere_d_une_ia(atelier: &Atelier, voulue: impl Fn(&Entree) -> bool) -> Result<Option<Entree>, Erreur> {
+    let lieux = dossiers::lieux(&atelier.racine, None)?;
+    let les_siennes = lieux.iter().filter(|lieu| dossiers::tete(&atelier.racine, lieu).is_some_and(|e| e.par == Auteur::Ia));
+    Ok(les_siennes.filter_map(|lieu| liste::entree(&atelier.racine, lieu)).find(voulue))
+}
+
 pub(crate) fn reecrire(atelier: &Atelier, entree: &Entree) -> Result<(), Erreur> {
     let lieu = dossiers::Lieu::de(entree);
     crate::ecriture::ecrire(&morceau(&atelier.racine, &lieu.chemin(), Sorte::Fichier)?, json(entree)?.as_bytes()).map_err(disque)

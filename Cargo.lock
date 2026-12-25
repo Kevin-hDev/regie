@@ -2825,6 +2825,7 @@ dependencies = [
  "objc2-foundation",
  "regie-commandes",
  "regie-formats",
+ "regie-ia",
  "regie-medias",
  "serde_json",
  "tauri",
@@ -2832,6 +2833,7 @@ dependencies = [
  "tauri-plugin-dialog",
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
+ "tempfile",
 ]
 
 [[package]]
@@ -2875,6 +2877,15 @@ dependencies = [
  "serde",
  "serde_json",
  "ts-rs",
+]
+
+[[package]]
+name = "regie-ia"
+version = "0.1.0"
+dependencies = [
+ "regie-formats",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]

@@ -1,4 +1,4 @@
-//! `regie-banc --donnees <dossier> --personnel <dossier> [--port n] [--choix <dossier>] [--ecrans <dossier>] [--origine <adresse>] [--ecoute <dossier>] [--corbeille <dossier>] [--telephone 127.0.0.1]`
+//! `regie-banc --donnees <dossier> --personnel <dossier> [--port n] [--choix <dossier>] [--ecrans <dossier>] [--origine <adresse>] [--ecoute <dossier>] [--corbeille <dossier>] [--telephone 127.0.0.1] [--programme-ia <fichier>]`
 mod corbeille;
 mod ecoute;
 
@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::{env, process, thread};
 
-const OPTIONS: [&str; 9] = ["--port", "--donnees", "--personnel", "--choix", "--ecrans", "--origine", "--ecoute", "--corbeille", "--telephone"];
+const OPTIONS: [&str; 10] = ["--port", "--donnees", "--personnel", "--choix", "--ecrans", "--origine", "--ecoute", "--corbeille", "--telephone", "--programme-ia"];
 
 fn lancer() -> Result<(), String> {
     let mut donnes = HashMap::new();
@@ -43,10 +43,14 @@ fn lancer() -> Result<(), String> {
         let adresse = adresse.parse().ok().filter(Ipv4Addr::is_loopback).ok_or("--telephone n'accepte que 127.0.0.1")?;
         regie = regie.avec_reseau(Box::new(move || Some(adresse)));
     }
+    if let Some(programme) = dossier("--programme-ia") {
+        regie = regie.avec_programme_ia(programme);
+    }
     let regie = Arc::new(regie);
     let (ecoute, port) = ecouter_sur(port).map_err(|e| format!("port impossible à ouvrir : {e}"))?;
     let medias = regie.clone();
     let banc = Banc::new(regie.clone(), Box::new(move |a| medias.media(a).ok()), port, donnes.get("--origine").cloned(), dossier("--choix"), dossier("--ecrans"));
+    regie.reprendre_porte_ia();
     thread::spawn(move || {
         if let Err(panne) = servir(ecoute, Arc::new(banc)) {
             eprintln!("banc arrêté : {:?}", panne.kind());

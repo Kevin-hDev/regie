@@ -6,6 +6,7 @@ pub(crate) mod versions;
 pub(crate) use creation::{creer, nom_permis, SIGNES_REFUSES};
 
 use crate::atelier::Atelier;
+use crate::auteur::auteur;
 use crate::chemins::{lire_borne, lire_morceau};
 use crate::ecriture::ecrire;
 use crate::erreurs::{disque, fichier_introuvable, refus, trop_recent};
@@ -90,7 +91,7 @@ fn noter(atelier: &mut Atelier, video: &Id, chemin: &str, ancien: &[u8], apres: 
     let actuelle = empreinte(ancien);
     let suite = historique::derniere(atelier)?.filter(|entree| {
         let meme = entree.defaire.iter().any(|d| matches!(d, Defaire::Texte { video: v, chemin: c, apres: a, avant, .. } if v == video && c == chemin && (*a == actuelle || avant.contains(&actuelle))));
-        meme && millis().saturating_sub(millis_de(&entree.id)) < REGROUPEES_MS
+        meme && entree.par == auteur() && millis().saturating_sub(millis_de(&entree.id)) < REGROUPEES_MS
     });
     if let Some(mut entree) = suite {
         for morceau in &mut entree.defaire {

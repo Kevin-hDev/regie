@@ -8,6 +8,7 @@ Régie suit des vidéos du tournage à la publication. Tout reste sur l'ordinate
 crates/formats/     les données et la liste fermée des actions ; ne touche ni au disque, ni à l'écran
 crates/commandes/   tout ce que fait l'appli, sans Tauri ni écran
 crates/telephone/   la page de l'envoi au téléphone, son serveur et le code à scanner ; ne connaît ni l'atelier, ni les actions
+crates/ia/          le branchement qu'une IA lance (`--ia`) : traduit sa norme, MCP, en demandes à Régie ouverte ; ne garde rien
 crates/appli/       la fenêtre Tauri : fait passer les actions, sert les médias, ouvre les dialogues
 crates/banc/        jamais livré : les vraies commandes derrière une adresse locale, pour essayer les écrans dans un navigateur
 ecrans/             React ; plateforme/ est la seule porte vers le reste
@@ -17,7 +18,7 @@ exemple/            les vidéos, les sons et l'image de l'exemple, embarqués da
 verifs/             contrôles du dépôt
 ```
 
-Les dépendances vont dans un seul sens : écrans → appli → commandes → formats.
+Les dépendances vont dans un seul sens : écrans → appli → commandes → formats. `ia` ne dépend que de `formats`, et `appli` seule s'en sert. *Une IA branchée n'ouvre jamais l'atelier elle-même : elle demande à Régie.*
 
 ## Une seule porte
 
@@ -37,6 +38,10 @@ impl Regie {
     pub fn avec_modele(self, attendu: ModeleAttendu) -> Self;
     /// Où trouver l'adresse privée de cet ordinateur. Sans lui, la page du téléphone ne s'ouvre pas.
     pub fn avec_reseau(self, reseau: AdresseLocale) -> Self;
+    /// Le programme qu'une IA lancera avec `--ia`. Sans lui, la porte des IA ne s'ouvre pas.
+    pub fn avec_programme_ia(self, programme: PathBuf) -> Self;
+    /// Une fois au lancement : rouvre la porte des IA si l'utilisateur l'avait laissée ouverte.
+    pub fn reprendre_porte_ia(self: &Arc<Self>);
     /// Vérifie la demande, l'exécute, rend la réponse qui porte le même nom.
     pub fn agir(&self, action: Action) -> Result<Reponse, Erreur>;
     /// Un dossier ou des fichiers que l'utilisateur vient de choisir ou de déposer. Rend les `lieu` à redonner dans une action.
@@ -96,7 +101,7 @@ atelier.json              FicheAtelier : étapes, sources ; 32 Mo au plus
 fiches/<id>.json          Fiche : une par vidéo ; 16 Mo au plus, et 256 Mo pour toutes
 textes/<id>/<cle>/<version>.txt    20 versions par texte ; <cle> = empreinte du chemin
 historique/<id>.json      une par action qui touche plusieurs vidéos, l'atelier ou la bibliothèque, ou qui fait entrer ou sortir une vidéo ; 100 au plus
-historique/<video>/<id>.json    celles d'une vidéo : 100 au plus, pour les 12 dernières vidéos touchées
+historique/<video>/<id>.json    celles d'une vidéo : 100 au plus, pour les 12 dernières vidéos où l'utilisateur a agi et les 12 dernières où seule une IA a écrit
 paroles/<id>.json         Paroles : ce qui est dit dans une vidéo, mot par mot ; 16 Mo au plus
 idees/<id>.json          Idee : une idée ou une accroche ; 256 Ko au plus, et 64 Mo pour toutes
 bibliotheque/<id>.json    Element : un son ou une image ; 1 Mo au plus, et 64 Mo pour tous
@@ -110,7 +115,7 @@ Projets/                  une source, créée avec la première vidéo née d'un
 
 Les fiches ne sont pas dans `videos/` : sur un disque qui ne distingue pas les majuscules, ce serait le même dossier que `Videos/`.
 
-L'ordinateur, dans `Lieux::donnees` : `reglages.json` (emplacement de l'atelier et des sources), `cache/` (5 Go au plus, les plus anciens retirés d'abord), `journal.jsonl` (5 Mo au plus), `modeles/` (celui qui écoute les paroles, 1,6 Go, hors du cache : *il serait à reprendre sans prévenir*), `intention-<atelier>.json` (ce qu'on est en train d'écrire, relu après une coupure ; gardé hors de l'atelier pour qu'un autre ordinateur ne le rejoue pas).
+L'ordinateur, dans `Lieux::donnees` : `reglages.json` (emplacement de l'atelier et des sources), `cache/` (5 Go au plus, les plus anciens retirés d'abord), `journal.jsonl` (5 Mo au plus), `porte.json` (où frapper et avec quel jeton ; seulement pendant que la porte des IA est ouverte), `modeles/` (celui qui écoute les paroles, 1,6 Go, hors du cache : *il serait à reprendre sans prévenir*), `intention-<atelier>.json` (ce qu'on est en train d'écrire, relu après une coupure ; gardé hors de l'atelier pour qu'un autre ordinateur ne le rejoue pas).
 
 L'exemple, dans `Lieux::donnees` lui aussi :
 
@@ -226,6 +231,26 @@ Régie ne lit aucun réseau et ne met rien en ligne : tout ce qu'elle sait ici v
 - **Constater une sortie ne change pas l'étape** : l'écran propose de classer la vidéo en ligne, et l'utilisateur décide.
 - **Une idée ne connaît pas ses vidéos** : retirée, elle laisse dans leur fiche un identifiant qui ne mène à rien, et la retrouver par « Annuler » rétablit le lien.
 - **Une vidéo née d'une idée** reçoit un dossier et un script qui commence par l'accroche. Annulée, sa fiche part et ses fichiers restent, comme pour une copie. Son dossier ne prend jamais le nom de celui d'une autre vidéo de la source, même retirée ou disparue du disque. *Revenue, elle retrouverait là les fichiers d'une autre.*
+
+## La porte des IA
+
+Une IA installée sur l'ordinateur lit l'atelier et y écrit six choses. Fermée par défaut, elle s'ouvre dans les réglages.
+
+```
+IA ⇄ regie --ia <porte.json> (crates/ia)  ⇄  127.0.0.1  ⇄  commandes/porte_ia → Regie::agir
+```
+
+- **`DemandeIa` est la liste fermée de ce qu'une IA peut demander** : neuf lectures, six écritures (répondre à un retour, noter une idée, écrire un script, une légende, des chiffres, montrer une version). Rien n'y supprime, ne classe, ne publie, n'annule ni ne règle. Chaque écriture passe par `Regie::agir`, avec ses contrôles. *Ouvrir `Action` entière donnerait à un texte piégé, lu par l'IA, tout ce que peut l'utilisateur.*
+- **Tout est derrière un jeton au hasard**, neuf à chaque ouverture et écrit dans `porte.json`, que seul le compte de l'utilisateur peut lire (sous Windows, par les droits de son dossier). Un jeton faux ferme la connexion sans un mot, et sans trace : *un inconnu les remplirait*. *Un programme du même compte peut lire ce fichier ; il pouvait déjà lire et écrire l'atelier.*
+- **Seulement sur `127.0.0.1`, une connexion et une demande à la fois** : une ligne d'un million d'octets au plus, reçue en 5 s, une ligne rendue. Limite connue : un programme de l'ordinateur peut occuper la place 5 s à chaque fois et faire attendre l'IA, sans rien lire.
+- **Chaque écriture s'annonce (`ParIa`), porte la marque de l'IA et s'annule.** Soixante par heure au plus, refermer la porte ne remet pas le compte à zéro, et les vidéos où seule une IA a écrit ont leurs propres places dans l'historique. *Sans cela, une IA qui boucle chasserait de l'historique ce que l'utilisateur voudrait annuler.*
+- **Un texte se récrit avec l'empreinte de sa dernière lecture**, et seulement s'il est le script ou la légende désignés de la vidéo. Changé entre-temps, il est refusé. *Un fichier de notes ou de code du même dossier n'est pas à elle.*
+- **Un retour que l'utilisateur a clos le reste** : une IA peut y répondre, pas le rouvrir. Elle dit un retour fait, elle ne le clôt jamais.
+- **Ni chemin de l'ordinateur, ni adresse de média, ni jeton** dans une réponse, une trace ou le journal, qui note le nom de la demande (`ia_servie`, `ia_refusee`) sans son contenu.
+- **Fermer coupe tout** : l'interrupteur éteint ou Régie quittée, l'adresse s'efface et la connexion en attente est coupée. Une demande déjà comprise se finit, 2 s au plus. Un `porte.json` resté d'un arrêt brutal est effacé au lancement.
+- **Le branchement ne garde rien** : `porte.json` est relu à chaque demande. *Régie se ferme et se rouvre sans que l'utilisateur ait à relancer son IA.*
+- **Deux époques de la norme sont servies**, sans réglage : jusqu'à `2025-11-25`, la conversation s'ouvre par `initialize` ; depuis `2026-07-28`, chaque demande dit sa version. La sortie standard ne porte que des réponses.
+- **`crates/ia/src/outils.json` est écrit à la main**, et un essai le tient égal à `DemandeIa` : noms, champs, obligatoires, valeurs permises.
 
 ## Vérifier
 
