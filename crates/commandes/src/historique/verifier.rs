@@ -107,6 +107,6 @@ pub(super) fn annulable(atelier: &Atelier, sources: &Sources, entree: &Entree, r
             let a_leur_place = avant.as_ref().is_none_or(|p| p.video == *video && p.version <= VERSION_PAROLES && p.verifier().is_ok());
             a_leur_place && relu.paroles(atelier, video).is_some_and(|p| p.map(trace).transpose().is_ok_and(|t| t == *apres))
         }
-        Defaire::Phrase { video, rang, avant, apres } => relu.paroles(atelier, video).flatten().is_some_and(|p| place(p, *rang, apres.as_ref(), avant.as_ref()).is_some()),
+        Defaire::Phrase { video, ecoutee_le, rang, avant, apres } => relu.paroles(atelier, video).flatten().is_some_and(|p| place(p, ecoutee_le, *rang, apres.as_ref(), avant.as_ref()).is_some()),
     })
 }

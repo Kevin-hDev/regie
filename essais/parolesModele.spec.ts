@@ -88,6 +88,11 @@ for (const [ou, adresse, zone] of LIEUX) {
 		await zone(page).scrollIntoViewIfNeeded();
 		await capture(page, `modele-coupe-${nom}`);
 		await sansFauteGrave(page);
+		// Sans le finir, sa place se récupère.
+		await zone(page).getByRole('button', { name: 'Effacer le téléchargement' }).click();
+		await expect(page.locator('.avis')).toContainText('Téléchargement effacé');
+		await expect(zone(page)).toContainText('Pas encore installé');
+		await expect(zone(page).getByRole('button', { name: /Effacer/ })).toHaveCount(0);
 	});
 }
 

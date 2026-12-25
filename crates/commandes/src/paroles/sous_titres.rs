@@ -5,6 +5,8 @@ use regie_formats::{FormatSousTitres, MotDit, Phrase};
 
 /// Celui qui parle s'arrête : un sous-titre qui passerait par-dessus dirait la suite avant lui.
 const PAUSE_S: f64 = 0.5;
+/// Plus court, un sous-titre passe sans être vu.
+const LISIBLE_S: f64 = 0.3;
 const FIN_DE_PHRASE: [char; 4] = ['.', '!', '?', '…'];
 const PONCTUATION: [char; 9] = ['.', '!', '?', '…', ',', ';', ':', '»', ')'];
 
@@ -40,8 +42,8 @@ fn minuter(phrases: &[Phrase]) -> Vec<SousTitre> {
         let titre = &mut titres[rang];
         titre.debut_s = titre.debut_s.max(libre_s);
         titre.fin_s = titre.fin_s.clamp(titre.debut_s + SOUS_TITRE_MIN_S, titre.debut_s + SOUS_TITRE_MAX_S);
-        // Dits au même instant, le suivant attend son tour : il ne se perd pas.
-        if suivant_s > titre.debut_s {
+        // Dits presque au même instant, le suivant attend son tour : aucun des deux ne se perd.
+        if suivant_s - titre.debut_s >= LISIBLE_S {
             titre.fin_s = titre.fin_s.min(suivant_s);
         }
         libre_s = titre.fin_s;

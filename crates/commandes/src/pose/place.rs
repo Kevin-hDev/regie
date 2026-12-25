@@ -5,7 +5,7 @@ use std::io::ErrorKind;
 use std::path::Path;
 
 /// De quoi laisser respirer l'ordinateur, et ce que les estimations oublient.
-const MARGE: u64 = 64 * 1024 * 1024;
+pub(crate) const MARGE: u64 = 64 * 1024 * 1024;
 
 /// `besoins` : les octets à écrire dans chaque dossier. Deux dossiers du même disque se partagent sa place.
 pub(crate) fn verifier(besoins: &[(&Path, u64)]) -> Result<(), Erreur> {

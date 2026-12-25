@@ -16,12 +16,12 @@ pub(super) fn poser(racine: &Path, video: Id, geste: Geste) -> Result<(Ecriture,
             let trace = apres.as_ref().map(trace).transpose()?;
             (apres, Defaire::Paroles { video, avant: sur_disque.map(Box::new), apres: trace })
         }
-        Geste::Phrase { rang, avant, apres } => {
+        Geste::Phrase { ecoutee_le, rang, avant, apres } => {
             let mut paroles = sur_disque.ok_or_else(phrase_changee)?;
-            let ici = place(&paroles, rang, avant.as_ref(), apres.as_ref()).ok_or_else(phrase_changee)?;
+            let ici = place(&paroles, &ecoutee_le, rang, avant.as_ref(), apres.as_ref()).ok_or_else(phrase_changee)?;
             paroles.phrases.splice(ici, apres.clone());
             paroles.revision = revision;
-            (Some(paroles), Defaire::Phrase { video, rang, avant, apres })
+            (Some(paroles), Defaire::Phrase { video, ecoutee_le, rang, avant, apres })
         }
     };
     Ok((Ecriture::new(racine, fichier, apres.as_ref().map(en_texte).transpose()?)?, defaire))

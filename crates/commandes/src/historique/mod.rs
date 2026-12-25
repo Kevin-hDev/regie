@@ -77,7 +77,15 @@ pub(crate) enum Defaire {
     /// Une écoute : elles changent toutes. `None` : jamais écoutée.
     Paroles { video: Id, avant: Option<Box<Paroles>>, apres: Option<String> },
     /// Une correction. `apres` absente : la phrase s'en est allée ; `rang` : la place où la remettre.
-    Phrase { video: Id, rang: usize, avant: Option<Phrase>, apres: Option<Phrase> },
+    Phrase {
+        video: Id,
+        /// Son écoute : réécoutée depuis, la vidéo n'a plus de place pour elle.
+        #[serde(default)]
+        ecoutee_le: String,
+        rang: usize,
+        avant: Option<Phrase>,
+        apres: Option<Phrase>,
+    },
 }
 
 impl Defaire {

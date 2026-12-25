@@ -14,7 +14,8 @@ pub(crate) enum Geste {
     /// Une écoute. `None` : comme si on ne l'avait jamais écoutée.
     Tout(Option<Box<Paroles>>),
     /// `avant` absente : elle revient. `apres` absente : elle s'en va. `rang` : sa place, entre celles du même instant.
-    Phrase { rang: usize, avant: Option<Phrase>, apres: Option<Phrase> },
+    /// `ecoutee_le` : son écoute, la seule où elle a sa place.
+    Phrase { ecoutee_le: String, rang: usize, avant: Option<Phrase>, apres: Option<Phrase> },
 }
 
 pub(crate) fn chemin(video: &Id) -> String {
@@ -70,8 +71,12 @@ pub(crate) fn trace(paroles: &Paroles) -> Result<String, Erreur> {
     serde_json::to_vec(&Paroles { revision: 0, ..paroles.clone() }).map(|t| empreinte(&t)).map_err(|e| disque(e.into()))
 }
 
-/// Où mettre `voulue` à la place d'`actuelle`. `None` : `actuelle` n'est plus là telle quelle, ou `voulue` y est déjà.
-pub(crate) fn place(paroles: &Paroles, rang: usize, actuelle: Option<&Phrase>, voulue: Option<&Phrase>) -> Option<Range<usize>> {
+/// Où mettre `voulue` à la place d'`actuelle`. `None` : la vidéo a été réécoutée, `actuelle` n'est plus là telle quelle, ou `voulue` y est déjà.
+pub(crate) fn place(paroles: &Paroles, ecoutee_le: &str, rang: usize, actuelle: Option<&Phrase>, voulue: Option<&Phrase>) -> Option<Range<usize>> {
+    // Absente, rien d'autre ne dit que la phrase vient d'une autre écoute : elle s'ajouterait à celle qui l'a entendue de nouveau.
+    if paroles.ecoutees_le != ecoutee_le {
+        return None;
+    }
     let phrases = &paroles.phrases;
     if let Some(actuelle) = actuelle {
         return phrases.iter().position(|p| p == actuelle).map(|la| la..la + 1);

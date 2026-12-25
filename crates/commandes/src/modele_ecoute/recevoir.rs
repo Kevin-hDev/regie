@@ -21,7 +21,7 @@ const CLE: &str = "modele";
 const REGLES: [&str; 17] = ["--disable", "--proto", "=https", "--proto-redir", "=https", "--location", "--continue-at", "-", "--fail", "--silent", "--show-error", "--connect-timeout", "30", "--speed-limit", "1000", "--speed-time", "60"];
 /// Une très mauvaise connexion y arrive ; arrêté là, il se reprend.
 const DUREE_MAX: Duration = Duration::from_secs(24 * 3600);
-const INTERROMPU: &str = "Le téléchargement s'est arrêté. Vérifie ta connexion, puis reprends-le : ce qui est déjà là est gardé.";
+const INTERROMPU: &str = "Le téléchargement s'est arrêté. Vérifie ta connexion, puis relance-le.";
 const MAL_RECU: &str = "Le fichier reçu n'est pas le bon, Régie l'a effacé. Relance le téléchargement.";
 const PAS_LE_MODELE: &str = "Ce fichier n'est pas le modèle attendu. Choisis ggml-large-v3-turbo.bin, ou télécharge-le.";
 
@@ -33,7 +33,7 @@ pub(crate) fn telecharger(regie: &Regie) -> Result<Travail, Erreur> {
     if octets(&modele.partiel()) != modele.attendu.octets {
         modele.medias.programmes.curl()?;
     }
-    modele.verifier_la_place(octets(&modele.partiel()))?;
+    modele.verifier_la_place(octets(&modele.partiel()) + octets(&modele.copie()))?;
     lancer(regie, Modele::telecharger)
 }
 
@@ -47,7 +47,7 @@ pub(crate) fn choisir(regie: &Regie, lieu: &str) -> Result<Travail, Erreur> {
     if depart.trace.octets != regie.modele.attendu.octets {
         return Err(refus(CodeErreur::DemandeInvalide, PAS_LE_MODELE));
     }
-    regie.modele.verifier_la_place(0)?;
+    regie.modele.verifier_la_place(octets(&regie.modele.copie()))?;
     lancer(regie, move |modele, suivi| modele.copier(&depart, suivi))
 }
 
@@ -61,7 +61,7 @@ fn lancer(regie: &Regie, faire: impl FnOnce(&Modele, &Suivi<'_>) -> Result<(), E
 }
 
 impl Modele {
-    /// `deja` : ce qui est déjà sur le disque.
+    /// `deja` : ce qui est déjà sur le disque, le reste d'une copie coupée compris. Il s'efface dès le départ du travail.
     fn verifier_la_place(&self, deja: u64) -> Result<(), Erreur> {
         fs::create_dir_all(&self.dossier).map_err(disque)?;
         place::verifier(&[(&self.dossier, self.attendu.octets.saturating_sub(deja))])
@@ -72,6 +72,7 @@ impl Modele {
         if self.pret().is_ok() {
             return Ok(());
         }
+        effacer(&self.copie()).map_err(disque)?;
         let partiel = self.partiel();
         if octets(&partiel) > self.attendu.octets {
             effacer(&partiel).map_err(disque)?;

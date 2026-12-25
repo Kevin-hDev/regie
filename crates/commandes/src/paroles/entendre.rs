@@ -50,8 +50,9 @@ impl Drop for Passage {
 pub(super) fn entendre(medias: &Medias, modele: &Modele, video: &Path, duree_s: f64, langue: Option<Langue>, suivi: &Suivi<'_>) -> Result<Entendu, Erreur> {
     let place = modele.pret()?;
     let (Some(dossier), Some(nom)) = (place.parent(), place.file_name()) else { return Err(refus(CodeErreur::Interne, RATEE)) };
-    place::verifier(&[(dossier, (duree_s * OCTETS_PAR_S) as u64)])?;
+    // D'abord : ce qu'une écoute coupée a laissé s'efface là, et rend sa place.
     let passage = Passage::ouvrir(dossier)?;
+    place::verifier(&[(dossier, (duree_s * OCTETS_PAR_S) as u64)])?;
     let silences = extraire(&medias.programmes, video, duree_s, &passage.son, suivi.arret).map_err(|e| e.dire("Le son de cette vidéo ne se lit pas : il est abîmé, ou pas fini d'écrire. Vérifie-la dans un autre lecteur."))?;
     let mut commande = medias.programmes.whisper()?;
     // Des noms seuls, depuis leur dossier : sous Windows, un accent dans le nom du compte se perdrait en route.

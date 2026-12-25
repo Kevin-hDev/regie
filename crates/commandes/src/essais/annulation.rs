@@ -190,9 +190,13 @@ fn cent_actions_sur_les_dossiers_ne_lisent_l_atelier_qu_une_fois() {
     let fiche: Value = serde_json::from_slice(&octets).unwrap();
     octets.resize(4 * 1024 * 1024, b' ');
     fs::write(&lieu, octets).unwrap();
+    // La meilleure de trois : l'ordinateur peut faire autre chose pendant l'une d'elles.
     let mesurer = || {
-        let debut = std::time::Instant::now();
-        (historique(&banc).len(), debut.elapsed())
+        let une = || {
+            let debut = std::time::Instant::now();
+            (historique(&banc).len(), debut.elapsed())
+        };
+        [une(), une(), une()].into_iter().min_by_key(|(_, duree)| *duree).unwrap()
     };
     let (_, une) = mesurer();
     (0..99).for_each(|i| poser_action(&banc, &format!("zz{i:02}"), "Dossier retiré", "2026-12-25T10:00:00Z", json!([{ "type": "atelier", "avant": fiche, "apres": "0" }])));

@@ -1,4 +1,4 @@
-//! Les instants des mots : à la milliseconde, croissants, et dans leur phrase.
+//! Les mots d'une phrase : chacun sur une ligne, et leurs instants à la milliseconde, croissants, dans leur phrase.
 use regie_formats::{MotDit, Phrase};
 
 /// Ce que mesure le programme qui écoute. Et un nombre à trois décimales se relit d'un fichier exactement comme il y a été écrit.
@@ -6,7 +6,17 @@ fn milli(instant_s: f64) -> f64 {
     (instant_s * 1000.0).round() / 1000.0
 }
 
+/// Ce qui sépare deux mots, et n'est donc jamais dans un mot.
+pub(super) fn separe(c: char) -> bool {
+    c.is_whitespace() || c.is_control()
+}
+
 pub(super) fn ranger(phrase: &mut Phrase) {
+    // Retouché à la main, un mot peut porter un retour à la ligne : dans un fichier de sous-titres, il en ouvrirait un autre.
+    for mot in phrase.mots.iter_mut().filter(|m| m.texte.contains(separe)) {
+        mot.texte = mot.texte.split(separe).filter(|m| !m.is_empty()).collect::<Vec<_>>().join(" ");
+    }
+    phrase.mots.retain(|m| !m.texte.is_empty());
     phrase.debut_s = milli(phrase.debut_s);
     phrase.fin_s = milli(phrase.fin_s).max(phrase.debut_s);
     let mut ici = phrase.debut_s;

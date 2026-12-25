@@ -1,6 +1,6 @@
 //! Ce que whisper a écrit, en phrases. Il coupe entre deux jetons au milieu d'une lettre de plusieurs octets : son fichier n'est
 //! alors plus de l'UTF-8. Les mots se lisent donc dans le texte entier du segment, et les jetons ne donnent que leurs instants.
-use super::instants::{etaler, morceler, ranger};
+use super::instants::{etaler, morceler, ranger, separe};
 use crate::horloge::nouvel_id;
 use regie_formats::bornes::{INSTANT_MAX_S, PHRASE_CARACTERES};
 use regie_formats::{Langue, MotDit, Phrase};
@@ -115,7 +115,7 @@ impl Segment {
         for bout in self.text.0.utf8_chunks() {
             for (rang, c) in bout.valid().char_indices() {
                 let place = ici + rang..ici + rang + c.len_utf8();
-                if c.is_whitespace() || c.is_control() {
+                if separe(c) {
                     ouvert = false;
                 } else if c != char::REPLACEMENT_CHARACTER {
                     match mots.last_mut().filter(|_| ouvert) {

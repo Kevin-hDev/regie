@@ -1,8 +1,8 @@
 //! Ce qui change, s'arrête ou se casse pendant une écoute. Ni paroles fausses, ni fichier de passage, ni programme oublié.
 use super::*;
-use crate::essais::historique::basculer;
+use crate::essais::historique::{actions, basculer};
 use crate::essais::plateau::vivant;
-use regie_formats::GenreTravail;
+use regie_formats::{CodeErreur, GenreTravail};
 
 /// Une écoute arrêtée au milieu, prête à repartir quand `bloque` s'en va.
 fn en_route() -> (Scene, Travail) {
@@ -87,6 +87,30 @@ fn une_phrase_corrigee_pendant_l_ecoute_se_retrouve_a_l_annulation() {
     assert_eq!(scene.textes()[0], "Bonjour à tous.");
     basculer(&scene.banc, "annuler");
     assert_eq!(scene.textes()[0], "Bonsoir à tous.");
+}
+
+/// Rendue à la nouvelle écoute, elle y serait dite deux fois, et cette écoute ne s'annulerait plus.
+#[test]
+fn une_phrase_retiree_pendant_l_ecoute_ne_revient_que_dans_la_sienne() {
+    let scene = Scene::prete().ecoutee();
+    let mut d_hier = scene.gardees();
+    d_hier.ecoutees_le = "2026-01-01T10:00:00Z".into();
+    fs::write(scene.fichier(), serde_json::to_vec(&d_hier).unwrap()).unwrap();
+    drop(fs::remove_file(scene.faux("numero")));
+    scene.regler("bloque");
+    let travail = scene.ecouter().unwrap();
+    scene.attendre_le_programme();
+    let retrait = scene.corriger(0, "").unwrap().action;
+    assert_eq!(repartir(&scene, travail), EtatTravail::Fini { adresse: None });
+    let reecoutees = scene.gardees();
+    let annulables: Vec<bool> = actions(&scene.banc, Some(&scene.id)).iter().take(2).map(|a| a.annulable).collect();
+    assert_eq!(annulables, [true, false]);
+    assert_eq!(code(scene.banc.agir(json!({ "type": "annuler", "action": retrait }))), CodeErreur::ChangeAilleurs);
+    assert_eq!(scene.gardees(), reecoutees);
+    basculer(&scene.banc, "annuler");
+    assert_eq!(scene.textes(), ["On plante des radis."]);
+    basculer(&scene.banc, "annuler");
+    assert_eq!(scene.textes(), ["Bonjour à tous.", "On plante des radis."]);
 }
 
 #[test]

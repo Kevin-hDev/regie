@@ -39,7 +39,7 @@ export function Modele({ outil: { telechargeable, modele } }: { outil: OutilEcou
 			choisit.current = false;
 		}
 	};
-	const effacer = () => { agir({ type: 'effacer_modele' }).then(() => dire(T.MODELE_EFFACE), signaler); };
+	const effacer = () => { agir({ type: 'effacer_modele' }).then(() => dire(pret ? T.MODELE_EFFACE : T.COMMENCE_EFFACE), signaler); };
 	const taille = poids(modele.octets);
 	const pret = etat.type === 'pret';
 	return (
@@ -53,6 +53,7 @@ export function Modele({ outil: { telechargeable, modele } }: { outil: OutilEcou
 					<BoutonTravail travail={travail} icone={Download} lancer={() => travail.lancer({ type: 'telecharger_modele' })}>{etat.type === 'commence' ? T.REPRENDRE : `${T.TELECHARGER} (${taille})`}</BoutonTravail>
 				)}
 				{!travail.enRoute && (pret ? <Bouton enCours={enCours} onClick={effacer}>{T.EFFACER_MODELE}</Bouton> : <Bouton onClick={() => void choisir()}>{T.CHOISIR_MODELE}</Bouton>)}
+				{!travail.enRoute && etat.type === 'commence' && <Bouton enCours={enCours} onClick={effacer}>{T.EFFACER_COMMENCE}</Bouton>}
 			</div>
 			{pret && !travail.enRoute && <p className="discret petit">{fr(T.effacerLibere(taille))}</p>}
 			<div className="origine discret petit">

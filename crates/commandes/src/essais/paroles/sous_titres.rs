@@ -36,7 +36,8 @@ fn titres(phrases: &[Phrase]) -> Vec<(f64, f64, Vec<String>)> {
     let lus = relire(&srt);
     for (rang, (de, a, lignes)) in lus.iter().enumerate() {
         assert!(!lignes.is_empty() && lignes.len() <= SOUS_TITRE_LIGNES && lignes.iter().all(|l| (1..=SOUS_TITRE_LIGNE_CARACTERES).contains(&l.chars().count())), "{lignes:?}");
-        assert!(a > de && a - de <= SOUS_TITRE_MAX_S + 1e-9, "{de} {a}");
+        // Le temps d'être vu, quoi qu'il arrive après lui.
+        assert!(a - de >= 0.299 && a - de <= SOUS_TITRE_MAX_S + 1e-9, "{de} {a}");
         assert!(lus.get(rang + 1).is_none_or(|suivant| suivant.0 >= *a), "se chevauchent : {rang}");
     }
     lus.into_iter().map(|(de, a, l)| (de, a, l.into_iter().map(Into::into).collect())).collect()
@@ -85,6 +86,9 @@ fn court_il_tient_une_seconde_si_la_place_le_permet() {
     // Le suivant arrive avant : il s'arrête à lui.
     let serres = titres(&[phrase(1.0, 0.2, "Oui."), phrase(1.6, 0.4, "Non merci.")]);
     assert_eq!((serres[0].1, serres[1].0), (1.6, 1.6));
+    // Trop tôt pour qu'on ait lu le premier : c'est le suivant qui attend.
+    let colles = titres(&[phrase(1.0, 0.2, "Oui."), phrase(1.05, 1.0, "Non merci.")]);
+    assert_eq!((colles[0].1, colles[1].0, colles[1].1), (2.0, 2.0, 3.05));
 }
 
 /// Deux personnes à la fois, ou un fichier retouché : aucun ne se perd, aucun n'en couvre un autre.

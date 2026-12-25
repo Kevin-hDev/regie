@@ -1,10 +1,10 @@
 //! Le modèle : téléchargé, repris, refusé, choisi, effacé. `curl` est toujours un faux ; aucun essai ne touche au réseau.
 use super::*;
 use crate::essais::plateau::vivant;
-use crate::pose::place_libre;
+use crate::pose::{place::MARGE, place_libre};
 use regie_formats::{CodeErreur, EtatModele, Evenement, GenreTravail};
 
-const COUPE: &str = "Le téléchargement s'est arrêté. Vérifie ta connexion, puis reprends-le : ce qui est déjà là est gardé.";
+const COUPE: &str = "Le téléchargement s'est arrêté. Vérifie ta connexion, puis relance-le.";
 const MAL_RECU: &str = "Le fichier reçu n'est pas le bon, Régie l'a effacé. Relance le téléchargement.";
 const PAS_LE_BON: &str = "Ce fichier n'est pas le modèle attendu. Choisis ggml-large-v3-turbo.bin, ou télécharge-le.";
 const OCCUPE: &str = "Une écoute ou un téléchargement est en cours. Arrête-le, puis efface le modèle.";
@@ -142,6 +142,22 @@ fn sans_curl_ou_sans_place_rien_ne_part() {
     let refus = scene.telecharger().unwrap_err();
     place_libre(None);
     assert_eq!((refus.code, scene.appels(), scene.banc.travaux().iter().any(|t| t.genre == GenreTravail::Telechargement)), (CodeErreur::Disque, 0, false));
+}
+
+/// Le reste d'une copie coupée par un arrêt brutal s'efface : sa place est à compter comme libre.
+#[test]
+fn le_reste_d_une_copie_ne_prend_la_place_de_personne() {
+    for choisi in [true, false] {
+        let scene = Scene::sans_modele();
+        scene.banc.poser("bureau/modele.bin", contenu_du_modele(), 1);
+        fs::create_dir_all(scene.banc.chemin("ordi/modeles")).unwrap();
+        fs::write(scene.modele(".copie"), vec![7; 4_900]).unwrap();
+        place_libre(Some(MARGE + 100));
+        let travail = if choisi { scene.choisir("bureau/modele.bin") } else { scene.telecharger() };
+        place_libre(None);
+        assert_eq!(scene.fin(travail), FINI);
+        scene.en_place();
+    }
 }
 
 #[test]

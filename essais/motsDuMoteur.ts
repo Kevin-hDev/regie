@@ -19,7 +19,7 @@ export const REFUS = {
 	sansModele: refus('introuvable', 'Il manque le modèle qui écoute. Télécharge-le dans Réglages, puis recommence.'),
 	phraseChangee: refus('change_ailleurs', 'Cette phrase a changé entre-temps. Relis-la, puis recommence.'),
 	autreFichier: refus('fichier_illisible', "Ce fichier n'est pas le modèle attendu. Choisis ggml-large-v3-turbo.bin, ou télécharge-le."),
-	coupe: refus('source_absente', "Le téléchargement s'est arrêté. Vérifie ta connexion, puis reprends-le : ce qui est déjà là est gardé."),
+	coupe: refus('source_absente', "Le téléchargement s'est arrêté. Vérifie ta connexion, puis relance-le."),
 	pasLeBon: refus('fichier_illisible', "Le fichier reçu n'est pas le bon, Régie l'a effacé. Relance le téléchargement."),
 	enTravail: refus('occupe', 'Une écoute ou un téléchargement est en cours. Arrête-le, puis efface le modèle.'),
 	jamaisEcoutee: refus('demande_invalide', "Cette vidéo n'a pas encore de paroles. Écoute-la d'abord."),

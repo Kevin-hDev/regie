@@ -137,6 +137,23 @@ test('réécouter : ce que ça remplace se lit avant le clic, et les paroles res
 	await expect(volet(page).getByRole('alert')).toHaveCount(0);
 });
 
+test('l’écoute finie, relire les paroles ne rouvre rien et ne déplace pas la liste', async ({ page }) => {
+	const { avancer, annoncer, demandes } = await ecoutee(page, { travaux: [travail('ecoute', { type: 'en_cours', part: 0.9 })] });
+	await avancer('ecoute', { type: 'fini', adresse: null });
+	await expect(volet(page).getByRole('progressbar')).toHaveCount(0);
+	const avant = await lignes(page).first().boundingBox();
+	const lues = () => demandes.filter(({ type }) => type === 'paroles').length;
+	const deja = lues();
+	const lacher = await retenir(page, 'paroles');
+	await annoncer({ type: 'videos', videos: ['v1'] });
+	await expect(lignes(page)).toHaveCount(PHRASES.length);
+	await page.waitForTimeout(200);
+	await expect(volet(page)).not.toContainText('Écoute de la vidéo');
+	expect(await lignes(page).first().boundingBox()).toEqual(avant);
+	lacher();
+	await expect.poll(lues).toBeGreaterThan(deja);
+});
+
 test('paroles d’une version d’avant : c’est dit, rien n’est caché', async ({ page }) => {
 	await ecoutee(page, { paroles: { ecoute: ecoute(PHRASES, { d_avant: true }) } });
 	await expect(volet(page).locator('.bandeau')).toContainText("Ces paroles viennent de la version d'avant");

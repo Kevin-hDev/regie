@@ -82,6 +82,19 @@ fn un_champ_absent_ou_inconnu_ne_gene_pas() {
     assert!(ecoute.phrases[1].mots.iter().flat_map(|m| [m.debut_s, m.fin_s]).is_sorted());
 }
 
+/// Une ligne vide ferme un sous-titre : la suite du mot se lirait comme un autre, avec son numéro et ses instants.
+#[test]
+fn un_retour_a_la_ligne_dans_un_mot_ne_fait_pas_un_sous_titre() {
+    let scene = Scene::prete().ecoutee();
+    let mut paroles = scene.gardees();
+    paroles.phrases[0].mots[0].texte = "Bonjour\n\n9\r\n00:00:00,000\u{2028}-->".into();
+    paroles.phrases[0].mots[1].texte = " \u{85}\n".into();
+    fs::write(scene.fichier(), serde_json::to_vec(&paroles).unwrap()).unwrap();
+    assert_eq!(scene.textes()[0], "Bonjour 9 00:00:00,000 --> tous.");
+    let srt = crate::paroles::en_sous_titres(&scene.ecoute().phrases, regie_formats::FormatSousTitres::Srt);
+    assert_eq!(srt.matches("\n\n").count(), 2, "{srt}");
+}
+
 #[test]
 fn un_lien_a_sa_place_ne_mene_nulle_part() {
     let scene = Scene::prete().ecoutee();

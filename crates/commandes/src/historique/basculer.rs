@@ -110,7 +110,7 @@ pub(super) fn basculer(atelier: &mut Atelier, sources: &Sources, lieu: Lieu, mut
             }
             Defaire::Paroles { video, avant, .. } => changements.push(Changement::Paroles(video, Geste::Tout(avant))),
             // Ce qui était après devient ce qu'on remplace.
-            Defaire::Phrase { video, rang, avant, apres } => changements.push(Changement::Paroles(video, Geste::Phrase { rang, avant: apres, apres: avant })),
+            Defaire::Phrase { video, ecoutee_le, rang, avant, apres } => changements.push(Changement::Paroles(video, Geste::Phrase { ecoutee_le, rang, avant: apres, apres: avant })),
             Defaire::Couverture { video, chemin, avant, apres, devinee } => couverture = Some((video, chemin, avant, apres, devinee)),
         }
     }

@@ -1,6 +1,6 @@
 //! Récrire une phrase à la main : les mots inchangés gardent leur instant, les nouveaux se partagent le temps qui reste entre eux.
 use super::garder::{modifiables, phrase_changee, Geste};
-use super::instants::repartir;
+use super::instants::{repartir, separe};
 use crate::atelier::Atelier;
 use crate::historique::Changement;
 use crate::videos::fait;
@@ -9,8 +9,9 @@ use regie_formats::{Erreur, Fait, Id, MotDit, Phrase};
 pub(crate) fn corriger(atelier: &mut Atelier, video: Id, phrase: &Id, avant: &str, texte: &str) -> Result<Fait, Erreur> {
     atelier.video(&video)?;
     let paroles = modifiables(&atelier.racine, &video)?.ok_or_else(phrase_changee)?;
+    let ecoutee_le = paroles.ecoutees_le;
     let (rang, actuelle) = paroles.phrases.into_iter().enumerate().find(|(_, p)| p.id == *phrase).filter(|(_, p)| p.texte() == avant).ok_or_else(phrase_changee)?;
-    let voulus: Vec<String> = texte.split(|c: char| c.is_whitespace() || c.is_control()).filter(|m| !m.is_empty()).map(Into::into).collect();
+    let voulus: Vec<String> = texte.split(separe).filter(|m| !m.is_empty()).map(Into::into).collect();
     if texte == avant || voulus.join(" ") == avant {
         return Ok(Fait { action: None });
     }
@@ -18,7 +19,7 @@ pub(crate) fn corriger(atelier: &mut Atelier, video: Id, phrase: &Id, avant: &st
         [] => ("Phrase retirée", None),
         _ => ("Phrase corrigée", Some(Phrase { mots: aligner(&actuelle, &voulus), corrigee: true, ..actuelle.clone() })),
     };
-    fait(atelier, quoi.into(), Some(video.clone()), vec![Changement::Paroles(video, Geste::Phrase { rang, avant: Some(actuelle), apres })])
+    fait(atelier, quoi.into(), Some(video.clone()), vec![Changement::Paroles(video, Geste::Phrase { ecoutee_le, rang, avant: Some(actuelle), apres })])
 }
 
 /// Sur la plus longue suite de mots commune aux deux textes.

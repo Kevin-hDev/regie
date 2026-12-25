@@ -23,12 +23,12 @@ export function VoletParoles({ video, lecteur, lisible, vise }: { video: Id; lec
 	const outil = useLecture({ type: 'outil_ecoute' });
 	const suivi = useTravail('ecoute', video);
 	const dire = useAvis();
-	// Finie, mais ses paroles se lisent encore : « Écouter la vidéo » ne reparaît pas entre les deux.
-	const relit = useIsFetching({ queryKey: cleDe({ type: 'paroles', video }) }) > 0 && suivi.etat?.type === 'fini';
+	const ecoute = paroles?.ecoute ?? null;
+	// La première est finie, mais ses paroles se lisent encore : « Écouter la vidéo » ne reparaît pas entre les deux.
+	const relit = useIsFetching({ queryKey: cleDe({ type: 'paroles', video }) }) > 0 && ecoute === null && suivi.etat?.type === 'fini';
 	const travail = { ...suivi, enRoute: suivi.enRoute || relit };
 	/** null : ouvert seulement pour dire pourquoi la dernière écoute a raté. */
 	const [refaire, setRefaire] = useState<boolean | null>(null);
-	const ecoute = paroles?.ecoute ?? null;
 	const ouvert = ecoute === null || travail.enRoute || (refaire ?? travail.erreur !== null);
 
 	const zone = useRef<HTMLDivElement>(null);

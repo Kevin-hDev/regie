@@ -28,6 +28,7 @@ export const TELECHARGER = 'Télécharger';
 export const REPRENDRE = 'Reprendre';
 export const CHOISIR_MODELE = 'Choisir le fichier déjà là';
 export const EFFACER_MODELE = 'Effacer le modèle';
+export const EFFACER_COMMENCE = 'Effacer le téléchargement';
 export const INSTALLATION = 'Installation du modèle';
 export const MODELE_ABSENT = 'Pas encore installé';
 export const MODELE_PRET = 'Installé';
@@ -35,6 +36,7 @@ export const modeleCommence = (la: string, taille: string): string => `Déjà l�
 export const modeleAChoisir = (nom: string): string => `Régie ne peut pas le télécharger elle-même sur cet ordinateur. Prends le fichier « ${nom} » sur sa page, puis choisis-le ici.`;
 export const effacerLibere = (taille: string): string => `L'effacer libère ${taille}. Tes paroles restent, mais il faudra le réinstaller pour écouter une autre vidéo.`;
 export const MODELE_EFFACE = 'Modèle effacé';
+export const COMMENCE_EFFACE = 'Téléchargement effacé';
 export const PAGE_DU_MODELE = "Sa page d'origine";
 export const licence = (nom: string): string => `Licence : ${nom}`;
 
