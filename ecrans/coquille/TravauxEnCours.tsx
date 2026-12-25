@@ -4,12 +4,10 @@ import { BoutonIcone } from '../composants/Bouton.tsx';
 import { useAvis } from '../composants/Avis.tsx';
 import { useAction } from '../donnees/useAction.ts';
 import { useLecture } from '../donnees/useLecture.ts';
-import type { Travail } from '../plateforme/contrat/Travail.ts';
+import { tourne } from '../donnees/useTravail.ts';
 import { enErreur } from '../plateforme/plateforme.ts';
 import { EN_ATTENTE, GENRES, TRAVAUX, arreter } from '../textes/coquille.ts';
 import { fr } from '../textes/francais.ts';
-
-const tourne = ({ etat }: Travail) => etat.type === 'en_attente' || etat.type === 'en_cours';
 
 export function TravauxEnCours() {
 	const { donnees = [] } = useLecture({ type: 'travaux' });

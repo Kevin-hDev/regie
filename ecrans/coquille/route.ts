@@ -24,8 +24,8 @@ export const lien = (chemin: string): string => `#/${chemin}`;
 
 export const lienVideo = (id: string, onglet?: string, fichier?: string): string => lien(`video/${encodeURIComponent(id)}${onglet === undefined ? '' : `?onglet=${onglet}`}${fichier === undefined ? '' : `&fichier=${encodeURIComponent(fichier)}`}`);
 
-/** La vidéo, placée à cette seconde. */
-export const lienInstant = (id: string, secondes: number): string => `${lienVideo(id)}?instant=${secondes}`;
+/** La vidéo, placée à cette seconde, sur ce volet. */
+export const lienInstant = (id: string, secondes: number, onglet?: string): string => `${lienVideo(id, onglet)}${onglet === undefined ? '?' : '&'}instant=${secondes}`;
 
 export const aller = (adresse: string): void => { location.hash = adresse; };
 

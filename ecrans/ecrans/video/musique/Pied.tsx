@@ -4,6 +4,7 @@ import type { MouseEvent } from 'react';
 import { Bouton } from '../../../composants/Bouton.tsx';
 import { garderClavier } from '../../../composants/clavier.ts';
 import { Infobulle } from '../../../composants/Infobulle.tsx';
+import { Progres } from '../../../composants/Progres.tsx';
 import type { EtatMelange } from '../../../son/useMelange.ts';
 import { ARRETER } from '../../../textes/video.ts';
 import { fr } from '../../../textes/francais.ts';
@@ -46,7 +47,7 @@ export function Pied({ musique, pose, savoir, voirSavoir, bref, etatMelange, ree
 					{etat?.type === 'echec' && <p className="souci">{fr(etat.message)}</p>}
 					{etat?.type === 'arrete' && <p>{fr(T.POSE_ARRETEE)}</p>}
 					{pose.enRoute ? <p>{fr(etat?.type === 'en_cours' ? T.poseEnCours(etat.part) : T.ATTENTE_POSE)}</p> : !bref && <p className="discret">{fr(T.ETATS_POSE[vue.pose])}</p>}
-					{pose.enRoute && etat?.type === 'en_cours' && <progress max={1} value={etat.part} aria-label={T.POSER} />}
+					{pose.enRoute && etat?.type === 'en_cours' && <Progres nom={T.POSER} part={etat.part} />}
 				</div>
 			)}
 			{aPoser && (

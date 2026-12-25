@@ -6,6 +6,7 @@ import { TITRES } from '../../textes/ecrans.ts';
 import { Comptes } from './Comptes.tsx';
 import { DossierRegie } from './DossierRegie.tsx';
 import { Dossiers } from './Dossiers.tsx';
+import { Ecoute } from './Ecoute.tsx';
 import { Etapes } from './Etapes.tsx';
 import { Historique } from './Historique.tsx';
 import './reglages.css';
@@ -20,6 +21,7 @@ export function Reglages() {
 						<Dossiers sources={donnees.atelier.sources} />
 						<Comptes comptes={donnees.atelier.fiche.comptes} />
 						<Etapes listes={donnees.atelier.fiche.listes} vide={donnees.modeles.find(({ modele }) => modele === 'vide')?.liste} />
+						<Ecoute />
 						<DossierRegie demarrage={donnees} />
 						<Historique />
 					</div>

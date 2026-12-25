@@ -5,8 +5,9 @@ import { bancJoue, demarrage } from './bancJoue.ts';
 import { element, ouvrirRayon } from './bibliothequeDonnees.ts';
 import { affiches, atelier, lot } from './donneesEcrans.ts';
 import { REFUS } from './motsDuMoteur.ts';
+import { ecoutee, volet } from './parolesDonnees.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
-import { banc as bancVideo, detail } from './videoDonnees.ts';
+import { banc as bancVideo, detail, jouer, lecture } from './videoDonnees.ts';
 
 const TROUVEES: Trouvaille[] = [
 	{ type: 'video', video: 'v1', titre: 'Le pain sans pétrir', fichier: null, extrait: 'Le pain sans pétrir' },
@@ -67,6 +68,32 @@ test('un passage mène au fichier où il se trouve, pas au script', async ({ pag
 	await page.getByRole('menuitemradio', { name: 'script.txt' }).click();
 	await expect(page).toHaveURL(/onglet=script$/);
 	await expect.poll(lus).toEqual(['notes.md', 'script.txt']);
+});
+
+const DITES: Trouvaille[] = [
+	{ type: 'parole', video: 'v1', titre: 'Le pain sans pétrir', instant_s: 83.4, extrait: 'Ce pain, on ne le pétrit jamais.' },
+	{ type: 'parole', video: 'v3', titre: 'La levure', instant_s: 5, extrait: 'Il en faut très peu pour un pain.' },
+];
+
+test('une phrase dite se range sous sa vidéo avec son instant, et l’ouvre là, sur les paroles', async ({ page }) => {
+	await ecoutee(page, { adresse: 'recherche?q=pain', reponses: { videos: lot(12), rechercher: [...TROUVEES, ...DITES] } });
+	await expect(trouvailles(page)).toHaveCount(3);
+	await expect(page.getByRole('status').filter({ hasText: 'trouvailles' })).toHaveText('6 trouvailles dans 3 vidéos');
+	const phrase = trouvailles(page).first().getByRole('link', { name: 'Dit à 1:23 Ce pain, on ne le pétrit jamais.' });
+	await expect(phrase.locator('mark')).toHaveText('pain');
+	// Une vidéo dont seules les paroles parlent de pain garde son titre au-dessus.
+	await expect(trouvailles(page).nth(2)).toContainText('La levure');
+	await capture(page, 'recherche-paroles');
+	await sansFauteGrave(page);
+	await phrase.focus();
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(/#\/video\/v1\?onglet=paroles$/);
+	await expect(volet(page)).toBeVisible();
+	await page.goBack();
+	await trouvailles(page).nth(2).getByRole('link', { name: /^Dit à 0:05/ }).click();
+	await jouer(page);
+	await expect.poll(async () => (await lecture(page)).instant).toBeCloseTo(5, 1);
+	await expect(page.locator('.mot[aria-current]')).toHaveCount(1);
 });
 
 const ELEMENTS = [element(0, { titre: 'Four à pain', etiquettes: [] }), element(1, { rayon: 'image', id: 'i1', titre: 'Table de bois', etiquettes: ['pain'] }), element(2, { rayon: 'bruitage', id: 'b2', titre: 'Croûte', auteur: 'Noé Pain' })];

@@ -17,6 +17,7 @@ a { color: var(--accent-texte); }
 .icone { width: var(--icone); height: var(--icone); flex: none; stroke-width: 1.8; }
 .icone.petite { width: var(--icone-petite); height: var(--icone-petite); }
 .discret { color: var(--encre-2); }
+.souci { color: var(--manque); }
 .petit { font-size: var(--texte-petit); }
 .coupe { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fin { text-align: end; }

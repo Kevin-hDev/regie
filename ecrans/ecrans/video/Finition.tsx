@@ -30,6 +30,7 @@ import { useMusique } from './musique/useMusique.ts';
 import { usePose } from './musique/usePose.ts';
 import { VoletMusique } from './musique/VoletMusique.tsx';
 import { Onglets, estOnglet, premierOnglet, type Onglet } from './Onglets.tsx';
+import { VoletParoles } from './paroles/VoletParoles.tsx';
 import { Bande } from './pistes/Bande.tsx';
 import { useGestes } from './pistes/useGestes.ts';
 import { couverturePosee, fichierDepart, fichierRegarde } from './regarde.ts';
@@ -99,11 +100,13 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 	}, [voulu, lecteur.pret, lecteur.panne]);
 
 	const montrer = (secondes: number) => { lecteur.pause(); lecteur.aller(secondes); };
-	// Un exemple d'erreur mène à sa seconde, même dans la vidéo déjà ouverte.
+	// Un exemple d'erreur ou une phrase trouvée mène à sa seconde, même dans la vidéo déjà ouverte.
 	const instant = parametres.get('instant');
+	/** Sans vidéo lisible, les paroles s'ouvrent quand même à cet endroit. */
+	const [vise, setVise] = useState(0);
 	useEffect(() => {
 		if (instant === null || (adresse !== null && !lecteur.pret && !lecteur.panne)) return;
-		if (Number.isFinite(Number(instant))) montrer(Number(instant));
+		if (Number.isFinite(Number(instant))) { montrer(Number(instant)); setVise(Number(instant)); }
 		noterParametres({ instant: null });
 	}, [instant, adresse, lecteur.pret, lecteur.panne]);
 
@@ -133,6 +136,7 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 					{onglet === 'retours' && <VoletRetours retours={retours} lisible={lisible} image={lisible && !son} />}
 					{onglet === 'controle' && <VoletControle detail={detail} ouvrirVolet={choisirOnglet} montrer={lisible ? montrer : null} zones={zones} poserZones={setZones} />}
 					{onglet === 'sorties' && <VoletSorties detail={detail} />}
+					{onglet === 'paroles' && <VoletParoles video={fiche.id} lecteur={lecteur} lisible={lisible} vise={vise} />}
 					{onglet === 'script' && <VoletScript detail={detail} demande={parametres.get('fichier')} />}
 					{onglet === 'fichiers' && (fichiers.length === 0 && !enPlace ? <Bandeau texte={FICHIERS[vue.fichier === 'present' ? 'aucun' : vue.fichier].quoiFaire} /> : <VoletFichiers detail={detail} regarde={fichier?.chemin ?? null} />)}
 				</div>

@@ -11,6 +11,7 @@ export const RACCOURCIS: { titre: string; touches: [touches: string[], effet: st
 	{ titre: 'Dans le calendrier', touches: [[['←', '→', '↑', '↓'], "Passer d'un jour à l'autre"], [['Tab'], 'Aller aux sorties de ce jour'], [['Entrée'], 'Poser une vidéo ce jour-là, ou ouvrir la sortie choisie'], [['Alt', '←', '→'], "Déplacer d'un jour la sortie choisie"], [['Alt', '↑', '↓'], "Déplacer d'une semaine la sortie choisie"]] },
 	{ titre: 'Dans la bibliothèque', touches: [[['Espace'], 'Écouter ou mettre en pause'], [['Entrée'], 'Aller dans la fiche'], [['Échap'], 'Revenir à la liste'], [['Suppr'], 'Retirer de la bibliothèque']] },
 	{ titre: 'Dans une vidéo', touches: [[['Espace'], 'Lire ou mettre en pause'], [['←', '→'], "Reculer ou avancer d'une seconde"], [['Maj', '←', '→'], 'Reculer ou avancer de cinq secondes'], [[',', '.'], "Reculer ou avancer d'une image"], [['Début', 'Fin'], 'Aller au début ou à la fin'], [['J'], 'Revenir deux secondes en arrière'], [['K'], 'Mettre en pause'], [['L'], 'Lire, puis accélérer'], [['R'], 'Écrire un retour à cet instant'], [['C'], 'Couper le morceau choisi'], [['Suppr'], 'Retirer le morceau choisi'], [[COMMANDE, '+'], 'Agrandir les pistes, quand le clavier y est']] },
+	{ titre: 'Dans les paroles', touches: [[['←', '→'], "Passer d'un mot à l'autre"], [['↑', '↓'], "Passer d'une phrase à l'autre"], [['Entrée'], 'Amener la vidéo à ce mot'], [['Début', 'Fin'], 'Aller au premier mot, ou au bouton pour corriger']] },
 ];
 
 export const chercher = (): void => document.querySelector<HTMLInputElement>('[data-recherche]')?.focus();

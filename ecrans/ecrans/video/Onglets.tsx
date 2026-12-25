@@ -7,7 +7,7 @@ import * as T from '../../textes/video.ts';
 
 export type Onglet = keyof typeof T.ONGLETS;
 const COTE_A_COTE = ['musique', 'couverture', 'retours', 'legende'] as const;
-const AU_MENU = ['sorties', 'controle', 'script', 'fichiers'] as const;
+const AU_MENU = ['sorties', 'controle', 'paroles', 'script', 'fichiers'] as const;
 const A_FAIRE = ['musique', 'couverture', 'legende'] as const;
 export const estOnglet = (nom: string | null): nom is Onglet => nom !== null && Object.hasOwn(T.ONGLETS, nom);
 

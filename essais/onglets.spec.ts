@@ -1,4 +1,4 @@
-// Les six onglets d'une vidéo : lisibles à toutes les largeurs du volet, au clavier, et sous leurs anciennes adresses.
+// Les onglets d'une vidéo : lisibles à toutes les largeurs du volet, au clavier, et sous leurs anciennes adresses.
 import { expect, test, type Page } from '@playwright/test';
 import { montage } from './montageDonnees.ts';
 import { capture, sansFauteGrave } from './regard.ts';
@@ -28,7 +28,7 @@ test('à 260, 300 et 520 pixels, aucun nom d’onglet n’est coupé', async ({ 
 	await sansFauteGrave(page);
 });
 
-test('au clavier : les flèches passent d’un volet à l’autre, le menu ouvre les deux autres', async ({ page }) => {
+test('au clavier : les flèches passent d’un volet à l’autre, le menu ouvre les autres', async ({ page }) => {
 	await montage(page);
 	await onglet(page, 'Musique').focus();
 	for (const nom of ['Couverture', 'Retours', 'Légende', 'Musique']) {
@@ -52,7 +52,7 @@ test('au clavier : les flèches passent d’un volet à l’autre, le menu ouvre
 
 test('les anciennes adresses ouvrent leur volet ; sans onglet, celui où il reste à faire', async ({ page }) => {
 	const { etat } = await montage(page, { regler: (vu) => { vu.fiche.retours = RETOURS; } });
-	for (const [adresse, nom] of [['retours', 'Retours'], ['script', 'Script'], ['fichiers', 'Fichiers']]) {
+	for (const [adresse, nom] of [['retours', 'Retours'], ['paroles', 'Paroles'], ['script', 'Script'], ['fichiers', 'Fichiers']]) {
 		await page.goto(`/#/video/v1?onglet=${adresse}`);
 		await expect(page.getByRole('tabpanel', { name: nom })).toBeVisible();
 	}

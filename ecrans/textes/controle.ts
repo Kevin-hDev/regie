@@ -10,7 +10,7 @@ import type { Taille } from '../plateforme/contrat/Taille.ts';
 import type { Verdict } from '../plateforme/contrat/Verdict.ts';
 import { RESEAUX, combien } from './francais.ts';
 import { duree, horloge } from './temps.ts';
-import { FICHIERS } from './videos.ts';
+import { fichierAbsent } from './videos.ts';
 
 export const nombre = (valeur: number): string => valeur.toLocaleString('fr-FR', { maximumFractionDigits: 1 }).replace('-', '−');
 export const taille = ({ largeur, hauteur }: Taille): string => `${largeur} × ${hauteur}`;
@@ -69,7 +69,7 @@ const CONSTATS: { [T in Constat['type']]: Dire<Extract<Constat, { type: T }>> } 
 	sans_compte: () => 'Aucun compte dans Régie. Sans lui, la taille, la durée et la légende ne se contrôlent pas.',
 	compte_a_choisir: () => 'Choisis le compte où elle va sortir.',
 	sans_reseau: () => 'Aucun réseau choisi : garde au moins un réseau.',
-	fichier_absent: ({ etat }) => (etat === 'present' ? 'Le fichier est là, Régie doit le relire.' : `${FICHIERS[etat].nom}. ${FICHIERS[etat].quoiFaire}`),
+	fichier_absent: ({ etat }) => fichierAbsent(etat),
 	autre_taille: ({ reseau, largeur, hauteur, voulue }, nom) => `${nom(reseau)} : image de ${taille({ largeur, hauteur })}, attendu ${taille(voulue)}`,
 	codec_image: ({ reseau, codec }, nom) => `${nom(reseau)} : image enregistrée en ${codec.toUpperCase()}${attendus(reseau, 'codecs_image')}`,
 	codec_son: ({ reseau, codec }, nom) => `${nom(reseau)} : son enregistré en ${codec.toUpperCase()}${attendus(reseau, 'codecs_son')}`,

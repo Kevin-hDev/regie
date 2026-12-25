@@ -60,6 +60,9 @@ export function relire(client: QueryClient, evenement: Evenement): void {
 			// Une idée se cherche, et ses changements s'annulent.
 			for (const cle of ['idees', 'historique', 'rechercher']) invalider(cle);
 			return;
+		case 'outil_ecoute':
+			invalider('outil_ecoute');
+			return;
 		case 'travail':
 			client.setQueryData<Travail[]>(['travaux'], (avant) => avant && ajouterTravail(avant, evenement.travail));
 			// Une lecture partie avant l'annonce rendrait la liste d'avant.

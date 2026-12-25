@@ -21,6 +21,7 @@ export const FICHIERS: Record<Exclude<EtatFichier, 'present'>, { nom: string; qu
 	dans_le_nuage: { nom: 'Pas encore sur cet ordinateur', quoiFaire: "Il est rangé en ligne (iCloud ou OneDrive). Télécharge-le depuis le Finder ou l'Explorateur." },
 	en_ecriture: { nom: "En cours d'écriture", quoiFaire: "Le fichier est en train de se créer. Attends la fin de l'export, Régie le relira." },
 };
+export const fichierAbsent = (etat: EtatFichier): string => (etat === 'present' ? 'Le fichier est là, Régie doit le relire.' : `${FICHIERS[etat].nom}. ${FICHIERS[etat].quoiFaire}`);
 
 export const MANQUES: Record<Exigence, string> = { video: 'Vidéo à exporter', script: 'Script à écrire', couverture: 'Couverture à poser', legende: 'Légende à écrire', musique: 'Musique à régler', aucun_retour: 'Retours à traiter', controle: 'Contrôle à passer' };
 /** Dans une phrase : « il manquait : un script, une couverture ». */

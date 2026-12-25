@@ -107,7 +107,7 @@ test('le passage à l’heure d’été garde l’heure et compte sept jours', a
 	await glisser(page, '2026-03-27', 'Le pain', '2026-03-29');
 	await page.mouse.up();
 	await expect(carte(page, '2026-03-29', 'Le pain')).toContainText('18 h 00');
-	expect(demandes.at(-1)).toMatchObject({ le: '2026-03-29T16:00:00Z' });
+	expect(demandes.filter(({ type }) => type === 'planifier')).toMatchObject([{ le: '2026-03-29T16:00:00Z' }]);
 	await page.getByRole('button', { name: 'Semaine suivante' }).click();
 	await expect(page.locator('section[data-cible]').first()).toHaveAttribute('data-cible', '2026-03-30');
 });

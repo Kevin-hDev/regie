@@ -1,0 +1,4 @@
+.progres { display: block; width: 100%; height: var(--glissiere); margin-top: var(--e3); appearance: none; border: 0; border-radius: var(--rond); overflow: hidden; background: var(--rail); }
+.progres::-webkit-progress-bar { background: var(--rail); }
+.progres::-webkit-progress-value { background: var(--accent); }
+.progres::-moz-progress-bar { background: var(--accent); }

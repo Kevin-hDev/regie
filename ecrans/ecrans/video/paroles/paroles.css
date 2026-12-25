@@ -1,0 +1,27 @@
+.volet-paroles, .ecouter-video, .modele, .corriger-phrase, .phrase-partie { display: grid; align-content: start; gap: var(--e5); }
+.finition .volet-paroles .boutons { justify-content: start; }
+.ecouter-video, .phrase-partie { padding-bottom: var(--e5); border-bottom: var(--trait) solid var(--filet); }
+.volet-paroles > .ecouter-video:last-child { border-bottom: 0; }
+.volet-paroles .bandeau { padding-inline: var(--e3); }
+:is(.langue, .origine, .ecoutees) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2) var(--e4); }
+.ecoutees { justify-content: space-between; }
+.volet-paroles > .bouton-menu { justify-self: start; }
+/* Le texte du bouton s'aligne sur celui d'au-dessus. */
+.ecoutees .reecouter { margin-inline: calc(-1 * var(--e3)); }
+.modele > .etat { justify-self: start; }
+/* `row-gap` ne dispose rien : useLignes y lit la hauteur d'une phrase pas encore mesurée. */
+.paroles { position: relative; margin: 0 calc(-1 * var(--e3)); row-gap: calc(var(--ligne-liste) + var(--e4)); }
+.paroles:focus-visible { outline: none; }
+.paroles li { position: absolute; left: 0; right: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--e3); align-items: start; padding: var(--e2) var(--e3); border-bottom: var(--trait) solid var(--filet); }
+.paroles li > .discret { min-width: 2.6em; font-size: var(--texte-petit); line-height: calc(1.6 * var(--texte)); }
+.paroles li > p { line-height: 1.6; overflow-wrap: anywhere; }
+.paroles li > .corriger-phrase { grid-column: 1 / -1; padding-block: var(--e3); }
+/* Centré sur la première ligne du texte. */
+.paroles .rond { align-self: start; margin-block: calc((1.6em - var(--commande)) / 2); }
+.mot { max-width: 100%; border-radius: var(--rayon-petit); padding: 0 var(--e1); margin: 0 calc(-1 * var(--e1)); }
+.mot:hover { background: var(--survol); }
+/* Souligné en plus du fond : le mot dit se voit sans distinguer les couleurs, et rien ne bouge autour. */
+.mot[aria-current] { background: var(--capsule-choisie); color: var(--encre-forte); text-decoration: underline; text-decoration-thickness: var(--trait-point); text-underline-offset: .2em; }
+/* Posés par-dessus le bas de la liste : ils vont et viennent sans la pousser. */
+.hors-de-vue { position: sticky; bottom: var(--e3); z-index: 1; height: 0; display: flex; flex-wrap: wrap-reverse; align-content: end; justify-content: center; align-items: end; gap: var(--e3); }
+.hors-de-vue .bouton { background: var(--opaque); box-shadow: var(--ombre-flottante); }

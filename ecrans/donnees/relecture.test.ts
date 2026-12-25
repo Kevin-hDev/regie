@@ -8,7 +8,7 @@ import { cleDe } from './cles.ts';
 import { creerClient, reprendre } from './client.ts';
 import { poserEtape, relire, relireOuvertes } from './relecture.ts';
 
-const CLES = [['demarrage'], ['videos'], ['video', 'a'], ['video', 'a', 'texte', 's.md'], ['video', 'b'], ['historique'], ['rechercher', 'pain'], ['bibliotheque'], ['element', 'e'], ['travaux'], ['lecons'], ['idees']];
+const CLES = [['demarrage'], ['videos'], ['video', 'a'], ['video', 'a', 'texte', 's.md'], ['video', 'a', 'paroles'], ['video', 'b'], ['historique'], ['rechercher', 'pain'], ['bibliotheque'], ['element', 'e'], ['travaux'], ['lecons'], ['idees'], ['outil_ecoute']];
 
 function rempli() {
 	const client = creerClient();
@@ -17,17 +17,24 @@ function rempli() {
 }
 const perimees = (client: ReturnType<typeof creerClient>) => CLES.filter((cle) => client.getQueryState(cle)?.isInvalidated).map((cle) => cle.join('/'));
 
-test('une vidéo qui change relit la liste, sa fiche, ses textes, l’historique, la recherche, où servent les éléments et combien de fois une erreur est revenue', () => {
+test('une vidéo qui change relit la liste, sa fiche, ses textes, ses paroles, l’historique, la recherche, où servent les éléments et combien de fois une erreur est revenue', () => {
 	const client = rempli();
 	relire(client, { type: 'videos', videos: ['a'] });
-	assert.deepEqual(perimees(client), ['videos', 'video/a', 'video/a/texte/s.md', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e', 'lecons']);
+	assert.deepEqual(perimees(client), ['videos', 'video/a', 'video/a/texte/s.md', 'video/a/paroles', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e', 'lecons']);
 	client.clear();
 });
 
 test('la bibliothèque qui change ne relit qu’elle, l’historique, la recherche et les vidéos', () => {
 	const client = rempli();
 	relire(client, { type: 'bibliotheque' });
-	assert.deepEqual(perimees(client), ['video/a', 'video/a/texte/s.md', 'video/b', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e']);
+	assert.deepEqual(perimees(client), ['video/a', 'video/a/texte/s.md', 'video/a/paroles', 'video/b', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e']);
+	client.clear();
+});
+
+test('le modèle qui écoute change : seul son état se relit', () => {
+	const client = rempli();
+	relire(client, { type: 'outil_ecoute' });
+	assert.deepEqual(perimees(client), ['outil_ecoute']);
 	client.clear();
 });
 
@@ -54,14 +61,14 @@ test('videos null relit tout, sauf l’onde et les images d’un fichier qui n�
 test('atelier relit le démarrage, les vidéos, l’historique, la recherche, la bibliothèque et les erreurs à ne plus refaire', () => {
 	const client = rempli();
 	relire(client, { type: 'atelier' });
-	assert.deepEqual(perimees(client), ['demarrage', 'videos', 'video/a', 'video/a/texte/s.md', 'video/b', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e', 'lecons']);
+	assert.deepEqual(perimees(client), ['demarrage', 'videos', 'video/a', 'video/a/texte/s.md', 'video/a/paroles', 'video/b', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e', 'lecons']);
 	client.clear();
 });
 
-test('revenir dans Régie relit les vidéos déjà ouvertes et leurs textes, sans relire toute la liste', () => {
+test('revenir dans Régie relit les vidéos déjà ouvertes, leurs textes et leurs paroles, sans relire toute la liste', () => {
 	const client = rempli();
 	relireOuvertes(client);
-	assert.deepEqual(perimees(client), ['video/a', 'video/a/texte/s.md', 'video/b']);
+	assert.deepEqual(perimees(client), ['video/a', 'video/a/texte/s.md', 'video/a/paroles', 'video/b']);
 	client.clear();
 });
 
@@ -142,4 +149,6 @@ test('une clé par lecture', () => {
 	assert.deepEqual(cleDe({ type: 'demarrage' }), ['demarrage']);
 	assert.deepEqual(cleDe({ type: 'video', video: 'a' }), ['video', 'a']);
 	assert.deepEqual(cleDe({ type: 'element', element: 'e' }), ['element', 'e']);
+	assert.deepEqual(cleDe({ type: 'paroles', video: 'a' }), ['video', 'a', 'paroles']);
+	assert.deepEqual(cleDe({ type: 'outil_ecoute' }), ['outil_ecoute']);
 });

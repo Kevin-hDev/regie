@@ -10,4 +10,10 @@
 .rond:hover { background: var(--survol); color: var(--encre); }
 .rond[aria-pressed='true'] { background: var(--choisi); color: var(--encre-forte); }
 .tourne { animation: tourner 1s linear infinite; }
+/* Ce qui est sous le pointeur vient de changer : le second appui d'un double-clic ne doit rien faire. */
+@keyframes tenir-le-clic { from { pointer-events: none; } }
+/* Un second nom : le même bouton change de rôle, et la même animation ne repartirait pas. */
+@keyframes retenir-le-clic { from { pointer-events: none; } }
+.bouton.lance { animation: tenir-le-clic .7s; }
+.bouton.arrete { animation: retenir-le-clic .7s; }
 @keyframes tourner { to { transform: rotate(1turn); } }

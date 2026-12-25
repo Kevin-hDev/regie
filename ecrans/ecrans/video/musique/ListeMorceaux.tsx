@@ -5,6 +5,7 @@ import { BoutonIcone } from '../../../composants/Bouton.tsx';
 import { chezLesVoisines } from '../../../composants/clavier.ts';
 import { Recherche } from '../../../composants/Champ.tsx';
 import { Infobulle } from '../../../composants/Infobulle.tsx';
+import { useLignes } from '../../../composants/useLignes.ts';
 import { Zone } from '../../../composants/Zone.tsx';
 import { useLecture } from '../../../donnees/useLecture.ts';
 import type { Lecteur } from '../../../lecteur/useLecteur.ts';
@@ -15,7 +16,6 @@ import { useEcoute } from '../../../son/useEcoute.ts';
 import { contient, fr } from '../../../textes/francais.ts';
 import * as T from '../../../textes/musique.ts';
 import { horloge } from '../../../textes/temps.ts';
-import { useLignes } from './useLignes.ts';
 
 type Props = {
 	lecteur: Lecteur; prendre: (morceau: Id) => void; nomDePrise: (titre: string) => string;
