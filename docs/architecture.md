@@ -117,3 +117,5 @@ cargo test && cargo clippy --all-targets -- -D warnings
 ```bash
 npm run types && npm test && npm run ecran
 ```
+
+`npm run ecran` construit d'abord les écrans et le banc : les `essais/reel-*.spec.ts` passent par les vraies commandes, sur de vrais fichiers fabriqués avec FFmpeg. Les autres jouent des réponses fixes (`essais/bancJoue.ts`). `npm run ecran:charge` mesure les écrans avec 2 000 vidéos.

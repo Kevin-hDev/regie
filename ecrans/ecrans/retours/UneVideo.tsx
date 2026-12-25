@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { Affiche } from '../../composants/Affiche.tsx';
 import { useAvis } from '../../composants/Avis.tsx';
 import { BoutonIcone } from '../../composants/Bouton.tsx';
+import { garderClavier } from '../../composants/clavier.ts';
 import { Zone } from '../../composants/Zone.tsx';
 import { lien, lienVideo } from '../../coquille/route.ts';
 import { useAction } from '../../donnees/useAction.ts';
@@ -33,15 +34,13 @@ export function UneVideo({ video }: { video: VideoVue }) {
 	const { direAvecAnnuler } = useAnnulation();
 	const dire = useAvis();
 	const fait = async (retour: Retour, bouton: HTMLElement) => {
-		// La ligne va disparaître avec le clavier : il passe à la suivante, ou à la précédente si c'était la dernière.
+		// Le retour suivant est peut-être celui d'une autre vidéo.
 		const tous = [...document.querySelectorAll<HTMLElement>('.ses-retours li button')];
 		const rang = tous.indexOf(bouton);
-		const voisin = tous[rang + 1] ?? tous[rang - 1];
-		const auClavier = document.activeElement === bouton;
+		const rendre = garderClavier(bouton, [tous[rang + 1], tous[rang - 1]]);
 		try {
 			direAvecAnnuler(T.MARQUE_FAIT, await agir({ type: 'modifier_retour', video: video.id, retour: retour.id, texte: null, etat: 'fait', reponse: null }));
-			const actuel = document.activeElement;
-			if (auClavier && (actuel === bouton || actuel === document.body)) (voisin?.isConnected ? voisin : document.querySelector('main'))?.focus();
+			rendre();
 		} catch (cause) {
 			dire(enErreur(cause).message, { erreur: true });
 		}

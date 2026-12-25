@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Zone } from './composants/Zone.tsx';
 import { Coquille } from './coquille/Coquille.tsx';
 import { Raccourcis } from './coquille/Raccourcis.tsx';
@@ -5,6 +6,7 @@ import { idVideo, useRoute, type Route } from './coquille/route.ts';
 import { SansBarre } from './coquille/SansBarre.tsx';
 import { useLecture } from './donnees/useLecture.ts';
 import { Accueil } from './ecrans/accueil/Accueil.tsx';
+import { AtelierRefuse } from './ecrans/lancement/AtelierRefuse.tsx';
 import { Lancement } from './ecrans/lancement/Lancement.tsx';
 import { Recherche } from './ecrans/recherche/Recherche.tsx';
 import { Reglages } from './ecrans/reglages/Reglages.tsx';
@@ -29,11 +31,25 @@ function EcranDe({ route: { chemin, parametres } }: { route: Route }) {
 export function App() {
 	const route = useRoute();
 	const demarrage = useLecture({ type: 'demarrage' });
-	if (demarrage.donnees === undefined) return <SansBarre><header className="outils" data-tauri-drag-region /><main><Zone etat={demarrage.etat} vide siVide={null} reessayer={demarrage.reessayer}>{null}</Zone></main></SansBarre>;
-	if (demarrage.donnees.atelier === null) return <SansBarre><Lancement /></SansBarre>;
+	const lancement = useRef(false);
+	if (demarrage.donnees === undefined) {
+		const { etat, reessayer } = demarrage;
+		// Comme le premier lancement, cet écran part avec le bouton qui avait le clavier : la suite le reprend.
+		if (etat.erreur) lancement.current = true;
+		return (
+			<SansBarre>
+				<header className="outils" data-tauri-drag-region />
+				<main>{etat.erreur ? <AtelierRefuse cause={etat.erreur.message} reessayer={reessayer} /> : <Zone etat={etat} vide siVide={null} reessayer={reessayer}>{null}</Zone>}</main>
+			</SansBarre>
+		);
+	}
+	if (demarrage.donnees.atelier === null) {
+		lancement.current = true;
+		return <SansBarre><Lancement /></SansBarre>;
+	}
 	return (
 		<>
-			<Coquille chemin={route.chemin} rubrique={route.chemin.startsWith('video/') ? 'videos/finir' : route.chemin}><EcranDe route={route} /></Coquille>
+			<Coquille apresLancement={lancement.current} chemin={route.chemin} rubrique={route.chemin.startsWith('video/') ? 'videos/finir' : route.chemin}><EcranDe route={route} /></Coquille>
 			<Raccourcis />
 			<Depot />
 		</>

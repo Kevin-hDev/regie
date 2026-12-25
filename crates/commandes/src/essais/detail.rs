@@ -56,3 +56,31 @@ fn en_vrac_le_fichier_qu_on_quitte_ne_revient_pas_comme_une_video_de_plus() {
     banc.relire();
     assert!(banc.videos().iter().all(|v| v.id == id || v.titre != "film"));
 }
+
+#[test]
+fn laisser_regie_choisir_remet_tout_de_suite_le_fichier_reconnu() {
+    let banc = Banc::sans_source();
+    banc.poser("clips/lac/lac FINAL.mp4", "final", 1);
+    banc.poser("clips/lac/brouillon.mp4", "brouillon", 2);
+    banc.ajouter("clips", "dossier");
+    let id = banc.vue("lac").id;
+    let designer = |chemin: Value| banc.agir(json!({ "type": "designer", "video": id, "role": "regarder", "chemin": chemin }));
+    let regarde = || banc.fiche(&id).pieces.get(&Role::Regarder).map(|p| (p.chemin.clone(), p.choisi));
+    let final_reconnu = Some(("lac/lac FINAL.mp4".to_owned(), false));
+    designer(json!("lac/brouillon.mp4")).unwrap();
+    let choix = regarde();
+    designer(json!(null)).unwrap();
+    assert_eq!((regarde(), banc.fiche(&id).ecartes.is_empty()), (final_reconnu.clone(), true));
+    assert_eq!(banc.fiche(&id).pieces[&Role::Regarder].repere.bouts.len(), 64);
+    banc.ok(json!({ "type": "annuler", "action": null }));
+    assert_eq!(regarde(), choix);
+    // Le choix rendu à Régie suit le dossier : un nouvel export final le remplace à la relecture.
+    designer(json!(null)).unwrap();
+    fs::remove_file(banc.chemin("clips/lac/lac FINAL.mp4")).unwrap();
+    banc.poser("clips/lac/lac FINAL 2.mp4", "final 2", 3);
+    banc.relire();
+    assert_eq!(regarde(), Some(("lac/lac FINAL 2.mp4".into(), false)));
+    // Le dossier parti, rien ne dit quoi choisir : le choix en place reste.
+    fs::rename(banc.chemin("clips/lac"), banc.chemin("lac")).unwrap();
+    assert!(designer(json!(null)).is_err() && regarde().is_some());
+}

@@ -84,8 +84,11 @@ fn une_source_debranchee_puis_revenue_ne_change_aucune_fiche() {
     let banc = trois_videos();
     let (fiches, passees) = (banc.photo("Regie/fiches"), banc.historique());
     deplacer(&banc, "s", "parti");
+    let recu = banc.ecouter();
     let bilan = banc.relire();
     assert_eq!((bilan.ajoutees, bilan.introuvables, bilan.sources_absentes), (0, 0, 1));
+    // Aucune fiche ne change, mais les écrans doivent le montrer.
+    assert_eq!(recu.try_iter().next(), Some(regie_formats::Evenement::Atelier));
     deplacer(&banc, "parti", "s");
     let bilan = banc.relire();
     assert_eq!((bilan.ajoutees, bilan.retrouvees, bilan.introuvables, bilan.sources_absentes), (0, 0, 0, 0));

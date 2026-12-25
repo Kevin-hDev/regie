@@ -5,4 +5,4 @@ import type { Id } from "./Id.ts";
 /**
  * Où tombe un fichier déposé sur la fenêtre.
  */
-export type Depot = { "type": "connu", nom: string, video: Id | null, } | { "type": "dossier", nom: string, lieu: string, } | { "type": "ailleurs", nom: string, lieu: string, genre: Genre, };
+export type Depot = { "type": "connu", nom: string, video: Id | null, } | { "type": "dossier", nom: string, lieu: string, } | { "type": "ailleurs", nom: string, lieu: string, dossier: string, genre: Genre, };

@@ -2,6 +2,7 @@
 import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Bouton, BoutonIcone } from '../../composants/Bouton.tsx';
+import { chezLesVoisines, garderClavier } from '../../composants/clavier.ts';
 import { Menu } from '../../composants/Menu.tsx';
 import { useTirer } from '../../composants/useTirer.ts';
 import { useAction } from '../../donnees/useAction.ts';
@@ -37,10 +38,11 @@ export function Etapes({ listes, vide }: { listes: ListeEtapes[]; vide: ListeEta
 	const [erreur, setErreur] = useState<string | null>(null);
 	// Après un refus, les champs reprennent ce que Régie a gardé.
 	const [refus, setRefus] = useState(0);
-	const changer = async (suite: ListeEtapes[]) => {
+	const changer = async (suite: ListeEtapes[], ensuite?: () => void) => {
 		setErreur(null);
 		try {
 			direAvecAnnuler(ETAPES_CHANGEES, await agir({ type: 'changer_listes', listes: suite }));
+			ensuite?.();
 		} catch (cause) {
 			setErreur(enErreur(cause).message);
 			setRefus((avant) => avant + 1);
@@ -58,6 +60,8 @@ export function Etapes({ listes, vide }: { listes: ListeEtapes[]; vide: ListeEta
 		auBord.current = null;
 		if (document.activeElement === document.body) ligne.querySelector<HTMLElement>('.fleche')?.focus();
 	});
+	/** Une ligne s'en va : le clavier passe au nom de sa voisine. */
+	const retirer = (ligne: Element, suite: ListeEtapes[]) => void changer(suite, garderClavier(ligne, chezLesVoisines(ligne, '.saisie')));
 	const nouvelle = (depart: ListeEtapes): ListeEtapes => ({ id: crypto.randomUUID(), nom: NOUVELLE_LISTE, etapes: depart.etapes.map((etape) => ({ ...etape, id: crypto.randomUUID() })) });
 
 	return (
@@ -66,10 +70,10 @@ export function Etapes({ listes, vide }: { listes: ListeEtapes[]; vide: ListeEta
 			<p className="discret petit">{fr(AIDE_ETAPES)}</p>
 			{erreur && <p className="erreur" role="alert">{fr(erreur)}</p>}
 			{listes.map((liste) => (
-				<div className="liste-etapes" key={`${liste.id}-${refus}`} role="group" aria-label={fr(liste.nom)}>
+				<div className="liste-etapes" key={liste.id} role="group" aria-label={fr(liste.nom)}>
 					<div className="liste-tete">
-						<Saisie key={liste.nom} nom={NOM_LISTE} valeur={liste.nom} quand={(nom) => changer(changerListe(listes, liste.id, (avant) => ({ ...avant, nom })))} />
-						{listes.length > 1 && <BoutonIcone icone={Trash2} nom={retirerListe(liste.nom)} onClick={() => changer(listes.filter(({ id }) => id !== liste.id))} />}
+						<Saisie key={`${liste.nom}-${refus}`} nom={NOM_LISTE} valeur={liste.nom} quand={(nom) => changer(changerListe(listes, liste.id, (avant) => ({ ...avant, nom })))} />
+						{listes.length > 1 && <BoutonIcone icone={Trash2} nom={retirerListe(liste.nom)} onClick={({ currentTarget }) => retirer(currentTarget.closest('.liste-etapes')!, listes.filter(({ id }) => id !== liste.id))} />}
 					</div>
 					<ol className="rangees">
 						{liste.etapes.map((etape, rang) => {
@@ -81,14 +85,14 @@ export function Etapes({ listes, vide }: { listes: ListeEtapes[]; vide: ListeEta
 							return (
 								<li key={etape.id} data-cible={`${liste.id}:${rang}`} data-vise={tirage?.sur === `${liste.id}:${rang}` || undefined}>
 									<span className="prise" aria-hidden onPointerDown={(evenement) => prendre(evenement, { liste: liste.id, rang })}><GripVertical className="icone petite" /></span>
-									<Saisie key={etape.nom} nom={nomEtapeSaisie(rang + 1)} valeur={etape.nom} quand={(nom) => changer(changerEtapes(listes, liste.id, (etapes) => etapes.map((une) => (une.id === etape.id ? { ...une, nom } : une))))} />
+									<Saisie key={`${etape.nom}-${refus}`} nom={nomEtapeSaisie(rang + 1)} valeur={etape.nom} quand={(nom) => changer(changerEtapes(listes, liste.id, (etapes) => etapes.map((une) => (une.id === etape.id ? { ...une, nom } : une))))} />
 									<Menu nom={`${POUR_SORTIR} (${etape.nom})`} texte={exigences(etape.exigences)}
 										sections={[{ titre: POUR_SORTIR, entrees: (Object.keys(EXIGENCES) as Exigence[]).map((une) => ({ cle: une, texte: EXIGENCES[une], coche: etape.exigences.includes(une), faire: () => changer(changerEtapes(listes, liste.id, (etapes) => etapes.map((autre) => (autre.id === etape.id ? { ...autre, exigences: basculerExigence(autre.exigences, une) } : autre)))) })) }]} />
 									{rang > 0 ? <BoutonIcone icone={ArrowUp} className="fleche" nom={monter(etape.nom)} onClick={({ currentTarget }) => bouger(rang - 1, currentTarget)} /> : <span className="vide-rond" />}
 									{rang < liste.etapes.length - 1
 										? <BoutonIcone icone={ArrowDown} className="fleche" nom={descendre(etape.nom)} onClick={({ currentTarget }) => bouger(rang + 1, currentTarget)} />
 										: <span className="vide-rond" />}
-									{liste.etapes.length > ETAPES_MIN ? <BoutonIcone icone={Trash2} nom={retirerEtape(etape.nom)} onClick={() => changer(changerEtapes(listes, liste.id, (etapes) => etapes.filter(({ id }) => id !== etape.id)))} /> : <span className="vide-rond" />}
+									{liste.etapes.length > ETAPES_MIN ? <BoutonIcone icone={Trash2} nom={retirerEtape(etape.nom)} onClick={({ currentTarget }) => retirer(currentTarget.closest('li')!, changerEtapes(listes, liste.id, (etapes) => etapes.filter(({ id }) => id !== etape.id)))} /> : <span className="vide-rond" />}
 								</li>
 							);
 						})}

@@ -3,6 +3,8 @@
 	border: 0; width: fit-content; max-width: calc(100vw - 2 * var(--e6)); padding: var(--e3) var(--e4) var(--e3) var(--e8); border-radius: var(--rayon-grand);
 	background: var(--verre-avis); color: var(--encre); backdrop-filter: var(--flou); box-shadow: var(--ombre-flottante); overflow: visible;
 }
+/* Une feuille passe devant les barres du bas : l'avis reprend sa place, sans cacher les boutons de la feuille. */
+.feuille .avis { --bas-occupe: 0px; }
 .avis:popover-open { display: flex; align-items: center; gap: var(--e6); }
 .avis > span { overflow-wrap: anywhere; }
 .avis .annuler { font-weight: 600; color: var(--accent-texte); height: var(--commande); padding: 0 var(--e3); border-radius: var(--rayon); }

@@ -105,8 +105,6 @@ export function Depot() {
 			dire(enErreur(cause).message, { erreur: true });
 		}
 	};
-	// Le dossier qui contient le premier fichier déposé.
-	const parent = ailleurs[0]?.lieu.replace(/[/\\][^/\\]*$/, '') ?? '';
 
 	return (
 		<>
@@ -115,7 +113,7 @@ export function Depot() {
 			{tombes !== null && (
 				<Feuille titre={DEPOSEE} quandFerme={fermer} actions={ailleurs.length > 0 && (
 					<>
-						<Bouton onClick={() => { fermer(); setDossier(parent); }}>{AJOUTER_SON_DOSSIER}</Bouton>
+						<Bouton onClick={() => { fermer(); setDossier(ailleurs[0].dossier); }}>{AJOUTER_SON_DOSSIER}</Bouton>
 						<Bouton genre="fort" enCours={enCours} onClick={copier}>{COPIER}</Bouton>
 					</>
 				)}>

@@ -54,3 +54,23 @@ test('tout se parcourt au clavier, le focus toujours visible', async ({ page }) 
 	expect(vus.size).toBeGreaterThan(30);
 	expect(invisibles).toEqual([]);
 });
+
+test('un menu ne s’affiche jamais ailleurs que contre son bouton', async ({ page }) => {
+	await page.goto('/planche.html');
+	// Ce que chaque image montre vraiment : relevé après les derniers calculs, juste avant qu'elle s'affiche.
+	await page.evaluate(() => {
+		const vus: number[] = [];
+		const relever = () => {
+			const menu = document.querySelector('.menu:popover-open');
+			if (menu) new ResizeObserver((_, observe) => { vus.push(menu.getBoundingClientRect().left); observe.disconnect(); }).observe(menu);
+			requestAnimationFrame(relever);
+		};
+		requestAnimationFrame(relever);
+		Object.assign(window, { vus });
+	});
+	const bouton = page.locator('.bouton-menu').first();
+	await bouton.click();
+	await expect.poll(() => page.evaluate(() => (window as unknown as { vus: number[] }).vus.length)).toBeGreaterThan(3);
+	const cote = (await bouton.boundingBox())!.x;
+	expect(await page.evaluate(() => [...new Set((window as unknown as { vus: number[] }).vus.map(Math.round))])).toEqual([Math.round(cote)]);
+});

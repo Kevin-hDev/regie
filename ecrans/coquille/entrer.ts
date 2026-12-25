@@ -1,4 +1,6 @@
 // Mener le clavier dans l'écran : sur l'élément choisi de sa liste, sinon sur son contenu, que les flèches font défiler.
+import { useLayoutEffect, type RefObject } from 'react';
+
 const ELEMENTS = ['[role="listbox"] [aria-selected="true"]', '[role="listbox"] [tabindex="0"]'];
 
 /** Rend de quoi arrêter d'attendre une liste qui n'est pas encore là. */
@@ -15,4 +17,16 @@ export function entrerDansEcran(corps: HTMLElement): () => void {
 	const attente = new MutationObserver(() => { if (document.activeElement !== contenu || rejoindre()) attente.disconnect(); });
 	attente.observe(corps, { childList: true, subtree: true });
 	return () => attente.disconnect();
+}
+
+/** `partie` quitte l'écran avec le clavier dedans : il revient à la liste, au lieu de retomber en haut de la page. */
+export function useRetourDansEcran(partie: RefObject<HTMLElement | null>): void {
+	useLayoutEffect(() => {
+		const element = partie.current!;
+		const corps = element.closest('main')!.parentElement!;
+		return () => {
+			// Le reste de l'écran finit d'abord de se redessiner.
+			if (element.contains(document.activeElement)) queueMicrotask(() => { if (document.activeElement === document.body) entrerDansEcran(corps); });
+		};
+	}, [partie]);
 }

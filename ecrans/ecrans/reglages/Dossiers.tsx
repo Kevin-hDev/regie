@@ -2,6 +2,7 @@
 import { RefreshCw, Trash2 } from 'lucide-react';
 import { useAvis } from '../../composants/Avis.tsx';
 import { Bouton, BoutonIcone } from '../../composants/Bouton.tsx';
+import { chezLesVoisines, garderClavier } from '../../composants/clavier.ts';
 import { Etat } from '../../composants/Etat.tsx';
 import { useAction } from '../../donnees/useAction.ts';
 import { useAnnulation } from '../../donnees/useAnnulation.ts';
@@ -25,6 +26,10 @@ export function Dossiers({ sources }: { sources: SourceVue[] }) {
 			dire(enErreur(cause).message, { erreur: true });
 		}
 	};
+	const retirer = (source: SourceVue, ligne: Element) => {
+		const rendre = garderClavier(ligne, [...chezLesVoisines(ligne, '.rond'), ligne.closest('section')!.querySelector<HTMLElement>('.boutons button')]);
+		return tenter(async () => { direAvecAnnuler(DOSSIER_RETIRE, await agir({ type: 'retirer_source', source: source.id })); rendre(); });
+	};
 	return (
 		<section aria-label={DOSSIERS}>
 			<h2>{DOSSIERS}</h2>
@@ -39,7 +44,7 @@ export function Dossiers({ sources }: { sources: SourceVue[] }) {
 						{!source.presente && <Etat genre="erreur" texte={ABSENT} />}
 						<span className="discret petit">{nombreVideos(source.videos)}</span>
 						{!source.presente && <Bouton onClick={() => tenter(async () => { const lieu = await plateforme.choisirDossier(); if (lieu !== null) dire(bilan(await agir({ type: 'retrouver_source', source: source.id, lieu }))); })}>{RETROUVER}</Bouton>}
-						<BoutonIcone icone={Trash2} nom={retirerDossier(source.nom)} onClick={() => tenter(async () => direAvecAnnuler(DOSSIER_RETIRE, await agir({ type: 'retirer_source', source: source.id })))} />
+						<BoutonIcone icone={Trash2} nom={retirerDossier(source.nom)} onClick={({ currentTarget }) => retirer(source, currentTarget.closest('li')!)} />
 					</li>
 				))}
 			</ul>

@@ -1,6 +1,7 @@
 // L'écran d'une vidéo, avec un banc joué et de vraies vidéos d'essai.
 import { expect, test } from '@playwright/test';
-import { FAIT, banc, bouton, detail, jouer, lecture, ouvrir, retour } from './videoDonnees.ts';
+import { ATELIER, FAIT, banc, bouton, detail, jouer, lecture, ouvrir, retour } from './videoDonnees.ts';
+import { demarrage } from './bancJoue.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 
 const RETOURS = [retour('r1', 3, 'Couper la respiration avant cette phrase.', { point: { x: 0.3, y: 0.6 } }), retour('r2', 8, 'Le son baisse ici.', { etat: 'fait', reponse: 'Niveau remonté.', par: 'ia' })];
@@ -271,4 +272,14 @@ test('J K L et la vitesse ; « Laisser Régie choisir » rend le choix', async (
 	await expect.poll(async () => (await vu()).paused).toBe(true);
 	await bouton(page, 'Laisser Régie choisir').click();
 	await expect.poll(() => joue.demandes.filter(({ type }) => type === 'designer')).toEqual([{ type: 'designer', video: 'v1', role: 'regarder', chemin: null }]);
+});
+
+test('une vidéo d’un seul fichier : rien à laisser choisir', async ({ page }) => {
+	const video = detail();
+	video.fiche.pieces.regarder = { chemin: 'vertical.webm', repere: { octets: 1, bouts: 'x' }, choisi: true };
+	const [source] = ATELIER.sources;
+	await banc(page, { video, demarrage: demarrage({ ...ATELIER, sources: [{ ...source, decoupe: 'fichier' }] }) });
+	await page.goto('/#/video/v1?onglet=fichiers');
+	await expect(page.getByText('Fichier choisi par toi')).toBeVisible();
+	await expect(bouton(page, 'Laisser Régie choisir')).toHaveCount(0);
 });

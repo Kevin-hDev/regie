@@ -13,7 +13,7 @@ import './coquille.css';
 
 const rubriqueOuverte = () => document.querySelector<HTMLElement>('.barre a[aria-current]');
 
-export function Coquille({ chemin, rubrique, children }: { chemin: string; rubrique: string; children: ReactNode }) {
+export function Coquille({ chemin, rubrique, apresLancement, children }: { chemin: string; rubrique: string; apresLancement: boolean; children: ReactNode }) {
 	const etroit = useEtroit();
 	const [garde, setGarde] = useState(() => lirePreference('barre') !== false);
 	const [tiroir, setTiroir] = useState(false);
@@ -24,7 +24,8 @@ export function Coquille({ chemin, rubrique, children }: { chemin: string; rubri
 		noterPreference('barre', !garde);
 		setGarde(!garde);
 	};
-	const premier = useRef(true);
+	// À l'ouverture de l'appli, le clavier attend ; après le premier lancement, il vient de l'écran d'avant.
+	const premier = useRef(!apresLancement);
 	/** Un clic ou Entrée dans la barre : le focus ira dans l'écran demandé. */
 	const voulu = useRef(false);
 	const abandonner = useRef(() => {});

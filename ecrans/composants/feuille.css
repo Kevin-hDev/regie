@@ -5,4 +5,4 @@
 .feuille header { display: flex; align-items: center; gap: var(--e4); padding: var(--e5) var(--e6) var(--e5) var(--e8); border-bottom: var(--trait) solid var(--filet); }
 .feuille header h2 { flex: 1; }
 .corps-feuille { overscroll-behavior: contain; padding: var(--e7) var(--e8) var(--e8); display: grid; gap: var(--e6); align-content: start; }
-.feuille footer { display: flex; justify-content: flex-end; gap: var(--e4); padding: var(--e6) var(--e8); border-top: var(--trait) solid var(--filet); }
+.feuille footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e4); padding: var(--e6) var(--e8); border-top: var(--trait) solid var(--filet); }

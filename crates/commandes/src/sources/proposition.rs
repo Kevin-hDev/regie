@@ -75,11 +75,16 @@ pub(crate) fn proposer(nom: String, lieu: String, releve: &Releve, voulue: Optio
     let sons = !a_des_videos(releve);
     let trouvees = unites(releve, decoupe, sons);
     let tronque = releve.tronque || trouvees.len() > VIDEOS_MAX;
-    let videos = trouvees.into_iter().take(VIDEOS_MAX).map(|u| VideoProposee {
-        titre: u.titre,
-        dossier: u.dossier.to_owned(),
-        pieces: u.pieces.into_iter().map(|(role, f)| (role, f.chemin.clone())).collect(),
-        fichiers: u.fichiers.len() as u32,
+    let videos = trouvees.into_iter().take(VIDEOS_MAX).map(|u| {
+        // Le dossier est déjà le titre de la vidéo : ses fichiers ne le redisent pas.
+        let redit = if decoupe == Decoupe::Dossier { format!("{}/", u.dossier) } else { String::new() };
+        let court = |f: &Fichier| f.chemin.strip_prefix(&redit).unwrap_or(&f.chemin).to_owned();
+        VideoProposee {
+            titre: u.titre,
+            dossier: u.dossier.to_owned(),
+            pieces: u.pieces.into_iter().map(|(role, f)| (role, court(f))).collect(),
+            fichiers: u.fichiers.len() as u32,
+        }
     });
     Proposition { nom: compose(&nom).into_owned(), lieu, decoupe, videos: videos.collect(), laisses: laisses(releve, decoupe, sons), tronque }
 }

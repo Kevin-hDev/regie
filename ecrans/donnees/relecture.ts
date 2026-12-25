@@ -1,24 +1,45 @@
 // Ce que Régie annonce d'elle-même décide de ce qui se relit. Le contenu en place reste affiché pendant ce temps.
 import type { QueryClient } from '@tanstack/react-query';
+import type { Etape } from '../plateforme/contrat/Etape.ts';
 import type { Evenement } from '../plateforme/contrat/Evenement.ts';
+import type { Id } from '../plateforme/contrat/Id.ts';
 import type { Travail } from '../plateforme/contrat/Travail.ts';
+import type { VideoVue } from '../plateforme/contrat/VideoVue.ts';
 
 const TRAVAUX_MAX = 100;
 
 export const ajouterTravail = (travaux: Travail[], travail: Travail): Travail[] =>
 	[...travaux.filter(({ id }) => id !== travail.id), travail].slice(-TRAVAUX_MAX);
 
+/** Rust vient de confirmer : relire 2 000 vidéos avant de le montrer se sentirait. La relecture suit et fait foi. */
+export function poserEtape(client: QueryClient, ids: Id[], etape: Etape): void {
+	const liste = client.getQueryState(['videos']);
+	// Y poser quelque chose effacerait sa marque « à relire ».
+	if (liste?.isInvalidated && liste.fetchStatus === 'idle') return;
+	const classees = new Set(ids);
+	client.setQueryData<VideoVue[]>(['videos'], (avant) => avant?.map((video) => (classees.has(video.id) ? { ...video, etape } : video)));
+}
+
+/** Sans clé : tout. */
+function perimer(client: QueryClient, queryKey?: string[]): void {
+	// La bibliothèque garde la toute première lecture d'une clé, même partie avant le changement annoncé : elle se refait dès qu'elle arrive.
+	const premieres = client.getQueryCache().findAll({ queryKey, fetchStatus: 'fetching', predicate: ({ state }) => state.data === undefined });
+	void client.invalidateQueries({ queryKey });
+	// Son échec, lui, se montre déjà avec « Réessayer ».
+	for (const lecture of premieres) lecture.promise?.then(() => client.invalidateQueries({ queryKey: lecture.queryKey, exact: true }), () => undefined);
+}
+
 export function relire(client: QueryClient, evenement: Evenement): void {
-	const invalider = (...cle: string[]) => void client.invalidateQueries({ queryKey: cle });
+	const invalider = (...cle: string[]) => perimer(client, cle);
 	switch (evenement.type) {
 		case 'videos':
 			// null : tout a pu changer.
-			if (evenement.videos === null) return void client.invalidateQueries();
+			if (evenement.videos === null) return perimer(client);
 			for (const cle of ['videos', 'historique', 'rechercher']) invalider(cle);
 			for (const id of evenement.videos) invalider('video', id);
 			return;
 		case 'atelier':
-			for (const cle of ['demarrage', 'videos', 'video']) invalider(cle);
+			for (const cle of ['demarrage', 'videos', 'video', 'historique', 'rechercher']) invalider(cle);
 			return;
 		case 'travail':
 			// Une liste pas encore lue arrivera à jour : rien à y poser.

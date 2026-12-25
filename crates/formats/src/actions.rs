@@ -43,7 +43,8 @@ pub enum Action {
     // Les vidéos
     Classer { videos: Vec<Id>, etape: Etape },
     Renommer { video: Id, titre: String },
-    /// `chemin` null : ce rôle n'a plus de fichier.
+    /// `chemin` null : ce rôle n'a plus de fichier. Sauf « à regarder » d'une vidéo faite d'un sous-dossier : le choix
+    /// est rendu à Régie, qui reprend tout de suite le fichier qu'elle y reconnaît.
     Designer { video: Id, role: Role, chemin: Option<String> },
     /// Retire les fiches ; les fichiers restent.
     RetirerVideos { videos: Vec<Id> },

@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, use, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { ANNULER, FERMER } from '../textes/composants.ts';
 import { fr } from '../textes/francais.ts';
@@ -15,6 +15,16 @@ const DUREE_ANNULER_MS = 10_000;
 
 /** Dit en bas de l'écran ce qui vient de se passer. annuler : le geste se défait d'un bouton. */
 export const useAvis = (): Dire => use(Avis);
+
+/** `barre` tient le bas de l'écran, au-dessus de ce que mesure `dessous` : un avis se pose plus haut, sans la cacher. */
+export function useBasOccupe(barre: RefObject<HTMLElement | null>, dessous: string): void {
+	useLayoutEffect(() => {
+		const { style } = document.documentElement;
+		const veille = new ResizeObserver(() => style.setProperty('--bas-occupe', `calc(${barre.current!.offsetHeight}px + ${dessous})`));
+		veille.observe(barre.current!);
+		return () => { veille.disconnect(); style.removeProperty('--bas-occupe'); };
+	}, [barre, dessous]);
+}
 
 export function FournirAvis({ children }: { children: ReactNode }) {
 	const [message, setMessage] = useState<Message | null>(null);

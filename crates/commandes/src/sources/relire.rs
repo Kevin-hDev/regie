@@ -49,14 +49,11 @@ pub(crate) fn relire(regie: &Regie) -> Result<Bilan, Erreur> {
         let mut etat = regie.etat()?;
         let sources = etat.sources();
         let atelier = etat.atelier(donnees)?;
-        let revisions = |a: &Atelier| a.fiches.par_id.iter().map(|(id, f)| (id.clone(), f.revision)).collect::<Vec<_>>();
-        let avant = (revisions(atelier), atelier.fiche.revision);
         // Un autre ordinateur a pu ajouter ces mêmes vidéos : sans cela elles arriveraient en double.
         atelier.relire()?;
         let a_lire = atelier.fiche.sources.iter().map(|s| (s.clone(), sources.racine(&s.id).ok(), fiches_de(atelier, &s.id).into_iter().cloned().collect())).collect();
-        if (revisions(atelier), atelier.fiche.revision) != avant {
-            etat.annonces.push(Evenement::Atelier);
-        }
+        // Toujours : un dossier débranché ou un fichier effacé se voit aux écrans sans changer aucune fiche.
+        etat.annonces.push(Evenement::Atelier);
         a_lire
     };
     let mut absentes = 0;

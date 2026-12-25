@@ -86,10 +86,13 @@ for (const [largeur, hauteur] of [[1280, 800], [640, 480]] as const) {
 		expect(avis.y + avis.height).toBeLessThanOrEqual(commandes.y);
 		expect(commandes.y + commandes.height).toBeLessThanOrEqual(bande.y);
 		await capture(page, `video-avis-${largeur}`);
-		// Ailleurs, il reprend sa place, tout en bas.
+		// Ailleurs, il redescend : tout en bas, ou, sans place pour l'aperçu, juste au-dessus de la barre des vidéos choisies.
 		await page.evaluate(() => { location.hash = '#/videos/toutes'; });
 		await expect(page.locator('.pistes')).toHaveCount(0);
-		await expect.poll(async () => { const { y, height } = await boite(page.locator('.avis')); return hauteur - y - height; }).toBeLessThan(30);
+		const bas = largeur === 640 ? (await boite(page.getByRole('toolbar'))).y : hauteur;
+		const ecart = async () => { const { y, height } = await boite(page.locator('.avis')); return bas - y - height; };
+		await expect.poll(ecart).toBeLessThan(30);
+		expect(await ecart()).toBeGreaterThanOrEqual(0);
 	});
 }
 

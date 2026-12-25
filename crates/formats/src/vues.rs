@@ -176,7 +176,7 @@ pub enum TexteEcrit {
 pub struct VideoProposee {
     pub titre: String,
     pub dossier: String,
-    /// Chemins relatifs à la source.
+    /// Pour l'écran : chemins relatifs au dossier de la vidéo, ou à la source quand une vidéo est un fichier.
     pub pieces: BTreeMap<Role, String>,
     pub fichiers: u32,
 }
@@ -202,7 +202,8 @@ pub enum Depot {
     /// Déjà dans une source. La vidéo est null si elle n'a pas encore de fiche.
     Connu { nom: String, video: Option<Id> },
     Dossier { nom: String, lieu: String },
-    Ailleurs { nom: String, lieu: String, genre: Genre },
+    /// `dossier` : le lieu de celui qui contient le fichier, prêt à être examiné puis ajouté.
+    Ailleurs { nom: String, lieu: String, dossier: String, genre: Genre },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]

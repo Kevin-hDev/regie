@@ -5,7 +5,7 @@ use crate::etapes::place;
 use crate::etat::Sources;
 use crate::historique::{inscrire, Changement, Entree};
 use crate::reperes::{inconnu, repere};
-use crate::sources::dans_le_nuage;
+use crate::sources::{a_regarder, dans_le_nuage};
 use regie_formats::bornes::IGNORES_MAX;
 use regie_formats::{CodeErreur, Decoupe, Erreur, Etape, Fait, Fiche, FicheAtelier, Id, ListeEtapes, Piece, Role, Source};
 use std::collections::BTreeSet;
@@ -49,6 +49,11 @@ pub(crate) fn renommer(atelier: &mut Atelier, video: Id, titre: String) -> Resul
     fait(atelier, "Titre changé".into(), Some(video), changements)
 }
 
+/// Une vidéo faite d'un sous-dossier entier, et non d'un seul fichier.
+fn est_un_dossier(fiche: &Fiche, source: &Source) -> bool {
+    source.decoupe == Decoupe::Dossier && !fiche.dossier.is_empty()
+}
+
 pub(crate) fn designer(atelier: &mut Atelier, sources: &Sources, video: Id, role: Role, chemin: Option<String>) -> Result<Fait, Erreur> {
     let mut fiche = atelier.video(&video)?.clone();
     let avant = fiche.clone();
@@ -63,6 +68,12 @@ pub(crate) fn designer(atelier: &mut Atelier, sources: &Sources, video: Id, role
             let repere = if dans_le_nuage(&infos) { inconnu(infos.len()) } else { repere(&fichier).map_err(disque)? };
             fiche.pieces.insert(role, Piece { chemin, repere, choisi: true });
             fiche.ecartes.remove(&role);
+        }
+        // Le choix est rendu à Régie : elle regarde le dossier maintenant, et le suivra aux relectures.
+        None if role == Role::Regarder && atelier.fiche.sources.iter().any(|s| s.id == fiche.source && est_un_dossier(&fiche, s)) => {
+            fiche.pieces.remove(&role);
+            fiche.ecartes.remove(&role);
+            fiche.pieces.extend(a_regarder(&sources.racine(&fiche.source)?, &fiche.dossier)?.map(|piece| (role, piece)));
         }
         None => {
             fiche.pieces.remove(&role);
@@ -92,8 +103,8 @@ pub(crate) fn designer(atelier: &mut Atelier, sources: &Sources, video: Id, role
 }
 
 /// Ce qui ramènerait la vidéo à la prochaine relecture de sa source.
-fn a_ignorer(fiche: &Fiche, decoupe: Decoupe) -> Vec<String> {
-    if decoupe == Decoupe::Dossier && !fiche.dossier.is_empty() {
+fn a_ignorer(fiche: &Fiche, source: &Source) -> Vec<String> {
+    if est_un_dossier(fiche, source) {
         return vec![fiche.dossier.clone()];
     }
     [Role::Regarder, Role::Finale].iter().filter_map(|role| fiche.pieces.get(role)).map(|piece| piece.chemin.clone()).collect()
@@ -111,7 +122,7 @@ pub(crate) fn retirer(atelier: &mut Atelier, videos: Vec<Id>) -> Result<Fait, Er
     for id in &videos {
         let fiche = atelier.video(id)?;
         if let Some(source) = voulu.sources.iter_mut().find(|s| s.id == fiche.source) {
-            source.ignores.extend(a_ignorer(fiche, source.decoupe));
+            source.ignores.extend(a_ignorer(fiche, source));
         }
         changements.push(Changement::Fiche(id.clone(), None));
     }

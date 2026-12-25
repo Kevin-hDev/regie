@@ -4,7 +4,7 @@ use crate::erreurs::fichier_introuvable;
 use crate::reconnaitre::{compose, genre};
 use crate::Regie;
 use regie_formats::{CodeErreur, Decoupe, Depot, Erreur, Id};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 /// Une source, et à quelle vidéo mène chacun de ses fichiers et sous-dossiers.
@@ -46,7 +46,12 @@ pub(crate) fn examiner(regie: &Regie, lieux: &[String]) -> Result<Vec<Depot>, Er
         };
         (chemins, connues)
     };
-    lieux.iter().zip(&chemins).map(|(lieu, chemin)| situer(lieu, chemin, &connues)).collect()
+    let trouves = lieux.iter().zip(&chemins).map(|(lieu, chemin)| situer(lieu, chemin, &connues)).collect::<Result<Vec<_>, _>>()?;
+    // Déposer un fichier, c'est aussi désigner le dossier où il est : l'écran propose de l'ajouter.
+    let dossiers = trouves.iter().filter_map(|t| if let Depot::Ailleurs { dossier, .. } = t { Some(PathBuf::from(dossier)) } else { None });
+    let dossiers = dossiers.collect::<BTreeSet<_>>().into_iter().collect::<Vec<_>>();
+    regie.etat()?.autorisations.ajouter(&dossiers)?;
+    Ok(trouves)
 }
 
 fn situer(lieu: &str, chemin: &Path, connues: &[Connue]) -> Result<Depot, Erreur> {
@@ -57,5 +62,10 @@ fn situer(lieu: &str, chemin: &Path, connues: &[Connue]) -> Result<Depot, Erreur
     if let Some((source, relatif)) = source.and_then(|s| Some((s, relatif(&s.racine, chemin)?))) {
         return Ok(Depot::Connu { nom, video: source.video(&relatif) });
     }
-    Ok(if infos.is_dir() { Depot::Dossier { nom, lieu: lieu.to_owned() } } else { Depot::Ailleurs { nom, lieu: lieu.to_owned(), genre: genre(chemin) } })
+    let lieu = lieu.to_owned();
+    if infos.is_dir() {
+        return Ok(Depot::Dossier { nom, lieu });
+    }
+    let dossier = chemin.parent().and_then(Path::to_str).ok_or_else(fichier_introuvable)?.to_owned();
+    Ok(Depot::Ailleurs { nom, lieu, dossier, genre: genre(chemin) })
 }

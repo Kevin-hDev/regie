@@ -6,7 +6,8 @@ use regie_formats::{CodeErreur, Erreur};
 use std::collections::VecDeque;
 use std::path::PathBuf;
 
-const GARDES: usize = 2 * DEPOT_FICHIERS;
+/// Deux dépôts pleins, chaque fichier avec son dossier.
+const GARDES: usize = 4 * DEPOT_FICHIERS;
 
 #[derive(Default)]
 pub(crate) struct Autorisations(VecDeque<String>);

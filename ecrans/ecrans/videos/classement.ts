@@ -1,7 +1,9 @@
 // Changer d'étape ou retirer : un geste, un avis, et son « Annuler ».
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { useAvis } from '../../composants/Avis.tsx';
 import type { Entree, Section } from '../../composants/Menu.tsx';
+import { poserEtape } from '../../donnees/relecture.ts';
 import { useAction } from '../../donnees/useAction.ts';
 import { useAnnulation } from '../../donnees/useAnnulation.ts';
 import type { Etape } from '../../plateforme/contrat/Etape.ts';
@@ -14,6 +16,7 @@ import { cleEtape } from './filtres.ts';
 import { enjambes } from './manques.ts';
 
 export function useClassement(videos: VideoVue[], listes: ListeEtapes[]) {
+	const client = useQueryClient();
 	const { agir, enCours } = useAction();
 	const dire = useAvis();
 	const { direAvecAnnuler } = useAnnulation();
@@ -26,6 +29,7 @@ export function useClassement(videos: VideoVue[], listes: ListeEtapes[]) {
 		const manquait = [...new Set(changees.flatMap((video) => enjambes(video, etape, listes)))].map((quoi) => PIECES[quoi]);
 		try {
 			const fait = await agir({ type: 'classer', videos: changees.map(({ id }) => id), etape });
+			poserEtape(client, ids, etape);
 			direAvecAnnuler(classees(changees.length, nomEtape(etape, listes), manquait), fait);
 		} catch (cause) {
 			direErreur(cause);

@@ -45,8 +45,10 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 	const copie = useCopie(fiche.id, fichier?.chemin ?? null);
 	const brute = copie.adresse ?? fichier?.adresse ?? null;
 	const adresse = enPlace && brute !== null ? plateforme.media(brute) : null;
-	const lecteur = useLecteur(vue.mesures?.duree_s ?? null, vue.mesures?.images_par_s ?? null);
 	const son = fichier?.genre === 'son';
+	const { mesures } = vue;
+	// Sans mesures, un fichier vidéo est supposé avoir une image.
+	const lecteur = useLecteur({ dureeConnue: mesures?.duree_s ?? null, imagesParS: mesures?.images_par_s, avecImage: !son && mesures?.largeur !== null });
 	const lisible = adresse !== null && !lecteur.panne;
 	const images = useBande(lisible && !son ? adresse : null);
 	const retours = useRetours(fiche.id, fiche.retours, lecteur);

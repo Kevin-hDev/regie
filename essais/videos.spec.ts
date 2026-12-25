@@ -1,5 +1,5 @@
 // Les écrans des vidéos, avec un banc joué.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Request } from '@playwright/test';
 import type { VideoVue } from '../ecrans/plateforme/contrat/VideoVue.ts';
 import { bancJoue, demarrage, retenir } from './bancJoue.ts';
 import { EN_COURS, affiches, annonces, atelier, lot, proposition, video } from './donneesEcrans.ts';
@@ -143,6 +143,21 @@ test('2 000 vidéos : moins de 150 lignes dans la page, en liste comme en grille
 	await expect(liste.locator('[aria-posinset="2000"]')).toBeFocused();
 });
 
+test('défiler vite abandonne les affiches déjà passées : celles qu’on regarde n’attendent pas derrière', async ({ page }) => {
+	await banc(page, lot(2000).map((une, rang) => ({ ...une, affiche: `affiche-${rang + 1}` })));
+	const [demandees, abandonnees] = [new Set<string>(), new Set<string>()];
+	const rang = (demande: Request) => demande.url().split('-').at(-1)!;
+	page.on('requestfailed', (demande) => abandonnees.add(rang(demande)));
+	// Un disque très lent : aucune affiche n'arrive.
+	await page.route('**/affiche-*', (route) => { demandees.add(rang(route.request())); });
+	await page.goto('/#/videos/toutes');
+	await expect.poll(() => demandees.has('2')).toBe(true);
+	await page.getByRole('listbox', { name: 'Toutes' }).evaluate((zone) => { zone.scrollTop = zone.scrollHeight; });
+	await expect.poll(() => demandees.has('2000')).toBe(true);
+	await expect.poll(() => abandonnees.has('2')).toBe(true);
+	expect(abandonnees.has('2000')).toBe(false);
+});
+
 test('« À trier » : 300 vidéos classées en un seul appel, sans rien signaler comme manquant', async ({ page }) => {
 	const demandes = await banc(page, lot(300, { etape: { type: 'a_trier' }, fichier: 'present', manque: [{ quoi: 'script', etape: 'script', maintenant: true }] }));
 	await page.goto('/#/videos/a-trier');
@@ -154,7 +169,10 @@ test('« À trier » : 300 vidéos classées en un seul appel, sans rien signale
 	await expect(page.getByRole('status').filter({ hasText: '300 vidéos classées' })).toBeAttached();
 	expect(classements(demandes)).toHaveLength(1);
 	expect((classements(demandes)[0] as unknown as { videos: string[] }).videos).toHaveLength(300);
-	await page.getByRole('button', { name: 'En cours : En cours' }).click();
+	await expect(page.getByText('Rien à trier')).toBeVisible();
+	// Le banc joué rend toujours les mêmes vidéos : la page relue les retrouve à trier.
+	await page.reload();
+	await page.getByRole('button', { name: 'En cours', exact: true }).click();
 	await page.getByRole('menuitem', { name: 'Script' }).click();
 	await expect.poll(() => classements(demandes).length).toBe(2);
 	expect(classements(demandes)[1]).toMatchObject({ etape: { type: 'en_cours', liste: 'l', etape: 'script' } });
@@ -162,6 +180,7 @@ test('« À trier » : 300 vidéos classées en un seul appel, sans rien signale
 
 test('l’aperçu pour une vidéo, la barre pour plusieurs : un appel, ce qui manquait, et « Annuler » défait', async ({ page }) => {
 	const demandes = await banc(page);
+	await annonces(page, () => (demandes.at(-1)?.type === 'annuler' ? [{ nom: 'message', donnees: { type: 'videos', videos: ['v2'] } }] : []));
 	await page.goto('/#/videos/finir');
 	await ligne(page, 'Trois nœuds').click();
 	await expect(page.getByRole('toolbar')).toHaveCount(0);
@@ -170,8 +189,9 @@ test('l’aperçu pour une vidéo, la barre pour plusieurs : un appel, ce qui ma
 	await expect(page.getByRole('menuitemradio', { name: 'Finition' })).toBeChecked();
 	await page.getByRole('menuitemradio', { name: 'Publiée' }).click();
 	await expect(page.locator('.avis')).toContainText('Vidéo classée « Publiée ». Il manquait : la couverture, la légende.');
+	await expect(ligne(page, 'Trois nœuds')).toHaveCount(0);
 	await page.locator('.avis').getByRole('button', { name: 'Annuler' }).click();
-	await expect.poll(() => demandes.at(-1)).toEqual({ type: 'annuler', action: 'c1' });
+	await expect.poll(() => demandes).toContainEqual({ type: 'annuler', action: 'c1' });
 	await ligne(page, 'Trois nœuds').click();
 	await ligne(page, 'Ranger son').click({ modifiers: ['ControlOrMeta'] });
 	await page.getByRole('toolbar').getByRole('button', { name: 'Retirer de Régie' }).click();
@@ -263,7 +283,7 @@ test('déposer : un fichier connu ouvre sa vidéo ; un fichier d’ailleurs ne s
 	await affiches(page);
 	const demandes = await bancJoue(page, {
 		demarrage: demarrage(atelier()), videos: MELANGE, travaux: [], examiner_source: proposition(2),
-		examiner_depot: [{ type: 'ailleurs', nom: 'essai.mp4', lieu: '/Bureau/essai.mp4', genre: 'video' }],
+		examiner_depot: [{ type: 'ailleurs', nom: 'essai.mp4', lieu: '/Bureau/essai.mp4', dossier: '/Bureau', genre: 'video' }],
 		copier_dans_atelier: { ajoutees: 1, retrouvees: 0, introuvables: 0, sources_absentes: 0 },
 	});
 	await annonces(page, () => {
@@ -287,7 +307,7 @@ test('déposer : un fichier connu ouvre sa vidéo ; un fichier d’ailleurs ne s
 test('deux dépôts coup sur coup : le dernier reste, même si le premier répond après', async ({ page }) => {
 	await bancJoue(page, {
 		demarrage: demarrage(atelier()), videos: MELANGE, travaux: [],
-		examiner_depot: ({ lieux: [lieu] }: { lieux: string[] }) => [{ type: 'ailleurs', nom: lieu.split('/').at(-1), lieu, genre: 'video' }],
+		examiner_depot: ({ lieux: [lieu] }: { lieux: string[] }) => [{ type: 'ailleurs', nom: lieu.split('/').at(-1), lieu, dossier: '/Bureau', genre: 'video' }],
 	});
 	const repondre = await retenir(page, 'examiner_depot');
 	const lieux: string[] = [];
@@ -302,7 +322,7 @@ test('deux dépôts coup sur coup : le dernier reste, même si le premier répon
 });
 
 test('un dépôt refermé pendant l’examen ne se rouvre pas tout seul', async ({ page }) => {
-	await bancJoue(page, { demarrage: demarrage(atelier()), videos: MELANGE, travaux: [], examiner_depot: [{ type: 'ailleurs', nom: 'lent.mp4', lieu: '/Bureau/lent.mp4', genre: 'video' }] });
+	await bancJoue(page, { demarrage: demarrage(atelier()), videos: MELANGE, travaux: [], examiner_depot: [{ type: 'ailleurs', nom: 'lent.mp4', lieu: '/Bureau/lent.mp4', dossier: '/Bureau', genre: 'video' }] });
 	const repondre = await retenir(page, 'examiner_depot');
 	const lieux: string[] = [];
 	await annonces(page, () => lieux.splice(0).map((lieu) => ({ nom: 'depot', donnees: [lieu] })));

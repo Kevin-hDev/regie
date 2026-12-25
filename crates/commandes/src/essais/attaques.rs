@@ -61,7 +61,7 @@ fn dossier_jamais_choisi() {
 fn les_autorisations_sont_bornees() {
     let banc = Banc::nu();
     let premier = banc.autoriser("premier");
-    for i in 0..1_000 {
+    for i in 0..2_000 {
         banc.autoriser(&format!("d{i}"));
     }
     assert_eq!(code(banc.agir(json!({ "type": "choisir_atelier", "lieu": premier, "modele": "vide" }))), CodeErreur::HorsLimites);

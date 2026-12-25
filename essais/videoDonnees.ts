@@ -1,27 +1,15 @@
 // Des vidéos fictives pour les essais de l'écran d'une vidéo, leurs médias, et les annonces jouées.
-// Les médias se fabriquent avec FFmpeg au premier essai, dans .cache/, jamais dans le dépôt.
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import type { Action } from '../ecrans/plateforme/contrat/Action.ts';
+import type { Decoupe } from '../ecrans/plateforme/contrat/Decoupe.ts';
 import type { Erreur } from '../ecrans/plateforme/contrat/Erreur.ts';
 import type { Evenement } from '../ecrans/plateforme/contrat/Evenement.ts';
 import type { FichierVu } from '../ecrans/plateforme/contrat/FichierVu.ts';
 import type { Retour } from '../ecrans/plateforme/contrat/Retour.ts';
 import type { VideoDetail } from '../ecrans/plateforme/contrat/VideoDetail.ts';
 import { bancJoue, demarrage } from './bancJoue.ts';
-
-const DOSSIER = '.cache/essais/medias';
-const TAILLES = { vertical: '360x640', horizontal: '640x360', carre: '480x480' };
-
-function fabriquer(): void {
-	mkdirSync(DOSSIER, { recursive: true });
-	const son = ['-f', 'lavfi', '-i', 'sine=f=440:beep_factor=4:d=12'];
-	const ffmpeg = (fichier: string, args: string[]) => { if (!existsSync(`${DOSSIER}/${fichier}`)) execFileSync('ffmpeg', ['-v', 'error', '-y', ...args, `${DOSSIER}/${fichier}`]); };
-	for (const [nom, taille] of Object.entries(TAILLES)) ffmpeg(`${nom}.webm`, ['-f', 'lavfi', '-i', `testsrc2=s=${taille}:r=30:d=12`, ...son, '-c:v', 'libvpx-vp9', '-b:v', '300k', '-deadline', 'realtime', '-c:a', 'libopus', '-shortest']);
-	ffmpeg('son.webm', [...son, '-c:a', 'libopus']);
-	writeFileSync(`${DOSSIER}/illisible.mp4`, 'pas une video');
-}
+import { DOSSIER, TAILLES, fabriquer } from './medias.ts';
 
 export type Forme = keyof typeof TAILLES | 'son' | 'illisible';
 const fichier = (nom: string, genre: FichierVu['genre'], suite: Partial<FichierVu> = {}): FichierVu => ({ chemin: nom, nom, genre, octets: 2_400_000, modifie_le: '2026-03-04T10:20:00Z', role: null, adresse: null, ...suite });
@@ -46,7 +34,7 @@ export function detail(forme: Forme = 'vertical', { retours = [] as Retour[], id
 	};
 }
 
-const ATELIER = { fiche: { version: 1, id: 'a', revision: 1, listes: [{ id: 'l', nom: 'Vidéos courtes', etapes: [{ id: 'montage', nom: 'Montage', exigences: [] }, { id: 'relecture', nom: 'Relecture', exigences: [] }] }], sources: [], cree_le: '' }, exemple: false, lieu: 'l', sources: [] };
+export const ATELIER = { fiche: { version: 1, id: 'a', revision: 1, listes: [{ id: 'l', nom: 'Vidéos courtes', etapes: [{ id: 'montage', nom: 'Montage', exigences: [] }, { id: 'relecture', nom: 'Relecture', exigences: [] }] }], sources: [], cree_le: '' }, exemple: false, lieu: 'l', sources: [{ id: 's', nom: 'Vidéos', decoupe: 'dossier' as Decoupe, lieu: 'v', presente: true, videos: 1 }] };
 
 export type Banc = { demandes: Action[]; annoncer: (evenement: Evenement) => Promise<void> };
 
@@ -57,7 +45,7 @@ export async function banc(page: Page, reponses: Parameters<typeof bancJoue>[1],
 	const demandes = await bancJoue(page, { demarrage: demarrage(ATELIER), videos: vues, travaux: [], ...reponses }, refus);
 	await page.route('**/m/**', (route) => {
 		const nom = new URL(route.request().url()).pathname.split('/').at(-1)!;
-		const corps = readFileSync(`${DOSSIER}/${nom}`);
+		const corps = nom === 'illisible.mp4' ? Buffer.from('pas une video') : readFileSync(`${DOSSIER}/${nom}`);
 		const type = nom.endsWith('.mp4') ? 'video/mp4' : 'video/webm';
 		const morceau = /bytes=(\d+)-(\d*)/.exec(route.request().headers().range ?? '');
 		if (!morceau) return route.fulfill({ body: corps, contentType: type, headers: { 'accept-ranges': 'bytes' } });

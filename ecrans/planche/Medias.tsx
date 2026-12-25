@@ -7,7 +7,7 @@ import { Cas } from './Cas.tsx';
 const PICS = Array.from({ length: 80 }, (_, rang) => Math.abs(Math.sin(rang / 3)));
 
 export function Medias() {
-	const lecteur = useLecteur(60);
+	const lecteur = useLecteur({ dureeConnue: 60, avecImage: true });
 	return (
 		<section aria-label="Médias">
 			<h2>Lecteur et son</h2>

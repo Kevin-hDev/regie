@@ -10,7 +10,9 @@
     "build": "vite build --config ecrans/vite.config.ts",
     "types": "tsc --noEmit",
     "test": "node --test \"ecrans/**/*.test.ts\" \"verifs/*.test.mjs\"",
-    "ecran": "playwright test --config essais/playwright.config.ts --trace off",
+    "banc": "npm run build && cargo build -q -p regie-banc",
+    "ecran": "npm run banc && playwright test --config essais/playwright.config.ts --trace off --grep-invert @charge",
+    "ecran:charge": "npm run build && cargo build -q --release -p regie-banc && playwright test --config essais/playwright.config.ts --trace off --grep @charge",
     "prive": "node verifs/rien-de-prive.mjs"
   },
   "dependencies": {

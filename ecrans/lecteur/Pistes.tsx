@@ -1,5 +1,6 @@
 // Les pistes sous la vidéo : une règle en secondes, une tête de lecture, et un rail par piste.
 import { useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { useBasOccupe } from '../composants/Avis.tsx';
 import { fr } from '../textes/francais.ts';
 import { duree, horloge } from '../textes/temps.ts';
 import { INSTANT, PISTES } from '../textes/video.ts';
@@ -88,13 +89,8 @@ type PropsPistes = { lecteur: Lecteur; reperes: Repere[]; /** 1 : toute la vidé
 export function Pistes({ lecteur, reperes, zoom = 1, outils, children }: PropsPistes) {
 	const bande = useRef<HTMLElement>(null);
 	const cadre = useRef<HTMLDivElement>(null);
-	// La bande et les commandes du lecteur tiennent le bas de la fenêtre : un avis se pose au-dessus des deux (avis.css).
-	useLayoutEffect(() => {
-		const { style } = document.documentElement;
-		const veille = new ResizeObserver(() => style.setProperty('--bas-occupe', `calc(${bande.current!.offsetHeight}px + var(--outils))`));
-		veille.observe(bande.current!);
-		return () => { veille.disconnect(); style.removeProperty('--bas-occupe'); };
-	}, []);
+	// Les commandes du lecteur sont juste au-dessus de la bande : un avis les laisse libres aussi.
+	useBasOccupe(bande, 'var(--outils)');
 	return (
 		<section ref={bande} className="pistes" aria-label={PISTES}>
 			{outils}

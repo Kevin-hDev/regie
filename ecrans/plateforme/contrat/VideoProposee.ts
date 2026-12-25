@@ -6,6 +6,6 @@ import type { Role } from "./Role.ts";
  */
 export type VideoProposee = { titre: string, dossier: string, 
 /**
- * Chemins relatifs à la source.
+ * Pour l'écran : chemins relatifs au dossier de la vidéo, ou à la source quand une vidéo est un fichier.
  */
 pieces: { [key in Role]?: string }, fichiers: number, };

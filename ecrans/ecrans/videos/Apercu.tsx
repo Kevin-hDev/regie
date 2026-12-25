@@ -1,8 +1,10 @@
 // À droite de la liste : la vidéo choisie, ce qui lui manque, et de quoi l'ouvrir.
+import { useRef } from 'react';
 import { Affiche } from '../../composants/Affiche.tsx';
 import { Bouton } from '../../composants/Bouton.tsx';
 import { Etat } from '../../composants/Etat.tsx';
 import { Menu } from '../../composants/Menu.tsx';
+import { useRetourDansEcran } from '../../coquille/entrer.ts';
 import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
 import { fr } from '../../textes/francais.ts';
@@ -15,12 +17,14 @@ type Props = { video: VideoVue; listes: ListeEtapes[]; ouvrir: (id: string) => v
 
 export function Apercu({ video, listes, ouvrir, classer, retirer }: Props) {
 	const affiche = useAffiche();
+	const volet = useRef<HTMLElement>(null);
+	useRetourDansEcran(volet);
 	// L'absence de fichier se dit déjà, avec quoi faire.
 	const manques = video.etape.type === 'en_cours' ? video.manque.filter(({ quoi }) => quoi !== 'video' || video.fichier !== 'aucun') : [];
 	const gestes = [...sectionsEtapes(listes, (etape) => void classer([video.id], etape), { actuelle: video.etape }), { entrees: [{ cle: 'retirer', texte: RETIRER, faire: () => void retirer([video.id]) }] }];
 	const fichier = video.fichier === 'present' ? null : FICHIERS[video.fichier];
 	return (
-		<aside className="apercu defile detail" aria-label={APERCU}>
+		<aside ref={volet} className="apercu defile detail" aria-label={APERCU}>
 			<Affiche adresse={affiche(video)} />
 			<h2>{fr(video.titre)}</h2>
 			<dl>

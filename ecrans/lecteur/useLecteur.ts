@@ -15,7 +15,9 @@ export type Lecteur = {
 	changerVitesse: (vitesse: number) => void; changerMuet: () => void; recharger: () => void;
 };
 
-export function useLecteur(dureeConnue: number | null, imagesParS: number | null = null): Lecteur {
+type Fichier = { dureeConnue: number | null; imagesParS?: number | null; /** Ce fichier a une image, et pas seulement du son. */ avecImage: boolean };
+
+export function useLecteur({ dureeConnue, imagesParS = null, avecImage }: Fichier): Lecteur {
 	const [video, setVideo] = useState<HTMLVideoElement | null>(null);
 	const [etat, setEtat] = useState({ pret: false, panne: false, lecture: false, dureeS: 0, vitesse: 1, muet: false, format: 9 / 16 });
 	const abonnes = useRef(new Set<() => void>());
@@ -31,8 +33,11 @@ export function useLecteur(dureeConnue: number | null, imagesParS: number | null
 		let image = 0;
 		const boucle = () => { prevenir(); image = video.paused ? 0 : requestAnimationFrame(boucle); };
 		const relire = () => {
+			// Un navigateur qui ne connaît pas l'image d'un fichier peut en lire le son seul, sans signaler d'erreur.
+			const sansImage = avecImage && video.readyState >= 2 && video.videoWidth === 0;
+			if (sansImage) video.pause();
 			setEtat({
-				pret: video.readyState >= 1, panne: video.error !== null, lecture: !video.paused && !video.ended,
+				pret: video.readyState >= 1, panne: sansImage || video.error !== null, lecture: !video.paused && !video.ended,
 				dureeS: Number.isFinite(video.duration) ? video.duration : 0, vitesse: video.playbackRate, muet: video.muted,
 				format: video.videoWidth > 0 ? video.videoWidth / video.videoHeight : 9 / 16,
 			});
@@ -52,7 +57,7 @@ export function useLecteur(dureeConnue: number | null, imagesParS: number | null
 			if (lisait) video.play().catch(() => relire());
 			relire();
 		};
-		const evenements = ['play', 'playing', 'pause', 'ended', 'durationchange', 'ratechange', 'volumechange', 'emptied', 'error', 'timeupdate'];
+		const evenements = ['loadeddata', 'play', 'playing', 'pause', 'ended', 'durationchange', 'ratechange', 'volumechange', 'emptied', 'error', 'timeupdate'];
 		for (const nom of evenements) video.addEventListener(nom, relire);
 		video.addEventListener('loadedmetadata', charge);
 		video.addEventListener('seeked', arrive);
@@ -69,7 +74,7 @@ export function useLecteur(dureeConnue: number | null, imagesParS: number | null
 			suivante.current = null;
 			video.pause();
 		};
-	}, [video, prevenir]);
+	}, [video, prevenir, avecImage]);
 
 	const dureeS = etat.dureeS || dureeConnue || 0;
 	const dire = useAvis();

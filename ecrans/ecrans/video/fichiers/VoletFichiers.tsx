@@ -7,6 +7,7 @@ import { Menu } from '../../../composants/Menu.tsx';
 import { Bandeau, Message } from '../../../composants/Zone.tsx';
 import { useAction } from '../../../donnees/useAction.ts';
 import { useAnnulation } from '../../../donnees/useAnnulation.ts';
+import { useLecture } from '../../../donnees/useLecture.ts';
 import { usePlateforme } from '../../../plateforme/contexte.tsx';
 import type { FichierVu } from '../../../plateforme/contrat/FichierVu.ts';
 import type { Genre } from '../../../plateforme/contrat/Genre.ts';
@@ -33,6 +34,9 @@ export function VoletFichiers({ detail: { fiche, fichiers, tronque }, regarde }:
 	// Le système prend le geste en main : la page ne déplace rien elle-même. Un fichier à la fois.
 	const glisser = (evenement: DragEvent, chemin: string) => { evenement.preventDefault(); plateforme.glisser(video, [chemin]).catch(signaler); };
 	const choisi = fiche.pieces.regarder?.choisi === true;
+	// Une vidéo faite d'un seul fichier n'a rien d'autre à reconnaître.
+	const sources = useLecture({ type: 'demarrage' }).donnees?.atelier?.sources;
+	const unDossier = fiche.dossier !== '' && sources?.find(({ id }) => id === fiche.source)?.decoupe === 'dossier';
 	const sections = (fichier: FichierVu) => [
 		{ entrees: [{ cle: 'montrer', texte: T.montrerDans(MAC), faire: () => void plateforme.montrer(video, fichier.chemin).catch(signaler) }] },
 		{ titre: T.ROLES_TITRE, entrees: ROLES_POSSIBLES[fichier.genre].map((role) => {
@@ -45,7 +49,7 @@ export function VoletFichiers({ detail: { fiche, fichiers, tronque }, regarde }:
 	return (
 		<div className="volet-fichiers">
 			{tronque && <Bandeau texte={T.TROP_DE_FICHIERS} />}
-			{choisi && <p className="choix-fait"><span className="discret">{fr(T.CHOIX_FAIT)}</span><Bouton genre="lien" onClick={() => void designer('regarder', null)}>{T.LAISSER_CHOISIR}</Bouton></p>}
+			{choisi && <p className="choix-fait"><span className="discret">{fr(T.CHOIX_FAIT)}</span>{unDossier && <Bouton genre="lien" onClick={() => void designer('regarder', null)}>{T.LAISSER_CHOISIR}</Bouton>}</p>}
 			<ul aria-label={T.LISTE_FICHIERS}>
 				{fichiers.map((fichier) => {
 					const Icone = ICONES[fichier.genre];

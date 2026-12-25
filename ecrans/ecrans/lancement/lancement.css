@@ -3,8 +3,8 @@
 .pas { display: flex; flex-direction: column; gap: var(--e6); padding: var(--e8); }
 .pas h1:focus-visible { outline-offset: var(--e2); }
 .pas[data-pas='1'] { text-align: center; }
-.pas .pied { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e4); }
-.pas[data-pas='1'] .pied { justify-content: center; }
+:is(.pas, .message) .pied { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e4); }
+:is(.pas[data-pas='1'], .message) .pied { justify-content: center; }
 .chemin { overflow-wrap: anywhere; user-select: text; }
 .pas .erreur { overflow-wrap: anywhere; }
 .examen { display: grid; gap: var(--e6); }

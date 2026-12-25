@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { bancJoue, demarrage } from './bancJoue.ts';
 import { annonces, atelier, lot, proposition } from './donneesEcrans.ts';
-import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
+import { auClavier, capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 
 const BILAN = { ajoutees: 12, retrouvees: 0, introuvables: 0, sources_absentes: 0 };
 const titre = (page: Page) => page.getByRole('heading', { level: 1 });
@@ -18,15 +18,6 @@ async function banc(page: Page, { proposee = proposition(12) as unknown, refus =
 	await page.route('**/choisir', (route) => route.fulfill({ json: '/Films/Mes vidéos' }));
 	await annonces(page, () => (cree ? [{ nom: 'message', donnees: { type: 'atelier' } }] : []));
 	return demandes;
-}
-
-/** Tabulation jusqu'au bouton, puis Entrée. */
-async function auClavier(page: Page, nom: string) {
-	const voulu = page.getByRole('button', { name: nom, exact: true });
-	await expect(voulu).toBeVisible();
-	for (let essai = 0; essai < 20 && !(await voulu.evaluate((element) => element === document.activeElement)); essai += 1) await page.keyboard.press('Tab');
-	await expect(voulu).toBeFocused();
-	await page.keyboard.press('Enter');
 }
 
 test('les quatre pas au clavier seul, avec retour à chaque pas', async ({ page }) => {

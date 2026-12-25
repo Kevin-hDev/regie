@@ -115,8 +115,10 @@ test('au clavier, une étape menée au bord garde le clavier sur la flèche qui 
 test('retirer une étape occupée : la phrase de Régie s’affiche', async ({ page }) => {
 	await banc(page, { refus: { changer_listes: { code: 'refuse', message: 'Impossible : 3 vidéos sont encore à une étape que tu retires. Classe-les à une autre étape, puis recommence.', reessayable: false } } });
 	await page.goto('/#/reglages');
-	await page.getByRole('button', { name: "Retirer l'étape Finition" }).click();
+	const retirer = page.getByRole('button', { name: "Retirer l'étape Finition" });
+	await retirer.press('Enter');
 	await expect(page.getByRole('alert')).toContainText('3 vidéos sont encore à une étape');
+	await expect(retirer).toBeFocused();
 	await capture(page, 'reglages-refus');
 	await sansFauteGrave(page);
 });

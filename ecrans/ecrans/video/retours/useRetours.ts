@@ -65,9 +65,9 @@ export function useRetours(video: string, retours: Retour[], lecteur: Lecteur) {
 		}, (cause: unknown) => setErreur(enErreur(cause).message));
 	};
 	const signaler = (cause: unknown) => dire(enErreur(cause).message, { erreur: true });
-	const passer = (retour: Retour, etat: EtatRetour, reponse: string | null = null) =>
-		agir({ type: 'modifier_retour', video, retour: retour.id, texte: null, etat, reponse }).then((fait) => direAvecAnnuler({ fait: T.MARQUE_FAIT, clos: T.MARQUE_CLOS, ouvert: T.ROUVERT }[etat], fait), signaler);
-	const retirer = (retour: Retour) => agir({ type: 'retirer_retour', video, retour: retour.id }).then((fait) => direAvecAnnuler(T.RETIRE, fait), signaler);
+	const passer = (retour: Retour, etat: EtatRetour, reponse: string | null = null, ensuite?: () => void) =>
+		agir({ type: 'modifier_retour', video, retour: retour.id, texte: null, etat, reponse }).then((fait) => { direAvecAnnuler({ fait: T.MARQUE_FAIT, clos: T.MARQUE_CLOS, ouvert: T.ROUVERT }[etat], fait); ensuite?.(); }, signaler);
+	const retirer = (retour: Retour, ensuite: () => void) => agir({ type: 'retirer_retour', video, retour: retour.id }).then((fait) => { direAvecAnnuler(T.RETIRE, fait); ensuite(); }, signaler);
 	const montrer = (retour: Retour) => { setOuverte(false); setMontre(retour.id); aller(retour.instant_s); };
 
 	const liste = [...retours].sort((un, autre) => un.instant_s - autre.instant_s);

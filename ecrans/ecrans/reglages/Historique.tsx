@@ -1,5 +1,6 @@
 // Les dernières actions, et de quoi les reprendre.
 import { Bouton } from '../../composants/Bouton.tsx';
+import { chezLesVoisines, garderClavier } from '../../composants/clavier.ts';
 import { Zone } from '../../composants/Zone.tsx';
 import { useAnnulation } from '../../donnees/useAnnulation.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
@@ -24,7 +25,7 @@ export function Historique() {
 								<span>{fr(action.quoi)}</span>
 								<span className="discret petit">{jourHeure(action.le)}, {PAR[action.par]}</span>
 							</div>
-							{action.annulable && <Bouton aria-label={fr(annulerQuoi(action.quoi))} onClick={() => annuler(action.id)}>{ANNULER}</Bouton>}
+							{action.annulable && <Bouton aria-label={fr(annulerQuoi(action.quoi))} onClick={({ currentTarget }) => annuler(action.id, garderClavier(currentTarget, chezLesVoisines(currentTarget.closest('li')!, 'button')))}>{ANNULER}</Bouton>}
 						</li>
 					))}
 				</ul>

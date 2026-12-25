@@ -46,7 +46,7 @@ fn ouvrir(port: u16, demande: &str, entetes: &str, corps: &str) -> TcpStream {
     connexion.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
     let hote = if entetes.contains("Host:") { String::new() } else { format!("Host: 127.0.0.1:{port}\r\n") };
     let longueur = if entetes.contains("Content-Length:") { String::new() } else { format!("Content-Length: {}\r\n", corps.len()) };
-    write!(connexion, "{demande} HTTP/1.1\r\n{hote}{entetes}{longueur}\r\n{corps}").unwrap();
+    write!(connexion, "{demande} HTTP/1.1\r\nConnection: close\r\n{hote}{entetes}{longueur}\r\n{corps}").unwrap();
     connexion
 }
 
@@ -145,6 +145,18 @@ fn les_ecrans_construits_et_rien_hors_de_leur_dossier() {
     for chemin in ["/../secret.txt", "/%2e%2e/secret.txt", "/..%2Fsecret.txt", "/absent.js", "/m/invente"] {
         assert_eq!(demander(banc.port, &format!("GET {chemin}"), "", "").0, 404, "{chemin}");
     }
+}
+
+#[test]
+fn une_connexion_sert_plusieurs_demandes() {
+    let banc = lancer();
+    let mut connexion = TcpStream::connect(("127.0.0.1", banc.port)).unwrap();
+    connexion.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    let hote = format!("Host: 127.0.0.1:{}", banc.port);
+    write!(connexion, "GET / HTTP/1.1\r\n{hote}\r\n\r\nGET / HTTP/1.1\r\n{hote}\r\nConnection: close\r\n\r\n").unwrap();
+    let mut reponses = String::new();
+    connexion.read_to_string(&mut reponses).unwrap();
+    assert_eq!(reponses.matches("HTTP/1.1 200").count(), 2);
 }
 
 #[test]

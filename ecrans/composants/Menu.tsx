@@ -16,10 +16,13 @@ export function Menu({ nom, texte, icone: Icone, sections, actif = false }: Prop
 	const [ouvert, setOuvert] = useState(false);
 	const entrees = () => [...(couche.current?.querySelectorAll<HTMLButtonElement>('button') ?? [])];
 
+	// Le navigateur dit « ouvert » une image trop tard : placé à ce moment-là, le menu apparaîtrait d'abord dans un coin.
+	const avantBascule = ({ newState }: { newState: string }) => {
+		if (newState === 'open') requestAnimationFrame(() => { if (couche.current && bouton.current) placer(couche.current, bouton.current); });
+	};
 	const surBascule = ({ newState }: { newState: string }) => {
 		setOuvert(newState === 'open');
-		if (newState !== 'open' || couche.current === null || bouton.current === null) return;
-		placer(couche.current, bouton.current);
+		if (newState !== 'open' || couche.current === null) return;
 		(couche.current.querySelector<HTMLButtonElement>('[aria-checked="true"]') ?? entrees()[0])?.focus();
 	};
 	const surTouche = (evenement: KeyboardEvent) => {
@@ -37,11 +40,11 @@ export function Menu({ nom, texte, icone: Icone, sections, actif = false }: Prop
 	};
 	return (
 		<>
-			<button ref={bouton} type="button" className={`bouton-menu ${texte ? '' : 'seul'}`} data-actif={actif || undefined} popoverTarget={id} aria-haspopup="menu" aria-expanded={ouvert} aria-label={fr(texte ? `${nom} : ${texte}` : nom)}>
+			<button ref={bouton} type="button" className={`bouton-menu ${texte ? '' : 'seul'}`} data-actif={actif || undefined} popoverTarget={id} aria-haspopup="menu" aria-expanded={ouvert} aria-label={fr(texte && texte !== nom ? `${nom} : ${texte}` : nom)}>
 				{Icone && <Icone className="icone" aria-hidden />}
 				{texte && <><span className="coupe">{fr(texte)}</span><ChevronDown className="icone petite" aria-hidden /></>}
 			</button>
-			<div ref={couche} id={id} popover="auto" role="menu" aria-label={fr(nom)} className="menu defile" onToggle={surBascule} onKeyDown={surTouche}>
+			<div ref={couche} id={id} popover="auto" role="menu" aria-label={fr(nom)} className="menu defile" onBeforeToggle={avantBascule} onToggle={surBascule} onKeyDown={surTouche}>
 				{sections.map(({ titre, entrees: choix, unSeul = false }, rang) => (
 					<div key={titre ?? rang} role="group" aria-label={titre && fr(titre)}>
 						{titre && <p aria-hidden>{fr(titre)}</p>}

@@ -143,6 +143,7 @@ fn chaque_etat_se_dit_et_rien_ne_bloque_sans_programmes() {
     banc.ajouter("clips", "dossier");
     fs::remove_file(banc.chemin("clips/parti/f.mp4")).unwrap();
     let vide = banc.vue("vide").id;
+    fs::remove_file(banc.chemin("clips/vide/f.mp4")).unwrap();
     banc.ok(json!({ "type": "designer", "video": vide, "role": "regarder", "chemin": null }));
     let etat = |titre: &str| banc.vue(titre).fichier;
     assert_eq!(["present", "parti", "vide"].map(etat), [EtatFichier::Present, EtatFichier::Introuvable, EtatFichier::Aucun]);

@@ -1,7 +1,7 @@
 //! Relever un dossier, proposer, ajouter.
 use super::fabrique::chemin_de;
 use super::*;
-use regie_formats::{CodeErreur, Role};
+use regie_formats::{CodeErreur, Depot, Role};
 
 fn titres(banc: &Banc) -> Vec<String> {
     banc.fiches().into_keys().collect()
@@ -23,9 +23,8 @@ fn un_dossier_de_sous_dossiers_se_lit_par_dossier_et_rien_n_est_ecrit_avant_l_aj
     let p = banc.examiner("tout", None);
     assert_eq!((p.decoupe, p.laisses, p.tronque, p.nom.as_str()), (Decoupe::Dossier, 1, false, "tout"));
     assert_eq!(p.videos.iter().map(|v| (v.titre.as_str(), v.fichiers)).collect::<Vec<_>>(), [("le lac", 6), ("la ville", 1)]);
-    let lac = |nom: &str| format!("2026-12-01-le-lac/{nom}");
     let attendu = [(Role::Regarder, "film FINAL.mp4"), (Role::Finale, "film FINAL.mp4"), (Role::Couverture, "miniature.png"), (Role::Script, "voix-off.txt"), (Role::Legende, "Légende.md")];
-    assert_eq!(p.videos[0].pieces, attendu.map(|(r, n)| (r, lac(n))).into());
+    assert_eq!(p.videos[0].pieces, attendu.map(|(r, n)| (r, n.to_owned())).into());
     // Corrigée par l'utilisateur : une vidéo par fichier, rien de côté.
     let corrigee = banc.examiner("tout", Some("fichier"));
     assert_eq!((corrigee.videos.len(), corrigee.laisses), (4, 0));
@@ -46,6 +45,7 @@ fn un_dossier_en_vrac_se_lit_par_fichier() {
     }
     let p = banc.examiner("vrac", None);
     assert_eq!((p.decoupe, p.videos.len(), p.laisses), (Decoupe::Fichier, 3, 1));
+    assert!(p.videos.iter().any(|v| v.pieces[&Role::Regarder] == "2026/clip.webm"));
     banc.ajouter("vrac", "fichier");
     let fiches = banc.fiches();
     assert_eq!(fiches.keys().collect::<Vec<_>>(), ["IMG 1", "clip", "noël"]);
@@ -68,7 +68,7 @@ fn la_regle_d_office_suit_la_majorite() {
     (0..10).for_each(|i| banc.poser(&format!("exports/film/v{i}.mp4"), "x", if i == 4 { 99 } else { i }));
     let p = banc.examiner("exports", None);
     assert_eq!((p.decoupe, p.videos.len()), (Decoupe::Dossier, 1));
-    assert_eq!(p.videos[0].pieces, [(Role::Regarder, "film/v4.mp4".to_owned())].into());
+    assert_eq!(p.videos[0].pieces, [(Role::Regarder, "v4.mp4".to_owned())].into());
     // Moitié-moitié : par fichier, qui ne laisse rien de côté.
     banc.poser("moitie/a/a.mp4", "x", 0);
     banc.poser("moitie/b.mp4", "x", 0);
@@ -192,7 +192,25 @@ fn un_depot_dit_ou_tombe_chaque_fichier() {
     let Reponse::ExaminerDepot(trouves) = banc.ok(json!({ "type": "examiner_depot", "lieux": lieux })) else { unreachable!() };
     let attendu = json!([
         { "type": "connu", "nom": "film.mp4", "video": id }, { "type": "connu", "nom": "film.txt", "video": id }, { "type": "connu", "nom": "film.mp4", "video": null },
-        { "type": "dossier", "nom": "ailleurs", "lieu": lieux[3] }, { "type": "ailleurs", "nom": "photo.HEIC", "lieu": lieux[4], "genre": "image" },
+        { "type": "dossier", "nom": "ailleurs", "lieu": lieux[3] }, { "type": "ailleurs", "nom": "photo.HEIC", "lieu": lieux[4], "dossier": lieux[3], "genre": "image" },
     ]);
     assert_eq!(serde_json::to_value(trouves).unwrap(), attendu);
+}
+
+#[test]
+fn le_dossier_d_un_fichier_d_ailleurs_s_ajoute_et_mille_fichiers_tiennent() {
+    let banc = Banc::sans_source();
+    let deposer = |lieux: Vec<PathBuf>| {
+        let lieux = banc.regie.autoriser(&lieux).unwrap();
+        let Reponse::ExaminerDepot(trouves) = banc.ok(json!({ "type": "examiner_depot", "lieux": lieux })) else { unreachable!() };
+        (lieux, trouves)
+    };
+    (0..1000).for_each(|i| banc.poser(&format!("camera/{i}.mp4"), "x", 0));
+    let lot = |de: usize| (de..de + 500).map(|i| banc.chemin(&format!("camera/{i}.mp4"))).collect::<Vec<_>>();
+    let (premiers, _) = deposer(lot(0));
+    let (_, trouves) = deposer(lot(500));
+    let Depot::Ailleurs { dossier, .. } = &trouves[0] else { unreachable!() };
+    banc.ok(json!({ "type": "examiner_depot", "lieux": premiers }));
+    let Reponse::AjouterSource(bilan) = banc.ok(json!({ "type": "ajouter_source", "lieu": dossier, "nom": "camera", "decoupe": "fichier" })) else { unreachable!() };
+    assert_eq!(bilan.ajoutees, 1000);
 }

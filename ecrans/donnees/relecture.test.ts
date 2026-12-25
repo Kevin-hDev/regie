@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { QueryObserver } from '@tanstack/react-query';
+import type { Evenement } from '../plateforme/contrat/Evenement.ts';
 import type { Travail } from '../plateforme/contrat/Travail.ts';
 import { ErreurRegie } from '../plateforme/plateforme.ts';
 import { cleDe } from './cles.ts';
 import { creerClient, reprendre } from './client.ts';
-import { relire } from './relecture.ts';
+import { poserEtape, relire } from './relecture.ts';
 
-const CLES = [['demarrage'], ['videos'], ['video', 'a'], ['video', 'a', 'texte', 's.md'], ['video', 'b'], ['historique'], ['travaux']];
+const CLES = [['demarrage'], ['videos'], ['video', 'a'], ['video', 'a', 'texte', 's.md'], ['video', 'b'], ['historique'], ['rechercher', 'pain'], ['travaux']];
 
 function rempli() {
 	const client = creerClient();
@@ -15,10 +17,10 @@ function rempli() {
 }
 const perimees = (client: ReturnType<typeof creerClient>) => CLES.filter((cle) => client.getQueryState(cle)?.isInvalidated).map((cle) => cle.join('/'));
 
-test('une vidéo qui change relit la liste, sa fiche, ses textes et l’historique', () => {
+test('une vidéo qui change relit la liste, sa fiche, ses textes, l’historique et la recherche', () => {
 	const client = rempli();
 	relire(client, { type: 'videos', videos: ['a'] });
-	assert.deepEqual(perimees(client), ['videos', 'video/a', 'video/a/texte/s.md', 'historique']);
+	assert.deepEqual(perimees(client), ['videos', 'video/a', 'video/a/texte/s.md', 'historique', 'rechercher/pain']);
 	client.clear();
 });
 
@@ -29,12 +31,47 @@ test('videos null relit tout', () => {
 	client.clear();
 });
 
-test('atelier relit le démarrage et les vidéos', () => {
+test('atelier relit le démarrage, les vidéos, l’historique et la recherche', () => {
 	const client = rempli();
 	relire(client, { type: 'atelier' });
-	assert.deepEqual(perimees(client), ['demarrage', 'videos', 'video/a', 'video/a/texte/s.md', 'video/b']);
+	assert.deepEqual(perimees(client), ['demarrage', 'videos', 'video/a', 'video/a/texte/s.md', 'video/b', 'historique', 'rechercher/pain']);
 	client.clear();
 });
+
+test('une étape confirmée se pose sur la liste sans attendre sa relecture', () => {
+	const client = creerClient();
+	client.setQueryData(['videos'], [{ id: 'a', etape: { type: 'a_trier' } }, { id: 'b', etape: { type: 'a_trier' } }]);
+	poserEtape(client, ['b'], { type: 'publiee' });
+	assert.deepEqual(client.getQueryData(['videos']), [{ id: 'a', etape: { type: 'a_trier' } }, { id: 'b', etape: { type: 'publiee' } }]);
+	client.clear();
+});
+
+test('une liste à relire que personne ne regarde reste à relire', () => {
+	const client = creerClient();
+	client.setQueryData(['videos'], [{ id: 'a', etape: { type: 'a_trier' } }]);
+	relire(client, { type: 'videos', videos: null });
+	poserEtape(client, ['a'], { type: 'publiee' });
+	assert.equal(client.getQueryState(['videos'])?.isInvalidated, true);
+	client.clear();
+});
+
+const ANNONCES: Evenement[] = [{ type: 'atelier' }, { type: 'videos', videos: null }, { type: 'videos', videos: ['a'] }];
+for (const evenement of ANNONCES) {
+	test(`une annonce (${JSON.stringify(evenement)}) pendant la toute première lecture n’est pas perdue`, async () => {
+		const client = creerClient();
+		let surDisque = ['avant'];
+		const arrivees: (() => void)[] = [];
+		const lire = () => { const lu = surDisque; return new Promise<string[]>((arriver) => arrivees.push(() => arriver(lu))); };
+		const regard = new QueryObserver(client, { queryKey: ['videos'], queryFn: lire });
+		const quitter = regard.subscribe(() => {});
+		surDisque = ['avant', 'ajoutée'];
+		relire(client, evenement);
+		for (let tour = 0; tour < 5; tour += 1) { arrivees.shift()?.(); await new Promise(setImmediate); }
+		assert.deepEqual(client.getQueryData(['videos']), ['avant', 'ajoutée']);
+		quitter();
+		client.clear();
+	});
+}
 
 test('un travail met la liste à jour sans rien relire', () => {
 	const client = rempli();

@@ -1,11 +1,13 @@
 //! Mettre en face les fiches d'une source et ce qu'il y a sur le disque. Ne décide que de ce qui est sûr, n'écrit rien.
 use super::fil::suivre;
 use super::proposition::{a_des_videos, unites, Unite};
+use super::releve::{relever, ENTREES_MAX, NIVEAUX_MAX};
 use super::reperes::Reperes;
 use super::terrain::Terrain;
+use crate::chemins::resoudre_dans;
 use crate::horloge::{maintenant, nouvel_id};
-use crate::reconnaitre::{compose, genre};
-use regie_formats::{Decoupe, Etape, Fiche, Genre, Id, Piece, Role, Source, VERSION_FICHE};
+use crate::reconnaitre::{compose, genre, roles};
+use regie_formats::{Decoupe, Erreur, Etape, Fiche, Genre, Id, Piece, Role, Source, VERSION_FICHE};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 
@@ -33,6 +35,13 @@ fn redeviner(fiche: &mut Fiche, unite: &Unite<'_>, reperes: &mut Reperes) {
             fiche.pieces.insert(*role, Piece { chemin: reconnu.chemin.clone(), repere: reperes.ou_inconnu(reconnu), choisi: false });
         }
     }
+}
+
+/// Ce que Régie regarderait d'elle-même dans le sous-dossier d'une vidéo, tel qu'il est maintenant.
+pub(crate) fn a_regarder(racine: &Path, dossier: &str) -> Result<Option<Piece>, Erreur> {
+    let releve = relever(racine, &resoudre_dans(racine, dossier)?, NIVEAUX_MAX, ENTREES_MAX)?;
+    let reconnu = roles(&releve.fichiers.iter().collect::<Vec<_>>()).remove(&Role::Regarder);
+    Ok(reconnu.map(|f| Piece { chemin: f.chemin.clone(), repere: Reperes::new(racine.into()).ou_inconnu(f), choisi: false }))
 }
 
 pub(super) fn nouvelle(source: &Id, unite: &Unite<'_>, reperes: &mut Reperes) -> Fiche {

@@ -5,10 +5,10 @@
 .corps { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; overflow: hidden; background: var(--fond); border-radius: var(--rayon-panneau); box-shadow: 0 0 0 var(--demi-trait) var(--trait-panneau); }
 /* Les commandes de la fenêtre ne bougent pas quand la barre se replie : elles vivent au-dessus des deux, même passée devant. */
 .fenetre { position: absolute; z-index: 9; top: var(--ecart); left: var(--feux-gauche); height: var(--outils); display: flex; align-items: center; gap: var(--e1); }
-.appli[data-barre='false'] .outils { padding-inline-start: calc(var(--feux-gauche) + var(--commandes)); }
-.appli:not(:has(> .fenetre)) .outils { padding-inline-start: var(--feux-gauche); }
+.appli[data-barre='false'] { --avant-titre: calc(var(--feux-gauche) + var(--commandes)); }
+.appli:not(:has(> .fenetre)) { --avant-titre: var(--feux-gauche); }
 .outils { padding-inline-end: calc(var(--e7) + var(--feux-droite)) !important; }
-.outils { display: flex; align-items: center; gap: var(--e5); min-height: calc(var(--outils) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) var(--e7) 0 var(--e9); z-index: 4; }
+.outils { display: flex; align-items: center; gap: var(--e5); min-height: calc(var(--outils) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) var(--e7) 0 var(--avant-titre, var(--e9)); z-index: 4; }
 .outils .titre { flex: 1 1 auto; }
 /* À l'étroit, la recherche cède toute sa place avant que le titre perde un seul point. */
 .outils .recherche { flex: 1000 1 7em; max-width: calc(var(--menu-l) * .8); }
@@ -18,3 +18,8 @@ main > .message { min-height: 100%; }
 @media (prefers-reduced-transparency: reduce) { .appli { background: var(--cadre-opaque); } }
 /* Le volet de droite d'un écran : ce qui est choisi à gauche. */
 .detail { border-inline-start: var(--trait) solid var(--filet); background: var(--volet); padding: var(--e8) calc(var(--e8) - var(--gouttiere)) var(--e8) var(--e8); }
+@media (max-width: 600px) {
+	/* Le titre garde sa place à côté des commandes de la fenêtre ; les outils passent dessous, sur toute la largeur. */
+	.outils { flex-wrap: wrap; row-gap: var(--e2); padding-inline-start: var(--e7); padding-bottom: var(--e4); }
+	.outils .titre { flex-basis: 100%; min-height: var(--outils); align-content: center; padding-inline-start: calc(var(--avant-titre, 0px) - var(--e7)); }
+}

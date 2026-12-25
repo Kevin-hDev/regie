@@ -41,8 +41,8 @@ pub fn servir(ecoute: TcpListener, banc: Arc<Banc>) -> io::Result<()> {
             let banc = banc.clone();
             tokio::spawn(async move {
                 let service = service_fn(move |demande| recevoir(banc.clone(), demande));
-                // Une demande par connexion ; les noms d'en-têtes gardent leurs majuscules.
-                let suite = hyper::server::conn::http1::Builder::new().keep_alive(false).title_case_headers(true).timer(TokioTimer::new()).serve_connection(TokioIo::new(connexion), service).await;
+                // La connexion reste ouverte : une par affiche, 2 000 vidéos défilées épuiseraient les ports de la machine. Les noms d'en-têtes gardent leurs majuscules.
+                let suite = hyper::server::conn::http1::Builder::new().title_case_headers(true).timer(TokioTimer::new()).serve_connection(TokioIo::new(connexion), service).await;
                 if let Err(cause) = suite {
                     eprintln!("demande interrompue : {cause}");
                 }

@@ -1,4 +1,4 @@
-// Les essais d'écran, dans un navigateur sans fenêtre. Ils servent la planche et les écrans avec Vite, en attendant le banc.
+// Les essais d'écran, dans un navigateur sans fenêtre. Vite sert la planche et les écrans au banc joué ; les essais « reel- » lancent chacun le vrai banc.
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
