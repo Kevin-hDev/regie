@@ -80,7 +80,7 @@ impl Banc {
         crate::reglages::ecrire_reglages(&self.regie.lieux.donnees, &etat.reglages).unwrap();
         let atelier = etat.atelier(&self.regie.lieux.donnees).unwrap();
         let mut fiche = atelier.fiche.clone();
-        fiche.sources.push(Source { id, nom: relatif.into(), decoupe: Decoupe::Dossier });
+        fiche.sources.push(Source { id, nom: relatif.into(), decoupe: Decoupe::Dossier, ignores: Vec::new() });
         inscrire(atelier, Entree::nouvelle("Source d'essai", None, Vec::new()), vec![Changement::Atelier(Box::new(fiche))]).unwrap();
     }
 

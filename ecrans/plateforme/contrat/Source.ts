@@ -5,4 +5,8 @@ import type { Id } from "./Id.ts";
 /**
  * Un dossier de vidéos de l'utilisateur. Son emplacement dépend de l'ordinateur : il est dans `ReglagesOrdinateur`.
  */
-export type Source = { id: Id, nom: string, decoupe: Decoupe, };
+export type Source = { id: Id, nom: string, decoupe: Decoupe, 
+/**
+ * Sous-dossiers ou fichiers dont l'utilisateur a retiré la vidéo : la relecture ne les ramène pas.
+ */
+ignores: Array<string>, };

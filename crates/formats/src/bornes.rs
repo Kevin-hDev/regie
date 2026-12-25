@@ -1,6 +1,8 @@
 //! Les limites de l'appli. Une collection nourrie de l'extérieur a toujours la sienne ici.
 pub const VIDEOS_MAX: usize = 5_000;
 pub const SOURCES_MAX: usize = 50;
+/// Au-delà, les plus anciens retraits s'oublient.
+pub const IGNORES_MAX: usize = 20_000;
 pub const LISTES_MAX: usize = 20;
 pub const ETAPES_MIN: usize = 2;
 pub const ETAPES_MAX: usize = 12;

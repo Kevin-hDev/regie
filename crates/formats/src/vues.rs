@@ -241,6 +241,8 @@ pub struct Fait {
 pub enum GenreTravail {
     Mesurer,
     CopieDeLecture,
+    /// Des fichiers venus d'ailleurs, copiés dans l'atelier.
+    Copie,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]

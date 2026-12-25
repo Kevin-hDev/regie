@@ -5,7 +5,8 @@ use crate::etapes::place;
 use crate::etat::Sources;
 use crate::historique::{inscrire, Changement, Entree};
 use crate::reperes::repere;
-use regie_formats::{CodeErreur, Erreur, Etape, Fait, FicheAtelier, Id, ListeEtapes, Piece, Role};
+use regie_formats::bornes::IGNORES_MAX;
+use regie_formats::{CodeErreur, Decoupe, Erreur, Etape, Fait, Fiche, FicheAtelier, Id, ListeEtapes, Piece, Role};
 use std::collections::BTreeSet;
 
 fn fait(atelier: &mut Atelier, quoi: String, video: Option<Id>, changements: Vec<Changement>) -> Result<Fait, Erreur> {
@@ -23,7 +24,7 @@ pub(crate) fn classer(atelier: &mut Atelier, videos: Vec<Id>, etape: Etape) -> R
     for id in videos.into_iter().collect::<BTreeSet<_>>() {
         let fiche = atelier.video(&id)?;
         if fiche.etape != etape {
-            let voulue = regie_formats::Fiche { etape: etape.clone(), ..fiche.clone() };
+            let voulue = Fiche { etape: etape.clone(), ..fiche.clone() };
             changements.push(Changement::Fiche(id, Some(Box::new(voulue))));
         }
     }
@@ -69,9 +70,25 @@ pub(crate) fn designer(atelier: &mut Atelier, sources: &Sources, video: Id, role
     fait(atelier, "Fichier désigné".into(), Some(video), changements)
 }
 
+/// Ce qui ramènerait la vidéo à la prochaine relecture de sa source.
+fn a_ignorer(fiche: &Fiche, decoupe: Decoupe) -> Vec<String> {
+    if decoupe == Decoupe::Dossier && !fiche.dossier.is_empty() {
+        return vec![fiche.dossier.clone()];
+    }
+    [Role::Regarder, Role::Finale].iter().filter_map(|role| fiche.pieces.get(role)).map(|piece| piece.chemin.clone()).collect()
+}
+
 pub(crate) fn retirer_video(atelier: &mut Atelier, video: Id) -> Result<Fait, Erreur> {
-    atelier.video(&video)?;
-    fait(atelier, "Vidéo retirée".into(), Some(video.clone()), vec![Changement::Fiche(video, None)])
+    let fiche = atelier.video(&video)?.clone();
+    let mut changements = vec![Changement::Fiche(video.clone(), None)];
+    let mut voulu = atelier.fiche.clone();
+    if let Some(source) = voulu.sources.iter_mut().find(|s| s.id == fiche.source) {
+        source.ignores.extend(a_ignorer(&fiche, source.decoupe));
+        let trop = source.ignores.len().saturating_sub(IGNORES_MAX);
+        source.ignores.drain(..trop);
+        changements.push(Changement::Atelier(Box::new(voulu)));
+    }
+    fait(atelier, "Vidéo retirée".into(), Some(video), changements)
 }
 
 pub(crate) fn changer_listes(atelier: &mut Atelier, listes: Vec<ListeEtapes>) -> Result<Fait, Erreur> {

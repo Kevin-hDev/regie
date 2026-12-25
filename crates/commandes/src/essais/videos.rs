@@ -125,3 +125,14 @@ fn les_actions_de_la_tache_suivante_le_disent() {
         assert_eq!(code(banc.agir(json!({ "type": demande }))), CodeErreur::Interne);
     }
 }
+
+#[test]
+fn une_video_retiree_est_ignoree_a_la_relecture_et_l_annulation_l_oublie() {
+    let banc = Banc::pret();
+    let ids = banc.poser_fiches(2);
+    let ignores = |banc: &Banc| crate::atelier::lire_fiche_atelier(&banc.chemin("Regie")).unwrap().sources.remove(0).ignores;
+    banc.ok(json!({ "type": "retirer_video", "video": ids[0] }));
+    assert_eq!(ignores(&banc), ["v0"]);
+    banc.ok(json!({ "type": "annuler", "action": null }));
+    assert!(ignores(&banc).is_empty() && banc.fichier_fiche(&ids[0]).is_file());
+}

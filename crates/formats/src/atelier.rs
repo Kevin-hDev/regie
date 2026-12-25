@@ -20,6 +20,9 @@ pub struct Source {
     pub id: Id,
     pub nom: String,
     pub decoupe: Decoupe,
+    /// Sous-dossiers ou fichiers dont l'utilisateur a retiré la vidéo : la relecture ne les ramène pas.
+    #[serde(default)]
+    pub ignores: Vec<String>,
 }
 
 /// `atelier.json`, à la racine du dossier de Régie.
