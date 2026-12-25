@@ -1,0 +1,11 @@
+name: Une idée
+description: Quelque chose que Régie pourrait faire.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Ce que tu voudrais faire
+      description: Raconte le moment où ça te manque, et comment tu t'en sors aujourd'hui.
+    validations:
+      required: true

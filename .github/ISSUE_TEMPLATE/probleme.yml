@@ -1,0 +1,37 @@
+name: Quelque chose ne marche pas
+description: Une erreur, un écran bizarre, une vidéo refusée.
+labels: [bug]
+body:
+  - type: textarea
+    id: fait
+    attributes:
+      label: Ce que tu faisais
+      description: Les gestes dans l'ordre, jusqu'au problème.
+    validations:
+      required: true
+  - type: textarea
+    id: arrive
+    attributes:
+      label: Ce qui s'est passé
+      description: Recopie la phrase affichée par Régie, ou ajoute une capture d'écran sans rien de privé dessus.
+    validations:
+      required: true
+  - type: dropdown
+    id: systeme
+    attributes:
+      label: Ton ordinateur
+      options: [Mac, Windows]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version de Régie
+      description: Dans les Réglages, « À propos ».
+    validations:
+      required: true
+  - type: textarea
+    id: journal
+    attributes:
+      label: Le journal
+      description: Dans les Réglages, « Montrer le journal ». Glisse le fichier ici. Il ne contient ni nom de fichier, ni texte à toi.

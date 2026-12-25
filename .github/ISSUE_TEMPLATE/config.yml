@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Une faille de sécurité
+    url: https://github.com/Kevin-hDev/regie/blob/main/SECURITY.md
+    about: À signaler en privé, jamais dans une demande publique.
