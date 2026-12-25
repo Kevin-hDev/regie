@@ -152,7 +152,7 @@ fn un_passage_fige_expres_ne_compte_plus() {
     banc.comptes(&[Compte { fige_s: Some(0.5), ..compte("a", &[Reseau::Tiktok, Reseau::Instagram]) }]);
     let controle = banc.regardee(&id);
     assert_eq!((controle.restent, controle.figes), (0, vu(false)));
-    let lecon = banc.lecon(json!({ "type": "fige", "max_s": 1.5 }));
+    let lecon = banc.lecon(json!({ "type": "fige", "des_s": 1.5 }));
     let releve = banc.mesuree();
     assert_eq!((releve.restent, point(&releve, &Sujet::Figes).lecons), (1, vec![lecon]));
 

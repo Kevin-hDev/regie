@@ -26,7 +26,7 @@ fn un_son_seul_attend_une_couverture_carree_et_n_a_pas_de_zones() {
     fs::write(banc.chemin("clips/lac/couverture.jpg"), film("carree.jpg")).unwrap();
     assert_eq!(banc.regardee(&id).restent, 0);
     // Rien n'y est figé : il n'y a pas d'image.
-    banc.lecon(json!({ "type": "fige", "max_s": 0.5 }));
+    banc.lecon(json!({ "type": "fige", "des_s": 0.5 }));
     assert_eq!(banc.mesuree().restent, 0);
 }
 

@@ -3,4 +3,4 @@
 /**
  * Comment on sait si elle est revenue.
  */
-export type Verification = { "type": "a_regarder", } | { "type": "fige", max_s: number, } | { "type": "volume", } | { "type": "duree", } | { "type": "format", };
+export type Verification = { "type": "a_regarder", } | { "type": "fige", des_s: number, } | { "type": "volume", } | { "type": "duree", } | { "type": "format", };

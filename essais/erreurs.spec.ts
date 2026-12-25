@@ -38,7 +38,7 @@ async function rubrique(page: Page, depart: LeconVue[], comptes: Compte[] = [CUI
 const vue = (une: Lecon, exemple: string | null, revenue_dans: string[] = []): LeconVue => ({ lecon: une, exemple, revenue_dans });
 const TROIS = [
 	vue(lecon('p', LONGUE, { exemple: { video: 'v1', instant_s: 7.5 }, compte: 'd' }), 'Recette du pain', ['v1', 'v2']),
-	vue(lecon('q', "L'image reste figée à la fin", { verification: { type: 'fige', max_s: 2.5 }, exemple: { video: 'partie', instant_s: 2 } }), null),
+	vue(lecon('q', "L'image reste figée à la fin", { verification: { type: 'fige', des_s: 2.5 }, exemple: { video: 'partie', instant_s: 2 } }), null),
 	vue(lecon('r', 'Musique trop forte', { verification: { type: 'volume' }, au_repos: true }), null),
 ];
 
@@ -93,7 +93,7 @@ test('la rubrique dit la phrase, l’exemple, la vérification, le compte et les
 	await expect(page.getByRole('navigation').getByRole('link', { name: 'Erreurs à ne plus refaire' })).toHaveAttribute('aria-current', 'page');
 	await expect(ligne(page, LONGUE)).toContainText(`À regarder. ${JARDIN.nom}.`);
 	await expect(ligne(page, LONGUE)).toContainText('Revenue dans 2 vidéos');
-	await expect(ligne(page, 'figée')).toContainText(/Image arrêtée plus de 2,5\ss\. Toutes les vidéos\./);
+	await expect(ligne(page, 'figée')).toContainText(/Image arrêtée 2,5\ss ou plus\. Toutes les vidéos\./);
 	await expect(ligne(page, 'figée')).toContainText("La vidéo de l'exemple n'est plus dans Régie.");
 	await expect(ligne(page, 'figée')).toContainText('Jamais revenue');
 	await expect(ligne(page, 'Musique')).toContainText('Au repos');

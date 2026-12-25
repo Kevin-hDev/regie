@@ -8,7 +8,7 @@ import { test } from './vraiBanc.ts';
 /** Comme `figee.mp4` est fabriquée, à 15 images par seconde. */
 const FIGE = { debut_s: 32 / 15, fin_s: 63 / 15 };
 const DUREE_S = 6;
-const NOM = /^Image arrêtée 2(,\d)?\ss, de 0:02 à 0:04$/;
+const NOM = /^Image arrêtée 2,1\ss, de 0:02,1 à 0:04,2$/;
 const marque = (page: Page) => page.locator('.regle').getByRole('button', { name: /^Image arrêtée/ });
 const voulu = (page: Page) => page.getByRole('menuitemcheckbox', { name: "C'est voulu" });
 
@@ -54,7 +54,7 @@ test('deux secondes figées ont leur marque au bon endroit ; « C’est voulu »
 	await expect(feuille).toHaveCount(0);
 	await repond(page, PRETE);
 	await controler(page, reel, soupe);
-	await ilManque(page, ['Images arrêtées', 'de 0:02 à 0:04']);
+	await ilManque(page, ['Images arrêtées', 'de 0:02,1 à 0:04,2']);
 	await capture(page, 'reel-figes-revenue');
 	await controler(page, reel, tarte);
 	await repond(page, PRETE);

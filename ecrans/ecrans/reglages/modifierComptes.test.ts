@@ -21,6 +21,9 @@ test('un réseau coché plus tard prend la taille des autres ; décoché, il s�
 	assert.deepEqual(suite.reseaux.tiktok?.taille, { largeur: 1920, hauteur: 1080 });
 	assert.deepEqual(Object.keys(basculerReseau(suite, 'youtube', false).reseaux), ['tiktok']);
 	assert.equal(typeDe({ ...long, reseaux: {} }).modele, 'video_courte');
+	// Taille changée à la main : l'image reste couchée.
+	const petite = { ...long, reseaux: { youtube: { ...long.reseaux.youtube!, taille: { largeur: 1280, hauteur: 720 } } } };
+	assert.deepEqual(basculerReseau(petite, 'tiktok', true).reseaux.tiktok?.taille, { largeur: 1920, hauteur: 1080 });
 	// Déjà coché : ses valeurs restent.
 	const regle = { ...long, reseaux: { youtube: { taille: null, duree_min_s: 1, duree_max_s: 2, legende_max: 3 } } };
 	assert.deepEqual(basculerReseau(regle, 'youtube', true), regle);

@@ -194,10 +194,42 @@ test('la mesure : lancée, suivie, arrêtée, ratée avec sa cause, au clavier',
 	await page.keyboard.press('Enter');
 	await expect.poll(() => arretee).toBe(true);
 	await passe('a_faire', { type: 'arrete' });
-	await expect(page.getByRole('tabpanel')).toContainText('la mesure a été arrêtée');
+	await expect(page.getByRole('tabpanel')).toContainText("n'ont pas encore été vérifiés");
 	await expect(bouton(page, 'Vérifier')).toBeVisible();
 	await expect(page.locator('.reponse-controle:focus-within, .reponse-controle:focus')).toHaveCount(1);
 	await passe('ratee', { type: 'echec', message: REFUS.sonIllisible.message });
 	await expect(page.getByRole('tabpanel')).toContainText(`La vérification n'a pas abouti. ${REFUS.sonIllisible.message}`);
 	await expect(page.locator('main')).not.toContainText('Prête');
+});
+
+test('un point pas encore mesuré ne propose pas de le laisser tel quel', async ({ page }) => {
+	const joue = await controlee(page, { controle: { analyse: 'a_faire' } });
+	const volume = pointDe(page, 'Volume du son');
+	await expect(volume).toContainText('Pas encore vérifié');
+	expect(joue.etat.controle!.points.find(({ sujet }) => sujet.type === 'volume')!.pour).toBeNull();
+	await expect(volume.getByRole('button', { name: /^Laisser tel quel/ })).toHaveCount(0);
+});
+
+test('l’exemple d’une erreur dont la vidéo est partie ne mène nulle part : il le dit', async ({ page }) => {
+	const lecons = [lecon('p', 'Le logo est coupé', { exemple: { video: 'partie', instant_s: 7.5 } }), lecon('q', 'Le texte passe trop vite', { exemple: { video: 'v1', instant_s: 2 } })];
+	await controlee(page, { lecons, points: avec(...lecons.map(({ id }) => point({ type: 'lecon', lecon: id }, 'pas_verifie', [{ type: 'a_regarder' }]))) });
+	await expect(pointDe(page, 'Le logo est coupé')).toContainText("La vidéo de l'exemple n'est plus dans Régie.");
+	await expect(pointDe(page, 'Le logo est coupé').getByRole('link')).toHaveCount(0);
+	await expect(pointDe(page, 'Le texte passe trop vite').getByRole('link', { name: "Voir l'exemple" })).toBeVisible();
+});
+
+test('deux clics coup sur coup sur un réseau gardent le bouton « Annuler » du premier', async ({ page }) => {
+	let actions = 0;
+	const joue = await controlee(page, { reponses: { destiner: ({ compte: pour, sans }: { compte: string | null; sans: string[] }) => {
+		const avant = joue.etat.fiche.controle;
+		if (avant.compte === pour && JSON.stringify(avant.sans) === JSON.stringify(sans)) return { action: null };
+		joue.etat.fiche.controle = { ...avant, compte: pour, sans: sans as never };
+		void joue.dire();
+		return { action: `a${++actions}` };
+	} } });
+	await page.getByRole('switch', { name: 'TikTok' }).dblclick();
+	await expect.poll(() => joue.envois('destiner').length).toBe(2);
+	await expect(page.getByRole('switch', { name: 'TikTok' })).not.toBeChecked();
+	await expect(page.locator('.avis')).toContainText('Destination changée');
+	await expect(page.locator('.avis').getByRole('button', { name: 'Annuler' })).toBeVisible();
 });

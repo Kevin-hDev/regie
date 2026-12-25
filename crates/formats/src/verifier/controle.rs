@@ -50,7 +50,7 @@ pub(super) fn consigne(consigne: &Consigne) -> Result<(), Erreur> {
         return Err(refus("Cette seconde n'existe pas dans la vidéo."));
     }
     match consigne.verification {
-        Verification::Fige { max_s } if !fige(max_s) => Err(refus(&format!("Un passage figé se compte de {FIGE_MIN_S} à {FIGE_MAX_S} secondes."))),
+        Verification::Fige { des_s } if !fige(des_s) => Err(refus(&format!("Un passage figé se compte de {FIGE_MIN_S} à {FIGE_MAX_S} secondes."))),
         _ => Ok(()),
     }
 }

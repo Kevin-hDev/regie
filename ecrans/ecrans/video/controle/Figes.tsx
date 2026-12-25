@@ -14,7 +14,7 @@ import { NE_PLUS_REFAIRE, PHRASE_FIGE } from '../../../textes/erreurs.ts';
 import * as T from '../../../textes/figes.ts';
 import { fr } from '../../../textes/francais.ts';
 import { NePlusRefaire } from '../../erreurs/NePlusRefaire.tsx';
-import { seuilSous } from '../../erreurs/seuil.ts';
+import { seuilPour } from '../../erreurs/seuil.ts';
 import { placer } from './figes.ts';
 import './figes.css';
 
@@ -48,7 +48,7 @@ export function Figes({ video, figes, dureeS, montrer }: Props) {
 						sections={[{ titre: phrase, entrees: [{ cle: 'voulu', texte: T.VOULU, coche: passage.voulu, faire: () => vouloir(passage, !passage.voulu) }] }, { entrees: [{ cle: 'refaire', texte: NE_PLUS_REFAIRE, faire: () => setNote(passage) }] }]} />
 				);
 			})}
-			{note && <NePlusRefaire depart={{ phrase: PHRASE_FIGE, exemple: { video, instant_s: note.debut_s }, verification: { type: 'fige', max_s: seuilSous(note.fin_s - note.debut_s) } }} fermer={() => setNote(null)} />}
+			{note && <NePlusRefaire depart={{ phrase: PHRASE_FIGE, exemple: { video, instant_s: note.debut_s }, verification: { type: 'fige', des_s: seuilPour(note.fin_s - note.debut_s) } }} fermer={() => setNote(null)} />}
 		</div>
 	);
 }

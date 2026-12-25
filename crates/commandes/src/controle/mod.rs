@@ -71,9 +71,9 @@ fn points(faits: &Faits<'_>, cible: &Cible<'_>) -> Vec<Point> {
     }
     if la {
         lister(Sujet::Volume, image_et_son::volume(faits, cible), qui(|v| matches!(v, Verification::Volume {})));
-        let max_s = lecons.iter().filter_map(|l| if let Verification::Fige { max_s } = l.consigne.verification { Some(max_s) } else { None }).reduce(f64::min);
-        if let Some(max_s) = max_s {
-            lister(Sujet::Figes, image_et_son::figes(faits, max_s), qui(|v| matches!(v, Verification::Fige { .. })));
+        let des_s = lecons.iter().filter_map(|l| if let Verification::Fige { des_s } = l.consigne.verification { Some(des_s) } else { None }).reduce(f64::min);
+        if let Some(des_s) = des_s {
+            lister(Sujet::Figes, image_et_son::figes(faits, des_s), qui(|v| matches!(v, Verification::Fige { .. })));
         }
     }
     lister(Sujet::Couverture, image_et_son::couverture(faits), Vec::new());
@@ -174,7 +174,7 @@ fn revenues(faits: &Faits<'_>) -> Vec<Id> {
     let cible = viser(&faits.regles.comptes, &faits.fiche.controle);
     let rendus = points(faits, &cible).into_iter().map(|point| point.rendre(faits)).filter(|p| p.etat == EtatPoint::ARegler);
     let revenue = |id: &Id| match faits.regles.lecons.iter().find(|l| l.id == *id).map(|l| &l.consigne.verification) {
-        Some(Verification::Fige { max_s }) => !image_et_son::figes(faits, *max_s).is_empty(),
+        Some(Verification::Fige { des_s }) => !image_et_son::figes(faits, *des_s).is_empty(),
         // Celle qui se regarde, c'est l'utilisateur qui la retrouve.
         Some(Verification::ARegarder {}) | None => false,
         Some(Verification::Volume {} | Verification::Duree {} | Verification::Format {}) => true,

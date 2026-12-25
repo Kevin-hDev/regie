@@ -32,11 +32,12 @@ export const jourHeure = (instant: Instant): string => (estInstant(instant) ? `$
 /** Le jour, en « 2026-12-24 » : sert à ranger, jamais à afficher. */
 export const cleJour = (instant: Instant): string => CLE.format(date(instant));
 
-/** « 1 min 03 », « 42 s », « 12,4 s » si dixieme. */
+/** « 1 min 03 », « 42 s » ; si dixieme, « 1 min 03,4 s », « 12,4 s ». */
 export function duree(secondes: number, { dixieme = false } = {}): string {
 	const total = dixieme ? Math.round(secondes * 10) / 10 : Math.round(secondes);
 	if (total < 60) return `${total.toLocaleString('fr-FR', { minimumFractionDigits: dixieme ? 1 : 0 })}\u00a0s`;
-	return `${Math.floor(total / 60)}\u00a0min\u00a0${String(Math.floor(total % 60)).padStart(2, '0')}`;
+	const ronde = `${Math.floor(total / 60)}\u00a0min\u00a0${String(Math.floor(total % 60)).padStart(2, '0')}`;
+	return dixieme ? `${ronde},${Math.round(total * 10) % 10}\u00a0s` : ronde;
 }
 
 /** « 1:03 », « 1:03,4 » si dixieme, puis « 1:02:03 » dès une heure, ou partout quand la vidéo est longue. */

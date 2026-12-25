@@ -92,7 +92,7 @@ fn la_forme_se_compare_a_un_centieme_pres() {
 fn la_plus_exigeante_des_erreurs_decide_des_passages_figes() {
     let passage = |debut_s, fin_s| Passage { debut_s, fin_s };
     assert!(le_meme(&passage(1.0, 2.0), &passage(1.24, 1.76)) && !le_meme(&passage(1.0, 2.0), &passage(1.25, 2.0)) && !le_meme(&passage(1.0, 2.0), &passage(1.0, 2.25)));
-    let regles = regles(vec![compte("a"), compte("b")], json!([lecon("longue", json!({ "type": "fige", "max_s": 2.0 })), lecon("courte", json!({ "type": "fige", "max_s": 1.0 }))]));
+    let regles = regles(vec![compte("a"), compte("b")], json!([lecon("longue", json!({ "type": "fige", "des_s": 2.0 })), lecon("courte", json!({ "type": "fige", "des_s": 1.0 }))]));
     let mut fiche = fiche();
     fiche.controle.compte = Some(id("b"));
     let vus = |fiche: &Fiche, figes: &[Passage]| {
@@ -100,9 +100,9 @@ fn la_plus_exigeante_des_erreurs_decide_des_passages_figes() {
         let point = controler(&faits).points.into_iter().find(|p| p.sujet == Sujet::Figes).unwrap();
         (point.constats.len(), point.lecons.len(), revenues(&faits))
     };
-    assert_eq!(vus(&fiche, &[passage(0.0, 1.0)]), (0, 2, vec![]));
-    // Trop long pour l'une seulement : elle seule est revenue.
-    assert_eq!(vus(&fiche, &[passage(0.0, 1.0), passage(3.0, 4.5)]), (1, 2, vec![id("courte")]));
+    assert_eq!(vus(&fiche, &[passage(0.0, 0.5)]), (0, 2, vec![]));
+    // Pile au seuil de l'une : elle seule est revenue.
+    assert_eq!(vus(&fiche, &[passage(0.0, 0.5), passage(3.0, 4.0)]), (1, 2, vec![id("courte")]));
     assert_eq!(vus(&fiche, &[passage(3.0, 4.5), passage(6.0, 9.0)]), (2, 2, vec![id("longue"), id("courte")]));
     fiche.controle.voulus = vec![passage(6.1, 9.1)];
     assert_eq!(vus(&fiche, &[passage(3.0, 4.5), passage(6.0, 9.0)]), (1, 2, vec![id("courte")]));

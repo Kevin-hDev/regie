@@ -46,7 +46,7 @@ fn du_fichier() -> Vec<Cas> {
         cas("volume trop bas", "faible.mp4", Some([1, 1]), |_, _| un(Sujet::Volume, [Constat::Niveau { lufs: -21.8, voulu: -14.0, ecart: 1.0 }])),
         cas("crête trop haute", "pointu.mp4", Some([1, 1]), |_, _| un(Sujet::Volume, [Constat::Crete { crete_db: -0.2, max_db: -1.0 }])),
         cas("image arrêtée", "fige.mp4", Some([1, 1]), |banc, _| {
-            banc.lecon(json!({ "type": "fige", "max_s": 1.5 }));
+            banc.lecon(json!({ "type": "fige", "des_s": 1.5 }));
             un(Sujet::Figes, [Constat::Fige { debut_s: 2.0, fin_s: 4.0 }])
         }),
         cas("vidéo effacée", "sain.mp4", Some([1, 1]), |banc, _| {

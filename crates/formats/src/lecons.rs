@@ -10,8 +10,8 @@ use ts_rs::TS;
 pub enum Verification {
     /// L'utilisateur regarde, et le dit.
     ARegarder {},
-    /// Un passage figé plus long que cela, sauf s'il est voulu.
-    Fige { max_s: f64 },
+    /// Un passage figé d'au moins cette durée, sauf s'il est voulu. Même sens que `Compte::fige_s`.
+    Fige { des_s: f64 },
     /// Ces trois-là, le contrôle les mesure déjà : l'erreur s'affiche avec son point, sans compter deux fois.
     Volume {},
     Duree {},

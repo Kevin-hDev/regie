@@ -31,10 +31,10 @@ fn voulu(faits: &Faits<'_>, passage: &Passage) -> bool {
     faits.fiche.controle.voulus.iter().any(|v| le_meme(v, passage))
 }
 
-/// `max_s` : la plus exigeante des erreurs à ne plus refaire.
-pub(super) fn figes(faits: &Faits<'_>, max_s: f64) -> Vec<Trouve> {
+/// `des_s` : la plus exigeante des erreurs à ne plus refaire.
+pub(super) fn figes(faits: &Faits<'_>, des_s: f64) -> Vec<Trouve> {
     let Some(analyse) = &faits.vu.faite else { return vec![(None, Constat::PasMesure)] };
-    let trop_longs = analyse.figes.iter().filter(|p| duree(p) > max_s + A_PEINE && !voulu(faits, p));
+    let trop_longs = analyse.figes.iter().filter(|p| duree(p) >= des_s - A_PEINE && !voulu(faits, p));
     trop_longs.map(|p| (None, Constat::Fige { debut_s: p.debut_s, fin_s: p.fin_s })).collect()
 }
 

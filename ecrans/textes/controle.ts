@@ -29,7 +29,7 @@ export const PAS_EN_COURS = "Le contrôle se fait sur une vidéo en cours. Chois
 
 export const MESURE = "Régie mesure l'image et le son.";
 export const mesureA = (part: number): string => `Régie mesure l'image et le son : ${Math.round(part * 100)} %`;
-export const MESURE_A_FAIRE = "L'image et le son n'ont pas été vérifiés : la mesure a été arrêtée.";
+export const MESURE_A_FAIRE = "L'image et le son n'ont pas encore été vérifiés.";
 export const mesureRatee = (cause: string): string => `La vérification n'a pas abouti. ${cause}`;
 export const SANS_CAUSE = "Régie n'a pas réussi à lire l'image ou le son de ce fichier. Vérifie qu'il se lit, puis recommence.";
 export const VERIFIER = 'Vérifier';
@@ -54,7 +54,11 @@ export const UNITES = "LUFS : le volume moyen, tel que l'oreille l'entend. dBTP 
 
 const liste = (codecs: string[]): string => (codecs.length === 0 ? '' : `, attendu ${codecs.map((codec) => codec.toUpperCase()).join(' ou ')}`);
 const attendus = (reseau: Reseau, quoi: 'codecs_image' | 'codecs_son'): string => liste(SOURCES.find((connu) => connu.reseau === reseau)?.[quoi] ?? []);
-export const imageArretee = (debut: number, fin: number): string => `Image arrêtée ${duree(fin - debut, { dixieme: true })}, de ${horloge(debut)} à ${horloge(fin)}`;
+export const imageArretee = (debut: number, fin: number): string => `Image arrêtée ${duree(fin - debut, { dixieme: true })}, de ${horloge(debut, { dixieme: true })} à ${horloge(fin, { dixieme: true })}`;
+
+/** Au dixième quand les deux durées se liraient pareil. */
+const dure = (trouvee: number, attendue: number): string =>
+	`dure ${duree(trouvee, { dixieme: trouvee < 60 || duree(trouvee) === duree(attendue) })}, attendu ${duree(attendue, { dixieme: !Number.isInteger(attendue) })}`;
 
 const enSuite = (phrase: string): string => phrase.charAt(0).toLowerCase() + phrase.slice(1);
 type Dire<C> = (constat: C, reseau: (nom: Reseau) => string, alerte: (alerte: Alerte) => string) => string;
@@ -69,8 +73,8 @@ const CONSTATS: { [T in Constat['type']]: Dire<Extract<Constat, { type: T }>> } 
 	autre_taille: ({ reseau, largeur, hauteur, voulue }, nom) => `${nom(reseau)} : image de ${taille({ largeur, hauteur })}, attendu ${taille(voulue)}`,
 	codec_image: ({ reseau, codec }, nom) => `${nom(reseau)} : image enregistrée en ${codec.toUpperCase()}${attendus(reseau, 'codecs_image')}`,
 	codec_son: ({ reseau, codec }, nom) => `${nom(reseau)} : son enregistré en ${codec.toUpperCase()}${attendus(reseau, 'codecs_son')}`,
-	trop_courte: ({ reseau, duree_s, min_s }, nom) => `${nom(reseau)} : dure ${duree(duree_s, { dixieme: duree_s < 60 })}, attendu ${duree(min_s)} au moins`,
-	trop_longue: ({ reseau, duree_s, max_s }, nom) => `${nom(reseau)} : dure ${duree(duree_s, { dixieme: duree_s < 60 })}, attendu ${duree(max_s)} au plus`,
+	trop_courte: ({ reseau, duree_s, min_s }, nom) => `${nom(reseau)} : ${dure(duree_s, min_s)} au moins`,
+	trop_longue: ({ reseau, duree_s, max_s }, nom) => `${nom(reseau)} : ${dure(duree_s, max_s)} au plus`,
 	sans_son: () => "La vidéo n'a pas de son.",
 	niveau: ({ lufs, voulu, ecart }) => `Son à ${nombre(lufs)} LUFS, attendu ${nombre(voulu)} à ${nombre(ecart)} près`,
 	crete: ({ crete_db, max_db }) => `Point le plus fort à ${nombre(crete_db)} dBTP, attendu ${nombre(max_db)} au plus`,

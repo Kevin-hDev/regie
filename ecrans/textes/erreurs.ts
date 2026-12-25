@@ -28,9 +28,9 @@ export const COMMENT: Record<Verification['type'], string> = {
 	duree: 'Régie mesure déjà la durée : le point du contrôle rappellera cette erreur.',
 	format: "Régie mesure déjà la taille de l'image : le point du contrôle rappellera cette erreur.",
 };
-export const SEUIL = 'Plus de';
+export const SEUIL = 'À partir de';
 export const seuil = (secondes: number): string => duree(secondes, { dixieme: true });
-export const direVerification = (verification: Verification): string => (verification.type === 'fige' ? `${VERIFICATIONS.fige} plus de ${seuil(verification.max_s)}` : VERIFICATIONS[verification.type]);
+export const direVerification = (verification: Verification): string => (verification.type === 'fige' ? `${VERIFICATIONS.fige} ${seuil(verification.des_s)} ou plus` : VERIFICATIONS[verification.type]);
 export const POUR_QUI = 'Pour qui';
 export const TOUTES = 'Toutes les vidéos';
 export const COMPTE_RETIRE = 'Un compte retiré';

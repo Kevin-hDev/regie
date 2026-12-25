@@ -4,6 +4,7 @@ import type { Compte } from '../../plateforme/contrat/Compte.ts';
 import type { CompteType } from '../../plateforme/contrat/CompteType.ts';
 import type { Limites } from '../../plateforme/contrat/Limites.ts';
 import type { Reseau } from '../../plateforme/contrat/Reseau.ts';
+import type { Taille } from '../../plateforme/contrat/Taille.ts';
 import { COMPTES_TYPES } from '../../plateforme/contrat/reseaux.ts';
 import * as T from '../../textes/comptes.ts';
 
@@ -12,11 +13,13 @@ export const changerCompte = (comptes: Compte[], id: string, change: (compte: Co
 export const nouveauCompte = (id: string, nom: string, { reseaux, son, fige_s }: CompteType, coches: Reseau[]): Compte =>
 	({ id, nom, reseaux: Object.fromEntries(coches.map((reseau) => [reseau, reseaux[reseau]!])), autre: '', son, fige_s });
 
-/** Le modèle dont un compte tient ses tailles : un réseau ajouté plus tard prend les mêmes. Sans taille à comparer, la vidéo courte. */
+const sens = ({ largeur, hauteur }: Taille) => Math.sign(largeur - hauteur);
+
+/** Le modèle qui tient l'image dans le même sens que ce compte : un réseau ajouté plus tard en prend la taille. Sans taille à comparer, la vidéo courte. */
 export function typeDe({ reseaux }: Compte): CompteType {
 	const pareil = (type: CompteType) => (Object.keys(reseaux) as Reseau[]).some((reseau) => {
 		const [sienne, proposee] = [reseaux[reseau]!.taille, type.reseaux[reseau]?.taille];
-		return sienne !== null && proposee != null && sienne.largeur === proposee.largeur && sienne.hauteur === proposee.hauteur;
+		return sienne !== null && proposee != null && sens(sienne) === sens(proposee);
 	});
 	return COMPTES_TYPES.find(pareil) ?? COMPTES_TYPES[0];
 }

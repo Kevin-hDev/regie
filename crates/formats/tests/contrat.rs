@@ -130,7 +130,7 @@ fn le_controle_refuse_ce_qui_n_a_pas_de_sens() {
     let lecon = |phrase: &str, verification: serde_json::Value| json!({ "type": "ecrire_lecon", "lecon": null, "consigne": { "phrase": phrase, "verification": verification } });
     assert!(!refusee(lecon("Pas de texte sous les boutons", json!({ "type": "a_regarder" }))));
     assert!(refusee(lecon("  ", json!({ "type": "a_regarder" }))));
-    assert!(refusee(lecon("Trop figé", json!({ "type": "fige", "max_s": 0.1 }))));
+    assert!(refusee(lecon("Trop figé", json!({ "type": "fige", "des_s": 0.1 }))));
 }
 
 #[test]

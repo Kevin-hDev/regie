@@ -16,7 +16,7 @@ const SENS = {
 export type Annulation = {
 	/** null : la dernière action de toutes. */
 	annuler: (action: Id | null, ensuite?: () => void) => void;
-	/** Dit ce qui vient d'être fait, avec son bouton « Annuler ». */
+	/** Dit ce qui vient d'être fait, avec son bouton « Annuler ». Sans action, rien n'a changé : l'avis d'avant garde le sien. */
 	direAvecAnnuler: (texte: string, fait: { action: Id | null }) => void;
 	/** La dernière action de cette vidéo ; null : de toutes. */
 	aller: (sens: keyof typeof SENS, video: Id | null) => void;
@@ -31,7 +31,7 @@ export function useAnnulation(video: Id | null = null): Annulation {
 		aSonTour(video, () => agir({ type: 'annuler', action })).then(({ quoi }) => { dire(annule(quoi)); ensuite?.(); }, direLErreur);
 	}, [agir, dire, direLErreur, video]);
 	const direAvecAnnuler = useCallback((texte: string, { action }: { action: Id | null }) => {
-		dire(texte, action === null ? {} : { annuler: () => annuler(action) });
+		if (action !== null) dire(texte, { annuler: () => annuler(action) });
 	}, [annuler, dire]);
 	const aller = useCallback((sens: keyof typeof SENS, dans: Id | null) => {
 		const { viser, rien, dit } = SENS[sens];

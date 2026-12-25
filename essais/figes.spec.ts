@@ -6,15 +6,15 @@ import { FAIT, lecture, retour } from './videoDonnees.ts';
 
 const FIGES = [{ debut_s: 3, fin_s: 5.1, voulu: false }, { debut_s: 8, fin_s: 9.6, voulu: true }];
 const marque = (page: Page, nom: RegExp) => page.locator('.regle').getByRole('button', { name: nom });
-const COURTE = lecon('f', 'Image figée', { verification: { type: 'fige', max_s: 0.3 } });
-const PREMIERE = /^Image arrêtée 2,1\ss, de 0:03 à 0:05$/;
+const COURTE = lecon('f', 'Image figée', { verification: { type: 'fige', des_s: 0.3 } });
+const PREMIERE = /^Image arrêtée 2,1\ss, de 0:03,0 à 0:05,1$/;
 
 test('une marque par passage, distincte des retours : le survol la dit, un clic y mène la vidéo', async ({ page }) => {
 	const erreurs = suivreErreurs(page);
 	await controlee(page, { controle: { figes: FIGES }, regler: (etat) => { etat.fiche.retours = [retour('r', 3, 'Trop long ici.')]; } });
 	await expect(page.locator('.regle .fige')).toHaveCount(2);
 	await marque(page, PREMIERE).hover();
-	await expect(page.getByRole('tooltip')).toContainText('de 0:03 à 0:05');
+	await expect(page.getByRole('tooltip')).toContainText('de 0:03,0 à 0:05,1');
 	await capture(page, 'figes-survol');
 	// Au même instant, le retour et l'image arrêtée ne se couvrent pas.
 	const [repere, fige] = await Promise.all([page.locator('.regle .repere').boundingBox(), marque(page, PREMIERE).boundingBox()]);
@@ -54,10 +54,10 @@ test('« Ne plus refaire » sur une image arrêtée : la feuille reprend sa seco
 	await page.keyboard.press('Enter');
 	const feuille = page.getByRole('dialog', { name: 'Ne plus refaire' });
 	await expect(feuille).toContainText('Exemple : « Recette du pain », à 0:06');
-	await expect(feuille.getByRole('slider')).toHaveValue('1.1');
+	await expect(feuille.getByRole('slider')).toHaveValue('1.2');
 	await capture(page, 'figes-ne-plus-refaire');
 	await feuille.getByRole('button', { name: 'Noter' }).press('Enter');
-	await expect.poll(() => joue.envois('ecrire_lecon')).toEqual([{ type: 'ecrire_lecon', lecon: null, consigne: { phrase: 'Image arrêtée trop longtemps', exemple: { video: 'v1', instant_s: 6 }, verification: { type: 'fige', max_s: 1.1 }, compte: null, au_repos: false } }]);
+	await expect.poll(() => joue.envois('ecrire_lecon')).toEqual([{ type: 'ecrire_lecon', lecon: null, consigne: { phrase: 'Image arrêtée trop longtemps', exemple: { video: 'v1', instant_s: 6 }, verification: { type: 'fige', des_s: 1.2 }, compte: null, au_repos: false } }]);
 	await expect(feuille).toHaveCount(0);
 	await expect(marque(page, /^Image arrêtée/)).toBeFocused();
 });

@@ -33,6 +33,7 @@ function Contenu({ detail, controle, ouvrirVolet, montrer, zones, poserZones }: 
 	const id = useId();
 	const zone = useRef<HTMLDivElement>(null);
 	const { donnees: demarrage, etat, reessayer } = useLecture({ type: 'demarrage' });
+	const { donnees: videos } = useLecture({ type: 'videos' });
 	const analyse = useAnalyse(fiche.id);
 	const { juger, enCours } = useJuger(fiche.id, controle.points);
 	const [laisse, setLaisse] = useState<Sujet | null>(null);
@@ -65,7 +66,7 @@ function Contenu({ detail, controle, ouvrirVolet, montrer, zones, poserZones }: 
 			<section aria-labelledby={id}>
 				<h3 id={id}>{fr(T.POINTS)}</h3>
 				<ul className="points">
-					{points.map((point) => <Point key={cleSujet(point.sujet)} point={point} compte={compte} lecons={lecons} gestes={gestes} mesurable={controle.analyse === 'faite'} />)}
+					{points.map((point) => <Point key={cleSujet(point.sujet)} point={point} compte={compte} lecons={lecons} videos={videos ?? null} gestes={gestes} mesurable={controle.analyse === 'faite'} />)}
 				</ul>
 			</section>
 			{laisse && <Laisser nom={nomSujet(laisse, lecons)} enCours={enCours} fermer={() => setLaisse(null)} valider={(raison) => juger(laisse, 'ecarte', raison)} />}

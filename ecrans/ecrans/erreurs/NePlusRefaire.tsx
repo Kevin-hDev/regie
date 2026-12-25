@@ -28,7 +28,7 @@ export function NePlusRefaire({ lecon, depart, fermer }: Props) {
 	const { donnees: videos } = useLecture({ type: 'videos' });
 	const [phrase, setPhrase] = useState(depart.phrase ?? '');
 	const [type, setType] = useState<Verification['type']>(depart.verification?.type ?? 'a_regarder');
-	const [seuil, setSeuil] = useState(depart.verification?.type === 'fige' ? depart.verification.max_s : FIGE_DEPART_S);
+	const [seuil, setSeuil] = useState(depart.verification?.type === 'fige' ? depart.verification.des_s : FIGE_DEPART_S);
 	const [compte, setCompte] = useState<Id | null>(depart.compte ?? null);
 	const [erreur, setErreur] = useState<string | null>(null);
 	const parti = useRef(false);
@@ -41,7 +41,7 @@ export function NePlusRefaire({ lecon, depart, fermer }: Props) {
 		if (phrase.trim() === '') return setErreur(T.PHRASE_VIDE);
 		parti.current = true;
 		try {
-			const consigne: Consigne = { phrase: phrase.trim(), exemple, verification: type === 'fige' ? { type, max_s: seuil } : { type }, compte, au_repos };
+			const consigne: Consigne = { phrase: phrase.trim(), exemple, verification: type === 'fige' ? { type, des_s: seuil } : { type }, compte, au_repos };
 			direAvecAnnuler(lecon === undefined ? T.NOTEE : T.CHANGEE, await agir({ type: 'ecrire_lecon', lecon: lecon ?? null, consigne }));
 			fermer();
 		} catch (cause) {
