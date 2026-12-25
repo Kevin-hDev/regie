@@ -60,7 +60,7 @@ pub(super) fn preparer(etat: &Mutex<Etat>, donnees: &Path, cache: &Cache, video:
     let chemin = resoudre_dans(&racine, depart)?;
     // Avant le repère : un fichier qui change pendant sa lecture se voit à la fin de la pose.
     let trace = Trace::new(&regarder_le_depart(&chemin)?);
-    let reel = atelier.canonicalize().map_err(disque)?;
+    let reel = dunce::canonicalize(&atelier).map_err(disque)?;
     let mut morceaux = BTreeMap::new();
     for element in elements {
         let son = Morceau { chemin: fichier(&reel, &element)?, titre: element.titre };

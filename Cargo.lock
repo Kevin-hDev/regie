@@ -2834,12 +2834,15 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
  "tempfile",
+ "windows",
+ "windows-core 0.61.2",
 ]
 
 [[package]]
 name = "regie-banc"
 version = "0.1.0"
 dependencies = [
+ "dunce",
  "http-body-util",
  "hyper",
  "hyper-util",
@@ -2857,6 +2860,7 @@ name = "regie-commandes"
 version = "0.1.0"
 dependencies = [
  "crc32fast",
+ "dunce",
  "regie-formats",
  "regie-telephone",
  "rustix",

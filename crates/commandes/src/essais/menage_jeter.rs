@@ -7,7 +7,7 @@ use regie_formats::{CodeErreur, Jetes, Role};
 /// Un banc dont la corbeille est le dossier `corbeille`.
 fn banc() -> Banc {
     let Banc { dossier, regie } = Banc::pret();
-    let corbeille = dossier.path().canonicalize().unwrap().join("corbeille");
+    let corbeille = dunce::canonicalize(dossier.path()).unwrap().join("corbeille");
     fs::create_dir(&corbeille).unwrap();
     let regie = regie.avec_corbeille(Box::new(move |f| fs::rename(f, corbeille.join(f.file_name().unwrap())).map_err(|_| PanneCorbeille::Refusee)));
     Banc { dossier, regie }

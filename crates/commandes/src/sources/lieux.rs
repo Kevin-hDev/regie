@@ -26,7 +26,7 @@ fn separes(dehors: &Path, dedans: &Path) -> bool {
 /// L'emplacement réel d'un dossier que l'utilisateur vient de choisir, s'il peut devenir une source.
 /// `sauf` : la source qu'on déplace, qui ne se gêne pas elle-même.
 pub(super) fn verifier(etat: &mut Etat, donnees: &Path, lieu: &str, sauf: Option<&Id>) -> Result<PathBuf, Erreur> {
-    let racine = etat.autorisations.exiger(lieu)?.canonicalize().map_err(|panne| match panne.kind() {
+    let racine = dunce::canonicalize(etat.autorisations.exiger(lieu)?).map_err(|panne| match panne.kind() {
         ErrorKind::NotFound => refus(CodeErreur::SourceAbsente, "Ce dossier n'est plus là. Branche le disque, ou choisis un autre dossier."),
         _ => disque(panne),
     })?;
@@ -49,7 +49,7 @@ pub(super) fn verifier(etat: &mut Etat, donnees: &Path, lieu: &str, sauf: Option
     for source in atelier.fiche.sources.iter().filter(|s| Some(&s.id) != sauf) {
         let Some(la) = emplacements.get(&source.id).map(PathBuf::from) else { continue };
         // Débranchée, elle garde sa place : on compare alors ce qui est noté.
-        let la = la.canonicalize().unwrap_or(la);
+        let la = dunce::canonicalize(&la).unwrap_or(la);
         if racine == la {
             return Err(invalide(&format!("Ce dossier est déjà suivi, sous le nom « {} ».", source.nom)));
         }
@@ -88,14 +88,14 @@ pub(super) fn place_pour_une_source(atelier: &Atelier) -> Result<(), Erreur> {
 /// `Videos/` ou `Projets/`, créé au besoin : son emplacement réel.
 pub(crate) fn dossier_de_l_atelier(racine: &Path, nom: &str) -> Result<PathBuf, Erreur> {
     let dossier = morceau(racine, nom, Sorte::Dossier)?;
-    fs::create_dir_all(&dossier).and_then(|()| dossier.canonicalize()).map_err(disque)
+    fs::create_dir_all(&dossier).and_then(|()| dunce::canonicalize(dossier)).map_err(disque)
 }
 
 /// La source de l'un de ces dossiers ; `false` si elle n'existe pas encore.
 pub(super) fn source_de_l_atelier(etat: &mut Etat, donnees: &Path, dossier: &Path, nom: &str, decoupe: Decoupe) -> Result<(Source, bool), Erreur> {
     let emplacements = etat.reglages.emplacements().clone();
     let atelier = etat.atelier(donnees)?;
-    let ici = |s: &&Source| emplacements.get(&s.id).and_then(|l| Path::new(l).canonicalize().ok()).is_some_and(|l| l == dossier);
+    let ici = |s: &&Source| emplacements.get(&s.id).and_then(|l| dunce::canonicalize(Path::new(l)).ok()).is_some_and(|l| l == dossier);
     // Créée par un autre ordinateur, elle n'a pas encore d'emplacement sur celui-ci : ses fichiers la font reconnaître.
     let fiches = &atelier.fiches.par_id;
     let venue_d_ailleurs = |s: &&Source| {

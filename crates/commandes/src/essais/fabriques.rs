@@ -26,7 +26,7 @@ impl Atelier {
     }
 
     fn racine(&self) -> PathBuf {
-        self.dossier.path().canonicalize().unwrap()
+        dunce::canonicalize(self.dossier.path()).unwrap()
     }
 
     fn cache(&self) -> Cache {

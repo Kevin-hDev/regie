@@ -63,7 +63,7 @@ impl Porte {
     }
 
     fn chemin(&self, relatif: &str) -> PathBuf {
-        self.dossier.path().canonicalize().unwrap().join(relatif)
+        dunce::canonicalize(self.dossier.path()).unwrap().join(relatif)
     }
 
     fn fiche(&self, id: &Id) -> Fiche {

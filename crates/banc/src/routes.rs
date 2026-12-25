@@ -109,8 +109,8 @@ impl Banc {
     fn page(&self, chemin: &str) -> Sortie {
         let relatif = regie_medias::adresse(chemin).map(|a| if a.is_empty() { "index.html".into() } else { a });
         let fichier = self.ecrans.as_ref().zip(relatif).and_then(|(racine, relatif)| {
-            let reel = racine.join(relatif).canonicalize().ok()?;
-            reel.starts_with(racine.canonicalize().ok()?).then_some(reel)
+            let reel = dunce::canonicalize(racine.join(relatif)).ok()?;
+            reel.starts_with(dunce::canonicalize(racine).ok()?).then_some(reel)
         });
         let mut rendu = regie_medias::servir("GET", None, fichier.as_deref());
         if let Some(genre) = fichier.as_deref().and_then(genre_de_page) {

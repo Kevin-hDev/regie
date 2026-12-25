@@ -123,7 +123,7 @@ impl Banc {
     }
 
     pub(super) fn chemin(&self, relatif: &str) -> PathBuf {
-        self.dossier.path().canonicalize().unwrap().join(relatif)
+        dunce::canonicalize(self.dossier.path()).unwrap().join(relatif)
     }
 
     pub(super) fn autoriser(&self, relatif: &str) -> String {

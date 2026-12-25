@@ -2,16 +2,16 @@
 mod commandes;
 #[cfg(target_os = "macos")]
 mod corbeille;
-#[cfg(not(target_os = "macos"))]
-#[path = "corbeille_ailleurs.rs"]
+#[cfg(windows)]
+#[path = "corbeille_windows.rs"]
 mod corbeille;
 mod demarrage;
 mod depot;
 mod fermeture;
 #[cfg(target_os = "macos")]
 mod glisser;
-#[cfg(not(target_os = "macos"))]
-#[path = "glisser_ailleurs.rs"]
+#[cfg(windows)]
+#[path = "glisser_windows.rs"]
 mod glisser;
 mod medias_fenetre;
 mod reseau;

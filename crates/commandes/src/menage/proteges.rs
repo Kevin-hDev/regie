@@ -21,7 +21,7 @@ pub(super) fn identite(chemin: &Path) -> Option<Identite> {
 
 #[cfg(not(unix))]
 pub(super) fn identite(chemin: &Path) -> Option<Identite> {
-    chemin.canonicalize().ok()
+    dunce::canonicalize(chemin).ok()
 }
 
 /// Un fichier qu'une fiche désigne, présent ou non.

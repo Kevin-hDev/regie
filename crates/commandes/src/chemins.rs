@@ -16,7 +16,7 @@ fn simple(relatif: &str) -> bool {
 
 /// Relatif, sans `..`, résolu liens compris, puis comparé à la racine.
 pub(crate) fn resoudre(racine: &Path, relatif: &str) -> Result<PathBuf, Erreur> {
-    resoudre_dans(&racine.canonicalize().map_err(disque)?, relatif)
+    resoudre_dans(&dunce::canonicalize(racine).map_err(disque)?, relatif)
 }
 
 /// `racine` : déjà résolue. Résoudre mille fichiers d'une même source ne la résout qu'une fois.
@@ -24,7 +24,7 @@ pub(crate) fn resoudre_dans(racine: &Path, relatif: &str) -> Result<PathBuf, Err
     if !simple(relatif) {
         return Err(hors_limites());
     }
-    let reel = racine.join(relatif).canonicalize().map_err(|panne| match panne.kind() {
+    let reel = dunce::canonicalize(racine.join(relatif)).map_err(|panne| match panne.kind() {
         ErrorKind::NotFound | ErrorKind::NotADirectory => fichier_introuvable(),
         _ => disque(panne),
     })?;
@@ -100,7 +100,7 @@ pub(crate) fn reel(chemin: &Path) -> Option<PathBuf> {
         return None;
     }
     let existant = chemin.ancestors().find(|a| a.exists())?;
-    let base = existant.canonicalize().ok()?;
+    let base = dunce::canonicalize(existant).ok()?;
     let reste = chemin.strip_prefix(existant).ok()?;
     Some(if reste.as_os_str().is_empty() { base } else { base.join(reste) })
 }

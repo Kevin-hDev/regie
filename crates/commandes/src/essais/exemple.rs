@@ -210,7 +210,7 @@ fn un_dossier_ajoute_dans_l_exemple_n_arrive_pas_dans_l_atelier_de_l_utilisateur
     PENDANT.set(Some(Box::new(move || {
         autre.agir(action(json!({ "type": "quitter_exemple" }))).unwrap();
     })));
-    let lieu = regie.autoriser(&[dossier.path().canonicalize().unwrap().join("films")]).unwrap().remove(0);
+    let lieu = regie.autoriser(&[dunce::canonicalize(dossier.path()).unwrap().join("films")]).unwrap().remove(0);
     let rendu = regie.agir(action(json!({ "type": "ajouter_source", "lieu": lieu, "nom": "Films", "decoupe": "dossier" })));
     assert_eq!(code(rendu), CodeErreur::ChangeAilleurs);
     let Reponse::Demarrage(d) = regie.agir(action(json!({ "type": "demarrage" }))).unwrap() else { unreachable!() };

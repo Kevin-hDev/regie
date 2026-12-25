@@ -25,7 +25,7 @@ pub(crate) fn lister(regie: &Regie) -> Result<Vec<ElementVu>, Erreur> {
 /// Chaque élément avec le nombre de vidéos où il sert, tel que les écrans le montrent.
 fn voir<'e>(regie: &Regie, racine: &Path, elements: impl Iterator<Item = (&'e Element, usize)>) -> Vec<ElementVu> {
     // Une fois pour toutes : la fenêtre ne lit que des chemins réels.
-    let reelle = racine.canonicalize();
+    let reelle = dunce::canonicalize(racine);
     let racine = reelle.as_deref().unwrap_or(racine);
     let ce_jour = aujourd_hui();
     let (mut vus, mut images, mut rangs) = (Vec::new(), Vec::new(), Vec::new());

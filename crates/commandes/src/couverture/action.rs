@@ -42,7 +42,7 @@ fn dans_la_bibliotheque(atelier: &Atelier, id: &Id) -> Result<PathBuf, Erreur> {
     if element.rayon != Rayon::Image {
         return Err(refus(CodeErreur::DemandeInvalide, "Seule une image de la bibliothèque peut devenir une couverture."));
     }
-    let racine = atelier.racine.canonicalize().map_err(disque)?;
+    let racine = dunce::canonicalize(&atelier.racine).map_err(disque)?;
     reel(&fichier(&racine, element)?).ok_or_else(fichier_introuvable)
 }
 

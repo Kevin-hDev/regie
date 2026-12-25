@@ -71,7 +71,7 @@ fn la_meme_preuve_deux_fois_n_en_fait_qu_une_et_tout_s_annule() {
     basculer(&banc, "annuler");
     assert!(preuves(&banc, &id) == toutes && banc.element(&id).preuves_abimees.is_empty());
     let montrer = |preuve: &str| banc.regie.montrable(&Cible::Preuve { element: id.clone(), preuve: Id::try_from(preuve.to_owned()).unwrap() });
-    assert_eq!(montrer(toutes[0].id.as_str()).unwrap(), place(&banc, &id, &toutes[0]).canonicalize().unwrap());
+    assert_eq!(montrer(toutes[0].id.as_str()).unwrap(), dunce::canonicalize(place(&banc, &id, &toutes[0])).unwrap());
     assert_eq!(montrer("ailleurs").unwrap_err().code, CodeErreur::Introuvable);
 }
 

@@ -28,7 +28,7 @@ fn rien_de_perdu(banc: &Banc, attendus: &[&str]) {
 /// Le même banc, dans un autre dossier. Le refaire action par action attendrait le disque des centaines de fois.
 fn copie(modele: &Banc) -> Banc {
     let dossier = tempfile::tempdir().unwrap();
-    let (de, vers) = (modele.chemin(""), dossier.path().canonicalize().unwrap());
+    let (de, vers) = (modele.chemin(""), dunce::canonicalize(dossier.path()).unwrap());
     for entree in walkdir::WalkDir::new(&de).min_depth(1).into_iter().map(Result::unwrap) {
         let place = vers.join(entree.path().strip_prefix(&de).unwrap());
         if entree.file_type().is_dir() {

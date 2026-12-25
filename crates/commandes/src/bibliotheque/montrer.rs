@@ -16,5 +16,5 @@ pub(crate) fn montrable(regie: &Regie, element: &Id, preuve: Option<&Id>) -> Res
             fichiers::preuve(&atelier.racine, &element.id, preuve)?
         }
     };
-    place.canonicalize().ok().filter(|p| p.is_file()).ok_or_else(fichier_introuvable)
+    dunce::canonicalize(place).ok().filter(|p| p.is_file()).ok_or_else(fichier_introuvable)
 }

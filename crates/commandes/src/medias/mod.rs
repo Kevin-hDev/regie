@@ -88,7 +88,7 @@ impl Medias {
     /// `donnees` : le dossier de l'appli, déjà créé.
     pub(crate) fn new(donnees: &Path, programmes: Programmes, travaux: Arc<Travaux>, annonces: Arc<Annonces>) -> Self {
         // Une adresse ne vaut que pour un chemin réel : celui du cache doit l'être aussi.
-        let donnees = donnees.canonicalize().unwrap_or_else(|_| donnees.to_owned());
+        let donnees = dunce::canonicalize(donnees).unwrap_or_else(|_| donnees.to_owned());
         let cache = Cache::new(donnees.join("cache"), CACHE_OCTETS);
         cache.menage();
         let memoire = Memoire { connues: Connues::lire(donnees.join("mesures.json")), file: File::default(), regards: Regards::default(), veille: Veille::default() };
@@ -123,7 +123,7 @@ impl Medias {
     pub(crate) fn fichier(&self, adresse: &str) -> Option<PathBuf> {
         let chemin = self.jetons.chemin(adresse)?;
         // Remplacé depuis par un lien, il mènerait ailleurs ; reparti en ligne, le lire le téléchargerait.
-        let sur = chemin.symlink_metadata().is_ok_and(|m| m.is_file() && !dans_le_nuage(&m)) && chemin.canonicalize().is_ok_and(|reel| reel == chemin);
+        let sur = chemin.symlink_metadata().is_ok_and(|m| m.is_file() && !dans_le_nuage(&m)) && dunce::canonicalize(&chemin).is_ok_and(|reel| reel == chemin);
         if !sur {
             return None;
         }

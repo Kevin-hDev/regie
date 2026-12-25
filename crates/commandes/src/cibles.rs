@@ -32,7 +32,7 @@ pub(crate) fn chemin(regie: &Regie, cible: &Cible) -> Result<PathBuf, Erreur> {
 }
 
 pub(crate) fn ouvrir(regie: &Regie, cible: &Cible) -> Result<Choisi, Erreur> {
-    let chemin = chemin(regie, cible)?.canonicalize().map_err(|_| fichier_introuvable())?;
+    let chemin = dunce::canonicalize(chemin(regie, cible)?).map_err(|_| fichier_introuvable())?;
     let infos = chemin.metadata().map_err(|_| fichier_introuvable())?;
     if infos.is_dir() {
         return Err(refus(CodeErreur::DemandeInvalide, "C'est un dossier. Dépose les fichiers qu'il contient."));

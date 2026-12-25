@@ -72,6 +72,7 @@ jobs:
           for f in crates/appli/programmes/*.exe; do cp "$f" "$RUNNER_TEMP/livres/$(basename "$f" -x86_64-pc-windows-msvc.exe).exe"; done
           export PATH="$RUNNER_TEMP/livres:$PATH"
           cargo test --locked --workspace --no-fail-fast
+          cargo test --locked -p regie-appli vraie_corbeille -- --ignored
       - name: Fabriquer l'installateur
         run: npx --yes @tauri-apps/cli@2.11.4 build --config crates/appli/tauri.livraison.conf.json --bundles nsis
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

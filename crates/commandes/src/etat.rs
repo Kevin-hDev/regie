@@ -40,7 +40,7 @@ pub(crate) struct Sources(BTreeMap<Id, String>);
 
 impl Sources {
     pub(crate) fn racine(&self, source: &Id) -> Result<PathBuf, Erreur> {
-        let lieu = self.0.get(source).and_then(|l| Path::new(l).canonicalize().ok()).filter(|l| l.is_dir());
+        let lieu = self.0.get(source).and_then(|l| dunce::canonicalize(Path::new(l)).ok()).filter(|l| l.is_dir());
         lieu.ok_or_else(|| refus(CodeErreur::SourceAbsente, "Le dossier de cette vidéo n'est pas là. Branche le disque, ou désigne à nouveau le dossier."))
     }
 

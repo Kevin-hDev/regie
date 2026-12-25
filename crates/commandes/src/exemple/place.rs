@@ -60,7 +60,7 @@ pub(super) fn vrai_dossier(chemin: &Path) -> bool {
 impl Place {
     pub(crate) fn dans(donnees: &Path) -> Self {
         // Réel, comme tout emplacement que l'utilisateur choisit : c'est entre chemins réels qu'on les compare.
-        let donnees = donnees.canonicalize().unwrap_or_else(|_| donnees.to_owned());
+        let donnees = dunce::canonicalize(donnees).unwrap_or_else(|_| donnees.to_owned());
         let racine = donnees.join("exemple");
         Self { garde: donnees.join("exemple-garde"), atelier: racine.join(ATELIER), videos: racine.join(super::contenu::NOM), ordinateur: racine.join("ordinateur"), racine }
     }

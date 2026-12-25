@@ -166,7 +166,7 @@ fn les_fichiers_que_l_utilisateur_y_a_mis_sont_gardes_a_part() {
     let lieu = banc.autoriser("clé/vacances.mp4");
     banc.ok(json!({ "type": "copier_dans_atelier", "lieux": [lieu] }));
     fs::write(banc.chemin("ordi/exemple/Regie/Videos/vacances.txt"), "mon texte").unwrap();
-    assert!(banc.quitter().exemple_garde.is_some_and(|l| banc.chemin("ordi").canonicalize().unwrap().join("exemple-garde") == Path::new(&l)));
+    assert!(banc.quitter().exemple_garde.is_some_and(|l| dunce::canonicalize(banc.chemin("ordi")).unwrap().join("exemple-garde") == Path::new(&l)));
 
     assert!(!banc.chemin("ordi/exemple").exists());
     let attendus = ["ma couverture", "mes images", "mes vacances", "mon texte", "écrit en essayant"];

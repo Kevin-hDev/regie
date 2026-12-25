@@ -73,7 +73,7 @@ pub(crate) fn place_libre(atelier: &Atelier, sources: &Sources, video: &Id, rela
     let racine = sources.racine(&atelier.video(video).ok()?.source).ok()?;
     let (dossier, nom) = match relatif.rsplit_once('/') {
         Some((dossier, nom)) => (resoudre(&racine, dossier).ok()?, nom),
-        None => (racine.canonicalize().ok()?, relatif),
+        None => (dunce::canonicalize(racine).ok()?, relatif),
     };
     // Un nom, et un seul : ni `..`, ni un étage caché derrière une barre de Windows.
     let simple = Path::new(nom).file_name().is_some_and(|n| n == nom) && !nom.contains('\\');

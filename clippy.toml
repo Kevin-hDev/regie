@@ -1,3 +1,8 @@
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true
 allow-panic-in-tests = true
+# Sous Windows, celle de Rust rend un chemin en `\\?\` que d'autres programmes refusent, et qui ne serait plus égal au même chemin écrit autrement.
+disallowed-methods = [
+    { path = "std::path::Path::canonicalize", reason = "dunce::canonicalize" },
+    { path = "std::fs::canonicalize", reason = "dunce::canonicalize" },
+]
