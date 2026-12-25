@@ -4,6 +4,11 @@
 		"externalBin": ["programmes/ffmpeg", "programmes/ffprobe", "programmes/whisper-cli"],
 		"macOS": {
 			"minimumSystemVersion": "14.0"
+		},
+		"windows": {
+			"nsis": {
+				"languages": ["French"]
+			}
 		}
 	}
 }

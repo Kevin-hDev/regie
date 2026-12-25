@@ -1,10 +1,12 @@
 #!/bin/bash
 # Prend chaque source de sources.txt, vérifie son empreinte, puis l'ouvre dans <dossier de travail>/<nom>.
-# Usage : outils/programmes/prendre.sh <dossier de travail>
+# Usage : outils/programmes/prendre.sh <dossier de travail> [nom…]     (sans nom : toutes)
 set -euo pipefail
 ici=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$1/archives"
 travail=$(cd "$1" && pwd)
+shift
+voulues=" $* "
 
 ouvrir() { # archive dossier
 	mkdir -p "$2"
@@ -40,6 +42,7 @@ prendre_depot() { # nom adresse commit
 
 while read -r nom version adresse empreinte; do
 	case "$nom" in '' | '#'*) continue ;; esac
+	case "$voulues" in '  ' | *" $nom "*) ;; *) continue ;; esac
 	echo "Source : $nom $version"
 	case "$adresse" in
 		*.git) prendre_depot "$nom" "$adresse" "$empreinte" ;;
