@@ -1,5 +1,10 @@
 //! La fenêtre : fait passer les actions, sert les médias, ouvre les dialogues. Rien d'autre.
 mod commandes;
+#[cfg(target_os = "macos")]
+mod corbeille;
+#[cfg(not(target_os = "macos"))]
+#[path = "corbeille_ailleurs.rs"]
+mod corbeille;
 mod demarrage;
 mod depot;
 mod fermeture;

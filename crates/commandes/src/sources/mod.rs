@@ -23,7 +23,7 @@ pub(crate) use dupliquer::{dupliquer, nommer, nommer_libre, Depart, Ecart};
 pub(crate) use lieux::dossier_de_l_atelier;
 pub(crate) use nuage::dans_le_nuage;
 pub(crate) use rapprocher::a_regarder;
-pub(crate) use releve::{relever, Fichier, Trace, ENTREES_MAX, NIVEAUX_MAX};
+pub(crate) use releve::{relatif, relever, Fichier, Trace, ENTREES_MAX, NIVEAUX_MAX};
 pub(crate) use relire::{relire, retrouver};
 
 #[cfg(test)]

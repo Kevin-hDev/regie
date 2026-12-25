@@ -79,14 +79,22 @@ impl Cache {
     /// Ramène le cache sous sa borne, en commençant par ce qui n'a pas servi depuis le plus longtemps.
     pub(crate) fn menage(&self) {
         self.depuis_le_menage.store(0, Ordering::Relaxed);
-        if let Err(panne) = self.ranger() {
+        if let Err(panne) = self.ranger(self.borne) {
             if panne.kind() != io::ErrorKind::NotFound {
                 eprintln!("cache non rangé : {:?}", panne.kind());
             }
         }
     }
 
-    fn ranger(&self) -> io::Result<()> {
+    /// Tout ce qui peut partir : ce qui a servi dans l'heure reste.
+    pub(crate) fn vider(&self) -> io::Result<()> {
+        match self.ranger(0) {
+            Err(panne) if panne.kind() != io::ErrorKind::NotFound => Err(panne),
+            _ => Ok(()),
+        }
+    }
+
+    fn ranger(&self, borne: u64) -> io::Result<()> {
         effacer_les_restes(&self.dossier)?;
         let (mut total, mut anciens) = (0, Vec::new());
         for entree in fs::read_dir(&self.dossier)? {
@@ -104,7 +112,7 @@ impl Cache {
             }
         }
         anciens.sort();
-        while total > self.borne {
+        while total > borne {
             let Some((_, octets, chemin)) = anciens.pop() else { break };
             match fs::remove_file(chemin) {
                 Ok(()) => total -= octets,

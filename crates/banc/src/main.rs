@@ -1,4 +1,5 @@
-//! `regie-banc --donnees <dossier> --personnel <dossier> [--port n] [--choix <dossier>] [--ecrans <dossier>] [--origine <adresse>] [--ecoute <dossier>]`
+//! `regie-banc --donnees <dossier> --personnel <dossier> [--port n] [--choix <dossier>] [--ecrans <dossier>] [--origine <adresse>] [--ecoute <dossier>] [--corbeille <dossier>]`
+mod corbeille;
 mod ecoute;
 
 use regie_banc::{ecouter_sur, servir, Banc};
@@ -9,7 +10,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::{env, process, thread};
 
-const OPTIONS: [&str; 7] = ["--port", "--donnees", "--personnel", "--choix", "--ecrans", "--origine", "--ecoute"];
+const OPTIONS: [&str; 8] = ["--port", "--donnees", "--personnel", "--choix", "--ecrans", "--origine", "--ecoute", "--corbeille"];
 
 fn lancer() -> Result<(), String> {
     let mut donnes = HashMap::new();
@@ -32,6 +33,9 @@ fn lancer() -> Result<(), String> {
     let mut regie = Regie::ouvrir(lieux, programmes, env!("CARGO_PKG_VERSION")).map_err(|e| e.to_string())?;
     if let Some(faux) = faux {
         regie = regie.avec_modele(faux.modele);
+    }
+    if let Some(corbeille) = dossier("--corbeille") {
+        regie = regie.avec_corbeille(corbeille::vers(corbeille));
     }
     let regie = Arc::new(regie);
     let (ecoute, port) = ecouter_sur(port).map_err(|e| format!("port impossible à ouvrir : {e}"))?;

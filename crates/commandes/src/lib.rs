@@ -29,6 +29,7 @@ mod journal;
 mod lecons;
 mod legendes;
 mod medias;
+mod menage;
 mod modele_ecoute;
 mod musique;
 mod noms;
@@ -57,6 +58,8 @@ use controle::Analyses;
 use etat::Etat;
 use journal::{Journal, Ligne};
 use medias::Medias;
+use menage::Menage;
+pub use menage::{Corbeille, PanneCorbeille};
 use modele_ecoute::Modele;
 pub use modele_ecoute::ModeleAttendu;
 pub use reconnaitre::extensions;
@@ -98,6 +101,8 @@ pub struct Regie {
     analyses: Arc<Analyses>,
     modele: Arc<Modele>,
     outils: Arc<outils::Outils>,
+    menage: Arc<Menage>,
+    corbeille: Option<Corbeille>,
 }
 
 impl Regie {
@@ -115,12 +120,18 @@ impl Regie {
         let travaux = Arc::new(Travaux::new(Arc::clone(&annonces), Arc::clone(&journal)));
         let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces)));
         let modele = Arc::new(Modele::new(ModeleAttendu::default(), &lieux.donnees, Arc::clone(&medias), Arc::clone(&annonces)));
-        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default() })
+        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), menage: Arc::default(), corbeille: None })
     }
 
     /// Un autre modèle que celui de Régie : minuscule, pour les essais et le banc. Aucune action ne le permet.
     pub fn avec_modele(mut self, attendu: ModeleAttendu) -> Self {
         self.modele = Arc::new(Modele::new(attendu, &self.lieux.donnees, Arc::clone(&self.medias), Arc::clone(&self.annonces)));
+        self
+    }
+
+    /// Sans elle, Régie refuse de jeter : elle n'efface jamais à la place.
+    pub fn avec_corbeille(mut self, corbeille: Corbeille) -> Self {
+        self.corbeille = Some(corbeille);
         self
     }
 
