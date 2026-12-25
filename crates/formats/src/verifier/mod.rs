@@ -5,6 +5,7 @@ mod bibliotheque;
 mod controle;
 mod finition;
 mod idees;
+mod outils;
 mod paroles;
 mod sorties;
 
@@ -180,6 +181,11 @@ impl Action {
             Self::RetirerIdees { idees } => idees::idees(idees),
             Self::CreerVideo { titre, .. } => nom(titre, "Le titre"),
             Self::RetirerChiffres { .. } | Self::Chiffres {} | Self::Idees {} | Self::Rattacher { .. } => Ok(()),
+            Self::ExaminerFichier { fichier } => outils::cible(fichier),
+            Self::Transformer { fichiers, outil } => outils::transformer(fichiers, outil),
+            Self::Jeter { fichiers } => outils::jeter(fichiers),
+            Self::OuvrirEnvoi { fichiers, .. } => outils::envoi(fichiers),
+            Self::Transformations {} | Self::ChercherMenage {} | Self::Menage {} | Self::ViderReste { .. } | Self::Envoi {} | Self::FermerEnvoi {} => Ok(()),
             Self::Analyser { .. } | Self::Planche { .. } | Self::Lecons {} | Self::RetirerLecon { .. } => Ok(()),
         }
     }

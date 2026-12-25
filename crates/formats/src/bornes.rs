@@ -103,3 +103,26 @@ pub const COTE_MAX: u32 = 8_192;
 pub const PLANCHE_IMAGES: usize = 12;
 /// Une onde se voit encore nette quand les pistes sont agrandies.
 pub const ONDE_BARRES: usize = 1_000;
+
+/// Fichiers donnés d'un coup à la boîte à outils.
+pub const OUTILS_FICHIERS: usize = 50;
+/// Les dernières transformations, dont Régie se souvient jusqu'à sa fermeture.
+pub const TRANSFORMATIONS_MAX: usize = 100;
+/// La plus petite et la plus grande taille qu'on puisse viser.
+pub const TAILLE_MIN_OCTETS: u64 = 100_000;
+pub const TAILLE_MAX_OCTETS: u64 = 100_000_000_000;
+pub const VERTICAL_LARGEUR: u32 = 1_080;
+pub const VERTICAL_HAUTEUR: u32 = 1_920;
+
+/// En dessous, un doublon ne vaut pas qu'on s'y arrête.
+pub const DOUBLON_OCTETS_MIN: u64 = 1_000_000;
+pub const OUBLIE_OCTETS_MIN: u64 = 200_000_000;
+pub const OUBLIE_JOURS: u32 = 90;
+/// Groupes de doublons, et gros fichiers, montrés chacun.
+pub const MENAGE_MAX: usize = 500;
+/// Fichiers jetés d'un coup.
+pub const JETER_MAX: usize = 1_000;
+
+pub const ENVOI_FICHIERS: usize = 10;
+/// Dix minutes : le temps de prendre une grosse vidéo par le Wi-Fi.
+pub const ENVOI_S: u64 = 600;

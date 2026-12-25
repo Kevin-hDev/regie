@@ -6,11 +6,9 @@ import type { Id } from '../plateforme/contrat/Id.ts';
 import type { Travail } from '../plateforme/contrat/Travail.ts';
 import { enErreur } from '../plateforme/plateforme.ts';
 import { aSonTour } from './envois.ts';
-import { ajouterTravail } from './relecture.ts';
+import { ajouterTravail, tourne } from './relecture.ts';
 import { useAction } from './useAction.ts';
 import { useLecture } from './useLecture.ts';
-
-export const tourne = ({ etat }: Travail): boolean => etat.type === 'en_attente' || etat.type === 'en_cours';
 
 type Demande = Extract<Action, { type: 'ecouter' | 'telecharger_modele' | 'choisir_modele' }>;
 

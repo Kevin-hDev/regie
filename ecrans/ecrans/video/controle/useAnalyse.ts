@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { aSonTour } from '../../../donnees/envois.ts';
 import { useAction } from '../../../donnees/useAction.ts';
 import { useLecture } from '../../../donnees/useLecture.ts';
-import { tourne } from '../../../donnees/useTravail.ts';
+import { tourne } from '../../../donnees/relecture.ts';
 import type { Id } from '../../../plateforme/contrat/Id.ts';
 import { enErreur } from '../../../plateforme/plateforme.ts';
 

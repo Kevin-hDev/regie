@@ -11,6 +11,8 @@ const TRAVAUX_MAX = 100;
 /** Où sert chaque élément se lit dans les vidéos : elles la relisent aussi. */
 const BIBLIOTHEQUE = ['bibliotheque', 'element'];
 
+export const tourne = ({ etat }: Travail): boolean => etat.type === 'en_attente' || etat.type === 'en_cours';
+
 export const ajouterTravail = (travaux: Travail[], travail: Travail): Travail[] =>
 	[...travaux.filter(({ id }) => id !== travail.id), travail].slice(-TRAVAUX_MAX);
 
@@ -63,9 +65,17 @@ export function relire(client: QueryClient, evenement: Evenement): void {
 		case 'outil_ecoute':
 			invalider('outil_ecoute');
 			return;
+		case 'envoi':
+			invalider('envoi');
+			return;
 		case 'travail':
 			client.setQueryData<Travail[]>(['travaux'], (avant) => avant && ajouterTravail(avant, evenement.travail));
 			// Une lecture partie avant l'annonce rendrait la liste d'avant.
 			if (client.isFetching({ queryKey: ['travaux'] }) > 0) invalider('travaux');
+			// Ni l'un ni l'autre n'a d'annonce à lui. L'avancée se lit dans les travaux : la relire ici quatre fois par seconde ne dirait rien de plus.
+			if (evenement.travail.genre === 'transformation' && evenement.travail.etat.type !== 'en_cours') invalider('transformations');
+			// Le fichier neuf est peut-être dans le dossier d'une vidéo ouverte.
+			if (evenement.travail.genre === 'transformation' && evenement.travail.etat.type === 'fini') invalider('video');
+			if (evenement.travail.genre === 'menage' && !tourne(evenement.travail)) invalider('menage');
 	}
 }

@@ -96,6 +96,21 @@ pub enum Reponse {
     Rattacher(Fait),
     CreerVideo(VideoCreee),
 
+    ExaminerFichier(FichierExamine),
+    /// Dans l'ordre des fichiers donnés.
+    Transformer(Vec<Travail>),
+    Transformations(Vec<Transformation>),
+
+    ChercherMenage(Travail),
+    Menage(MenageVu),
+    Jeter(Jetes),
+    ViderReste(Fait),
+
+    OuvrirEnvoi(EnvoiVu),
+    /// null : rien n'est ouvert.
+    Envoi(Option<EnvoiVu>),
+    FermerEnvoi(Fait),
+
     ArreterTravail(Fait),
     /// L'action annulée.
     Annuler(ActionPassee),

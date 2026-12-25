@@ -1,4 +1,4 @@
-use crate::{ChampElement, Chiffres, ChoixMusique, Compte, Consigne, Decoupe, DepartCouverture, EtatRetour, Etape, FormatSousTitres, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Passage, Piste, Point, Rayon, Reseau, Role, Sujet, Verdict};
+use crate::{ChampElement, Chiffres, ChoixMusique, Cible, Compte, Consigne, Decoupe, DepartCouverture, EtatRetour, Etape, FormatSousTitres, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Outil, Passage, Piste, Point, Rayon, Reseau, Reste, Role, Sujet, Verdict};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use ts_rs::TS;
@@ -152,6 +152,27 @@ pub enum Action {
     /// Une vidéo sans image, à la première étape de `liste`, dans un dossier à son nom ; l'accroche y ouvre son script.
     /// `source` : l'une de celles où chaque sous-dossier est une vidéo ; null, `Projets/` dans l'atelier.
     CreerVideo { titre: String, liste: Id, idee: Option<Id>, accroche: Option<Id>, source: Option<Id> },
+
+    // La boîte à outils
+    ExaminerFichier { fichier: Cible },
+    /// Un travail par fichier, l'un après l'autre. Les fichiers de départ ne changent pas.
+    Transformer { fichiers: Vec<Cible>, outil: Outil },
+    /// Celles demandées depuis l'ouverture de Régie, la plus récente d'abord.
+    Transformations {},
+
+    // Le ménage du disque
+    /// Regarde toutes les sources ; `menage` en montre ensuite le bilan.
+    ChercherMenage {},
+    Menage {},
+    /// Des fichiers du dernier bilan, vers la corbeille de l'ordinateur. L'un refusé n'empêche pas les autres.
+    Jeter { fichiers: Vec<Cible> },
+    ViderReste { reste: Reste },
+
+    // L'envoi au téléphone
+    /// Ouvre une page sur le Wi-Fi, à la place de celle qui l'était. `legende_de` : la légende de cette vidéo part aussi.
+    OuvrirEnvoi { fichiers: Vec<Cible>, legende_de: Option<Id> },
+    Envoi {},
+    FermerEnvoi {},
 
     ArreterTravail { travail: Id },
     /// La dernière action pas encore annulée si `action` est null.

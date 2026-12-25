@@ -4,7 +4,7 @@ import { BoutonIcone } from '../composants/Bouton.tsx';
 import { useAvis } from '../composants/Avis.tsx';
 import { useAction } from '../donnees/useAction.ts';
 import { useLecture } from '../donnees/useLecture.ts';
-import { tourne } from '../donnees/useTravail.ts';
+import { tourne } from '../donnees/relecture.ts';
 import { enErreur } from '../plateforme/plateforme.ts';
 import { EN_ATTENTE, GENRES, TRAVAUX, arreter } from '../textes/coquille.ts';
 import { fr } from '../textes/francais.ts';

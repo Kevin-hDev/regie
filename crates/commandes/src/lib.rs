@@ -158,6 +158,9 @@ impl Regie {
             Cible::Video { video, chemin } => self.fichier(video, chemin),
             Cible::Element { element } => bibliotheque::montrable(self, element, None),
             Cible::Preuve { element, preuve } => bibliotheque::montrable(self, element, Some(preuve)),
+            Cible::Lieu { lieu } => self.etat()?.autorisations.exiger(lieu),
+            // Jetable : le ménage et la boîte à outils branchent les leurs.
+            Cible::Source { .. } | Cible::Ouvrage { .. } => Err(erreurs::fichier_introuvable()),
         }
     }
 

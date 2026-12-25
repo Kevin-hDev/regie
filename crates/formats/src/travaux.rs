@@ -22,6 +22,12 @@ pub enum GenreTravail {
     Ecoute,
     /// Le modèle qui écoute.
     Telechargement,
+    /// Un fichier de la boîte à outils.
+    Transformation,
+    /// Doublons et gros fichiers oubliés.
+    Menage,
+    /// La page du téléphone, tant qu'elle est ouverte.
+    Envoi,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]

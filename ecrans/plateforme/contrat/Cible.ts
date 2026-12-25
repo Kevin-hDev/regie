@@ -2,6 +2,7 @@
 import type { Id } from "./Id.ts";
 
 /**
- * Un fichier à montrer dans le Finder ou l'Explorateur, ou à glisser vers une autre appli.
+ * Un fichier à montrer dans le Finder ou l'Explorateur, à glisser vers une autre appli, à transformer ou à envoyer.
+ * Les écrans ne le désignent que par ce que Régie leur a donné : aucun chemin complet ne vient d'eux.
  */
-export type Cible = { "type": "video", video: Id, chemin: string, } | { "type": "element", element: Id, } | { "type": "preuve", element: Id, preuve: Id, };
+export type Cible = { "type": "video", video: Id, chemin: string, } | { "type": "element", element: Id, } | { "type": "preuve", element: Id, preuve: Id, } | { "type": "lieu", lieu: string, } | { "type": "source", source: Id, chemin: string, } | { "type": "ouvrage", travail: Id, };

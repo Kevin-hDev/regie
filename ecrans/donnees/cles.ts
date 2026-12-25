@@ -1,7 +1,7 @@
 // Une clé par lecture. Ce qui tient à une vidéo commence par ['video', id] : une annonce la relit d'un coup.
 import type { Action } from '../plateforme/contrat/Action.ts';
 
-export type TypeLecture = 'demarrage' | 'videos' | 'video' | 'historique' | 'travaux' | 'lire_texte' | 'lire_version' | 'rechercher' | 'onde' | 'bibliotheque' | 'element' | 'lecons' | 'planche' | 'paroles' | 'outil_ecoute' | 'idees' | 'chiffres';
+export type TypeLecture = 'demarrage' | 'videos' | 'video' | 'historique' | 'travaux' | 'lire_texte' | 'lire_version' | 'rechercher' | 'onde' | 'bibliotheque' | 'element' | 'lecons' | 'planche' | 'paroles' | 'outil_ecoute' | 'idees' | 'chiffres' | 'examiner_fichier' | 'transformations' | 'menage' | 'envoi';
 export type Lecture<T extends TypeLecture = TypeLecture> = Extract<Action, { type: T }>;
 
 export function cleDe(action: Lecture): string[] {
@@ -16,6 +16,7 @@ export function cleDe(action: Lecture): string[] {
 		case 'planche': return ['planche', action.video];
 		case 'rechercher': return ['rechercher', action.texte];
 		case 'element': return ['element', action.element];
+		case 'examiner_fichier': return ['examiner_fichier', JSON.stringify(action.fichier)];
 		default: return [action.type];
 	}
 }

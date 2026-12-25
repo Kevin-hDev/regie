@@ -8,7 +8,7 @@ import { cleDe } from './cles.ts';
 import { creerClient, reprendre } from './client.ts';
 import { poserEtape, relire, relireOuvertes } from './relecture.ts';
 
-const CLES = [['demarrage'], ['videos'], ['video', 'a'], ['video', 'a', 'texte', 's.md'], ['video', 'a', 'paroles'], ['video', 'b'], ['historique'], ['rechercher', 'pain'], ['bibliotheque'], ['element', 'e'], ['travaux'], ['lecons'], ['idees'], ['chiffres'], ['outil_ecoute']];
+const CLES = [['demarrage'], ['videos'], ['video', 'a'], ['video', 'a', 'texte', 's.md'], ['video', 'a', 'paroles'], ['video', 'b'], ['historique'], ['rechercher', 'pain'], ['bibliotheque'], ['element', 'e'], ['travaux'], ['lecons'], ['idees'], ['chiffres'], ['outil_ecoute'], ['transformations'], ['menage'], ['envoi']];
 
 function rempli() {
 	const client = creerClient();
@@ -36,6 +36,24 @@ test('le modèle qui écoute change : seul son état se relit', () => {
 	relire(client, { type: 'outil_ecoute' });
 	assert.deepEqual(perimees(client), ['outil_ecoute']);
 	client.clear();
+});
+
+test('une transformation, une recherche de fichiers en trop et un envoi ne relisent que leur zone', () => {
+	const apres = (evenement: Parameters<typeof relire>[1]) => {
+		const client = rempli();
+		relire(client, evenement);
+		const relues = perimees(client);
+		client.clear();
+		return relues;
+	};
+	const travail = (genre: 'transformation' | 'menage', etat: { type: 'en_attente' } | { type: 'en_cours'; part: number } | { type: 'fini'; adresse: null } | { type: 'arrete' }) => apres({ type: 'travail', travail: { id: 't', genre, video: null, etat } });
+	assert.deepEqual(travail('transformation', { type: 'en_attente' }), ['transformations']);
+	assert.deepEqual(travail('transformation', { type: 'en_cours', part: 0.5 }), []);
+	assert.deepEqual(travail('transformation', { type: 'arrete' }), ['transformations']);
+	assert.deepEqual(travail('transformation', { type: 'fini', adresse: null }), ['video/a', 'video/a/texte/s.md', 'video/a/paroles', 'video/b', 'transformations']);
+	assert.deepEqual(travail('menage', { type: 'en_cours', part: 0.5 }), []);
+	assert.deepEqual(travail('menage', { type: 'fini', adresse: null }), ['menage']);
+	assert.deepEqual(apres({ type: 'envoi' }), ['envoi']);
 });
 
 test('les idées qui changent ne relisent qu’elles, l’historique et la recherche', () => {

@@ -45,6 +45,17 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::TelechargerModele {} => Reponse::TelechargerModele(modele_ecoute::telecharger(regie)?),
         Action::ChoisirModele { lieu } => Reponse::ChoisirModele(modele_ecoute::choisir(regie, &lieu)?),
         Action::EffacerModele {} => Reponse::EffacerModele(modele_ecoute::effacer(regie)?),
+        // Jetable : chaque bras part quand sa partie de la tranche 6 est branchée.
+        Action::ExaminerFichier { .. }
+        | Action::Transformer { .. }
+        | Action::Transformations {}
+        | Action::ChercherMenage {}
+        | Action::Menage {}
+        | Action::Jeter { .. }
+        | Action::ViderReste { .. }
+        | Action::OuvrirEnvoi { .. }
+        | Action::Envoi {}
+        | Action::FermerEnvoi {} => return Err(refus(CodeErreur::Interne, "Cette fonction n'est pas encore branchée.")),
         courte => return sous_verrou(regie, courte),
     })
 }
@@ -145,7 +156,17 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         | Action::OutilEcoute {}
         | Action::TelechargerModele {}
         | Action::ChoisirModele { .. }
-        | Action::EffacerModele {} => return Err(refus(CodeErreur::Interne, "Régie n'a pas pu faire cette action. Relance-la, puis recommence.")),
+        | Action::EffacerModele {}
+        | Action::ExaminerFichier { .. }
+        | Action::Transformer { .. }
+        | Action::Transformations {}
+        | Action::ChercherMenage {}
+        | Action::Menage {}
+        | Action::Jeter { .. }
+        | Action::ViderReste { .. }
+        | Action::OuvrirEnvoi { .. }
+        | Action::Envoi {}
+        | Action::FermerEnvoi {} => return Err(refus(CodeErreur::Interne, "Régie n'a pas pu faire cette action. Relance-la, puis recommence.")),
     };
     annoncer(etat, &reponse);
     Ok(reponse)

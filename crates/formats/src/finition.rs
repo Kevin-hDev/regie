@@ -50,13 +50,3 @@ pub enum DepartCouverture {
     /// Une image de la bibliothèque.
     Element { element: Id },
 }
-
-/// Un fichier à montrer dans le Finder ou l'Explorateur, ou à glisser vers une autre appli.
-#[derive(Clone, Debug, PartialEq, Deserialize, TS)]
-#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
-#[ts(export)]
-pub enum Cible {
-    Video { video: Id, chemin: String },
-    Element { element: Id },
-    Preuve { element: Id, preuve: Id },
-}
