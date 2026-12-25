@@ -50,6 +50,8 @@ pub struct Demarrage {
     pub illisibles: Vec<String>,
     /// Copies « en conflit » laissées par iCloud, OneDrive ou Dropbox : montrées, jamais fusionnées toutes seules.
     pub conflits: Vec<String>,
+    /// Où sont les fichiers que l'utilisateur avait mis dans l'exemple avant de le quitter. null s'il n'y en a jamais eu.
+    pub exemple_garde: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]

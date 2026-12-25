@@ -97,11 +97,53 @@ fn une_suite_de_frappes_s_annule_d_un_coup() {
     assert_eq!(fs::read_to_string(banc.chemin("videos/v0/s.txt")).unwrap(), "avant");
 }
 
+fn lire_version(banc: &Banc, id: &Id, version: &Id) -> String {
+    let Reponse::LireVersion(texte) = banc.ok(json!({ "type": "lire_version", "video": id, "chemin": "v0/s.txt", "version": version })) else { unreachable!() };
+    texte
+}
+
+#[test]
+fn un_dossier_de_versions_rempli_par_quelqu_un_d_autre_n_en_montre_que_vingt() {
+    let banc = Banc::pret();
+    let id = banc.poser_fiches(1).remove(0);
+    banc.poser("videos/v0/s.txt", "texte", 1);
+    let cle = &crate::reperes::empreinte(b"v0/s.txt")[..32];
+    (0..60).for_each(|i| banc.poser(&format!("Regie/textes/{id}/{cle}/z{i:02}.txt"), "x", 1));
+    let versions = lire(&banc, &id, "v0/s.txt").versions;
+    assert_eq!((versions.len(), versions[0].id.as_str()), (20, "z59"));
+}
+
+#[test]
+fn le_texte_defait_se_retrouve_dans_les_versions() {
+    let (banc, id) = pret(b"avant");
+    ecrire(&banc, &id, "ma plus belle phrase", &lire(&banc, &id, "v0/s.txt").empreinte).unwrap();
+    banc.ok(json!({ "type": "annuler", "action": null }));
+    let lu = lire(&banc, &id, "v0/s.txt");
+    assert_eq!((lu.contenu.as_str(), lire_version(&banc, &id, &lu.versions[0].id).as_str()), ("avant", "ma plus belle phrase"));
+}
+
+#[test]
+fn vingt_ecritures_s_annulent_a_la_suite_et_se_retrouvent_toutes() {
+    let (banc, id) = pret(b"texte 0");
+    for i in 1..=20 {
+        // Une autre action entre deux écritures, sinon elles n'en feraient qu'une.
+        banc.retour(&id, "entre-temps").unwrap();
+        ecrire(&banc, &id, &format!("texte {i}"), &lire(&banc, &id, "v0/s.txt").empreinte).unwrap();
+    }
+    for i in (0..20).rev() {
+        banc.ok(json!({ "type": "annuler", "action": null }));
+        assert_eq!(lire(&banc, &id, "v0/s.txt").contenu, format!("texte {i}"));
+        banc.ok(json!({ "type": "annuler", "action": null }));
+    }
+    let gardees: Vec<String> = lire(&banc, &id, "v0/s.txt").versions.iter().map(|v| lire_version(&banc, &id, &v.id)).collect();
+    assert_eq!(gardees, (1..=20).map(|i| format!("texte {i}")).collect::<Vec<_>>());
+}
+
 #[test]
 fn creer_un_texte_ajoute_txt_et_refuse_les_noms_dangereux() {
     let (banc, id) = pret(b"deja la");
     let creer = |nom: &str| banc.agir(json!({ "type": "creer_texte", "video": id, "nom": nom, "role": "script" }));
-    for nom in ["a/b", "a\\b", "..", ".cache", "a<b", "a:b", "quoi?", "CON", "com1.txt", "fin.", "fin ", "s", "s.TXT"] {
+    for nom in ["a/b", "a\\b", "..", ".cache", "a<b", "a:b", "quoi?", "CON", "com1.txt", "conin$", "CONOUT$.md", "COM¹", "lpt³.txt", "fin.", "fin ", "s", "s.TXT"] {
         assert_eq!(code(creer(nom)), CodeErreur::DemandeInvalide, "{nom:?}");
     }
     assert_eq!(fs::read_to_string(banc.chemin("videos/v0/s.txt")).unwrap(), "deja la");

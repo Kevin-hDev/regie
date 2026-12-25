@@ -1,5 +1,7 @@
 //! Vérifie une demande à son arrivée, une seule fois : longueurs, bornes, valeurs permises. Les chemins se vérifient sur le disque.
-use crate::{bornes::*, Action, CodeErreur, Erreur, ListeEtapes, Point};
+//! Vérifie aussi ce qui est écrit dans l'atelier, à sa lecture et avant de l'écrire : des plafonds seulement. Un nom de fichier
+//! peut donner un titre vide, et une liste retouchée à la main n'avoir qu'une étape : rien de cela n'encombre la mémoire.
+use crate::{bornes::*, Action, CodeErreur, Erreur, Fiche, FicheAtelier, ListeEtapes, Point};
 use std::collections::HashSet;
 
 fn refus(message: &str) -> Erreur {
@@ -14,6 +16,14 @@ fn nom(texte: &str, quoi: &str) -> Result<(), Erreur> {
         return Err(refus(&format!("{quoi} est trop long, ou contient un caractère interdit. {NOM_CARACTERES} caractères au plus.")));
     }
     Ok(())
+}
+
+fn noms_courts<'a>(mut noms: impl Iterator<Item = &'a String>) -> bool {
+    noms.all(|n| n.chars().count() <= NOM_CARACTERES)
+}
+
+fn chemins_courts<'a>(mut chemins: impl Iterator<Item = &'a String>) -> bool {
+    chemins.all(|c| c.len() <= CHEMIN_CARACTERES)
 }
 
 fn chemin(texte: &str) -> Result<(), Erreur> {
@@ -69,6 +79,37 @@ pub(crate) fn listes(listes: &[ListeEtapes]) -> Result<(), Erreur> {
         }
     }
     Ok(())
+}
+
+impl Fiche {
+    pub fn verifier(&self) -> Result<(), Erreur> {
+        if self.retours.len() > RETOURS_MAX {
+            return Err(refus(&format!("Une vidéo a {RETOURS_MAX} retours au plus. Supprime ceux qui sont clos.")));
+        }
+        let noms = [&self.titre, &self.creee_le, &self.modifiee_le].into_iter().chain(self.pieces.values().map(|p| &p.repere.bouts)).chain(self.retours.iter().map(|r| &r.cree_le));
+        let mut textes = self.retours.iter().flat_map(|r| [Some(&r.texte), r.reponse.as_ref()]).flatten();
+        let chemins = std::iter::once(&self.dossier).chain(self.pieces.values().map(|p| &p.chemin));
+        if noms_courts(noms) && chemins_courts(chemins) && textes.all(|t| t.chars().count() <= RETOUR_CARACTERES) {
+            Ok(())
+        } else {
+            Err(refus("Un texte ou un nom de fichier de cette vidéo est trop long. Raccourcis-le, puis recommence."))
+        }
+    }
+}
+
+impl FicheAtelier {
+    pub fn verifier(&self) -> Result<(), Erreur> {
+        let etapes = || self.listes.iter().flat_map(|l| &l.etapes);
+        let noms = std::iter::once(&self.cree_le).chain(self.listes.iter().map(|l| &l.nom)).chain(etapes().map(|e| &e.nom)).chain(self.sources.iter().map(|s| &s.nom));
+        let trop = self.listes.len() > LISTES_MAX || self.listes.iter().any(|l| l.etapes.len() > ETAPES_MAX) || self.sources.len() > SOURCES_MAX;
+        if trop || self.sources.iter().any(|s| s.ignores.len() > IGNORES_MAX) {
+            Err(refus("Il y a trop de listes, d'étapes ou de dossiers de vidéos. Retires-en, puis recommence."))
+        } else if noms_courts(noms) && chemins_courts(self.sources.iter().flat_map(|s| &s.ignores)) {
+            Ok(())
+        } else {
+            Err(refus("Un nom de liste, d'étape ou de dossier est trop long. Raccourcis-le, puis recommence."))
+        }
+    }
 }
 
 impl Action {

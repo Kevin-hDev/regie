@@ -1,10 +1,12 @@
 //! L'atelier ouvert : le créer, l'ouvrir, le relire, trouver ses sources.
-use crate::ecriture::ecrire;
+use crate::chemins::{lire_morceau, morceau, Sorte};
+use crate::ecriture::{ecrire, est_temporaire};
 use crate::erreurs::{disque, refus, trop_recent, video_introuvable};
 use crate::fiches::{self, Fiches};
 use crate::horloge::{maintenant, nouvel_id};
 use crate::verrou::{self, Verrou};
 use crate::{etapes, historique};
+use regie_formats::bornes::ATELIER_OCTETS;
 use regie_formats::{CodeErreur, Erreur, Fiche, FicheAtelier, Id, Modele, VERSION_ATELIER};
 use std::fs;
 use std::io::ErrorKind;
@@ -18,17 +20,33 @@ pub(crate) struct Atelier {
     _verrou: Verrou,
 }
 
-const SANS_IMPORTANCE: [&str; 4] = [".DS_Store", "desktop.ini", "Thumbs.db", ".verrou"];
+/// Le dossier où Régie copie ce qu'on lui dépose, dans l'atelier.
+pub(crate) const VIDEOS: &str = "Videos";
+pub(crate) const PRINCIPAL: &str = "atelier.json";
+pub(crate) const SANS_IMPORTANCE: [&str; 4] = [".DS_Store", "desktop.ini", "Thumbs.db", ".verrou"];
 
 pub(crate) fn lire_fiche_atelier(racine: &Path) -> Result<FicheAtelier, Erreur> {
-    let illisible = || refus(CodeErreur::FichierIllisible, "Le fichier principal de l'atelier est illisible. Récupère une copie de sauvegarde, ou choisis un autre dossier.");
-    let octets = fs::read(racine.join("atelier.json")).map_err(disque)?;
+    let illisible = || refus(CodeErreur::FichierIllisible, "Le fichier principal du dossier de Régie est illisible. Récupère une copie de sauvegarde, ou choisis un autre dossier.");
+    let octets = lire_morceau(racine, PRINCIPAL, ATELIER_OCTETS)?.ok_or_else(|| disque(ErrorKind::NotFound.into()))?;
     let valeur: serde_json::Value = serde_json::from_slice(&octets).map_err(|_| illisible())?;
     let recent = valeur.get("version").and_then(|v| v.as_u64()).is_some_and(|v| v > u64::from(VERSION_ATELIER));
-    serde_json::from_value(valeur).map_err(|_| if recent { trop_recent() } else { illisible() })
+    let refuse = || if recent { trop_recent() } else { illisible() };
+    let fiche: FicheAtelier = serde_json::from_value(valeur).map_err(|_| refuse())?;
+    fiche.verifier().map_err(|_| refuse())?;
+    Ok(fiche)
 }
 
-fn vide(racine: &Path) -> Result<bool, Erreur> {
+/// Ce qui s'écrit dans `atelier.json` : refusé d'avance si Régie ne pouvait plus le relire.
+pub(crate) fn en_texte(fiche: &FicheAtelier) -> Result<String, Erreur> {
+    fiche.verifier()?;
+    let texte = serde_json::to_string_pretty(fiche).map_err(|e| disque(e.into()))?;
+    if texte.len() as u64 > ATELIER_OCTETS {
+        return Err(refus(CodeErreur::Plein, "Régie retient trop de vidéos retirées. Retire un dossier de vidéos dont tu ne te sers plus, puis recommence."));
+    }
+    Ok(texte)
+}
+
+pub(crate) fn vide(racine: &Path) -> Result<bool, Erreur> {
     let entrees = match fs::read_dir(racine) {
         Ok(e) => e,
         Err(panne) if panne.kind() == ErrorKind::NotFound => return Ok(true),
@@ -38,7 +56,7 @@ fn vide(racine: &Path) -> Result<bool, Erreur> {
     for entree in entrees {
         let nom = entree.map_err(disque)?.file_name().to_string_lossy().into_owned();
         // Les restes d'une création coupée ne comptent pas non plus.
-        if !SANS_IMPORTANCE.contains(&nom.as_str()) && !nom.ends_with(".regie-tmp") {
+        if !SANS_IMPORTANCE.contains(&nom.as_str()) && !est_temporaire(&nom) {
             return Ok(false);
         }
     }
@@ -47,7 +65,8 @@ fn vide(racine: &Path) -> Result<bool, Erreur> {
 
 /// Ouvre l'atelier s'il y en a un (le modèle est alors ignoré), sinon le crée dans un dossier vide ou absent.
 pub(crate) fn choisir(racine: &Path, donnees: &Path, modele: Modele) -> Result<Atelier, Erreur> {
-    if racine.join("atelier.json").exists() {
+    let principal = morceau(racine, PRINCIPAL, Sorte::Fichier)?;
+    if principal.exists() {
         return ouvrir(racine, donnees);
     }
     if !vide(racine)? {
@@ -56,8 +75,7 @@ pub(crate) fn choisir(racine: &Path, donnees: &Path, modele: Modele) -> Result<A
     fs::create_dir_all(racine).map_err(disque)?;
     let verrou = verrou::prendre(racine)?;
     let fiche = FicheAtelier { version: VERSION_ATELIER, id: nouvel_id(), revision: 1, listes: etapes::listes(modele), sources: Vec::new(), cree_le: maintenant() };
-    let octets = serde_json::to_vec_pretty(&fiche).map_err(|e| disque(e.into()))?;
-    ecrire(&racine.join("atelier.json"), &octets).map_err(disque)?;
+    ecrire(&principal, en_texte(&fiche)?.as_bytes()).map_err(disque)?;
     Ok(Atelier { racine: racine.into(), donnees: donnees.into(), fiche, fiches: Fiches::default(), _verrou: verrou })
 }
 
@@ -72,6 +90,10 @@ pub(crate) fn ouvrir(racine: &Path, donnees: &Path) -> Result<Atelier, Erreur> {
 impl Atelier {
     /// Termine ce qu'une coupure a laissé, puis relit tout.
     pub(crate) fn relire(&mut self) -> Result<(), Erreur> {
+        // Ceux-là ne servent que plus tard : un atelier piégé se refuse tout de suite. Les autres se lisent ici même.
+        for dossier in ["historique", "textes", VIDEOS] {
+            morceau(&self.racine, dossier, Sorte::Dossier)?;
+        }
         historique::terminer(self)?;
         self.fiche = lire_fiche_atelier(&self.racine)?;
         self.fiches = fiches::charger(&self.racine)?;

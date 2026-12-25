@@ -3,7 +3,10 @@ use regie_formats::{CodeErreur, Erreur};
 use std::cell::Cell;
 use std::io::ErrorKind;
 
-thread_local! { static DETAIL: Cell<Option<ErrorKind>> = const { Cell::new(None) }; }
+thread_local! {
+    static DETAIL: Cell<Option<ErrorKind>> = const { Cell::new(None) };
+    static REMIS: Cell<Option<ErrorKind>> = const { Cell::new(None) };
+}
 
 pub(crate) fn refus(code: CodeErreur, message: &str) -> Erreur {
     Erreur::new(code, message)
@@ -22,8 +25,34 @@ pub(crate) fn disque(panne: std::io::Error) -> Erreur {
     refus(CodeErreur::Disque, message)
 }
 
+/// Ce que certains disques réseau ne savent pas faire. Rust laisse sans nom le code que le Mac rend dans ce cas.
+pub(crate) fn pas_sur_ce_disque(panne: &std::io::Error) -> bool {
+    #[cfg(target_os = "macos")]
+    if panne.raw_os_error() == Some(rustix::io::Errno::NOTSUP.raw_os_error()) {
+        return true;
+    }
+    panne.kind() == ErrorKind::Unsupported
+}
+
 pub(crate) fn detail() -> Option<ErrorKind> {
     DETAIL.take()
+}
+
+/// L'action est faite, il ne restait qu'à ranger derrière elle : dire « raté » ferait recommencer, ou reprendre, ce qui est écrit.
+/// Le même rangement se refait à la prochaine action.
+pub(crate) fn ranger_plus_tard(rangement: Result<(), Erreur>) {
+    if rangement.is_err() {
+        remettre(detail().unwrap_or(ErrorKind::Other));
+    }
+}
+
+/// Pour le journal : une action réussie qui laisse quelque chose à finir.
+pub(crate) fn remettre(panne: ErrorKind) {
+    REMIS.set(Some(panne));
+}
+
+pub(crate) fn remis() -> Option<String> {
+    REMIS.take().map(|panne| format!("rangement remis {panne:?}"))
 }
 
 pub(crate) fn video_introuvable() -> Erreur {

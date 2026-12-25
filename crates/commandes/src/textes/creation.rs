@@ -14,8 +14,8 @@ use std::path::Path;
 /// Un nom qui marche sur Mac comme sur Windows, puisqu'un atelier passe de l'un à l'autre.
 fn nom_complet(nom: &str) -> Result<String, Erreur> {
     let souche = nom.split('.').next().unwrap_or("").trim_end().to_ascii_uppercase();
-    let numerote = |p: &str| souche.strip_prefix(p).is_some_and(|n| n.len() == 1 && n.bytes().all(|o| o.is_ascii_digit()));
-    let reserve = matches!(souche.as_str(), "CON" | "PRN" | "AUX" | "NUL") || numerote("COM") || numerote("LPT");
+    let numerote = |p: &str| souche.strip_prefix(p).is_some_and(|n| matches!(n.as_bytes(), [b'0'..=b'9']) || matches!(n, "¹" | "²" | "³"));
+    let reserve = matches!(souche.as_str(), "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$") || numerote("COM") || numerote("LPT");
     if reserve || nom.contains(['/', '\\', '<', '>', ':', '"', '|', '?', '*']) || nom.chars().any(char::is_control) || nom.starts_with('.') || nom.ends_with(['.', ' ']) {
         return Err(refus(CodeErreur::DemandeInvalide, "Ce nom ne peut pas servir pour un fichier. Évite les signes comme / \\ : * ? \" < > |, et ne finis ni par un point ni par une espace."));
     }
@@ -41,8 +41,10 @@ pub(crate) fn creer(atelier: &mut Atelier, sources: &Sources, video: &Id, nom: &
     }
     let defaire = Defaire::Cree { video: video.clone(), chemin: relatif.clone(), apres: empreinte(b"") };
     if let Err(echec) = historique::inscrire(atelier, Entree::nouvelle("Texte créé", Some(video.clone()), vec![defaire]), changements) {
-        // L'action échoue : le fichier vide qu'on vient de créer ne doit pas rester.
-        crate::ecriture::effacer(&fichier).map_err(disque)?;
+        // Déjà notée, l'action se finira, et la fiche désignera ce fichier. Sinon, il ne doit pas rester.
+        if !historique::en_suspens(atelier) {
+            crate::ecriture::effacer(&fichier).map_err(disque)?;
+        }
         return Err(echec);
     }
     Ok(FichierVu { chemin: relatif, nom, genre: Genre::Texte, octets: 0, modifie_le: maintenant(), role, adresse: None })

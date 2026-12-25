@@ -1,4 +1,7 @@
 //! La seule façon d'écrire : à côté, `sync_all`, renommage. À tout instant le fichier est entier.
+#[cfg(unix)]
+use crate::erreurs::{pas_sur_ce_disque, remettre};
+use crate::reconnaitre::compose;
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -12,7 +15,25 @@ pub(crate) fn pas() -> io::Result<()> {
 }
 
 pub(crate) fn ecrire(chemin: &Path, contenu: &[u8]) -> io::Result<()> {
-    poser(chemin, contenu, File::sync_all).map(drop)
+    poser(chemin, contenu, File::sync_all)?;
+    // Le fichier est en place, entier : dire « raté » ferait recommencer, ou croire perdu, ce qui est écrit.
+    #[cfg(unix)]
+    if let Err(panne) = rendre_le_nom_durable(chemin) {
+        remettre(panne.kind());
+    }
+    Ok(())
+}
+
+/// Le contenu est sur le disque, mais son nouveau nom vit dans le dossier : une panne de courant peut encore le perdre.
+#[cfg(unix)]
+fn rendre_le_nom_durable(chemin: &Path) -> io::Result<()> {
+    pas()?;
+    let dossier = chemin.parent().ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?;
+    match File::open(dossier)?.sync_all() {
+        // Des disques réseau ne savent pas le faire pour un dossier, et le disent de l'une de ces deux façons.
+        Err(panne) if !pas_sur_ce_disque(&panne) && panne.kind() != io::ErrorKind::InvalidInput => Err(panne),
+        _ => Ok(()),
+    }
 }
 
 /// Pour un lot dont le contenu est déjà noté ailleurs. Rien n'est sûr avant `sync_all` sur le dernier fichier rendu.
@@ -92,9 +113,45 @@ pub(crate) fn effacer_les_restes(dossier: &Path) -> io::Result<()> {
 /// Un fichier déjà absent n'est pas une panne.
 pub(crate) fn effacer(chemin: &Path) -> io::Result<()> {
     pas()?;
-    match fs::remove_file(chemin) {
-        Err(panne) if panne.kind() != io::ErrorKind::NotFound => Err(panne),
-        _ => Ok(()),
+    retirer(chemin, |c| fs::remove_file(c))
+}
+
+/// Vide, sinon c'est une panne.
+pub(crate) fn effacer_dossier(chemin: &Path) -> io::Result<()> {
+    retirer(chemin, |c| fs::remove_dir(c))
+}
+
+/// Sur un disque exFAT, le Mac montre les accents décomposés, et dit « absent » quand on efface sous cette forme un nom composé
+/// qu'il vient pourtant de lire.
+fn retirer(chemin: &Path, geste: impl Fn(&Path) -> io::Result<()>) -> io::Result<()> {
+    let absent = |panne: &io::Error| panne.kind() == io::ErrorKind::NotFound;
+    match geste(chemin) {
+        Err(panne) if absent(&panne) => {}
+        rendu => return rendu,
+    }
+    if chemin.symlink_metadata().is_err_and(|panne| absent(&panne)) {
+        return Ok(());
+    }
+    let nom = chemin.file_name().unwrap_or_default().to_string_lossy();
+    geste(&chemin.with_file_name(compose(&nom).as_ref())).map_err(|panne| if absent(&panne) { io::Error::other("toujours là") } else { panne })
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod essais {
+    use super::*;
+
+    #[test]
+    fn un_nom_que_le_disque_ne_reconnait_que_compose_s_efface_quand_meme() {
+        let dossier = tempfile::tempdir().unwrap();
+        let comme_exfat = |c: &Path| if c.ends_with("l\u{e9}gende") { fs::remove_file(c) } else { Err(io::ErrorKind::NotFound.into()) };
+        let (compose, decompose) = (dossier.path().join("l\u{e9}gende"), dossier.path().join("le\u{301}gende"));
+        fs::write(&compose, "texte").unwrap();
+        retirer(&decompose, comme_exfat).unwrap();
+        assert!(!compose.exists());
+        // Absent pour de bon : rien à dire. Toujours là : jamais passé pour effacé.
+        retirer(&decompose, comme_exfat).unwrap();
+        fs::write(dossier.path().join("autre"), "texte").unwrap();
+        assert!(retirer(&dossier.path().join("autre"), comme_exfat).is_err());
     }
 }
 

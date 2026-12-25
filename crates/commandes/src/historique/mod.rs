@@ -3,16 +3,18 @@ mod annuler;
 mod intention;
 
 pub(crate) use annuler::{annuler, liste};
-pub(crate) use intention::{en_suspens, terminer};
+pub(crate) use intention::{en_suspens, est_une_intention, terminer};
 
-use crate::atelier::{lire_fiche_atelier, Atelier};
-use crate::erreurs::{change_ailleurs, disque, trop_recent};
+use crate::atelier::{self, lire_fiche_atelier, Atelier, PRINCIPAL};
+use crate::chemins::{morceau, poids, Sorte};
+use crate::erreurs::{change_ailleurs, disque, refus, trop_recent};
 use crate::fiches;
 use crate::fusion::fusionner;
 use crate::horloge::{id_date, maintenant};
 use crate::reperes::empreinte;
 use intention::{Ecriture, Intention};
-use regie_formats::{Auteur, Erreur, Fiche, FicheAtelier, Id, VERSION_ATELIER, VERSION_FICHE};
+use regie_formats::bornes::FICHES_OCTETS;
+use regie_formats::{Auteur, CodeErreur, Erreur, Fiche, FicheAtelier, Id, VERSION_ATELIER, VERSION_FICHE};
 use serde::{Deserialize, Serialize};
 
 pub(crate) const VERSION_ENTREE: u32 = 1;
@@ -77,10 +79,11 @@ fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, mut entree: Op
     let mut fiches_apres = Vec::new();
     let mut atelier_apres = None;
     let mut defaire = Vec::new();
+    let mut octets = atelier.fiches.octets;
     for changement in changements {
         match changement {
             Changement::Fiche(id, voulue) => {
-                let sur_disque = fiches::lire(&atelier.racine.join(fiches::chemin(&id)))?;
+                let sur_disque = fiches::lire(&atelier.racine, &id)?;
                 if sur_disque.as_ref().is_some_and(|f| f.version > VERSION_FICHE) {
                     return Err(trop_recent());
                 }
@@ -95,7 +98,10 @@ fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, mut entree: Op
                     None => None,
                 };
                 let trace = apres.as_ref().map(fiches::trace).transpose()?;
-                ecritures.push(Ecriture::new(&atelier.racine, fiches::chemin(&id), apres.as_ref().map(json).transpose()?)?);
+                let (fichier, texte) = (fiches::chemin(&id), apres.as_ref().map(json).transpose()?);
+                octets += texte.as_ref().map_or(0, |t| t.len() as u64);
+                octets = octets.saturating_sub(poids(&atelier.racine, &fichier).unwrap_or(0));
+                ecritures.push(Ecriture::new(&atelier.racine, fichier, texte)?);
                 defaire.push(Defaire::Fiche { id: id.clone(), avant: sur_disque.map(Box::new), apres: trace });
                 fiches_apres.push((id, apres));
             }
@@ -105,11 +111,15 @@ fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, mut entree: Op
                     return Err(trop_recent());
                 }
                 let apres = reposer_atelier(&atelier.fiche, &voulu, &sur_disque).inspect_err(|_| atelier.fiche = sur_disque.clone())?;
-                ecritures.push(Ecriture::new(&atelier.racine, "atelier.json".into(), Some(json(&apres)?))?);
+                ecritures.push(Ecriture::new(&atelier.racine, PRINCIPAL.into(), Some(atelier::en_texte(&apres)?))?);
                 defaire.push(Defaire::Atelier { apres: trace_atelier(&apres)?, avant: Box::new(sur_disque) });
                 atelier_apres = Some(apres);
             }
         }
+    }
+    // Au-delà, elles ne se rechargeraient plus toutes.
+    if octets > FICHES_OCTETS {
+        return Err(refus(CodeErreur::Plein, "Tes vidéos ont trop de retours en tout. Supprime ceux qui sont clos, puis recommence."));
     }
     if let Some(entree) = &mut entree {
         defaire.append(&mut entree.defaire);
@@ -119,6 +129,7 @@ fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, mut entree: Op
     if let Some(fiche) = atelier_apres {
         atelier.fiche = fiche;
     }
+    atelier.fiches.octets = octets;
     for (id, fiche) in fiches_apres {
         rafraichir(&mut atelier.fiches, &id, fiche);
     }
@@ -152,10 +163,9 @@ pub(crate) fn noter_reperes(atelier: &mut Atelier, changements: Vec<Changement>)
 }
 
 pub(crate) fn derniere(atelier: &Atelier) -> Result<Option<Entree>, Erreur> {
-    let noms = fiches::noms(&atelier.racine.join("historique"))?;
-    Ok(noms.last().and_then(|nom| annuler::entree(atelier, nom)))
+    Ok(fiches::ids(&atelier.racine, "historique", ".json")?.last().and_then(|id| annuler::entree(atelier, id)))
 }
 
 pub(crate) fn reecrire(atelier: &Atelier, entree: &Entree) -> Result<(), Erreur> {
-    crate::ecriture::ecrire(&atelier.racine.join(chemin(&entree.id)), json(entree)?.as_bytes()).map_err(disque)
+    crate::ecriture::ecrire(&morceau(&atelier.racine, &chemin(&entree.id), Sorte::Fichier)?, json(entree)?.as_bytes()).map_err(disque)
 }

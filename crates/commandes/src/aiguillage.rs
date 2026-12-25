@@ -1,7 +1,7 @@
 //! Chaque action vers son domaine. Ce qui a changé est annoncé ensuite.
 use crate::etat::Etat;
 use crate::erreurs::refus;
-use crate::{demarrage, historique, medias, recherche, retours, sources, textes, videos, vues, Regie};
+use crate::{demarrage, exemple, historique, medias, recherche, retours, sources, textes, videos, vues, Regie};
 use regie_formats::{Action, CodeErreur, Erreur, Evenement, Fait, Reponse};
 
 /// Les actions qui lisent des dossiers ou attendent un travail prennent elles-mêmes le verrou, le temps qu'il faut.
@@ -23,6 +23,8 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::RetrouverSource { source, lieu } => Reponse::RetrouverSource(sources::retrouver(regie, &source, &lieu)?),
         Action::RelireSources {} => Reponse::RelireSources(sources::relire(regie)?),
         Action::ExaminerDepot { lieux } => Reponse::ExaminerDepot(sources::examiner_depot(regie, &lieux)?),
+        Action::EssayerExemple {} => Reponse::EssayerExemple(exemple::essayer(regie)?),
+        Action::QuitterExemple {} => Reponse::QuitterExemple(exemple::quitter(regie)?),
         courte => return sous_verrou(regie, courte),
     })
 }
@@ -51,7 +53,7 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::CreerTexte { video, nom, role } => Reponse::CreerTexte(textes::creer(etat.atelier(donnees)?, &sources, &video, &nom, role)?),
         Action::Historique {} => Reponse::Historique(historique::liste(etat.atelier(donnees)?, &sources)?),
         Action::Annuler { action } => Reponse::Annuler(historique::annuler(etat.atelier(donnees)?, &sources, action)?),
-        // ponytail: l'atelier d'exemple n'est pas encore écrit ; les autres sont servies par `aiguiller`.
+        // Servies par `aiguiller`.
         Action::EssayerExemple {}
         | Action::QuitterExemple {}
         | Action::Videos {}

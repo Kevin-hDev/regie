@@ -86,7 +86,7 @@ test('un dossier de Régie abîmé : en choisir un autre, sans toucher au premie
 	// D'abord un dossier qui sert déjà à autre chose, puis un dossier libre.
 	await reel.lancer('Films');
 	await page.goto(reel.adresse);
-	await expect(page.getByText("Le fichier principal de l'atelier est illisible")).toBeVisible();
+	await expect(page.getByText("Le fichier principal du dossier de Régie est illisible")).toBeVisible();
 	await expect(bouton(page, 'Réessayer')).toBeVisible();
 	await bouton(page, 'Choisir un autre dossier').click();
 	await expect(page.getByRole('alert')).toContainText('Ce dossier contient déjà autre chose');

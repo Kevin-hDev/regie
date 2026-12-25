@@ -12,6 +12,7 @@ crates/banc/        jamais livré : les vraies commandes derrière une adresse l
 ecrans/             React ; plateforme/ est la seule porte vers le reste
 ecrans/plateforme/contrat/   types et limites, fabriqués avec `cargo test -p regie-formats` ; ne se modifie pas à la main
 essais/             Playwright, contre le banc
+exemple/            les vidéos de l'exemple, embarquées dans l'appli ; se refont avec `node verifs/fabriquer-exemple.mjs`
 verifs/             contrôles du dépôt
 ```
 
@@ -83,8 +84,8 @@ interface Plateforme {
 L'atelier, un dossier visible choisi par l'utilisateur :
 
 ```
-atelier.json              FicheAtelier : étapes, sources
-fiches/<id>.json          Fiche : une par vidéo
+atelier.json              FicheAtelier : étapes, sources ; 32 Mo au plus
+fiches/<id>.json          Fiche : une par vidéo ; 16 Mo au plus, et 256 Mo pour toutes
 textes/<id>/<cle>/<version>.txt    20 versions par texte ; <cle> = empreinte du chemin
 historique/<id>.json      une par action annulable, 100 au plus
 Videos/                   une source, créée quand on y copie le premier fichier
@@ -95,14 +96,29 @@ Les fiches ne sont pas dans `videos/` : sur un disque qui ne distingue pas les m
 
 L'ordinateur, dans `Lieux::donnees` : `reglages.json` (emplacement de l'atelier et des sources), `cache/` (5 Go au plus, les plus anciens retirés d'abord), `journal.jsonl` (5 Mo au plus), `intention-<atelier>.json` (ce qu'on est en train d'écrire, relu après une coupure ; gardé hors de l'atelier pour qu'un autre ordinateur ne le rejoue pas).
 
+L'exemple, dans `Lieux::donnees` lui aussi :
+
+```
+exemple/exemple-regie.json    la marque : chaque fichier posé, sa taille et son empreinte
+exemple/Regie/                son atelier
+exemple/Potager au balcon/    sa source
+exemple/ordinateur/           ses propres réglages, le temps de le fabriquer
+exemple-garde/<date>/         ce que l'utilisateur y avait mis, ou remplacé
+```
+
+`reglages.json` porte un champ `exemple` : ses sources quand on y est, rien sinon. Il dit seul si on est dans l'exemple. L'atelier et les sources de l'utilisateur restent à côté, intacts. *Écraser ces champs puis les rétablir perdrait l'atelier de l'utilisateur à la première coupure.*
+
+- **Entrer** : la marque, les fichiers, l'atelier et ses fiches, puis `reglages.json`. Coupé avant ce dernier, on n'est pas dedans, et le démarrage suivant efface le reste.
+- **Sortir** : `reglages.json`, puis l'effacement. Coupé entre les deux, le démarrage suivant finit d'effacer.
+
 ## Règles
 
-1. **Écrire** : fichier à côté, `sync_all`, renommage, dans `ecriture.rs` seulement. Un lot de fiches se note d'abord en entier dans l'intention, puis ne vide le cache du disque qu'une fois, à la fin.
+1. **Écrire** : fichier à côté, `sync_all`, renommage, dans `ecriture.rs` seulement. Un lot de fiches se note d'abord en entier dans l'intention, puis ne vide le cache du disque qu'une fois, à la fin. Ce que Régie ne saurait pas relire ne s'écrit pas : l'action est refusée avant la première écriture. Une fois le fichier en place, un ménage qui échoue (rendre le nom durable, retirer les actions ou les versions en trop) se note au journal, et l'action est réussie. *Dire « raté » ferait effacer, ou refaire, ce qui est écrit.*
 2. **Révision** : une fiche est relue juste avant d'être écrite. Si sa révision a changé, la modification est reposée sur la version du disque quand elle porte sur autre chose ; sinon l'erreur est `change_ailleurs`.
-3. **Annuler** : une action garde l'état d'avant et l'empreinte de l'état d'après. Elle ne s'annule que si rien n'a changé depuis. L'annulation la retire de l'historique.
-4. **Chemins** : relatif, sans `..`, résolu liens compris, puis comparé à la source ou à l'atelier. Un dossier jamais passé par `autoriser` est refusé.
-5. **Fichiers de l'utilisateur** : jamais modifiés, sauf un texte qu'il modifie dans l'appli.
-6. **Lecture tolérante** : champ inconnu ignoré, champ manquant rempli par défaut, fichier illisible mis de côté et signalé. Une `version` plus récente que l'appli : lecture seule, et on le dit.
+3. **Annuler** : une action garde l'état d'avant et l'empreinte de l'état d'après. Elle ne s'annule que si rien n'a changé depuis. L'annulation la retire de l'historique. Elle ne touche qu'à des textes : celui qu'elle remplace est d'abord gardé dans `textes/`, et celui qu'elle efface doit être encore vide. La liste montre toujours la plus récente, quoi qu'elle pèse, puis les autres tant qu'elles tiennent ensemble dans 128 Mo. *Une action sur des milliers de vidéos pèse des centaines de Mo.*
+4. **Chemins** : relatif, sans `..`, résolu liens compris, puis comparé à la source ou à l'atelier. Un dossier jamais passé par `autoriser` est refusé. L'atelier peut venir de quelqu'un d'autre : chacun de ses morceaux passe par `chemins::morceau`, qui refuse un lien ou une autre sorte de fichier ; seule la racine peut être un lien, puisque l'utilisateur l'a choisie.
+5. **Fichiers de l'utilisateur** : jamais modifiés, sauf un texte qu'il modifie dans l'appli. Un seul endroit efface un dossier entier, `exemple/effacer.rs` : il ne reçoit aucun chemin, ne suit aucun lien et refuse un dossier sans marque. Il n'efface que ce que Régie a écrit : dans l'atelier de l'exemple, ce qui porte la place et le nom exacts d'un de ses fichiers ; à côté des vidéos, les fichiers de la marque restés tels quels, les textes de la marque même retouchés, et les textes vides ; partout, les fichiers du système (`.DS_Store`…). Tout le reste part dans `exemple-garde/`, `Videos/` compris, et l'appli dit où. *L'utilisateur a pu supprimer l'original depuis.*
+6. **Lecture tolérante** : champ inconnu ignoré, champ manquant rempli par défaut, fichier illisible mis de côté et signalé. Une `version` plus récente que l'appli : lecture seule, et on le dit. Un fichier de l'atelier ou un texte se lit par `chemins::lire_borne` : fichier ordinaire vérifié avant de l'ouvrir, et taille bornée. Une fiche, `atelier.json` ou une action de l'historique qui dépasse ce que Régie peut écrire (`formats/verifier.rs`) compte pour illisible : signalée ou passée, jamais écrasée.
 7. **Programmes** : arguments en liste, durée bornée, arrêtables, `-nostdin -protocol_whitelist file,pipe`.
 8. **Travaux longs** : tous dans un même registre, qui sait les arrêter et attendre leur fin.
 9. **Erreurs** : une phrase simple qui dit pourquoi et quoi faire. Le détail va au journal, avec l'identifiant de l'opération, sans chemin ni nom de fichier.

@@ -125,14 +125,19 @@ impl Travaux {
             EtatTravail::Echec { .. } => "travail_echec",
             EtatTravail::Arrete => "travail_arrete",
         };
-        self.journal.noter(Ligne { op: &travail.id, evenement, action: None, detail: Some(format!("{:?}", travail.genre)) });
+        self.journal.noter(Ligne { op: &travail.id, evenement, action: None, detail: Some(crate::erreurs::remis().map_or_else(|| format!("{:?}", travail.genre), |remis| format!("{:?} {remis}", travail.genre))) });
         self.annonces.dire(Evenement::Travail { travail: travail.clone() });
     }
 
-    /// Plus rien ne démarre, tout s'arrête, et on l'attend. Rend faux si quelque chose tourne encore à l'échéance.
+    /// Plus rien ne démarre, et `tout_arreter`.
     pub(crate) fn fermer(&self, echeance: Instant) -> bool {
+        self.registre().ferme = true;
+        self.tout_arreter(echeance)
+    }
+
+    /// Ce qui est en route s'arrête, et on l'attend. Rend faux si quelque chose tourne encore à l'échéance.
+    pub(crate) fn tout_arreter(&self, echeance: Instant) -> bool {
         let mut registre = self.registre();
-        registre.ferme = true;
         registre.places.iter().for_each(|p: &Place| p.arret.store(true, Ordering::Relaxed));
         self.change.notify_all();
         while registre.vivants > 0 {

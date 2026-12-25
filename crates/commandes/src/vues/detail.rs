@@ -21,7 +21,8 @@ pub(crate) fn video(regie: &Regie, id: &Id) -> Result<VideoDetail, Erreur> {
         let atelier = etat.atelier(&regie.lieux.donnees)?;
         let fiche = atelier.fiches.par_id.get(id).cloned().ok_or_else(video_introuvable)?;
         let decoupe = atelier.fiche.sources.iter().find(|s| s.id == fiche.source).map_or(Decoupe::Dossier, |s| s.decoupe);
-        let voisines = atelier.fiches.par_id.values().filter(|f| f.source == fiche.source && f.id != fiche.id && f.dossier == fiche.dossier);
+        let dossier = compose(&fiche.dossier);
+        let voisines = atelier.fiches.par_id.values().filter(|f| f.source == fiche.source && f.id != fiche.id && compose(&f.dossier) == dossier);
         let aux_autres: HashSet<String> = voisines.flat_map(|f| f.pieces.values()).map(|p| compose(&p.chemin).into_owned()).collect();
         (fiche, atelier.fiche.listes.clone(), sources, decoupe, aux_autres)
     };

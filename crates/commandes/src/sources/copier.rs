@@ -1,11 +1,13 @@
 //! Copier dans `Videos/` ce qu'on dépose : à côté d'abord, hors du verrou ; sous son nom ensuite, sans jamais rien écraser.
 use super::ajouter::{trop_de_videos, RIEN};
 use super::dupliquer::{departs, dupliquer, nommer, Depart, Posees};
-use super::lieux::{noter, place_pour_une_source, VIDEOS};
+use super::lieux::{noter, place_pour_une_source};
 use super::proposition::Unite;
 use super::rapprocher::nouvelle;
 use super::releve::Fichier;
 use super::reperes::Reperes;
+use crate::atelier::VIDEOS;
+use crate::chemins::{morceau, Sorte};
 use crate::ecriture::{effacer_les_restes, nom_a_cote, pas};
 use crate::erreurs::{disque, fichier_introuvable, refus};
 use crate::etat::Etat;
@@ -30,7 +32,7 @@ pub(crate) fn copier(regie: &Regie, lieux: &[String]) -> Result<Bilan, Erreur> {
         (departs, atelier.racine.clone())
     };
     regie.travaux.sur_place(GenreTravail::Copie, |suivi| {
-        let dossier = racine.join(VIDEOS);
+        let dossier = morceau(&racine, VIDEOS, Sorte::Dossier)?;
         fs::create_dir_all(&dossier).and_then(|()| effacer_les_restes(&dossier)).map_err(disque)?;
         let dossier = dossier.canonicalize().map_err(disque)?;
         let total: u64 = departs.iter().map(|d| d.trace.octets).sum();
@@ -53,7 +55,7 @@ fn verifier_la_place(suivies: usize, nouvelles: usize) -> Result<(), Erreur> {
 
 /// La source `Videos` de l'atelier ; `false` si elle n'existe pas encore.
 fn source_des_copies(etat: &mut Etat, donnees: &Path, dossier: &Path) -> Result<(Source, bool), Erreur> {
-    let emplacements = etat.reglages.sources.clone();
+    let emplacements = etat.reglages.emplacements().clone();
     let atelier = etat.atelier(donnees)?;
     let ici = |s: &&Source| emplacements.get(&s.id).and_then(|l| Path::new(l).canonicalize().ok()).is_some_and(|l| l == dossier);
     // Créée par un autre ordinateur, elle n'a pas encore d'emplacement sur celui-ci : ses fichiers la font reconnaître.
@@ -75,7 +77,7 @@ fn ranger(regie: &Regie, racine: &Path, dossier: &Path, departs: &[Depart], mut 
     let mut etat = regie.etat()?;
     let atelier = etat.atelier(donnees)?;
     if atelier.racine != racine {
-        return Err(refus(CodeErreur::ChangeAilleurs, "Tu as changé d'atelier pendant la copie. Dépose à nouveau tes fichiers."));
+        return Err(refus(CodeErreur::ChangeAilleurs, "Tu as changé de dossier de Régie pendant la copie. Dépose à nouveau tes fichiers."));
     }
     verifier_la_place(atelier.fiches.par_id.len(), departs.len())?;
     let (source, connue) = source_des_copies(&mut etat, donnees, dossier)?;

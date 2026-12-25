@@ -6,7 +6,7 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
 
-const NOM: &str = "reglages.json";
+pub(crate) const NOM: &str = "reglages.json";
 
 /// Le second élément dit qu'un fichier illisible a été mis de côté.
 pub(crate) fn lire(donnees: &Path) -> Result<(ReglagesOrdinateur, bool), Erreur> {

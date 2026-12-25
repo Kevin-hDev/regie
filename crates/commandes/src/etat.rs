@@ -3,6 +3,7 @@ use crate::atelier::{self, Atelier};
 use crate::autorisations::Autorisations;
 use crate::chemins::resoudre;
 use crate::erreurs::refus;
+use crate::exemple::Place;
 use regie_formats::{CodeErreur, Erreur, Evenement, Fiche, Id, ReglagesOrdinateur};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -49,20 +50,26 @@ impl Racines {
 
 impl Etat {
     pub(crate) fn sources(&self) -> Sources {
-        Sources(self.reglages.sources.clone())
+        Sources(self.reglages.emplacements().clone())
     }
 
-    /// L'atelier ouvert ; l'ouvre à la première demande, à l'emplacement noté.
+    /// L'atelier ouvert ; l'ouvre à la première demande, à l'emplacement noté, ou dans l'exemple si on y est.
     pub(crate) fn atelier(&mut self, donnees: &Path) -> Result<&mut Atelier, Erreur> {
         if self.atelier.is_none() {
-            let racine = self.reglages.atelier.as_ref().map(PathBuf::from).filter(|r| r.join("atelier.json").is_file());
-            let racine = racine.ok_or_else(pas_d_atelier)?;
-            self.atelier = Some(atelier::ouvrir(&racine, donnees)?);
+            let (racine, donnees) = match self.reglages.exemple {
+                Some(_) => {
+                    let place = Place::dans(donnees);
+                    (Some(place.atelier), place.ordinateur)
+                }
+                None => (self.reglages.atelier.as_ref().map(PathBuf::from), donnees.to_owned()),
+            };
+            let racine = racine.filter(|r| r.join("atelier.json").is_file()).ok_or_else(pas_d_atelier)?;
+            self.atelier = Some(atelier::ouvrir(&racine, &donnees)?);
         }
         self.atelier.as_mut().ok_or_else(pas_d_atelier)
     }
 }
 
 fn pas_d_atelier() -> Erreur {
-    refus(CodeErreur::PasDAtelier, "Aucun atelier n'est ouvert. Choisis d'abord ton dossier Régie.")
+    refus(CodeErreur::PasDAtelier, "Régie n'a pas encore de dossier. Choisis-en un d'abord.")
 }

@@ -100,3 +100,24 @@ pub(super) fn attendre<T>(quoi: &str, mut essai: impl FnMut() -> Option<T>) -> T
         std::thread::sleep(Duration::from_millis(10));
     }
 }
+
+/// Un tube nommé : qui l'ouvre pour lire attend pour toujours que quelqu'un y écrive.
+#[cfg(unix)]
+pub(super) fn tube(chemin: &Path) {
+    assert!(std::process::Command::new("mkfifo").arg(chemin).status().unwrap().success());
+}
+
+/// La réponse, ou l'échec de l'essai si rien ne vient en trois secondes.
+#[cfg(unix)]
+pub(super) fn sans_figer(banc: &Banc, demande: Value, tube: &Path) -> Result<Reponse, Erreur> {
+    std::thread::scope(|fils| {
+        let (dire, entendre) = std::sync::mpsc::channel();
+        fils.spawn(move || dire.send(banc.agir(demande)).ok());
+        entendre.recv_timeout(Duration::from_secs(3)).unwrap_or_else(|_| {
+            // Ouvert dans les deux sens, le tube rend la main à qui l'attend : l'essai échoue au lieu de rester bloqué.
+            let bouche = tube.to_owned();
+            std::thread::spawn(move || while fs::OpenOptions::new().read(true).write(true).open(&bouche).and_then(|mut f| std::io::Write::write_all(&mut f, b"x")).is_ok() { std::thread::sleep(Duration::from_millis(20)) });
+            unreachable!("figé par le tube {tube:?}")
+        })
+    })
+}

@@ -1,5 +1,5 @@
 //! Où une source peut être, et où chacune est sur cet ordinateur.
-use crate::atelier::Atelier;
+use crate::atelier::{Atelier, VIDEOS};
 use crate::erreurs::{disque, refus};
 use crate::etat::Etat;
 use crate::reglages::ecrire_reglages;
@@ -10,9 +10,6 @@ use std::path::{Path, PathBuf};
 
 /// Les emplacements de sources retirées restent notés pour l'annulation, jusqu'à ce nombre en tout.
 const EMPLACEMENTS_MAX: usize = 10 * SOURCES_MAX;
-
-/// Le dossier où Régie copie ce qu'on lui dépose, dans l'atelier.
-pub(super) const VIDEOS: &str = "Videos";
 
 fn invalide(message: &str) -> Erreur {
     refus(CodeErreur::DemandeInvalide, message)
@@ -36,7 +33,7 @@ pub(super) fn verifier(etat: &mut Etat, donnees: &Path, lieu: &str, sauf: Option
     if racine.join("atelier.json").is_file() {
         return Err(invalide("C'est un dossier de Régie : tes vidéos n'y sont pas. Choisis le dossier qui les contient."));
     }
-    let emplacements = etat.reglages.sources.clone();
+    let emplacements = etat.reglages.emplacements().clone();
     let atelier = match etat.atelier(donnees) {
         Ok(atelier) => atelier,
         // Au premier lancement, on regarde un dossier avant d'avoir un atelier.
@@ -68,10 +65,11 @@ pub(super) fn noter(etat: &mut Etat, donnees: &Path, source: &Id, racine: &Path)
     let lieu = racine.to_str().ok_or_else(|| disque(ErrorKind::InvalidData.into()))?;
     let connues: Vec<Id> = etat.atelier(donnees)?.fiche.sources.iter().map(|s| s.id.clone()).collect();
     let mut reglages = etat.reglages.clone();
-    if reglages.sources.len() >= EMPLACEMENTS_MAX {
-        reglages.sources.retain(|id, _| connues.contains(id));
+    let emplacements = reglages.emplacements_mut();
+    if emplacements.len() >= EMPLACEMENTS_MAX {
+        emplacements.retain(|id, _| connues.contains(id));
     }
-    reglages.sources.insert(source.clone(), lieu.to_owned());
+    emplacements.insert(source.clone(), lieu.to_owned());
     ecrire_reglages(donnees, &reglages)?;
     etat.reglages = reglages;
     Ok(())

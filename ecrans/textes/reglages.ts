@@ -48,8 +48,6 @@ export const PAR: Record<Auteur, string> = { utilisateur: 'toi', ia: 'une IA' };
 export const annulerQuoi = (quoi: string): string => `Annuler : ${quoi}`;
 
 export const DOSSIER_REGIE = 'Le dossier de Régie';
-export const EXEMPLE = "Tu es dans l'exemple.";
-export const QUITTER_EXEMPLE = "Quitter l'exemple";
 export const version = (numero: string): string => `Version ${numero}`;
 export const ILLISIBLES = "Fiches que Régie n'arrive pas à lire. Elles sont mises de côté, jamais effacées.";
 export const CONFLITS = 'Copies en conflit laissées par ton service de synchronisation. Régie ne les mélange pas toute seule.';

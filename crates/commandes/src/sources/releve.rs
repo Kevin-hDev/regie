@@ -2,6 +2,7 @@
 use super::nuage::dans_le_nuage;
 use crate::erreurs::disque;
 use crate::reconnaitre::genre;
+use regie_formats::bornes::CHEMIN_CARACTERES;
 use regie_formats::{Erreur, Genre};
 use std::fs::Metadata;
 use std::path::{Path, PathBuf};
@@ -104,10 +105,11 @@ fn a_ecarter(entree: &DirEntry) -> bool {
     cache(entree) || dossier && (entree.file_name() == "node_modules" || paquet() || entree.path().join("atelier.json").is_file())
 }
 
-/// Relatif à `racine`, en « / ». `None` pour un nom qui n'est pas du texte : le contrat ne saurait pas le nommer.
+/// Relatif à `racine`, en « / ». `None` pour un nom qui n'est pas du texte, ou plus long que ce qu'une fiche sait porter :
+/// le contrat ne saurait pas le nommer.
 pub(crate) fn relatif(racine: &Path, chemin: &Path) -> Option<String> {
     let morceaux: Option<Vec<&str>> = chemin.strip_prefix(racine).ok()?.iter().map(|m| m.to_str()).collect();
-    Some(morceaux?.join("/"))
+    Some(morceaux?.join("/")).filter(|chemin| chemin.len() <= CHEMIN_CARACTERES)
 }
 
 /// `depart` est dans `racine`, ou c'est elle ; les chemins rendus sont relatifs à `racine`.
@@ -192,5 +194,12 @@ mod essais {
         let il_y_a = |s| Trace { octets: 1, modifie: SystemTime::now() - Duration::from_secs(s) }.fraiche();
         assert!(il_y_a(1) && !il_y_a(5));
         assert!(!Trace { octets: 1, modifie: SystemTime::now() + Duration::from_secs(3600) }.fraiche());
+    }
+
+    #[test]
+    fn un_chemin_trop_long_pour_une_fiche_passe_pour_innommable() {
+        let racine = Path::new("/source");
+        let long = |octets: usize| relatif(racine, &racine.join("a".repeat(octets))).map(|c| c.len());
+        assert_eq!((long(CHEMIN_CARACTERES), long(CHEMIN_CARACTERES + 1)), (Some(CHEMIN_CARACTERES), None));
     }
 }
