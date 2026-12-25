@@ -196,3 +196,19 @@ fn un_depot_dit_ou_tombe_chaque_fichier() {
     ]);
     assert_eq!(serde_json::to_value(trouves).unwrap(), attendu);
 }
+
+/// Un disque accepte des noms qu'aucun écran ne laisserait saisir : leurs fiches se relisent quand même.
+#[cfg(unix)]
+#[test]
+fn les_noms_les_plus_etranges_d_un_disque_font_des_fiches_qui_se_relisent() {
+    let mut banc = Banc::sans_source();
+    let profond = [&"d".repeat(250), "/", &"é".repeat(125), "/", &"🎬".repeat(60)].concat();
+    let noms = [" .mp4".to_owned(), "\n\t.mp4".into(), "---.mp4".into(), format!("{}.mp4", "x".repeat(251)), format!("{}.mp4", "é".repeat(125)), format!("{profond}/film.mp4")];
+    noms.iter().enumerate().for_each(|(i, nom)| banc.poser(&format!("vrac/{nom}"), nom, i as u64));
+    assert_eq!(banc.ajouter("vrac", "fichier").ajoutees as usize, noms.len());
+    banc.poser(&format!("ranges/{}/film.mp4", " ".repeat(255)), "blanc", 1);
+    assert_eq!(banc.ajouter("ranges", "dossier").ajoutees, 1);
+    banc.relancer();
+    let Reponse::Demarrage(vu) = banc.ok(json!({ "type": "demarrage" })) else { unreachable!() };
+    assert_eq!((vu.illisibles.len(), banc.videos().len()), (0, noms.len() + 1));
+}

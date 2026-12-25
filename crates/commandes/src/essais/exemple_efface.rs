@@ -2,7 +2,6 @@
 use super::*;
 use crate::ecriture::coupure;
 use regie_formats::CodeErreur;
-use std::sync::atomic::{AtomicU32, Ordering};
 use walkdir::WalkDir;
 
 const VIDEOS: &str = "ordi/exemple/Potager au balcon";
@@ -42,8 +41,6 @@ fn dedans(banc: &Banc, pas: u32) -> bool {
 
 #[test]
 fn coupe_en_entrant_on_n_est_pas_dedans_et_l_exemple_se_refait() {
-    // Coupé juste après que l'entrée est notée sur le disque : on y est, en entier, sans que l'action ait pu le dire.
-    let notees = AtomicU32::new(0);
     let coupes = a_chaque_pas(|pas| {
         let mut banc = Banc::nu();
         // Un pas sur cinq part d'un exemple abîmé à la main : les réglages, sur le disque, disent encore qu'on y est.
@@ -55,10 +52,7 @@ fn coupe_en_entrant_on_n_est_pas_dedans_et_l_exemple_se_refait() {
         let rendu = banc.essayer();
         coupure::apres(None);
         banc.relancer();
-        match (dedans(&banc, pas), rendu.is_ok()) {
-            (true, false) => drop(notees.fetch_add(1, Ordering::Relaxed)),
-            (dedans, reussi) => assert_eq!(dedans, reussi, "pas {pas}"),
-        }
+        assert_eq!(dedans(&banc, pas), rendu.is_ok(), "pas {pas}");
         // Un pas sur cinq : le refaire en entier est ce qui prend du temps.
         if pas % 5 == 0 {
             assert_eq!(banc.essayer().unwrap().sources[0].videos, 8, "pas {pas}");
@@ -66,8 +60,6 @@ fn coupe_en_entrant_on_n_est_pas_dedans_et_l_exemple_se_refait() {
         rendu.is_err()
     });
     assert!(coupes > 60, "trop peu de pas coupés : {coupes}");
-    // Un tel pas pour chacun des deux départs, au plus.
-    assert!(notees.into_inner() <= 2);
 }
 
 #[test]
@@ -80,10 +72,9 @@ fn coupe_en_sortant_le_demarrage_suivant_finit() {
         coupure::apres(None);
         let entier = !banc.chemin("ordi/exemple").exists();
         banc.relancer();
-        // Deux pas écrivent la sortie sur le disque ; le troisième, hors de Windows, rend son nom durable.
-        assert_eq!(dedans(&banc, pas), pas < 2, "pas {pas}");
-        // Ensuite, un effacement raté n'empêche pas de quitter.
-        assert!(rendu.is_ok() || pas < 3, "pas {pas}");
+        assert_eq!(dedans(&banc, pas), rendu.is_err(), "pas {pas}");
+        // Une fois la sortie notée, un effacement raté n'empêche pas de quitter.
+        assert!(rendu.is_ok() || pas < 2, "pas {pas}");
         !entier
     });
     assert!(coupes > 20, "trop peu de pas coupés : {coupes}");
@@ -169,6 +160,7 @@ fn les_fichiers_que_l_utilisateur_y_a_mis_sont_gardes_a_part() {
     fs::write(tomates.join("couverture.jpg"), "ma couverture").unwrap();
     fs::write(tomates.join("script.txt"), "retouché en essayant").unwrap();
     fs::write(tomates.join("idées.md"), "écrit en essayant").unwrap();
+    fs::write(tomates.join("vide.txt"), "").unwrap();
     // Copiée par Régie : l'original a pu être supprimé depuis.
     banc.poser("clé/vacances.mp4", "mes vacances", 1);
     let lieu = banc.autoriser("clé/vacances.mp4");
@@ -177,12 +169,62 @@ fn les_fichiers_que_l_utilisateur_y_a_mis_sont_gardes_a_part() {
     assert!(banc.quitter().exemple_garde.is_some_and(|l| banc.chemin("ordi").canonicalize().unwrap().join("exemple-garde") == Path::new(&l)));
 
     assert!(!banc.chemin("ordi/exemple").exists());
-    let attendus = ["ma couverture", "mes images", "mes vacances", "mon texte"];
+    let attendus = ["ma couverture", "mes images", "mes vacances", "mon texte", "écrit en essayant"];
     assert_eq!(gardes(&banc), attendus);
     // La place est libre pour un exemple neuf, et ce qui est gardé le reste.
     assert_eq!(banc.essayer().unwrap().sources[0].videos, 8);
     banc.quitter();
     assert_eq!(gardes(&banc), attendus);
+}
+
+/// Un dossier à lui, glissé dans l'exemple pour voir comment Régie le range.
+#[test]
+fn un_texte_que_l_utilisateur_y_a_glisse_est_garde() {
+    let banc = Banc::nu();
+    banc.essayer().unwrap();
+    banc.poser(&format!("{VIDEOS}/Mon mariage/script.txt"), "mon script", 1);
+    banc.poser(&format!("{VIDEOS}/Mon mariage/discours.md"), "mon discours", 1);
+    banc.poser("ordi/exemple/journal.txt", "mon journal", 1);
+    banc.quitter();
+    assert_eq!(gardes(&banc), ["mon discours", "mon journal", "mon script"]);
+}
+
+/// Dans son atelier comme dans ses données, Régie reconnaît ce qu'elle a écrit ; le reste n'est pas à elle.
+#[test]
+fn dans_l_atelier_de_l_exemple_seul_part_ce_que_regie_y_ecrit() {
+    let banc = Banc::nu();
+    banc.essayer().unwrap();
+    let id = banc.videos().into_iter().find(|v| v.titre.starts_with("Tomates")).unwrap().id;
+    // Une version d'un texte et une entrée d'historique : elles partent.
+    let script = "Tomates cerises en pot/script.txt";
+    let empreinte = crate::reperes::empreinte(&fs::read(banc.chemin("ordi/exemple/Potager au balcon").join(script)).unwrap());
+    banc.ok(json!({ "type": "ecrire_texte", "video": id, "chemin": script, "contenu": "retouché", "empreinte": empreinte }));
+    let versions = WalkDir::new(banc.chemin("ordi/exemple/Regie/textes")).into_iter().filter(|e| e.as_ref().unwrap().file_type().is_file()).count();
+    assert_eq!((versions, banc.historique()), (1, vec!["Texte modifié".to_owned()]));
+    let siens = [
+        "Regie/contrat signé.pdf", "Regie/atelier.txt", "Regie/Mes rushs/mariage.mp4",
+        // Rangés parmi les siens, sous un nom presque pareil.
+        "Regie/fiches/photo de famille.jpg", "Regie/fiches/photo.json", "Regie/fiches/à moi/a.json", "Regie/historique/a.json", "Regie/historique/a.txt",
+        "Regie/textes/roman.txt", "Regie/textes/a/roman/a.txt", "ordinateur/impôts.json", "ordinateur/cache/impôts.pdf",
+    ];
+    siens.iter().for_each(|s| banc.poser(&format!("ordi/exemple/{s}"), s, 1));
+    banc.quitter();
+    let mut attendus = siens.to_vec();
+    attendus.sort();
+    assert_eq!(gardes(&banc), attendus);
+}
+
+/// Un disque qui ne distingue pas les majuscules copie dans le dossier « videos » déjà là, et garde ce nom.
+#[test]
+fn la_copie_d_un_depot_reste_quel_que_soit_le_nom_ecrit_du_dossier() {
+    let banc = Banc::nu();
+    banc.essayer().unwrap();
+    fs::create_dir(banc.chemin("ordi/exemple/Regie/videos")).unwrap();
+    banc.poser("clé/vacances.mp4", "mes vacances", 1);
+    let lieu = banc.autoriser("clé/vacances.mp4");
+    banc.ok(json!({ "type": "copier_dans_atelier", "lieux": [lieu] }));
+    banc.quitter();
+    assert_eq!(gardes(&banc), ["mes vacances"]);
 }
 
 #[test]
@@ -208,4 +250,25 @@ fn une_marque_qui_est_un_tube_ne_fige_rien() {
     let piege = banc.chemin("ordi/exemple/exemple-regie.json");
     tube(&piege);
     assert_eq!(sans_figer(&banc, json!({ "type": "essayer_exemple" }), &piege).map(|_| ()).unwrap_err().code, CodeErreur::DemandeInvalide);
+}
+
+/// Un disque de ce format change la forme des accents, et y ajoute des fichiers `._…` qui vont et viennent avec les autres.
+/// `hdiutil create -size 40m -fs ExFAT -volname essai essai.dmg`, puis `hdiutil attach essai.dmg`.
+#[test]
+#[ignore = "demande un disque exFAT, donné par REGIE_DISQUE"]
+fn sur_un_disque_exfat_l_exemple_se_fabrique_puis_s_efface() {
+    let dossier = tempfile::tempdir_in(std::env::var("REGIE_DISQUE").unwrap()).unwrap();
+    fs::create_dir(dossier.path().join("perso")).unwrap();
+    let regie = ouvrir(dossier.path(), "ordi");
+    let banc = Banc { dossier, regie };
+    assert_eq!(banc.essayer().unwrap().sources[0].videos, 8);
+    banc.quitter();
+    assert!(!banc.chemin("ordi/exemple").exists() && gardes(&banc).is_empty());
+    banc.essayer().unwrap();
+    banc.poser("ordi/exemple/Regie/Videos/À moi/été.mp4", "à moi", 1);
+    banc.quitter();
+    assert!(!banc.chemin("ordi/exemple").exists());
+    let gardes = WalkDir::new(banc.demarrage().exemple_garde.unwrap()).into_iter().map(Result::unwrap);
+    let gardes: Vec<_> = gardes.filter(|e| e.file_type().is_file() && !e.file_name().to_string_lossy().starts_with("._")).collect();
+    assert!(gardes.len() == 1 && fs::read(gardes[0].path()).unwrap() == "à moi".as_bytes(), "{gardes:?}");
 }

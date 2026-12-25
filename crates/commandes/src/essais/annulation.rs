@@ -132,6 +132,14 @@ fn cent_actions_au_plus_sont_lues() {
 }
 
 #[test]
+fn une_action_dont_la_version_d_avant_manque_ne_s_annule_pas() {
+    let banc = forger("v0/script.txt", b"x", "texte");
+    assert!(historique(&banc)[0].annulable);
+    fs::remove_dir_all(banc.chemin("Regie/textes")).unwrap();
+    assert!(!historique(&banc)[0].annulable);
+}
+
+#[test]
 fn une_action_qui_vise_un_texte_enorme_ne_s_annule_pas() {
     let banc = forger("v0/script.txt", &vec![b'x'; 20 * 1024 * 1024 + 1], "texte");
     assert!(!historique(&banc)[0].annulable);
@@ -146,4 +154,41 @@ fn une_action_qui_vise_un_tube_ne_fige_pas_l_historique() {
     super::fabrique::tube(&piege);
     let Reponse::Historique(liste) = super::fabrique::sans_figer(&banc, json!({ "type": "historique" }), &piege).unwrap() else { unreachable!() };
     assert!(!liste[0].annulable);
+}
+
+/// Une action écrite par quelqu'un d'autre, sous un nom qui la range après toutes les vraies.
+fn poser_action(banc: &Banc, nom: &str, quoi: &str, le: &str, defaire: Value) {
+    let entree = json!({ "version": 1, "id": nom, "le": le, "quoi": quoi, "video": null, "defaire": defaire });
+    fs::write(banc.chemin(&format!("Regie/historique/{nom}.json")), entree.to_string()).unwrap();
+}
+
+#[test]
+fn une_action_au_libelle_demesure_ne_se_montre_pas() {
+    let banc = Banc::pret();
+    let (juste, trop) = ("é".repeat(200), "é".repeat(201));
+    poser_action(&banc, "zzz1", &juste, "2026-12-25T10:00:00Z", json!([]));
+    poser_action(&banc, "zzz2", &trop, "2026-12-25T10:00:00Z", json!([]));
+    poser_action(&banc, "zzz3", "Titre changé", &trop, json!([]));
+    let montrees: Vec<_> = historique(&banc).into_iter().map(|a| a.quoi).collect();
+    assert_eq!(montrees, [juste.as_str(), "Source d'essai"]);
+}
+
+/// Lu une fois par action, un gros `atelier.json` figerait l'appli des minutes. Comparé à une seule action : pas de seuil en secondes.
+#[test]
+fn cent_actions_sur_les_dossiers_ne_lisent_l_atelier_qu_une_fois() {
+    let banc = Banc::pret();
+    let lieu = banc.chemin("Regie/atelier.json");
+    let mut octets = fs::read(&lieu).unwrap();
+    let fiche: Value = serde_json::from_slice(&octets).unwrap();
+    octets.resize(4 * 1024 * 1024, b' ');
+    fs::write(&lieu, octets).unwrap();
+    let mesurer = || {
+        let debut = std::time::Instant::now();
+        (historique(&banc).len(), debut.elapsed())
+    };
+    let (_, une) = mesurer();
+    (0..99).for_each(|i| poser_action(&banc, &format!("zz{i:02}"), "Dossier retiré", "2026-12-25T10:00:00Z", json!([{ "type": "atelier", "avant": fiche, "apres": "0" }])));
+    let (nombre, cent) = mesurer();
+    assert_eq!(nombre, 100);
+    assert!(cent < une * 20, "une action : {une:?}, cent : {cent:?}");
 }

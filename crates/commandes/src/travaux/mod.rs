@@ -125,7 +125,7 @@ impl Travaux {
             EtatTravail::Echec { .. } => "travail_echec",
             EtatTravail::Arrete => "travail_arrete",
         };
-        self.journal.noter(Ligne { op: &travail.id, evenement, action: None, detail: Some(format!("{:?}", travail.genre)) });
+        self.journal.noter(Ligne { op: &travail.id, evenement, action: None, detail: Some(crate::erreurs::remis().map_or_else(|| format!("{:?}", travail.genre), |remis| format!("{:?} {remis}", travail.genre))) });
         self.annonces.dire(Evenement::Travail { travail: travail.clone() });
     }
 

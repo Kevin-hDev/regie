@@ -4,7 +4,7 @@ use super::{chemin, json, Entree};
 use crate::atelier::Atelier;
 use crate::chemins::{lire_borne, lire_morceau, morceau, Sorte};
 use crate::ecriture::{ecrire, ecrire_du_lot, effacer};
-use crate::erreurs::{disque, refus};
+use crate::erreurs::{disque, ranger_plus_tard, refus};
 use crate::fiches::ids;
 use crate::reperes::empreinte;
 use regie_formats::bornes::{ACTIONS_ANNULABLES, ACTION_OCTETS};
@@ -50,8 +50,14 @@ impl Intention {
     }
 }
 
+const TETE: &str = "intention-";
+
 fn fichier_intention(atelier: &Atelier) -> PathBuf {
-    atelier.donnees.join(format!("intention-{}.json", atelier.fiche.id))
+    atelier.donnees.join(format!("{TETE}{}.json", atelier.fiche.id))
+}
+
+pub(crate) fn est_une_intention(nom: &str) -> bool {
+    nom.strip_prefix(TETE).and_then(|n| n.strip_suffix(".json")).is_some_and(|id| Id::try_from(id.to_owned()).is_ok())
 }
 
 /// Une action a été notée puis coupée : elle se fera à la prochaine occasion.
@@ -60,8 +66,12 @@ pub(crate) fn en_suspens(atelier: &Atelier) -> bool {
 }
 
 pub(super) fn executer(atelier: &Atelier, intention: Intention) -> Result<(), Erreur> {
-    noter(&fichier_intention(atelier), &intention, ACTION_OCTETS)?;
-    derouler(atelier, &intention, false)
+    let fichier = fichier_intention(atelier);
+    noter(&fichier, &intention, ACTION_OCTETS)?;
+    derouler(atelier, &intention, false)?;
+    // Restée là, l'intention se rejoue sans rien changer : tout ce qu'elle dit est déjà fait.
+    ranger_plus_tard(effacer(&fichier).map_err(disque).and_then(|()| borner(atelier)));
+    Ok(())
 }
 
 /// Ce qui ne pourrait pas se relire ne s'écrit pas : rien n'est encore commencé.
@@ -86,12 +96,8 @@ fn derouler(atelier: &Atelier, intention: &Intention, reprise: bool) -> Result<(
             None => effacer(&cible).map_err(disque)?,
         }
     }
-    // L'intention ne part qu'une fois tout le lot sur le disque.
-    if let Some(fichier) = dernier {
-        fichier.sync_all().map_err(disque)?;
-    }
-    effacer(&fichier_intention(atelier)).map_err(disque)?;
-    borner(atelier)
+    // L'intention ne partira qu'une fois tout le lot sur le disque.
+    dernier.map_or(Ok(()), |fichier| fichier.sync_all().map_err(disque))
 }
 
 pub(crate) fn terminer(atelier: &mut Atelier) -> Result<(), Erreur> {
@@ -104,6 +110,8 @@ pub(crate) fn terminer(atelier: &mut Atelier) -> Result<(), Erreur> {
     match serde_json::from_slice::<Intention>(&octets) {
         Ok(intention) if intention.version == 1 => {
             derouler(atelier, &intention, true)?;
+            effacer(&fichier_intention(atelier)).map_err(disque)?;
+            ranger_plus_tard(borner(atelier));
             atelier.fiches = crate::fiches::charger(&atelier.racine)?;
             atelier.fiche = crate::atelier::lire_fiche_atelier(&atelier.racine)?;
             Ok(())

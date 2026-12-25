@@ -95,6 +95,139 @@ fn fichiers_abimes_copies_en_conflit_et_champs_inconnus() {
     assert_eq!(vu.atelier.unwrap().sources[0].videos, 2);
 }
 
+/// Ce que ces champs peuvent porter au plus, d'après ce qu'un écran a le droit de demander et ce qu'un disque sait nommer.
+fn remplir(fiche: &mut Fiche, de_plus: [usize; 7]) {
+    let long = |max: usize, rang: usize| "é".repeat(max + de_plus[rang]);
+    fiche.titre = long(200, 0);
+    fiche.dossier = "d".repeat(4_096 + de_plus[1]);
+    let repere = regie_formats::Repere { octets: 1, bouts: long(200, 2) };
+    fiche.pieces.insert(regie_formats::Role::Script, regie_formats::Piece { chemin: "c".repeat(4_096 + de_plus[3]), repere, choisi: true });
+    let retour = regie_formats::Retour {
+        id: nouvel_id(), instant_s: 1.0, texte: long(2_000, 4), point: None, etat: regie_formats::EtatRetour::Ouvert,
+        reponse: Some(long(2_000, 5)), par: Default::default(), cree_le: maintenant(),
+    };
+    fiche.retours = vec![retour; 500 + de_plus[6]];
+}
+
+/// Une fiche venue de quelqu'un d'autre : ce que Régie n'aurait pas pu écrire se signale, et reste tel quel sur le disque.
+#[test]
+fn une_fiche_hors_des_limites_est_signalee_et_jamais_ecrasee() {
+    let mut banc = Banc::pret();
+    let id = banc.poser_fiches(1).remove(0);
+    banc.ailleurs(&id, |f| remplir(f, [0; 7]));
+    banc.relancer();
+    assert_eq!((demarrage(&banc.regie).illisibles.len(), banc.videos().len()), (0, 1), "tout juste dans les limites");
+    for rang in 0..7 {
+        let mut de_plus = [0; 7];
+        de_plus[rang] = 1;
+        banc.ailleurs(&id, |f| remplir(f, de_plus));
+        let avant = fs::read(banc.fichier_fiche(&id)).unwrap();
+        // Ouverte pendant ce temps, l'appli ne l'écrase pas non plus.
+        assert_eq!(code(banc.agir(json!({ "type": "renommer", "video": id, "titre": "Neuf" }))), CodeErreur::FichierIllisible, "{rang}");
+        banc.relancer();
+        assert_eq!((demarrage(&banc.regie).illisibles, banc.videos().len()), (vec![format!("{id}.json")], 0), "{rang}");
+        assert_eq!(fs::read(banc.fichier_fiche(&id)).unwrap(), avant, "{rang}");
+        banc.ailleurs(&id, |f| remplir(f, [0; 7]));
+        banc.relancer();
+    }
+}
+
+/// Réunis, les retours de deux ordinateurs dépassent ce que chacun a le droit d'écrire : la fiche ne se relirait plus.
+#[test]
+fn deux_ordinateurs_ne_remplissent_pas_une_fiche_au_dela_de_sa_limite() {
+    let mut banc = Banc::pret();
+    let id = banc.poser_fiches(1).remove(0);
+    banc.retour(&id, "un").unwrap();
+    let un = banc.fiche(&id).retours.remove(0);
+    let serie = |nombre: usize| (0..nombre).map(|_| regie_formats::Retour { id: nouvel_id(), ..un.clone() }).collect::<Vec<_>>();
+    banc.ailleurs(&id, |f| f.retours.extend(serie(498)));
+    banc.relancer();
+    banc.ailleurs(&id, |f| f.retours.extend(serie(1)));
+    let refus = banc.retour(&id, "de trop").unwrap_err();
+    assert!(refus.message.contains("500 retours"), "{refus}");
+    banc.relancer();
+    assert_eq!((demarrage(&banc.regie).illisibles.len(), banc.fiche(&id).retours.len()), (0, 500));
+}
+
+#[test]
+fn un_atelier_plein_refuse_un_retour_de_plus_mais_laisse_en_supprimer() {
+    let banc = Banc::pret();
+    let id = banc.poser_fiches(1).remove(0);
+    banc.retour(&id, "un").unwrap();
+    banc.regie.etat().unwrap().atelier(&banc.regie.lieux.donnees).unwrap().fiches.octets = regie_formats::bornes::FICHES_OCTETS;
+    let avant = fs::read(banc.fichier_fiche(&id)).unwrap();
+    assert_eq!(code(banc.retour(&id, "deux")), CodeErreur::Plein);
+    assert_eq!(fs::read(banc.fichier_fiche(&id)).unwrap(), avant);
+    let retour = banc.fiche(&id).retours[0].id.clone();
+    banc.ok(json!({ "type": "retirer_retour", "video": id, "retour": retour }));
+    banc.retour(&id, "un").unwrap();
+}
+
+/// Réécrit `atelier.json` à la main, rouvre, et rend ce que l'appli en dit.
+fn rouvrir_avec(banc: &mut Banc, changer: impl FnOnce(&mut Value)) -> Result<Reponse, Erreur> {
+    let lieu = banc.chemin("Regie/atelier.json");
+    let mut valeur: Value = serde_json::from_slice(&fs::read(&lieu).unwrap()).unwrap();
+    changer(&mut valeur);
+    banc.regie.fermer();
+    fs::write(&lieu, serde_json::to_string_pretty(&valeur).unwrap()).unwrap();
+    banc.regie = ouvrir(banc.dossier.path(), "ordi");
+    banc.agir(json!({ "type": "demarrage" }))
+}
+
+#[test]
+fn un_atelier_retouche_a_la_main_s_ouvre_mais_pas_un_atelier_demesure() {
+    let mut banc = Banc::pret();
+    rouvrir_avec(&mut banc, |a| a["listes"][0]["etapes"].as_array_mut().unwrap().truncate(1)).unwrap();
+    rouvrir_avec(&mut banc, |a| a["sources"][0]["ignores"] = json!(vec!["x".repeat(4_096); 20])).unwrap();
+    let sain = fs::read(banc.chemin("Regie/atelier.json")).unwrap();
+    let long = "é".repeat(201);
+    let trop = [
+        ("/listes/0/nom", json!(long)), ("/listes/0/etapes/0/nom", json!(long)), ("/sources/0/nom", json!(long)), ("/cree_le", json!(long)),
+        ("/sources/0/ignores", json!(["x".repeat(4_097)])), ("/sources/0/ignores", json!(vec!["x"; 20_001])),
+    ];
+    for (ou, valeur) in trop {
+        assert_eq!(code(rouvrir_avec(&mut banc, |a| *a.pointer_mut(ou).unwrap() = valeur)), CodeErreur::FichierIllisible, "{ou}");
+        fs::write(banc.chemin("Regie/atelier.json"), &sain).unwrap();
+    }
+    for (ou, max) in [("/listes", 20), ("/listes/0/etapes", 12), ("/sources", 50)] {
+        let repeter = |a: &mut Value| {
+            let liste = a.pointer_mut(ou).unwrap().as_array_mut().unwrap();
+            *liste = vec![liste[0].clone(); max + 1];
+        };
+        assert_eq!(code(rouvrir_avec(&mut banc, repeter)), CodeErreur::FichierIllisible, "{ou}");
+        fs::write(banc.chemin("Regie/atelier.json"), &sain).unwrap();
+    }
+    rouvrir_avec(&mut banc, |_| ()).unwrap();
+}
+
+/// Écrit quand même, `atelier.json` ne se relirait plus : tout l'atelier serait fermé pour une vidéo retirée.
+#[test]
+fn un_retrait_qui_ferait_deborder_atelier_json_est_refuse_avant_d_ecrire() {
+    let mut banc = Banc::pret();
+    let id = banc.poser_fiches(1).remove(0);
+    let max = regie_formats::bornes::ATELIER_OCTETS as usize;
+    let remplir = |a: &mut Value| {
+        let mut ignores = vec!["x".repeat(4_000); max / 4_020];
+        a["sources"][0]["ignores"] = json!(ignores);
+        // De quoi laisser moins de place que n'en demande « v0 ».
+        let mut reste = max - serde_json::to_string_pretty(a).unwrap().len() - 5;
+        for ignore in &mut ignores {
+            let ajout = reste.min(90);
+            ignore.push_str(&"x".repeat(ajout));
+            reste -= ajout;
+        }
+        assert_eq!(reste, 0);
+        a["sources"][0]["ignores"] = json!(ignores);
+    };
+    rouvrir_avec(&mut banc, remplir).unwrap();
+    let avant = banc.photo("Regie");
+    let refus = banc.agir(json!({ "type": "retirer_videos", "videos": [id] })).unwrap_err();
+    assert_eq!(refus.code, CodeErreur::Plein, "{refus}");
+    assert!(banc.photo("Regie") == avant, "quelque chose a été écrit");
+    banc.relancer();
+    assert_eq!(banc.videos().len(), 1);
+}
+
 #[test]
 fn des_reglages_illisibles_sont_mis_de_cote() {
     let banc = Banc::nu();

@@ -103,6 +103,17 @@ fn lire_version(banc: &Banc, id: &Id, version: &Id) -> String {
 }
 
 #[test]
+fn un_dossier_de_versions_rempli_par_quelqu_un_d_autre_n_en_montre_que_vingt() {
+    let banc = Banc::pret();
+    let id = banc.poser_fiches(1).remove(0);
+    banc.poser("videos/v0/s.txt", "texte", 1);
+    let cle = &crate::reperes::empreinte(b"v0/s.txt")[..32];
+    (0..60).for_each(|i| banc.poser(&format!("Regie/textes/{id}/{cle}/z{i:02}.txt"), "x", 1));
+    let versions = lire(&banc, &id, "v0/s.txt").versions;
+    assert_eq!((versions.len(), versions[0].id.as_str()), (20, "z59"));
+}
+
+#[test]
 fn le_texte_defait_se_retrouve_dans_les_versions() {
     let (banc, id) = pret(b"avant");
     ecrire(&banc, &id, "ma plus belle phrase", &lire(&banc, &id, "v0/s.txt").empreinte).unwrap();

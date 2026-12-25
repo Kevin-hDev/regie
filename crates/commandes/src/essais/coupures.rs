@@ -137,7 +137,14 @@ fn creer_un_texte_puis_l_annuler_ne_laisse_jamais_une_fiche_sans_son_fichier() {
         let id = banc.poser_fiches(1).remove(0);
         (banc, json!({ "type": "creer_texte", "video": id, "nom": "notes", "role": "script" }))
     };
-    couper(creer, designe, |_, _| {});
+    let pas = couper(creer, designe, |_, _| {});
+    // Au plafond, la plus ancienne action part une fois tout écrit : dire « raté » pour elle ferait effacer le fichier.
+    let au_plafond = || {
+        let (banc, demande) = creer();
+        (0..100).for_each(|i| fs::write(banc.chemin(&format!("Regie/historique/{i:04}.json")), "{}").unwrap());
+        (banc, demande)
+    };
+    assert_eq!(couper(au_plafond, designe, |_, _| {}), pas);
     let annuler = || {
         let (banc, demande) = creer();
         banc.ok(demande);
@@ -150,12 +157,43 @@ fn creer_un_texte_puis_l_annuler_ne_laisse_jamais_une_fiche_sans_son_fichier() {
 fn ecrire_rend_aussi_le_nom_durable_mais_pas_dans_un_lot() {
     let dossier = tempfile::tempdir().unwrap();
     let fichier = dossier.path().join("a");
+    let pas = |ecrire: &dyn Fn()| {
+        coupure::apres(Some(100));
+        ecrire();
+        let faits = (0..100).take_while(|_| crate::ecriture::pas().is_ok()).count();
+        coupure::apres(None);
+        100 - faits
+    };
+    let seul = pas(&|| crate::ecriture::ecrire(&fichier, b"neuf").unwrap());
+    let du_lot = pas(&|| drop(crate::ecriture::ecrire_du_lot(&fichier, b"neuf").unwrap()));
+    assert_eq!((seul, du_lot), (if cfg!(unix) { 3 } else { 2 }, 2));
+}
+
+/// Le contenu est en place : dire « raté » ferait recommencer, ou croire perdu, ce qui est écrit.
+#[test]
+fn un_nom_qui_ne_se_rend_pas_durable_ne_fait_pas_dire_rate() {
+    let dossier = tempfile::tempdir().unwrap();
+    let fichier = dossier.path().join("a");
+    fs::write(&fichier, "ancien").unwrap();
     coupure::apres(Some(2));
-    let seul = crate::ecriture::ecrire(&fichier, b"neuf");
-    coupure::apres(Some(2));
-    let du_lot = crate::ecriture::ecrire_du_lot(&fichier, b"neuf");
+    let rendu = crate::ecriture::ecrire(&fichier, b"neuf");
     coupure::apres(None);
-    // La panne tombe après le renommage : le fichier est entier, et celui qui écrit sait que rien n'est sûr.
-    assert!(cfg!(not(unix)) || seul.is_err());
-    assert!(du_lot.is_ok() && fs::read(&fichier).unwrap() == b"neuf");
+    assert!(rendu.is_ok() && fs::read(&fichier).unwrap() == b"neuf", "{rendu:?}");
+}
+
+#[test]
+fn un_rangement_remis_a_plus_tard_se_lit_dans_le_journal() {
+    let preparer = || {
+        let banc = Banc::pret();
+        let id = banc.poser_fiches(1).remove(0);
+        (banc, json!({ "type": "renommer", "video": id, "titre": "neuf" }))
+    };
+    let rangement = couper(preparer, |banc| banc.videos()[0].titre.clone(), |_, _| {});
+    let (banc, demande) = preparer();
+    coupure::apres(Some(rangement));
+    banc.ok(demande);
+    coupure::apres(None);
+    let journal = fs::read_to_string(banc.chemin("ordi/journal.jsonl")).unwrap();
+    let fin = journal.lines().last().unwrap();
+    assert!(fin.contains(r#""evenement":"fin","action":"Renommer""#) && fin.contains("rangement remis StorageFull"), "{fin}");
 }

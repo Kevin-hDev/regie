@@ -3,7 +3,10 @@ use regie_formats::{CodeErreur, Erreur};
 use std::cell::Cell;
 use std::io::ErrorKind;
 
-thread_local! { static DETAIL: Cell<Option<ErrorKind>> = const { Cell::new(None) }; }
+thread_local! {
+    static DETAIL: Cell<Option<ErrorKind>> = const { Cell::new(None) };
+    static REMIS: Cell<Option<ErrorKind>> = const { Cell::new(None) };
+}
 
 pub(crate) fn refus(code: CodeErreur, message: &str) -> Erreur {
     Erreur::new(code, message)
@@ -33,6 +36,23 @@ pub(crate) fn pas_sur_ce_disque(panne: &std::io::Error) -> bool {
 
 pub(crate) fn detail() -> Option<ErrorKind> {
     DETAIL.take()
+}
+
+/// L'action est faite, il ne restait qu'à ranger derrière elle : dire « raté » ferait recommencer, ou reprendre, ce qui est écrit.
+/// Le même rangement se refait à la prochaine action.
+pub(crate) fn ranger_plus_tard(rangement: Result<(), Erreur>) {
+    if rangement.is_err() {
+        remettre(detail().unwrap_or(ErrorKind::Other));
+    }
+}
+
+/// Pour le journal : une action réussie qui laisse quelque chose à finir.
+pub(crate) fn remettre(panne: ErrorKind) {
+    REMIS.set(Some(panne));
+}
+
+pub(crate) fn remis() -> Option<String> {
+    REMIS.take().map(|panne| format!("rangement remis {panne:?}"))
 }
 
 pub(crate) fn video_introuvable() -> Erreur {

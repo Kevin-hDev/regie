@@ -101,9 +101,10 @@ impl Regie {
         let nom = nom_de(&action);
         self.journal.noter(Ligne { op: &op, evenement: "debut", action: Some(&nom), detail: None });
         erreurs::detail();
+        erreurs::remis();
         let resultat = action.verifier().and_then(|()| aiguillage::aiguiller(self, action));
         let (evenement, detail) = match &resultat {
-            Ok(_) => ("fin", None),
+            Ok(_) => ("fin", erreurs::remis()),
             Err(e) => ("echec", Some(format!("{:?} {:?}", e.code, erreurs::detail()))),
         };
         self.journal.noter(Ligne { op: &op, evenement, action: Some(&nom), detail });

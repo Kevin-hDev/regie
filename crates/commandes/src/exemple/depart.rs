@@ -6,6 +6,7 @@ use crate::erreurs::{disque, video_introuvable};
 use crate::fiches::ids;
 use crate::historique::{self, inscrire, Changement, Entree};
 use crate::horloge::{maintenant, nouvel_id};
+use crate::reconnaitre::compose;
 use crate::reperes::repere;
 use crate::Regie;
 use regie_formats::{Action, Erreur, Etape, EtatRetour, Fiche, Id, Piece, Point, Role, VERSION_FICHE};
@@ -38,14 +39,17 @@ fn retour(regie: &Regie, video: &Id, instant_s: f64, texte: &str, point: Option<
     regie.agir(Action::ModifierRetour { video: video.clone(), retour: pose, texte: None, etat: Some(etat), reponse: reponse.map(Into::into) }).map(drop)
 }
 
+fn par_dossier<'a>(fiches: impl Iterator<Item = &'a Fiche>) -> BTreeMap<String, Id> {
+    fiches.map(|f| (compose(&f.dossier).into_owned(), f.id.clone())).collect()
+}
+
 pub(super) fn remplir(regie: &Regie, videos: &Path) -> Result<(), Erreur> {
     let donnees = &regie.lieux.donnees;
     let (par_dossier, etapes) = {
         let mut etat = regie.etat()?;
         let atelier = etat.atelier(donnees)?;
         idee(atelier, videos)?;
-        let par_dossier: BTreeMap<String, Id> = atelier.fiches.par_id.values().map(|f| (f.dossier.clone(), f.id.clone())).collect();
-        (par_dossier, [etape(atelier, "finition")?, etape(atelier, "tournage-montage")?, etape(atelier, "prete")?])
+        (par_dossier(atelier.fiches.par_id.values()), [etape(atelier, "finition")?, etape(atelier, "tournage-montage")?, etape(atelier, "prete")?])
     };
     let id = |dossier: &str| par_dossier.get(dossier).cloned().ok_or_else(video_introuvable);
     let (tomates, arrosage) = (id(TOMATES)?, id(ARROSAGE)?);
@@ -64,4 +68,24 @@ pub(super) fn remplir(regie: &Regie, videos: &Path) -> Result<(), Erreur> {
     let mut etat = regie.etat()?;
     let racine = &etat.atelier(donnees)?.racine;
     ids(racine, "historique", ".json")?.iter().try_for_each(|id| effacer(&racine.join(historique::chemin(id)))).map_err(disque)
+}
+
+#[cfg(test)]
+mod essais {
+    use super::*;
+    use unicode_normalization::UnicodeNormalization;
+
+    /// Une clé USB ou un ancien disque de Mac rend « à » en deux signes : la vidéo se retrouve quand même.
+    #[test]
+    fn un_disque_qui_decompose_les_accents_rend_les_memes_videos() {
+        let fiche = |dossier: &str| Fiche {
+            version: VERSION_FICHE, id: nouvel_id(), revision: 1, titre: dossier.into(), source: nouvel_id(), dossier: dossier.nfd().collect(), pieces: Default::default(),
+            ecartes: Default::default(), etape: Etape::ATrier, retours: Vec::new(), creee_le: maintenant(), modifiee_le: maintenant(),
+        };
+        let dossiers = [TOMATES, BASILIC, RADIS, ARROSAGE, MENTHE, VACANCES, SEMIS];
+        let fiches = dossiers.map(fiche);
+        assert!(fiches.iter().any(|f| !dossiers.contains(&f.dossier.as_str())), "aucun accent à essayer");
+        let trouves = par_dossier(fiches.iter());
+        assert!(dossiers.iter().all(|d| trouves.contains_key(*d)), "{trouves:?}");
+    }
 }

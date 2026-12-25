@@ -9,6 +9,8 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
+pub(crate) const NOM: &str = "journal.jsonl";
+
 #[derive(Serialize)]
 pub(crate) struct Ligne<'a> {
     pub op: &'a Id,
@@ -27,7 +29,7 @@ pub(crate) struct Journal {
 
 impl Journal {
     pub(crate) fn new(donnees: &std::path::Path) -> Self {
-        Self { chemin: donnees.join("journal.jsonl"), borne: JOURNAL_OCTETS, tour: Mutex::new(()) }
+        Self { chemin: donnees.join(NOM), borne: JOURNAL_OCTETS, tour: Mutex::new(()) }
     }
 
     #[cfg(test)]

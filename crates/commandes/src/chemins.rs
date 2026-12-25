@@ -89,6 +89,11 @@ pub(crate) fn lire_morceau(racine: &Path, relatif: &str, max: u64) -> Result<Opt
     }
 }
 
+/// Ce que pèse un morceau de l'atelier, sans l'ouvrir. `None` : absent, ou pas un fichier.
+pub(crate) fn poids(racine: &Path, relatif: &str) -> Option<u64> {
+    Some(morceau(racine, relatif, Sorte::Fichier).ok()?.metadata().ok()?.len())
+}
+
 /// Le chemin réel d'un dossier qui n'existe pas forcément encore : liens résolus sur ce qui existe.
 pub(crate) fn reel(chemin: &Path) -> Option<PathBuf> {
     if !chemin.is_absolute() || chemin.components().any(|c| c == Component::ParentDir) {
