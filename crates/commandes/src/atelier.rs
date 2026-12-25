@@ -27,6 +27,8 @@ pub(crate) struct Atelier {
 pub(crate) const VIDEOS: &str = "Videos";
 /// Et celui où elle crée les vidéos qui n'ont encore aucune image.
 pub(crate) const PROJETS: &str = "Projets";
+/// Ce que la boîte à outils fabrique d'un fichier qui ne vient d'aucune source.
+pub(crate) const SORTIES: &str = "Sorties";
 pub(crate) const PRINCIPAL: &str = "atelier.json";
 pub(crate) const SANS_IMPORTANCE: [&str; 4] = [".DS_Store", "desktop.ini", "Thumbs.db", ".verrou"];
 

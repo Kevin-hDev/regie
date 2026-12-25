@@ -1,7 +1,7 @@
 //! Chaque action vers son domaine. Ce qui a changé est annoncé ensuite.
 use crate::etat::Etat;
 use crate::erreurs::refus;
-use crate::{bibliotheque, comptes, controle, couverture, demarrage, exemple, historique, idees, lecons, legendes, medias, modele_ecoute, musique, paroles, pose, recherche, retours, sorties, sources, textes, videos, vues, Regie};
+use crate::{bibliotheque, comptes, controle, couverture, demarrage, exemple, historique, idees, lecons, legendes, medias, modele_ecoute, musique, outils, paroles, pose, recherche, retours, sorties, sources, textes, videos, vues, Regie};
 use regie_formats::{Action, CodeErreur, Erreur, Evenement, Fait, Reponse, Role};
 
 /// Les actions qui lisent des dossiers ou attendent un travail prennent elles-mêmes le verrou, le temps qu'il faut.
@@ -45,11 +45,11 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::TelechargerModele {} => Reponse::TelechargerModele(modele_ecoute::telecharger(regie)?),
         Action::ChoisirModele { lieu } => Reponse::ChoisirModele(modele_ecoute::choisir(regie, &lieu)?),
         Action::EffacerModele {} => Reponse::EffacerModele(modele_ecoute::effacer(regie)?),
+        Action::ExaminerFichier { fichier } => Reponse::ExaminerFichier(outils::examiner(regie, &fichier)?),
+        Action::Transformer { fichiers, outil } => Reponse::Transformer(outils::transformer(regie, &fichiers, outil)?),
+        Action::Transformations {} => Reponse::Transformations(outils::lister(regie)),
         // Jetable : chaque bras part quand sa partie de la tranche 6 est branchée.
-        Action::ExaminerFichier { .. }
-        | Action::Transformer { .. }
-        | Action::Transformations {}
-        | Action::ChercherMenage {}
+        Action::ChercherMenage {}
         | Action::Menage {}
         | Action::Jeter { .. }
         | Action::ViderReste { .. }

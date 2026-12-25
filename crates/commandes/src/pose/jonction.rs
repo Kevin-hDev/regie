@@ -1,7 +1,7 @@
 //! Le nouveau son posé sous l'image, sans y toucher, puis le contrôle de ce qui a été écrit.
 use super::brouillon::Brouillon;
 use super::image::{regarder, Image, Regard};
-use super::niveau::{lire, limiteur, verser, Niveau, CIBLE_LUFS, ENTREE, MESURE};
+use super::niveau::{lire, limiteur, verser, Niveau, ENTREE, MESURE};
 use super::{patience, Avancee, Demande, DEBIT_SON, F};
 use crate::erreurs::refus;
 use crate::programmes::{executer_en_flux, Echec};
@@ -43,6 +43,7 @@ pub(super) struct Controle<'c> {
     /// Celle de la vidéo de départ ; rien pour un son seul.
     pub image: Option<&'c Image>,
     pub duree_s: f64,
+    pub lufs: f64,
 }
 
 impl Controle<'_> {
@@ -58,8 +59,8 @@ impl Controle<'_> {
         if !pres(*son_s, self.duree_s, DUREE_PRES_S) {
             fautes.push(format!("le son dure {son_s:.2} s au lieu de {:.2} s", self.duree_s));
         }
-        if !pres(niveau.lufs, CIBLE_LUFS, NIVEAU_PRES) {
-            fautes.push(format!("le son est à {:.1} LUFS au lieu de {CIBLE_LUFS}", niveau.lufs));
+        if !pres(niveau.lufs, self.lufs, NIVEAU_PRES) {
+            fautes.push(format!("le son est à {:.1} LUFS au lieu de {}", niveau.lufs, self.lufs));
         }
         let sans_gresiller = niveau.crete_db < CRETE_MAX_DB;
         if !sans_gresiller {

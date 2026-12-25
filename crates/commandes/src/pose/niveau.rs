@@ -1,4 +1,4 @@
-//! Le niveau du mélange, ramené à celui des réseaux : −14 LUFS, sans crête qui sature.
+//! Le niveau du mélange, ramené à celui qu'on vise (celui des réseaux, par défaut), sans crête qui sature.
 use super::brouillon::Brouillon;
 use super::{patience, Avancee};
 use crate::erreurs::refus;
@@ -7,7 +7,6 @@ use crate::Programmes;
 use regie_formats::{CodeErreur, Erreur};
 use serde::Deserialize;
 
-pub(super) const CIBLE_LUFS: f64 = -14.0;
 const LIMITE: f64 = 0.65;
 const PASSES: u32 = 3;
 const ASSEZ_PRES: f64 = 0.1;
@@ -52,7 +51,7 @@ pub(super) fn verser<'b>(brouillon: &'b mut Brouillon, gain: f64, etape: Avancee
 }
 
 /// Le gain à appliquer au mélange avant le limiteur. Le limiteur mange une part de ce qu'on ajoute : on mesure, et on corrige.
-pub(super) fn regler(programmes: &Programmes, brouillon: &mut Brouillon, crete: f64, etape: Avancee<'_>) -> Result<f64, Erreur> {
+pub(super) fn regler(programmes: &Programmes, brouillon: &mut Brouillon, crete: f64, voulu: f64, etape: Avancee<'_>) -> Result<f64, Erreur> {
     let depart = (LIMITE / crete).min(1.0);
     let (mut gain_db, mut avant): (f64, Option<(f64, f64)>) = (0.0, None);
     for passe in 0..PASSES {
@@ -61,7 +60,7 @@ pub(super) fn regler(programmes: &Programmes, brouillon: &mut Brouillon, crete: 
         if !lufs.is_finite() {
             return Err(refus(CodeErreur::FichierIllisible, "Ce son est trop court ou trop faible pour être réglé."));
         }
-        let ecart = CIBLE_LUFS - lufs;
+        let ecart = voulu - lufs;
         if ecart.abs() < ASSEZ_PRES {
             break;
         }
@@ -75,8 +74,8 @@ pub(super) fn regler(programmes: &Programmes, brouillon: &mut Brouillon, crete: 
 
 /// Le gain corrigé d'après le fichier fini, s'il s'écarte trop : l'AAC coupe le plus aigu, et une pluie ou un souffle y perd un
 /// demi-LUFS que le réglage, fait avant lui, ne voit pas. Au-delà de 3, c'est autre chose qui cloche : au contrôle de le dire.
-pub(super) fn corriger(gain: f64, entendu: &Niveau) -> Option<f64> {
-    let ecart = CIBLE_LUFS - entendu.lufs;
+pub(super) fn corriger(gain: f64, entendu: &Niveau, voulu: f64) -> Option<f64> {
+    let ecart = voulu - entendu.lufs;
     (0.3..3.0).contains(&ecart.abs()).then(|| gain * 10_f64.powf(ecart / 20.0))
 }
 

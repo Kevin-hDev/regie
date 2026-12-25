@@ -8,11 +8,12 @@ pub(crate) use genres::{affichable, genre};
 pub(crate) use mots::{compose, plier};
 pub(crate) use titres::titre;
 
+use crate::outils::origine;
 use crate::sources::Fichier;
 use mots::rang;
 use regie_formats::{Genre, Role};
 use std::cmp::Reverse;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 /// Du plus sûr au moins sûr : « film final » passe avant « export v3 ».
 const FINALE: &[&[&str]] = &[&["final", "finale", "vfinal", "vfinale", "definitif", "definitive"], &["master"], &["export", "exporte", "rendu"]];
@@ -33,8 +34,16 @@ fn unique<'a>(fichiers: &[&'a Fichier]) -> Option<&'a Fichier> {
     }
 }
 
+/// Un fichier que la boîte à outils a tiré d'un autre ne prend pas sa place tant que celui-ci est là.
+pub(crate) fn sans_les_produits<'a>(fichiers: &[&'a Fichier]) -> Vec<&'a Fichier> {
+    let la = |f: &Fichier, souche: &str| format!("{:?}\0{}\0{souche}", f.genre, f.parent());
+    let presents: HashSet<String> = fichiers.iter().map(|f| la(f, &compose(f.souche()).to_lowercase())).collect();
+    fichiers.iter().copied().filter(|f| !origine(f.souche()).is_some_and(|o| presents.contains(&la(f, &o)))).collect()
+}
+
 /// Les rôles dans un dossier qui est une vidéo. Un son ne se regarde que s'il n'y a pas de vidéo.
 pub(crate) fn roles<'a>(fichiers: &[&'a Fichier]) -> BTreeMap<Role, &'a Fichier> {
+    let fichiers = sans_les_produits(fichiers);
     let de = |genre| fichiers.iter().copied().filter(|f| f.genre == genre).collect::<Vec<_>>();
     let (videos, images, textes) = (de(Genre::Video), de(Genre::Image), de(Genre::Texte));
     let medias = if videos.is_empty() { de(Genre::Son) } else { videos };
@@ -50,4 +59,25 @@ pub(crate) fn roles<'a>(fichiers: &[&'a Fichier]) -> BTreeMap<Role, &'a Fichier>
         (Role::Legende, legende),
     ];
     trouves.into_iter().filter_map(|(role, fichier)| Some((role, fichier?))).collect()
+}
+
+#[cfg(test)]
+mod essais {
+    use super::*;
+    use std::time::{Duration, SystemTime};
+
+    fn film(chemin: &str, minute: u64) -> Fichier {
+        Fichier { chemin: chemin.into(), genre: genre(std::path::Path::new(chemin)), octets: 1, modifie: SystemTime::UNIX_EPOCH + Duration::from_secs(60 * minute), nuage: false }
+    }
+
+    #[test]
+    fn un_fichier_produit_ne_prend_pas_la_place_de_son_original() {
+        let (original, allege) = (film("film final.mp4", 1), film("film final allégé 2.mp4", 2));
+        let trouves = roles(&[&original, &allege]);
+        assert_eq!((trouves[&Role::Regarder].nom(), trouves[&Role::Finale].nom()), ("film final.mp4", "film final.mp4"));
+        // Sans l'original, ou ailleurs, il redevient choisissable.
+        assert_eq!(roles(&[&allege])[&Role::Regarder].nom(), "film final allégé 2.mp4");
+        let ailleurs = film("autre/film final allégé.mp4", 2);
+        assert_eq!(roles(&[&original, &ailleurs])[&Role::Regarder].nom(), "film final allégé.mp4");
+    }
 }

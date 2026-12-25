@@ -16,8 +16,10 @@ use std::sync::Arc;
 
 /// À changer avec les réglages de la copie.
 const RECETTE: &str = "lecture 1";
-/// Le petit côté à 1080 au plus, les deux côtés pairs comme H.264 l'exige.
-const FILTRE: &str = "scale=w='if(gt(iw,ih),-2,min(1080,trunc(iw/2)*2))':h='if(gt(iw,ih),min(1080,trunc(ih/2)*2),-2)'";
+/// Le petit côté à `petit_cote` au plus, jamais agrandi, les deux côtés pairs comme H.264 l'exige.
+pub(crate) fn filtre(petit_cote: u32) -> String {
+    format!("scale=w='if(gt(iw,ih),-2,min({petit_cote},trunc(iw/2)*2))':h='if(gt(iw,ih),min({petit_cote},trunc(ih/2)*2),-2)'")
+}
 pub(crate) const ILLISIBLE: &str = "Ce fichier ne se lit pas : il est abîmé, ou pas fini d'écrire. Vérifie-le dans un autre lecteur.";
 
 /// Une vidéo ou un son qu'on peut lire en entier : là, et pas resté en ligne.
@@ -65,7 +67,7 @@ impl Medias {
             let mut commande = self.programmes.ffmpeg().map_err(|_| Echec::Absent)?;
             commande.args(["-nostats", "-stats_period", "1", "-progress", "pipe:1", "-i"]).arg(chemin);
             if mesures.largeur.is_some() {
-                commande.args(["-map", "0:V:0", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-vf", FILTRE]);
+                commande.args(["-map", "0:V:0", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-vf", &filtre(1080)]);
             }
             commande.args(["-map", "0:a:0?", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-f", "mp4"]).arg(sortie);
             let mut avance = Avance::default();
@@ -84,10 +86,10 @@ impl Medias {
 
 /// Lit `out_time_us=…` dans ce que FFmpeg écrit, même coupé entre deux morceaux.
 #[derive(Default)]
-struct Avance(String);
+pub(crate) struct Avance(String);
 
 impl Avance {
-    fn lire(&mut self, morceau: &[u8]) -> Option<f64> {
+    pub(crate) fn lire(&mut self, morceau: &[u8]) -> Option<f64> {
         self.0.push_str(&String::from_utf8_lossy(morceau));
         let (lignes, reste) = self.0.rsplit_once('\n')?;
         let micros = lignes.lines().rev().find_map(|l| l.strip_prefix("out_time_us=")?.trim().parse::<f64>().ok());

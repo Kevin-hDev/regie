@@ -11,7 +11,7 @@ fn retourne(signe: char) -> bool {
     matches!(signe, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }
 
-fn raccourcir(texte: &str, octets: usize) -> &str {
+pub(crate) fn raccourcir(texte: &str, octets: usize) -> &str {
     let fin = (0..=octets.min(texte.len())).rev().find(|&rang| texte.is_char_boundary(rang)).unwrap_or(0);
     &texte[..fin]
 }

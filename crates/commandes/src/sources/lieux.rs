@@ -86,7 +86,7 @@ pub(super) fn place_pour_une_source(atelier: &Atelier) -> Result<(), Erreur> {
 }
 
 /// `Videos/` ou `Projets/`, créé au besoin : son emplacement réel.
-pub(super) fn dossier_de_l_atelier(racine: &Path, nom: &str) -> Result<PathBuf, Erreur> {
+pub(crate) fn dossier_de_l_atelier(racine: &Path, nom: &str) -> Result<PathBuf, Erreur> {
     let dossier = morceau(racine, nom, Sorte::Dossier)?;
     fs::create_dir_all(&dossier).and_then(|()| dossier.canonicalize()).map_err(disque)
 }

@@ -8,7 +8,7 @@ use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 const DUREE_MAX: Duration = Duration::from_secs(30);
-const CHAMPS: &str = "format=duration:stream=codec_type,codec_name,width,height,avg_frame_rate,r_frame_rate,duration:stream_disposition=attached_pic:stream_side_data=rotation:stream_tags=rotate";
+const CHAMPS: &str = "format=duration:stream=codec_type,codec_name,width,height,sample_aspect_ratio,avg_frame_rate,r_frame_rate,duration:stream_disposition=attached_pic:stream_side_data=rotation:stream_tags=rotate";
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
@@ -30,6 +30,7 @@ struct Flux {
     codec_name: Option<String>,
     width: Option<u32>,
     height: Option<u32>,
+    sample_aspect_ratio: Option<String>,
     avg_frame_rate: String,
     r_frame_rate: String,
     duration: Option<String>,
@@ -92,12 +93,29 @@ fn lire(json: &[u8]) -> Option<Mesures> {
     Some(Mesures { duree_s, largeur, hauteur, images_par_s, codec_video: codec(image), codec_son: codec(son) })
 }
 
-pub(crate) fn mesurer(programmes: &Programmes, chemin: &Path, arret: &AtomicBool) -> Result<Mesures, Echec> {
+/// La taille telle qu'elle se voit : debout si la vidéo l'est, élargie si ses points ne sont pas carrés. Vaut aussi pour une image.
+fn vue(json: &[u8]) -> Option<(u32, u32)> {
+    let sonde: Sonde = serde_json::from_slice(json).ok()?;
+    let image = sonde.streams.iter().find(|f| f.codec_type == "video" && f.disposition.attached_pic == 0)?;
+    let points = image.sample_aspect_ratio.as_deref().and_then(|s| frequence(&s.replace(':', "/"))).unwrap_or(1.0);
+    let (large, haut) = ((f64::from(image.width?) * points).round() as u32, image.height?);
+    Some(if image.couchee() { (haut, large) } else { (large, haut) })
+}
+
+pub(crate) fn taille_vue(programmes: &Programmes, chemin: &Path, arret: &AtomicBool) -> Result<(u32, u32), Echec> {
+    vue(&sonder(programmes, chemin, arret)?).ok_or(Echec::Refuse)
+}
+
+fn sonder(programmes: &Programmes, chemin: &Path, arret: &AtomicBool) -> Result<Vec<u8>, Echec> {
     let mut commande = programmes.ffprobe().map_err(|_| Echec::Absent)?;
     commande.args(["-of", "json", "-show_entries", CHAMPS]).arg(chemin);
     let mut json = Vec::new();
     executer(commande, DUREE_MAX, arret, |morceau| json.extend_from_slice(morceau))?;
-    lire(&json).ok_or(Echec::Refuse)
+    Ok(json)
+}
+
+pub(crate) fn mesurer(programmes: &Programmes, chemin: &Path, arret: &AtomicBool) -> Result<Mesures, Echec> {
+    lire(&sonder(programmes, chemin, arret)?).ok_or(Echec::Refuse)
 }
 
 #[cfg(test)]

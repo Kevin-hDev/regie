@@ -1,7 +1,11 @@
 //! L'image qui représente une vidéo dans les listes, tirée d'elle.
-use crate::cache::Cache;
+use super::{Image, Medias};
+use crate::cache::{cle, Cache};
 use crate::programmes::{executer, Echec};
+use crate::reperes::empreinte;
+use crate::sources::Trace;
 use crate::Programmes;
+use regie_formats::{Genre, Id};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
@@ -28,6 +32,20 @@ pub(super) fn tirer(cache: &Cache, programmes: &Programmes, cle: &str, chemin: &
         }
         Err(Echec::Refuse)
     })
+}
+
+impl Medias {
+    /// L'adresse de l'image qui représente un fichier qu'on examine : tirée d'une vidéo, réduite d'une image.
+    pub(crate) fn affiche_de(&self, chemin: &Path, trace: Trace, genre: Genre, duree_s: f64, arret: &AtomicBool) -> Result<String, Echec> {
+        let tiree = if genre == Genre::Image {
+            // Son nom n'est que celui de ce contenu : un identifiant ne prend ni accent ni barre.
+            let id = Id::try_from(empreinte(chemin.as_os_str().as_encoded_bytes())[..40].to_owned()).map_err(|_| Echec::Refuse)?;
+            self.tirer_vignette(&Image { id, chemin: chemin.to_owned(), trace }, arret)?
+        } else {
+            tirer(&self.cache, &self.programmes, &cle(RECETTE, chemin, trace.octets, trace.modifie), chemin, duree_s, arret)?
+        };
+        Ok(self.adresse(tiree))
+    }
 }
 
 #[cfg(test)]

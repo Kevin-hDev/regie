@@ -29,7 +29,7 @@ use brouillon::{Brouillon, OCTETS_PAR_TRAME};
 use image::{regarder, Regard};
 use jonction::{joindre, Controle};
 use regie_formats::bornes::INSTANT_MAX_S;
-use regie_formats::{CodeErreur, Erreur, Id, Mesures, Piste};
+use regie_formats::{CodeErreur, Erreur, Id, Mesures, Piste, LUFS_DEPART};
 use son::Source;
 use std::collections::BTreeMap;
 use std::fs::{File, Metadata};
@@ -119,13 +119,33 @@ fn regarder_le_depart(depart: &Path) -> Result<Metadata, Erreur> {
     Ok(infos)
 }
 
+/// Ce qui change selon ce qu'on fabrique.
+struct Voulu {
+    /// Faux quand seul le niveau du son de départ se règle.
+    musique: bool,
+    sans_son: &'static str,
+    change: &'static str,
+}
+
 pub(crate) fn poser(programmes: &Programmes, demande: &Demande<'_>, suivi: &Suivi<'_>) -> Result<Posee, Erreur> {
-    let etape = |de, a| Avancee { suivi, de, a };
     plan::verifier(demande.pistes)?;
+    let ce = Voulu { musique: true, sans_son: "Cette vidéo n'a pas de son : la musique ne peut pas être réglée sous la voix.", change: "Cette vidéo a changé pendant la pose de la musique. Recommence quand elle est finie." };
+    monter(programmes, demande, LUFS_DEPART, &ce, suivi)
+}
+
+/// La même chaîne sans musique : seul le niveau du son change.
+pub(crate) fn regler_le_volume(programmes: &Programmes, depart: &Path, lufs: f64, provisoires: &Path, sortie: &Path, suivi: &Suivi<'_>) -> Result<Posee, Erreur> {
+    let demande = Demande { depart, pistes: &[], morceaux: &BTreeMap::new(), provisoires, sortie };
+    let ce = Voulu { musique: false, sans_son: "Cette vidéo n'a pas de son.", change: "Le fichier a changé pendant la préparation. Recommence quand il est fini." };
+    monter(programmes, &demande, lufs, &ce, suivi)
+}
+
+fn monter(programmes: &Programmes, demande: &Demande<'_>, voulu: f64, ce: &Voulu, suivi: &Suivi<'_>) -> Result<Posee, Erreur> {
+    let etape = |de, a| Avancee { suivi, de, a };
     let infos = regarder_le_depart(demande.depart)?;
     let mesures = mesurer(programmes, demande.depart, suivi.arret).map_err(|e| e.dire(ILLISIBLE))?;
     if mesures.codec_son.is_none() {
-        return Err(refus(CodeErreur::DemandeInvalide, "Cette vidéo n'a pas de son : la musique ne peut pas être réglée sous la voix."));
+        return Err(refus(CodeErreur::DemandeInvalide, ce.sans_son));
     }
     // Une voix qui commence après l'image garde son retard.
     let voix = Source::ouvrir(programmes, demande.depart, "aresample=48000:async=1:first_pts=0", suivi.arret).map_err(|e| e.dire(ILLISIBLE))?;
@@ -147,21 +167,21 @@ pub(crate) fn poser(programmes: &Programmes, demande: &Demande<'_>, suivi: &Suiv
     let plan = plan::faire(programmes, demande, duree_s, etape(0.03, 0.10))?;
     let mut brouillon = Brouillon::creer(demande.provisoires, total).map_err(disque)?;
     melange::ajouter_la_musique(&plan, &mut brouillon, etape(0.10, 0.22))?;
-    let crete = melange::ajouter_la_voix(&voix, &mut brouillon, ILLISIBLE, etape(0.22, 0.30))?;
-    let gain = niveau::regler(programmes, &mut brouillon, crete, etape(0.30, 0.75))?;
-    let controle = Controle { depart: demande.depart, sortie: demande.sortie, image: image.as_ref(), duree_s };
+    let crete = melange::ajouter_la_voix(&voix, ce.musique, &mut brouillon, ILLISIBLE, etape(0.22, 0.30))?;
+    let gain = niveau::regler(programmes, &mut brouillon, crete, voulu, etape(0.30, 0.75))?;
+    let controle = Controle { depart: demande.depart, sortie: demande.sortie, image: image.as_ref(), duree_s, lufs: voulu };
     let mut ecrire = |gain, etape: Avancee<'_>| {
         joindre(programmes, demande, mesures.codec_video.as_deref(), &mut brouillon, gain, final_octets + 64 * 1024 * 1024, etape.bout(0.0, 0.5)).map_err(|e| e.dire(impossible(&mesures)))?;
         controle.ecouter(programmes, etape.bout(0.5, 1.0)).map_err(|e| e.dire("La vidéo fabriquée ne se relit pas. Recommence."))
     };
     let mut entendu = ecrire(gain, etape(0.75, 0.88))?;
-    if let Some(gain) = niveau::corriger(gain, &entendu.niveau) {
+    if let Some(gain) = niveau::corriger(gain, &entendu.niveau, voulu) {
         entendu = ecrire(gain, etape(0.88, 0.97))?;
     }
     drop(brouillon);
     controle.faire(programmes, &entendu, etape(0.97, 0.98))?;
     if demande.depart.metadata().map(|m| Trace::new(&m)).ok() != Some(Trace::new(&infos)) {
-        return Err(refus(CodeErreur::ChangeAilleurs, "Cette vidéo a changé pendant la pose de la musique. Recommence quand elle est finie."));
+        return Err(refus(CodeErreur::ChangeAilleurs, ce.change));
     }
     let empreinte = crate::fabriques::empreinte(demande.sortie, suivi.arret).map_err(|e| e.dire(ILLISIBLE))?;
     File::options().write(true).open(demande.sortie).and_then(|f| remettre_au_disque(&f)).map_err(disque)?;

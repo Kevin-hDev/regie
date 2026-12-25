@@ -1,6 +1,6 @@
 //! Découper un relevé en vidéos, et choisir d'office la façon de le faire.
 use super::releve::{Fichier, Releve};
-use crate::reconnaitre::{compose, roles, titre};
+use crate::reconnaitre::{compose, roles, sans_les_produits, titre};
 use regie_formats::bornes::VIDEOS_MAX;
 use regie_formats::{Decoupe, Genre, Proposition, Role, VideoProposee};
 use std::collections::BTreeMap;
@@ -55,8 +55,8 @@ pub(crate) fn unites(releve: &Releve, decoupe: Decoupe, sons: bool) -> Vec<Unite
             .map(|(dossier, fichiers)| Unite { dossier, titre: titre(dossier), pieces: roles(&fichiers), fichiers })
             .collect(),
         Decoupe::Fichier => {
-            let retenus = releve.fichiers.iter().filter(|f| f.genre == Genre::Video || sons && f.genre == Genre::Son);
-            retenus.map(|f| Unite { dossier: f.parent(), titre: titre(f.souche()), pieces: BTreeMap::from([(Role::Regarder, f)]), fichiers: vec![f] }).collect()
+            let retenus: Vec<_> = releve.fichiers.iter().filter(|f| f.genre == Genre::Video || sons && f.genre == Genre::Son).collect();
+            sans_les_produits(&retenus).into_iter().map(|f| Unite { dossier: f.parent(), titre: titre(f.souche()), pieces: BTreeMap::from([(Role::Regarder, f)]), fichiers: vec![f] }).collect()
         }
     }
 }
@@ -87,4 +87,23 @@ pub(crate) fn proposer(nom: String, lieu: String, releve: &Releve, voulue: Optio
         }
     });
     Proposition { nom: compose(&nom).into_owned(), lieu, decoupe, videos: videos.collect(), laisses: laisses(releve, decoupe, sons), tronque }
+}
+
+#[cfg(test)]
+mod essais {
+    use super::*;
+    use std::time::SystemTime;
+
+    fn trouvees(chemins: &[&str], sons: bool) -> Vec<String> {
+        let fichiers = chemins.iter().map(|c| Fichier { chemin: (*c).into(), genre: crate::reconnaitre::genre(std::path::Path::new(c)), octets: 1, modifie: SystemTime::UNIX_EPOCH, nuage: false }).collect();
+        unites(&Releve { fichiers, tronque: false }, Decoupe::Fichier, sons).iter().map(|u| u.fichiers[0].chemin.clone()).collect()
+    }
+
+    #[test]
+    fn par_fichier_un_fichier_produit_n_est_pas_une_seconde_video() {
+        assert_eq!(trouvees(&["film.mp4", "film allégé.mp4", "film allégé vertical 2.mp4"], false), ["film.mp4"]);
+        assert_eq!(trouvees(&["voix.mp3", "voix volume réglé.mp3"], true), ["voix.mp3"]);
+        // Sans son original, ou dans un autre dossier, il en est une.
+        assert_eq!(trouvees(&["film allégé.mp4", "autre/film.mp4"], false), ["film allégé.mp4", "autre/film.mp4"]);
+    }
 }

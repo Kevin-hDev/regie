@@ -56,8 +56,8 @@ fn ajouter_un_groupe(plan: &Plan<'_>, groupe: &Groupe<'_>, brouillon: &mut Broui
     Ok(())
 }
 
-/// Ajoute la voix, et rend la crête de l'ensemble.
-pub(super) fn ajouter_la_voix(voix: &Source<'_>, brouillon: &mut Brouillon, illisible: &str, etape: Avancee<'_>) -> Result<f64, Erreur> {
+/// Ajoute la voix, et rend la crête de l'ensemble. Sans musique, on règle le seul son de départ.
+pub(super) fn ajouter_la_voix(voix: &Source<'_>, avec_musique: bool, brouillon: &mut Brouillon, illisible: &str, etape: Avancee<'_>) -> Result<f64, Erreur> {
     let (mut crete_musique, mut crete) = (0_f32, 0_f32);
     let plus_fort = |trame: &[f32; 2]| trame[0].abs().max(trame[1].abs());
     let total = brouillon.total;
@@ -80,7 +80,8 @@ pub(super) fn ajouter_la_voix(voix: &Source<'_>, brouillon: &mut Brouillon, illi
         entendre(lues, bloc, &[]).map_err(|e: Echec| e.dire(illisible))?;
         lues += bloc;
     }
-    if f64::from(crete_musique) < 10_f64.powf(MUETTE_DB / 20.0) {
+    // Sans groupe, on règle le seul son de départ : aucune musique n'est attendue.
+    if avec_musique && f64::from(crete_musique) < 10_f64.powf(MUETTE_DB / 20.0) {
         return Err(refus(CodeErreur::DemandeInvalide, "Aucune musique ne s'entend : tout est muet à cet endroit, ou placé après la fin de la vidéo."));
     }
     Ok(f64::from(crete))

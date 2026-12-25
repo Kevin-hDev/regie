@@ -5,7 +5,7 @@ use regie_formats::{Evenement, EtatTravail, GenreTravail, Travail, VideoDetail, 
 use std::process::{Command, Stdio};
 use std::sync::{mpsc, OnceLock};
 
-const FFMPEG: &str = "/opt/homebrew/bin/ffmpeg";
+pub(super) const FFMPEG: &str = "/opt/homebrew/bin/ffmpeg";
 const FFPROBE: &str = "/opt/homebrew/bin/ffprobe";
 
 pub(super) fn programmes() -> Programmes {

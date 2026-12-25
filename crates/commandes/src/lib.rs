@@ -6,6 +6,7 @@ mod autorisations;
 mod bibliotheque;
 mod cache;
 mod chemins;
+mod cibles;
 mod comptes;
 mod controle;
 mod couverture;
@@ -31,6 +32,7 @@ mod medias;
 mod modele_ecoute;
 mod musique;
 mod noms;
+mod outils;
 mod paroles;
 mod pose;
 mod programmes;
@@ -95,6 +97,7 @@ pub struct Regie {
     medias: Arc<Medias>,
     analyses: Arc<Analyses>,
     modele: Arc<Modele>,
+    outils: Arc<outils::Outils>,
 }
 
 impl Regie {
@@ -112,7 +115,7 @@ impl Regie {
         let travaux = Arc::new(Travaux::new(Arc::clone(&annonces), Arc::clone(&journal)));
         let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces)));
         let modele = Arc::new(Modele::new(ModeleAttendu::default(), &lieux.donnees, Arc::clone(&medias), Arc::clone(&annonces)));
-        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele })
+        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default() })
     }
 
     /// Un autre modèle que celui de Régie : minuscule, pour les essais et le banc. Aucune action ne le permet.
@@ -154,14 +157,7 @@ impl Regie {
 
     /// Le chemin réel de ce que l'utilisateur veut montrer ou glisser dehors.
     pub fn montrable(&self, cible: &Cible) -> Result<PathBuf, Erreur> {
-        match cible {
-            Cible::Video { video, chemin } => self.fichier(video, chemin),
-            Cible::Element { element } => bibliotheque::montrable(self, element, None),
-            Cible::Preuve { element, preuve } => bibliotheque::montrable(self, element, Some(preuve)),
-            Cible::Lieu { lieu } => self.etat()?.autorisations.exiger(lieu),
-            // Jetable : le ménage et la boîte à outils branchent les leurs.
-            Cible::Source { .. } | Cible::Ouvrage { .. } => Err(erreurs::fichier_introuvable()),
-        }
+        cibles::chemin(self, cible)
     }
 
     /// Le chemin réel d'un fichier d'une vidéo.

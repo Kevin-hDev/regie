@@ -38,7 +38,7 @@ impl Image {
 
 /// HEIC et AVIF. Un téléphone y découpe sa photo en carreaux, chacun une piste : la première piste n'en montre qu'un coin,
 /// et FFmpeg range l'image entière dans un groupe.
-fn de_la_famille_mp4(chemin: &Path) -> io::Result<bool> {
+pub(crate) fn de_la_famille_mp4(chemin: &Path) -> io::Result<bool> {
     let mut tete = Vec::new();
     File::open(chemin)?.take(8).read_to_end(&mut tete)?;
     Ok(tete.ends_with(b"ftyp"))

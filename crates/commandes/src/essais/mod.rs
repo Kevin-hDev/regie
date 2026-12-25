@@ -36,6 +36,9 @@ mod legendes;
 mod medias;
 mod musique;
 mod onde;
+mod outils;
+mod outils_recettes;
+mod outils_refus;
 mod parcours;
 #[cfg(unix)]
 mod paroles;
