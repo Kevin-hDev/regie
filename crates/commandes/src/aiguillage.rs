@@ -92,6 +92,10 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::Paroles { .. } | Action::Ecouter { .. } | Action::CorrigerPhrase { .. } | Action::ExporterSousTitres { .. } | Action::OutilEcoute {} | Action::TelechargerModele {} | Action::ChoisirModele { .. } | Action::EffacerModele {} => {
             return Err(refus(CodeErreur::Interne, "Les paroles ne sont pas encore prêtes dans cette version de Régie."));
         }
+        // Provisoire : disparaît avec le moteur des sorties et des idées (tranche 5).
+        Action::Planifier { .. } | Action::Constater { .. } | Action::NoterChiffres { .. } | Action::RetirerChiffres { .. } | Action::Chiffres {} | Action::Idees {} | Action::EcrireIdee { .. } | Action::RetirerIdees { .. } | Action::Rattacher { .. } | Action::CreerVideo { .. } => {
+            return Err(refus(CodeErreur::Interne, "Les idées et le calendrier ne sont pas encore prêts dans cette version de Régie."));
+        }
         // Servies par `aiguiller`.
         Action::Bibliotheque {}
         | Action::Element { .. }

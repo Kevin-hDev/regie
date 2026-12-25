@@ -11,6 +11,7 @@ pub enum Evenement {
     Videos { videos: Option<Vec<Id>> },
     Atelier,
     Bibliotheque,
+    Idees,
     /// Le modèle qui écoute est arrivé ou parti.
     OutilEcoute,
     Travail { travail: Travail },

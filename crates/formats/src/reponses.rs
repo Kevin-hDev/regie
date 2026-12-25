@@ -83,6 +83,19 @@ pub enum Reponse {
     ChoisirModele(Travail),
     EffacerModele(Fait),
 
+    Planifier(Fait),
+    Constater(Fait),
+    NoterChiffres(Fait),
+    RetirerChiffres(Fait),
+    Chiffres(Vec<LigneChiffres>),
+
+    /// La plus récente d'abord.
+    Idees(Vec<IdeeVue>),
+    EcrireIdee(Fait),
+    RetirerIdees(Fait),
+    Rattacher(Fait),
+    CreerVideo(VideoCreee),
+
     ArreterTravail(Fait),
     /// L'action annulée.
     Annuler(ActionPassee),

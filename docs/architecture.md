@@ -92,11 +92,13 @@ textes/<id>/<cle>/<version>.txt    20 versions par texte ; <cle> = empreinte du 
 historique/<id>.json      une par action qui touche plusieurs vidéos, l'atelier ou la bibliothèque, ou qui fait entrer ou sortir une vidéo ; 100 au plus
 historique/<video>/<id>.json    celles d'une vidéo : 100 au plus, pour les 12 dernières vidéos touchées
 paroles/<id>.json         Paroles : ce qui est dit dans une vidéo, mot par mot ; 16 Mo au plus
+idees/<id>.json          Idee : une idée ou une accroche ; 256 Ko au plus, et 64 Mo pour toutes
 bibliotheque/<id>.json    Element : un son ou une image ; 1 Mo au plus, et 64 Mo pour tous
 bibliotheque/<id>/<fichier>     le son ou l'image lui-même ; ne change jamais
 bibliotheque/<id>/preuves/<fichier>
 couvertures/<video>/<empreinte>.jpg    les 10 dernières images fabriquées pour une vidéo, pour y revenir
-Videos/                   une source, créée quand on y copie le premier fichier
+Videos/                   une source, créée quand on y copie le premier fichier ; chaque fichier y est une vidéo
+Projets/                  une source, créée avec la première vidéo née d'une idée ; chaque sous-dossier y est une vidéo
 .verrou
 ```
 
@@ -169,6 +171,18 @@ Avant de publier, `crates/commandes/src/controle/` dit ce qui reste à régler, 
 - **Réécouter remplace tout, et s'annule** : l'action garde les paroles d'avant, corrections comprises. *Des corrections faites à la main ne se refont pas.*
 - **Le modèle invente dans les silences** : une phrase sans lettre ni chiffre, ou entièrement dans un silence, est retirée. Limite connue : sur de la musique seule, rien ne le voit.
 - **Des langues qui séparent les mots par une espace** seulement, pour l'instant (`Langue`).
+
+## Les sorties, les chiffres et les idées
+
+Régie ne lit aucun réseau et ne met rien en ligne : tout ce qu'elle sait ici vient de l'utilisateur, ou de l'IA qu'il a branchée.
+
+- **Une seule autorité, la fiche de la vidéo** : ses sorties, leurs chiffres, l'idée et l'accroche dont elle vient. Le calendrier, l'accueil, « Programmées » et les vidéos d'une idée s'en déduisent. *Un calendrier à part finirait par dire autre chose que la fiche.*
+- **Une sortie par réseau.** `prevue_le` est un projet, `sortie_le` un constat. L'heure prévue passée, Régie demande si la vidéo est en ligne ; elle ne le suppose jamais.
+- **Les instants sont en temps universel**, comme partout sur le disque, et toujours avec une heure ; les écrans les montrent à l'heure de l'ordinateur. *Une date sans heure changerait de jour d'un fuseau à l'autre.*
+- **Un chiffre absent n'est pas zéro** : `null` se lit « pas noté », et un graphique y laisse un trou. Un relevé porte l'instant où il a été lu et qui l'a noté.
+- **Constater une sortie ne change pas l'étape** : l'écran propose de classer la vidéo en ligne, et l'utilisateur décide.
+- **Une idée ne connaît pas ses vidéos** : retirée, elle laisse dans leur fiche un identifiant qui ne mène à rien, et la retrouver par « Annuler » rétablit le lien.
+- **Une vidéo née d'une idée** reçoit un dossier et un script qui commence par l'accroche. Annulée, sa fiche part et ses fichiers restent, comme pour une copie.
 
 ## Vérifier
 

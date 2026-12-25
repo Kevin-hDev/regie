@@ -20,6 +20,7 @@ fn chaque_action_a_sa_reponse() {
 #[test]
 fn les_ecrans_recoivent_les_memes_limites() {
     let entieres = [
+        ("CHIFFRE_MAX", bornes::CHIFFRE_MAX as usize),
         ("COMPTES_MAX", bornes::COMPTES_MAX),
         ("COTE_MAX", bornes::COTE_MAX as usize),
         ("COTE_MIN", bornes::COTE_MIN as usize),
@@ -27,6 +28,7 @@ fn les_ecrans_recoivent_les_memes_limites() {
         ("ETAPES_MAX", bornes::ETAPES_MAX),
         ("ETIQUETTES_MAX", bornes::ETIQUETTES_MAX),
         ("ETIQUETTE_CARACTERES", bornes::ETIQUETTE_CARACTERES),
+        ("IDEE_NOTES_CARACTERES", bornes::IDEE_NOTES_CARACTERES),
         ("LECONS_MAX", bornes::LECONS_MAX),
         ("LEGENDE_CARACTERES", bornes::LEGENDE_CARACTERES),
         ("LIEN_CARACTERES", bornes::LIEN_CARACTERES),
@@ -41,6 +43,7 @@ fn les_ecrans_recoivent_les_memes_limites() {
         ("POINTS_VOLUME_MIN", bornes::POINTS_VOLUME_MIN),
         ("PREUVES_MAX", bornes::PREUVES_MAX),
         ("RECHERCHE_CARACTERES", bornes::RECHERCHE_CARACTERES),
+        ("RELEVES_MAX", bornes::RELEVES_MAX),
         ("RETOUR_CARACTERES", bornes::RETOUR_CARACTERES),
         ("TROUVAILLES_MAX", bornes::TROUVAILLES_MAX),
     ];
@@ -157,6 +160,45 @@ fn des_paroles_demesurees_ou_hors_du_temps_sont_refusees() {
 }
 
 #[test]
+fn une_sortie_a_une_vraie_date_et_des_chiffres_possibles() {
+    let planifier = |le: serde_json::Value, reseaux: serde_json::Value| json!({ "type": "planifier", "video": "a", "reseaux": reseaux, "le": le });
+    for bon in ["2026-12-25T10:30:00Z", "2028-02-29T23:59:59Z"] {
+        assert!(!refusee(planifier(json!(bon), json!(["tiktok", "youtube"]))), "{bon}");
+    }
+    assert!(!refusee(planifier(json!(null), json!(["tiktok"]))));
+    assert!(refusee(planifier(json!(null), json!([]))));
+    for faux in ["", "2026-12-25", "2026-12-25T10:30:00", "2026-12-25T10:30Z", "2027-02-29T10:00:00Z", "2026-12-25T24:00:00Z", "2026-12-25T10:60:00Z", "2026-12-25 10:30:00Z", "2026-12-25T10:30:00+01:00", "2026-12-25T+1:30:00Z", "é026-12-25T10:30:00Z", "2026-12-25T1é:30:00Z"] {
+        assert!(refusee(planifier(json!(faux), json!(["tiktok"]))), "acceptée : {faux}");
+    }
+
+    let constater = |lien: &str| json!({ "type": "constater", "video": "a", "reseau": "x", "le": "2026-12-25T10:30:00Z", "lien": lien });
+    assert!(!refusee(constater("")) && !refusee(constater("https://exemple.fr/v/1")));
+    assert!(refusee(constater("javascript:alert(1)")));
+
+    let noter = |chiffres: serde_json::Value| json!({ "type": "noter_chiffres", "video": "a", "reseau": "x", "releve": null, "le": "2026-12-25T10:30:00Z", "chiffres": chiffres });
+    assert!(!refusee(noter(json!({ "vues": 0 }))), "zéro est un chiffre");
+    assert!(!refusee(noter(json!({ "vues": 1481, "temps_moyen_s": 12.7, "partis_avant_3_s": 34.9 }))));
+    assert!(refusee(noter(json!({}))), "rien de noté");
+    assert!(refusee(noter(json!({ "partis_avant_3_s": 100.1 }))));
+    assert!(refusee(noter(json!({ "temps_moyen_s": -1 }))));
+    assert!(refusee(noter(json!({ "vues": bornes::CHIFFRE_MAX + 1 }))));
+    assert!(from_value::<Action>(noter(json!({ "vues": -1 }))).is_err());
+}
+
+#[test]
+fn une_idee_a_une_phrase_et_des_notes_bornees() {
+    let ecrire = |phrase: &str, notes: &str, lien: &str| json!({ "type": "ecrire_idee", "idee": null, "note": { "genre": "accroche", "phrase": phrase, "notes": notes, "lien": lien } });
+    assert!(!refusee(ecrire("Tu arroses trop tes plantes", "", "")));
+    assert!(!refusee(ecrire("Tu arroses trop tes plantes", "Deux\nlignes", "https://exemple.fr")));
+    assert!(refusee(ecrire("  ", "", "")));
+    assert!(refusee(ecrire("Arrosage", &"é".repeat(bornes::IDEE_NOTES_CARACTERES + 1), "")));
+    assert!(refusee(ecrire("Arrosage", "", "http://exemple.fr")));
+    assert!(refusee(json!({ "type": "retirer_idees", "idees": [] })));
+    assert!(refusee(json!({ "type": "retirer_idees", "idees": ["a", "a"] })));
+    assert!(refusee(json!({ "type": "creer_video", "titre": " ", "liste": "l", "idee": null, "accroche": null, "source": null })));
+}
+
+#[test]
 fn chaque_langue_se_retrouve_par_son_code() {
     for langue in Langue::TOUTES {
         assert_eq!(Langue::du_code(langue.code()), Some(langue));
@@ -211,7 +253,7 @@ fn une_fiche_ancienne_ou_plus_recente_se_lit() {
         "version": 1, "id": "a", "revision": 3, "titre": "T", "source": "s", "dossier": "", "etape": { "type": "a_trier" },
         "creee_le": "2026-12-25T03:00:00Z", "modifiee_le": "2026-12-25T03:00:00Z", "venu_du_futur": { "x": 1 }
     })).unwrap();
-    assert!(fiche.retours.is_empty() && fiche.pieces.is_empty() && fiche.musique == Musique::default() && fiche.fabriques.is_empty() && fiche.controle == ControleNote::default() && fiche.lecons_vues.is_empty());
+    assert!(fiche.retours.is_empty() && fiche.pieces.is_empty() && fiche.musique == Musique::default() && fiche.fabriques.is_empty() && fiche.controle == ControleNote::default() && fiche.lecons_vues.is_empty() && fiche.sorties.is_empty() && fiche.idee.is_none());
     let atelier: FicheAtelier = from_value(json!({ "version": 1, "id": "a", "revision": 1, "listes": [], "cree_le": "2026-12-25T03:00:00Z" })).unwrap();
     assert!(atelier.comptes.is_empty() && atelier.lecons.is_empty());
 }

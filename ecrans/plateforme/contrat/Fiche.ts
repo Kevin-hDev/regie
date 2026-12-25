@@ -8,6 +8,7 @@ import type { Piece } from "./Piece.ts";
 import type { Reseau } from "./Reseau.ts";
 import type { Retour } from "./Retour.ts";
 import type { Role } from "./Role.ts";
+import type { Sortie } from "./Sortie.ts";
 
 /**
  * Tout ce que Régie sait d'une vidéo. `fiches/<id>.json` dans l'atelier, une seule autorité.
@@ -36,4 +37,12 @@ fabriques: { [key in Role]?: Fabrique },
 /**
  * Les erreurs à ne plus refaire trouvées un jour dans cette vidéo, même corrigées depuis.
  */
-lecons_vues: Array<Id>, creee_le: string, modifiee_le: string, };
+lecons_vues: Array<Id>, 
+/**
+ * Une au plus par réseau.
+ */
+sorties: { [key in Reseau]?: Sortie }, 
+/**
+ * L'idée dont elle vient, et l'accroche qui l'ouvre. Retirées, elles laissent ici un identifiant qui ne mène à rien.
+ */
+idee: Id | null, accroche: Id | null, creee_le: string, modifiee_le: string, };

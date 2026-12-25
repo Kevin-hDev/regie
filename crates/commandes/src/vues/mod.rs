@@ -13,7 +13,7 @@ use crate::pose;
 use crate::reconnaitre::affichable;
 use crate::sources::{dans_le_nuage, Trace};
 use crate::{chemins, Regie};
-use regie_formats::{Erreur, EtatFichier, EtatPose, EtatRetour, Evenement, Fiche, ListeEtapes, Role, VideoVue};
+use regie_formats::{Erreur, EtatFichier, EtatPose, EtatRetour, Evenement, Fiche, ListeEtapes, Role, SortieVue, VideoVue};
 use std::fs::Metadata;
 use std::path::{Path, PathBuf};
 
@@ -57,6 +57,7 @@ fn assembler(regie: &Regie, examen: Examen<'_>, listes: &[ListeEtapes], aspect: 
         mesures: connu.mesures,
         affiche: aspect.couverture.map(|(chemin, trace)| regie.medias.adresse_de(chemin, trace, refaite())).or(connu.affiche),
         retours_ouverts: fiche.retours.iter().filter(|r| r.etat == EtatRetour::Ouvert).count() as u32,
+        sorties: fiche.sorties.iter().map(|(&reseau, s)| SortieVue { reseau, prevue_le: s.prevue_le.clone(), sortie_le: s.sortie_le.clone(), lien: s.lien.clone() }).collect(),
         manque: manquants(fiche, listes, pose, a_controler(fiche, listes) && pret(regie, examen)),
         modifiee_le: fiche.modifiee_le.clone(),
     }

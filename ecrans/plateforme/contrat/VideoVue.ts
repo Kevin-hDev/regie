@@ -4,6 +4,7 @@ import type { EtatFichier } from "./EtatFichier.ts";
 import type { Id } from "./Id.ts";
 import type { Manquant } from "./Manquant.ts";
 import type { Mesures } from "./Mesures.ts";
+import type { SortieVue } from "./SortieVue.ts";
 
 /**
  * Une ligne de la liste.
@@ -16,4 +17,4 @@ mesures: Mesures | null,
 /**
  * Adresse de média, ou null tant qu'elle n'est pas prête.
  */
-affiche: string | null, retours_ouverts: number, manque: Array<Manquant>, modifiee_le: string, };
+affiche: string | null, retours_ouverts: number, manque: Array<Manquant>, sorties: Array<SortieVue>, modifiee_le: string, };

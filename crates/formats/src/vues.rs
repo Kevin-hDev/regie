@@ -1,5 +1,5 @@
 //! Ce que les écrans reçoivent. Calculé à la demande, jamais écrit sur le disque.
-use crate::{Controle, Decoupe, Exigence, Fiche, FicheAtelier, Id, ListeEtapes, Modele, MusiqueVue, Rayon, Role};
+use crate::{Controle, Decoupe, Exigence, Fiche, FicheAtelier, GenreIdee, Id, ListeEtapes, Modele, MusiqueVue, Rayon, Role, SortieVue};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -105,6 +105,7 @@ pub struct VideoVue {
     pub affiche: Option<String>,
     pub retours_ouverts: u32,
     pub manque: Vec<Manquant>,
+    pub sorties: Vec<SortieVue>,
     pub modifiee_le: String,
 }
 
@@ -195,6 +196,8 @@ pub enum Trouvaille {
     },
     /// Une phrase dite dans une vidéo.
     Parole { video: Id, titre: String, instant_s: f64, extrait: String },
+    /// `extrait` : ce qui correspond, sa phrase, ses notes ou une étiquette.
+    Idee { idee: Id, genre: GenreIdee, phrase: String, extrait: String },
 }
 
 /// Une action de l'historique, faite ou annulée.

@@ -4,7 +4,9 @@
 mod bibliotheque;
 mod controle;
 mod finition;
+mod idees;
 mod paroles;
+mod sorties;
 
 use crate::{bornes::*, Action, CodeErreur, Erreur, Fiche, FicheAtelier, ListeEtapes, Point};
 use std::collections::HashSet;
@@ -94,7 +96,7 @@ impl Fiche {
         let noms = [&self.titre, &self.creee_le, &self.modifiee_le].into_iter().chain(self.pieces.values().map(|p| &p.repere.bouts)).chain(self.retours.iter().map(|r| &r.cree_le));
         let mut textes = self.retours.iter().flat_map(|r| [Some(&r.texte), r.reponse.as_ref()]).flatten();
         let chemins = std::iter::once(&self.dossier).chain(self.pieces.values().map(|p| &p.chemin));
-        if finition::tient(self) && noms_courts(noms) && chemins_courts(chemins) && textes.all(|t| t.chars().count() <= RETOUR_CARACTERES) {
+        if finition::tient(self) && sorties::tiennent(self) && noms_courts(noms) && chemins_courts(chemins) && textes.all(|t| t.chars().count() <= RETOUR_CARACTERES) {
             Ok(())
         } else {
             Err(refus("Un texte ou un nom de fichier de cette vidéo est trop long. Raccourcis-le, puis recommence."))
@@ -171,6 +173,13 @@ impl Action {
             Self::CorrigerPhrase { avant, texte, .. } => paroles::correction(avant, texte),
             Self::ExporterSousTitres { lieu, .. } | Self::ChoisirModele { lieu } => chemin(lieu),
             Self::Paroles { .. } | Self::Ecouter { .. } | Self::OutilEcoute {} | Self::TelechargerModele {} | Self::EffacerModele {} => Ok(()),
+            Self::Planifier { reseaux, le, .. } => sorties::planifier(reseaux, le.as_deref()),
+            Self::Constater { le, lien, .. } => sorties::constater(le.as_deref(), lien),
+            Self::NoterChiffres { le, chiffres, .. } => sorties::chiffres(le, chiffres),
+            Self::EcrireIdee { note, .. } => idees::note(note),
+            Self::RetirerIdees { idees } => idees::idees(idees),
+            Self::CreerVideo { titre, .. } => nom(titre, "Le titre"),
+            Self::RetirerChiffres { .. } | Self::Chiffres {} | Self::Idees {} | Self::Rattacher { .. } => Ok(()),
             Self::Analyser { .. } | Self::Planche { .. } | Self::Lecons {} | Self::RetirerLecon { .. } => Ok(()),
         }
     }

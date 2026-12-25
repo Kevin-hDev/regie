@@ -148,7 +148,7 @@ impl Banc {
                 let id = nouvel_id();
                 let fiche = Fiche {
                     version: VERSION_FICHE, id: id.clone(), revision: 1, titre: format!("Vidéo {i}"), source: Id::try_from("s".to_owned()).unwrap(),
-                    dossier: format!("v{i}"), pieces: Default::default(), ecartes: Default::default(), etape: Etape::ATrier, retours: Vec::new(), musique: Default::default(), legendes: Default::default(), controle: Default::default(), fabriques: Default::default(), lecons_vues: Default::default(), creee_le: maintenant(), modifiee_le: maintenant(),
+                    dossier: format!("v{i}"), pieces: Default::default(), ecartes: Default::default(), etape: Etape::ATrier, retours: Vec::new(), musique: Default::default(), legendes: Default::default(), controle: Default::default(), fabriques: Default::default(), lecons_vues: Default::default(), sorties: Default::default(), idee: None, accroche: None, creee_le: maintenant(), modifiee_le: maintenant(),
                 };
                 fs::create_dir_all(self.chemin(&format!("videos/v{i}"))).unwrap();
                 fs::create_dir_all(atelier.racine.join("fiches")).unwrap();

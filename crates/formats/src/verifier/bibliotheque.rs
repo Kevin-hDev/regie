@@ -1,6 +1,6 @@
 use super::{message, nom, noms_courts, refus};
 use crate::{bornes::*, ChampElement, Element, Erreur, Id, Licence, LicenceNotee};
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 /// Vide permis : ce champ peut se compléter plus tard.
 fn facultatif(texte: &str, quoi: &str) -> Result<(), Erreur> {
@@ -8,7 +8,7 @@ fn facultatif(texte: &str, quoi: &str) -> Result<(), Erreur> {
 }
 
 /// Il s'ouvrira dans le navigateur de l'utilisateur.
-fn lien(texte: &str) -> Result<(), Erreur> {
+pub(super) fn lien(texte: &str) -> Result<(), Erreur> {
     let entier = |suite: &str| !suite.is_empty() && texte.chars().count() <= LIEN_CARACTERES && !suite.chars().any(|c| c.is_whitespace() || c.is_control());
     if texte.is_empty() || texte.strip_prefix("https://").is_some_and(entier) {
         Ok(())
@@ -18,7 +18,7 @@ fn lien(texte: &str) -> Result<(), Erreur> {
 }
 
 /// AAAA-MM-JJ, et ce jour existe.
-fn jour(texte: &str) -> bool {
+pub(super) fn jour(texte: &str) -> bool {
     let chiffres = texte.len() == 10 && texte.bytes().enumerate().all(|(rang, o)| if rang == 4 || rang == 7 { o == b'-' } else { o.is_ascii_digit() });
     let nombre = |de: usize, a: usize| texte.get(de..a).and_then(|t| t.parse::<u32>().ok()).unwrap_or(0);
     let (annee, mois, jour) = if chiffres { (nombre(0, 4), nombre(5, 7), nombre(8, 10)) } else { return false };
@@ -44,6 +44,15 @@ fn licence(notee: &LicenceNotee) -> Result<(), Erreur> {
     }
 }
 
+pub(super) fn etiquettes(etiquettes: &BTreeSet<String>) -> Result<(), Erreur> {
+    let saine = |e: &String| !e.trim().is_empty() && e.chars().count() <= ETIQUETTE_CARACTERES && !e.chars().any(char::is_control);
+    if etiquettes.len() <= ETIQUETTES_MAX && etiquettes.iter().all(saine) {
+        Ok(())
+    } else {
+        Err(refus(&format!("{ETIQUETTES_MAX} étiquettes au plus, de {ETIQUETTE_CARACTERES} caractères chacune.")))
+    }
+}
+
 impl ChampElement {
     pub(super) fn verifier(&self) -> Result<(), Erreur> {
         match self {
@@ -52,14 +61,7 @@ impl ChampElement {
             Self::Lien { texte } => lien(texte),
             Self::Credit { texte } if texte.is_empty() => Ok(()),
             Self::Credit { texte } => message(texte),
-            Self::Etiquettes { etiquettes } => {
-                let saine = |e: &String| !e.trim().is_empty() && e.chars().count() <= ETIQUETTE_CARACTERES && !e.chars().any(char::is_control);
-                if etiquettes.len() <= ETIQUETTES_MAX && etiquettes.iter().all(saine) {
-                    Ok(())
-                } else {
-                    Err(refus(&format!("{ETIQUETTES_MAX} étiquettes au plus, de {ETIQUETTE_CARACTERES} caractères chacune.")))
-                }
-            }
+            Self::Etiquettes { etiquettes: e } => etiquettes(e),
             Self::Licence { licence: notee } => notee.as_ref().map_or(Ok(()), licence),
             Self::Rayon { .. } | Self::ContentId { .. } => Ok(()),
         }

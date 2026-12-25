@@ -1,4 +1,4 @@
-use crate::{ChampElement, ChoixMusique, Compte, Consigne, Decoupe, DepartCouverture, EtatRetour, Etape, FormatSousTitres, GesteMusique, Id, Langue, ListeEtapes, Modele, Passage, Piste, Point, Rayon, Reseau, Role, Sujet, Verdict};
+use crate::{ChampElement, Chiffres, ChoixMusique, Compte, Consigne, Decoupe, DepartCouverture, EtatRetour, Etape, FormatSousTitres, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Passage, Piste, Point, Rayon, Reseau, Role, Sujet, Verdict};
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use ts_rs::TS;
@@ -129,6 +129,29 @@ pub enum Action {
     ChoisirModele { lieu: String },
     /// Et ce qui en était déjà téléchargé. Les paroles restent.
     EffacerModele {},
+
+    // Les sorties et leurs chiffres
+    /// `le` null : ces sorties quittent le calendrier. Refusé pour un réseau où la vidéo est déjà en ligne.
+    Planifier { video: Id, reseaux: BTreeSet<Reseau>, le: Option<String> },
+    /// L'utilisateur dit qu'elle est en ligne, ou corrige sa date ou son lien. `le` null : elle ne l'est pas ; refusé tant
+    /// que des chiffres y sont notés. Ne change pas son étape.
+    Constater { video: Id, reseau: Reseau, le: Option<String>, lien: String },
+    /// `releve` null : un nouveau.
+    NoterChiffres { video: Id, reseau: Reseau, releve: Option<Id>, le: String, chiffres: Chiffres },
+    RetirerChiffres { video: Id, reseau: Reseau, releve: Id },
+    /// Toutes les sorties en ligne, la plus récente d'abord.
+    Chiffres {},
+
+    // Les idées et les accroches
+    Idees {},
+    /// `idee` null : une nouvelle.
+    EcrireIdee { idee: Option<Id>, note: Note },
+    RetirerIdees { idees: Vec<Id> },
+    /// D'où vient cette vidéo ; null : de nulle part.
+    Rattacher { video: Id, idee: Option<Id>, accroche: Option<Id> },
+    /// Une vidéo sans image, à la première étape de `liste`, dans un dossier à son nom ; l'accroche y ouvre son script.
+    /// `source` : l'une de celles où chaque sous-dossier est une vidéo ; null, `Projets/` dans l'atelier.
+    CreerVideo { titre: String, liste: Id, idee: Option<Id>, accroche: Option<Id>, source: Option<Id> },
 
     ArreterTravail { travail: Id },
     /// La dernière action pas encore annulée si `action` est null.

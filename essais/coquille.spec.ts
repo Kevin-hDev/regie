@@ -6,7 +6,7 @@ import { bancJoue, demarrage } from './bancJoue.ts';
 import { REFUS } from './motsDuMoteur.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 
-const video = (rang: number, etape: VideoVue['etape'], retours_ouverts = 0): VideoVue => ({ id: `v${rang}`, titre: `Vidéo ${rang}`, source: 's', etape, fichier: 'present', mesures: null, affiche: null, retours_ouverts, manque: [], modifiee_le: '2026-01-01T00:00:00Z' });
+const video = (rang: number, etape: VideoVue['etape'], retours_ouverts = 0): VideoVue => ({ id: `v${rang}`, titre: `Vidéo ${rang}`, source: 's', etape, fichier: 'present', mesures: null, affiche: null, retours_ouverts, sorties: [], manque: [], modifiee_le: '2026-01-01T00:00:00Z' });
 const EN_COURS = { type: 'en_cours', liste: 'l', etape: 'e' } as const;
 const VIDEOS = [video(1, { type: 'a_trier' }), video(2, EN_COURS, 2), video(3, EN_COURS, 1), video(4, { type: 'publiee' })];
 const TRAVAUX: Travail[] = [{ id: 't', genre: 'mesurer', video: 'v1', etat: { type: 'en_cours', part: 0.4 } }];

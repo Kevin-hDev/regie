@@ -5,4 +5,4 @@ import type { Travail } from "./Travail.ts";
 /**
  * Ce que Régie annonce d'elle-même : l'écran relit ce qui a changé.
  */
-export type Evenement = { "type": "videos", videos: Array<Id> | null, } | { "type": "atelier" } | { "type": "bibliotheque" } | { "type": "outil_ecoute" } | { "type": "travail", travail: Travail, };
+export type Evenement = { "type": "videos", videos: Array<Id> | null, } | { "type": "atelier" } | { "type": "bibliotheque" } | { "type": "idees" } | { "type": "outil_ecoute" } | { "type": "travail", travail: Travail, };

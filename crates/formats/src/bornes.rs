@@ -48,6 +48,16 @@ pub const RECLAMATIONS_MAX: usize = 50;
 pub const ETIQUETTES_MAX: usize = 20;
 pub const ETIQUETTE_CARACTERES: usize = 40;
 pub const LIEN_CARACTERES: usize = 2_000;
+pub const IDEES_MAX: usize = 5_000;
+pub const IDEE_NOTES_CARACTERES: usize = 5_000;
+/// Une idée aux notes pleines y tient, même écrite en caractères de quatre octets.
+pub const IDEE_OCTETS: u64 = 256 * 1024;
+/// Toutes les idées ensemble.
+pub const IDEES_OCTETS: u64 = 64 * 1024 * 1024;
+/// Par vidéo et par réseau : un par jour pendant six mois.
+pub const RELEVES_MAX: usize = 200;
+/// Mille milliards : au-delà, un chiffre est une faute de frappe.
+pub const CHIFFRE_MAX: u64 = 1_000_000_000_000;
 /// Une licence qui finit plus tôt que cela est signalée.
 pub const EXPIRATION_JOURS: u32 = 30;
 

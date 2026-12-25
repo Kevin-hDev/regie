@@ -1,4 +1,4 @@
-use crate::{ControleNote, Etape, Fabrique, Id, Musique, Reseau, Retour};
+use crate::{ControleNote, Etape, Fabrique, Id, Musique, Reseau, Retour, Sortie};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use ts_rs::TS;
@@ -69,6 +69,14 @@ pub struct Fiche {
     /// Les erreurs à ne plus refaire trouvées un jour dans cette vidéo, même corrigées depuis.
     #[serde(default)]
     pub lecons_vues: BTreeSet<Id>,
+    /// Une au plus par réseau.
+    #[serde(default)]
+    pub sorties: BTreeMap<Reseau, Sortie>,
+    /// L'idée dont elle vient, et l'accroche qui l'ouvre. Retirées, elles laissent ici un identifiant qui ne mène à rien.
+    #[serde(default)]
+    pub idee: Option<Id>,
+    #[serde(default)]
+    pub accroche: Option<Id>,
     pub creee_le: String,
     pub modifiee_le: String,
 }

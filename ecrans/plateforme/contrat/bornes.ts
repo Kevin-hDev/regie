@@ -1,4 +1,5 @@
 // Fabriqué par `cargo test -p regie-formats` d'après crates/formats/src/bornes.rs. Ne se modifie pas à la main.
+export const CHIFFRE_MAX = 1000000000000;
 export const COMPTES_MAX = 20;
 export const COTE_MAX = 8192;
 export const COTE_MIN = 16;
@@ -6,6 +7,7 @@ export const ETAPES_MIN = 2;
 export const ETAPES_MAX = 12;
 export const ETIQUETTES_MAX = 20;
 export const ETIQUETTE_CARACTERES = 40;
+export const IDEE_NOTES_CARACTERES = 5000;
 export const LECONS_MAX = 200;
 export const LEGENDE_CARACTERES = 5000;
 export const LIEN_CARACTERES = 2000;
@@ -20,6 +22,7 @@ export const POINTS_VOLUME_MAX = 20;
 export const POINTS_VOLUME_MIN = 2;
 export const PREUVES_MAX = 20;
 export const RECHERCHE_CARACTERES = 200;
+export const RELEVES_MAX = 200;
 export const RETOUR_CARACTERES = 2000;
 export const TROUVAILLES_MAX = 100;
 export const CRETE_MAX_DB = 0;
