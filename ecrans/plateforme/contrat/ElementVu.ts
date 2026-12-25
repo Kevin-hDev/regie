@@ -10,9 +10,13 @@ import type { Rayon } from "./Rayon.ts";
  */
 export type ElementVu = { id: Id, rayon: Rayon, titre: string, auteur: string, etiquettes: Array<string>, licence: Licence | null, mesures: Mesures | null, 
 /**
- * Adresse de média ; null si le fichier manque.
+ * Adresse de média ; null si le fichier manque, ou si la fenêtre ne sait pas montrer ce format.
  */
-adresse: string | null, alertes: Array<Alerte>, 
+adresse: string | null, 
+/**
+ * Une image réduite, pour les listes ; null pour un son, ou tant qu'elle n'est pas prête.
+ */
+vignette: string | null, alertes: Array<Alerte>, 
 /**
  * Dans combien de vidéos il sert.
  */

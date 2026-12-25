@@ -38,8 +38,10 @@ pub struct ElementVu {
     pub etiquettes: BTreeSet<String>,
     pub licence: Option<Licence>,
     pub mesures: Option<Mesures>,
-    /// Adresse de média ; null si le fichier manque.
+    /// Adresse de média ; null si le fichier manque, ou si la fenêtre ne sait pas montrer ce format.
     pub adresse: Option<String>,
+    /// Une image réduite, pour les listes ; null pour un son, ou tant qu'elle n'est pas prête.
+    pub vignette: Option<String>,
     pub alertes: Vec<Alerte>,
     /// Dans combien de vidéos il sert.
     pub videos: u32,
