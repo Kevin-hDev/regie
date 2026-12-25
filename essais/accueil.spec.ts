@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ABSENTE, A_FINIR, A_TRIER, FINIES, banc } from './accueilDonnees.ts';
 import { EN_COURS, LISTES, atelier, video } from './donneesEcrans.ts';
+import { REFUS } from './motsDuMoteur.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 
 const contenu = (page: Page) => page.getByRole('main');
@@ -122,9 +123,9 @@ test('des vidéos, mais rien à finir : une phrase', async ({ page }) => {
 });
 
 test('en panne : la raison, le dossier absent, et « Réessayer » qui ramène les vidéos', async ({ page }) => {
-	const refus: { videos?: object } = { videos: { code: 'interne', message: 'Régie n’a pas pu lire tes vidéos.', reessayable: false } };
+	const refus: { videos?: object } = { videos: REFUS.rate };
 	await banc(page, A_FINIR, { complet: atelier({ sources: [ABSENTE] }), refus });
-	await expect(contenu(page)).toContainText('Régie n’a pas pu lire tes vidéos.');
+	await expect(contenu(page)).toContainText(REFUS.rate.message);
 	await expect(contenu(page)).toContainText('Vieux disque');
 	await capture(page, 'accueil-erreur');
 	await sansFauteGrave(page);

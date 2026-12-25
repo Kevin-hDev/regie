@@ -6,25 +6,30 @@ import type { Element } from '../ecrans/plateforme/contrat/Element.ts';
 import type { ElementDetail } from '../ecrans/plateforme/contrat/ElementDetail.ts';
 import type { ElementVu } from '../ecrans/plateforme/contrat/ElementVu.ts';
 import type { Erreur } from '../ecrans/plateforme/contrat/Erreur.ts';
+import type { Licence } from '../ecrans/plateforme/contrat/Licence.ts';
 import type { LicenceNotee } from '../ecrans/plateforme/contrat/LicenceNotee.ts';
 import type { Rayon } from '../ecrans/plateforme/contrat/Rayon.ts';
+import { credit } from './motsDuMoteur.ts';
 import { banc, FAIT, type Banc } from './videoDonnees.ts';
 
 const TITRES = ['Marée lente', 'Trois lampes', 'Le quai vide', 'Verre dépoli', 'Pas de neige', 'Second palier', 'Café froid', 'Ligne douze', 'Papier plié', 'Sous la verrière', 'Rue des tilleuls', 'Dernier wagon'];
 const AUTEURS = ['Atelier Brume', 'Les Heures Claires', 'Studio Nord-Est', 'Trio Lavande'];
-const RISQUES: Alerte[][] = [
-	[{ type: 'content_id' }], [], [{ type: 'expire_bientot', le: '2027-01-06', jours: 12 }], [{ type: 'credit_incomplet' }, { type: 'reclamation_ouverte' }, { type: 'sans_preuve' }],
-	[], [{ type: 'licence_a_completer' }], [], [{ type: 'non_commercial' }],
+/** Des alertes que le moteur peut vraiment dire de cette licence, dans son ordre. */
+const RISQUES: [Licence | null, ...Alerte[]][] = [
+	['cc_by', { type: 'content_id' }], ['cc_by'], ['abonnement', { type: 'expire_bientot', le: '2027-01-06', jours: 12 }, { type: 'sans_preuve' }], ['cc_by', { type: 'credit_incomplet' }, { type: 'content_id' }, { type: 'reclamation_ouverte' }],
+	['cc_by'], [null, { type: 'licence_a_completer' }], ['cc_by'], ['cc_by_nc', { type: 'non_commercial' }],
 ];
+const CODES: Partial<Record<Licence, string>> = { cc_by: 'by', cc_by_nc: 'by-nc' };
 
 export function element(rang: number, autre: Partial<ElementVu> = {}): ElementVu {
 	const rayon = autre.rayon ?? 'musique';
+	const [licence, ...alertes] = RISQUES[rang % RISQUES.length]!;
 	return {
 		id: `m${rang}`, rayon, titre: rang < TITRES.length ? TITRES[rang] : `${TITRES[rang % TITRES.length]} ${rang}`, auteur: AUTEURS[rang % AUTEURS.length],
-		etiquettes: rang % 3 === 0 ? ['calme', 'piano'] : rang % 3 === 1 ? ['rythmé'] : [], licence: 'cc_by',
+		etiquettes: rang % 3 === 0 ? ['calme', 'piano'] : rang % 3 === 1 ? ['rythmé'] : [], licence,
 		mesures: rayon === 'image' ? null : { duree_s: 12 + ((rang * 37) % 220), largeur: null, hauteur: null, images_par_s: null, codec_video: null, codec_son: 'aac' },
 		adresse: rayon === 'image' ? 'm/affiche.jpg' : `m/son.webm?${rang}`, vignette: rayon === 'image' ? `affiche-${rang % 6}` : null,
-		alertes: RISQUES[rang % RISQUES.length], videos: rang % 4 === 0 ? 0 : rang % 4, cree_le: new Date(Date.UTC(2026, 11, 20) - rang * 86_400_000).toISOString(),
+		alertes, videos: rang % 4 === 0 ? 0 : rang % 4, cree_le: new Date(Date.UTC(2026, 11, 20) - rang * 86_400_000).toISOString(),
 		...autre,
 	};
 }
@@ -35,13 +40,16 @@ export const CC_BY: LicenceNotee = { licence: 'cc_by', version_cc: '4.0', precis
 
 /** La fiche complète d'un élément de la liste. */
 export function fiche(vu: ElementVu, autre: Partial<Element> = {}, suite: Partial<Omit<ElementDetail, 'vu' | 'element'>> = {}): ElementDetail {
+	const dite = <T extends Alerte['type']>(type: T) => vu.alertes.find((alerte): alerte is Extract<Alerte, { type: T }> => alerte.type === type);
+	const lien = autre.lien ?? (dite('credit_incomplet') ? '' : 'https://www.exemple.fr/morceaux/12');
+	const code = vu.licence === null ? undefined : CODES[vu.licence];
 	return {
 		vu,
 		element: {
-			version: 1, id: vu.id, revision: 1, rayon: vu.rayon, titre: vu.titre, auteur: vu.auteur, lien: 'https://www.exemple.fr/morceaux/12', fichier: `${vu.id}.m4a`, empreinte: 'e', octets: 3_200_000, mesures: vu.mesures,
-			licence: vu.licence === null ? null : { ...CC_BY, licence: vu.licence }, credit: '', etiquettes: vu.etiquettes, content_id: vu.alertes.some(({ type }) => type === 'content_id') ? 'oui' : 'inconnu', preuves: [], reclamations: [], cree_le: vu.cree_le, modifie_le: vu.cree_le, ...autre,
+			version: 1, id: vu.id, revision: 1, rayon: vu.rayon, titre: vu.titre, auteur: vu.auteur, lien, fichier: `${vu.id}.m4a`, empreinte: 'e', octets: 3_200_000, mesures: vu.mesures,
+			licence: vu.licence === null ? null : { ...CC_BY, licence: vu.licence, fin: dite('expire_bientot')?.le ?? dite('expiree')?.le ?? null }, credit: '', etiquettes: vu.etiquettes, content_id: dite('content_id') ? 'oui' : 'inconnu', preuves: [], reclamations: dite('reclamation_ouverte') ? [{ id: 'r0', texte: 'Le son est contesté.', video: null, reseau: null, reglee: false, cree_le: vu.cree_le }] : [], cree_le: vu.cree_le, modifie_le: vu.cree_le, ...autre,
 		},
-		credit: vu.licence === null || vu.auteur === '' ? null : `« ${vu.titre} » de ${vu.auteur}, licence CC BY 4.0`,
+		credit: code === undefined || vu.auteur === '' || lien === '' ? null : credit(vu.titre, vu.auteur, lien, { code, modifie: false }),
 		videos: Array.from({ length: vu.videos }, (_, rang) => ({ id: `v${rang + 1}`, titre: ['Le pain sans pétrir', 'Trois nœuds à connaître', 'Une balade au lac'][rang] })),
 		preuves_abimees: [],
 		...suite,
@@ -50,7 +58,7 @@ export function fiche(vu: ElementVu, autre: Partial<Element> = {}, suite: Partia
 
 /** Un élément où tout ce qui peut être à voir l'est : une preuve abîmée, une réclamation ouverte, une licence qui finit. */
 export function chargee(): ElementDetail {
-	const vu = element(0, { videos: 2, licence: 'abonnement', alertes: [{ type: 'content_id' }, { type: 'expire_bientot', le: '2027-01-06', jours: 12 }, { type: 'reclamation_ouverte' }] });
+	const vu = element(0, { videos: 2, licence: 'abonnement', alertes: [{ type: 'expire_bientot', le: '2027-01-06', jours: 12 }, { type: 'content_id' }, { type: 'reclamation_ouverte' }] });
 	return fiche(vu, {
 		licence: { licence: 'abonnement', version_cc: '4.0', precision: 'Abonnement Claire Fontaine', fin: '2027-01-06' },
 		preuves: [
@@ -74,7 +82,7 @@ export async function ouvrirRayon(page: Page, { rayon = 'musique', elements = ra
 		bibliotheque: elements,
 		element: (action: Extract<Action, { type: 'element' }>) => fiches.find(({ vu }) => vu.id === action.element) ?? fiche(elements.find(({ id }) => id === action.element)!),
 		...Object.fromEntries(GESTES.map((geste) => [geste, FAIT])),
-		annuler: { quoi: 'Modification annulée' },
+		annuler: { quoi: 'Musique : titre changé' },
 		...reponses,
 	}, refus);
 	await page.route('**/affiche-*', (route) => {

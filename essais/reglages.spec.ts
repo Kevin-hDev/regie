@@ -4,6 +4,7 @@ import type { ActionPassee } from '../ecrans/plateforme/contrat/ActionPassee.ts'
 import type { ListeEtapes } from '../ecrans/plateforme/contrat/ListeEtapes.ts';
 import { bancJoue, demarrage } from './bancJoue.ts';
 import { annonces, atelier, proposition } from './donneesEcrans.ts';
+import { REFUS } from './motsDuMoteur.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 
 const BILAN = { ajoutees: 2, retrouvees: 0, introuvables: 1, sources_absentes: 1 };
@@ -11,7 +12,7 @@ const SOURCES = [
 	{ id: 's', nom: 'Mes vidéos', decoupe: 'dossier' as const, lieu: '/Films/Mes vidéos', presente: true, videos: 16 },
 	{ id: 't', nom: 'Vieux disque', decoupe: 'fichier' as const, lieu: null, presente: false, videos: 4 },
 ];
-const PASSEES: ActionPassee[] = Array.from({ length: 120 }, (_, rang) => ({ id: `h${rang}`, le: '2026-05-31T10:00:00Z', quoi: rang === 1 ? 'Dossier ajouté' : `Étape changée (${rang + 1})`, video: null, par: rang === 1 ? 'ia' : 'utilisateur', annulable: rang !== 1, annulee: false }));
+const PASSEES: ActionPassee[] = Array.from({ length: 120 }, (_, rang) => ({ id: `h${rang}`, le: '2026-05-31T10:00:00Z', quoi: rang === 1 ? 'Dossier de vidéos ajouté' : `Étape changée (${rang + 1})`, video: null, par: rang === 1 ? 'ia' : 'utilisateur', annulable: rang !== 1, annulee: false }));
 
 async function banc(page: Page, { complet = atelier({ sources: SOURCES }), historique = PASSEES, refus = {}, fiches = {} } = {}) {
 	const demandes = await bancJoue(page, {
@@ -113,7 +114,7 @@ test('au clavier, une étape menée au bord garde le clavier sur la flèche qui 
 });
 
 test('retirer une étape occupée : la phrase de Régie s’affiche', async ({ page }) => {
-	await banc(page, { refus: { changer_listes: { code: 'refuse', message: 'Impossible : 3 vidéos sont encore à une étape que tu retires. Classe-les à une autre étape, puis recommence.', reessayable: false } } });
+	await banc(page, { refus: { changer_listes: { code: 'demande_invalide', message: 'Impossible : 3 vidéos sont encore à une étape que tu retires. Classe-les à une autre étape, puis recommence.', reessayable: false } } });
 	await page.goto('/#/reglages');
 	const retirer = page.getByRole('button', { name: "Retirer l'étape Finition" });
 	await retirer.press('Enter');
@@ -128,7 +129,7 @@ test('historique, dossier de Régie et fiches mises de côté, en bas de page', 
 	await page.goto('/#/reglages');
 	const historique = page.getByRole('region', { name: 'Historique' });
 	await expect(historique.getByRole('listitem')).toHaveCount(100);
-	await expect(historique.getByRole('listitem').filter({ hasText: 'Dossier ajouté' }).getByRole('button')).toHaveCount(0);
+	await expect(historique.getByRole('listitem').filter({ hasText: 'Dossier de vidéos ajouté' }).getByRole('button')).toHaveCount(0);
 	await historique.getByRole('button', { name: 'Annuler : Étape changée (1)', exact: true }).click();
 	await expect.poll(() => demandes.at(-1)).toEqual({ type: 'annuler', action: 'h0' });
 	const regie = page.getByRole('region', { name: 'Le dossier de Régie' });
@@ -151,10 +152,10 @@ test('à 640 de large, états vides, et historique en erreur', async ({ page }) 
 	await capture(page, 'reglages-640-vide');
 	await sansFauteGrave(page);
 	await page.unrouteAll();
-	await banc(page, { refus: { historique: { code: 'interne', message: "Régie n'arrive pas à lire l'historique. Réessaie.", reessayable: true } } });
+	await banc(page, { refus: { historique: REFUS.disqueMuet } });
 	await page.reload();
 	const historique = page.getByRole('region', { name: 'Historique' });
-	await expect(historique).toContainText("Régie n'arrive pas à lire l'historique.", { timeout: 15_000 });
+	await expect(historique).toContainText(REFUS.disqueMuet.message, { timeout: 15_000 });
 	await historique.scrollIntoViewIfNeeded();
 	await capture(page, 'reglages-640-erreur');
 	await sansFauteGrave(page);

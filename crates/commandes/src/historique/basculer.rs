@@ -86,13 +86,14 @@ pub(super) fn basculer(atelier: &mut Atelier, sources: &Sources, lieu: Lieu, mut
                 atelier.fiche = lire_fiche_atelier(&atelier.racine)?;
                 changements.push(Changement::Atelier(avant));
             }
-            Defaire::Texte { video, chemin, version, apres } => {
-                let (cible, actuel) = intact(atelier, sources, &video, &chemin, &apres, relu).ok_or_else(change_ailleurs)?;
+            Defaire::Texte { video, chemin, version, apres, mut avant } => {
+                avant.push(apres);
+                let (cible, actuel) = intact(atelier, sources, &video, &chemin, &avant, relu).ok_or_else(change_ailleurs)?;
                 let garde = versions::fichier(&video, &chemin, &version);
                 let voulu = empreinte(&lire_morceau(&atelier.racine, &garde, TEXTE_OCTETS as u64)?.ok_or_else(change_ailleurs)?);
                 let gardee = versions::garder(atelier, &video, &chemin, &actuel)?;
-                dehors.push(Dehors { cible, avant: Some(apres), apres: Some(voulu.clone()), garde: Some(garde) });
-                inverse.push(Defaire::Texte { video: video.clone(), chemin: chemin.clone(), version: gardee, apres: voulu });
+                dehors.push(Dehors { cible, avant: Some(empreinte(&actuel)), apres: Some(voulu.clone()), garde: Some(garde) });
+                inverse.push(Defaire::Texte { video: video.clone(), chemin: chemin.clone(), version: gardee, apres: voulu, avant: Vec::new() });
                 rendue = Some(Rendue::Texte { video, chemin, version });
             }
             Defaire::Cree { video, chemin, .. } => {

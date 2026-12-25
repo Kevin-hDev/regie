@@ -1,5 +1,6 @@
 // L'écran d'une vidéo, avec un banc joué et de vraies vidéos d'essai.
 import { expect, test } from '@playwright/test';
+import { REFUS } from './motsDuMoteur.ts';
 import { ATELIER, FAIT, banc, bouton, detail, jouer, lecture, ouvrir, retour } from './videoDonnees.ts';
 import { demarrage } from './bancJoue.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
@@ -106,13 +107,13 @@ test('les flèches sautent d’une seconde ou cinq, la virgule et le point d’u
 });
 
 test('un brouillon survit à Échap, au changement d’écran et à un refus', async ({ page }) => {
-	await banc(page, { video: detail('vertical') }, { ajouter_retour: { code: 'interne', message: 'Le disque est plein.', reessayable: false } });
+	await banc(page, { video: detail('vertical') }, { ajouter_retour: REFUS.disquePlein });
 	await page.goto('/#/video/v1');
 	await jouer(page);
 	await page.keyboard.press('r');
 	await page.keyboard.type('À garder');
 	await page.keyboard.press('Enter');
-	await expect(page.getByText('Le disque est plein.')).toBeVisible();
+	await expect(page.getByText(REFUS.disquePlein.message)).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(bouton(page, 'Reprendre ton retour à 0:00,0')).toBeVisible();
 	await page.reload();
@@ -228,7 +229,7 @@ test('le titre, l’étape et la vidéo suivante', async ({ page }) => {
 });
 
 test('absente, pas de fichier, en panne : chaque état a ses mots', async ({ page }) => {
-	await banc(page, {}, { video: { code: 'introuvable', message: 'Introuvable.', reessayable: false } });
+	await banc(page, {}, { video: REFUS.videoIntrouvable });
 	await page.goto('/#/video/v1');
 	await expect(page.getByText(/n.est plus dans Régie/)).toBeVisible();
 	await capture(page, 'video-absente');
@@ -239,7 +240,7 @@ test('absente, pas de fichier, en panne : chaque état a ses mots', async ({ pag
 	await expect(page.getByText(/Exporte ta vidéo dans son dossier/).first()).toBeVisible();
 	await capture(page, 'video-sans-fichier');
 	await sansFauteGrave(page);
-	await banc(page, {}, { video: { code: 'interne', message: 'Régie n’a pas pu lire cette vidéo.', reessayable: false } });
+	await banc(page, {}, { video: REFUS.rate });
 	await page.reload();
 	await expect(page.getByRole('button', { name: 'Réessayer' })).toBeVisible();
 	await capture(page, 'video-erreur');
@@ -252,7 +253,7 @@ test('revenir par la flèche sur une vidéo retirée entre-temps le dit, avec un
 	await jouer(page);
 	await page.goto('/#/videos/toutes');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Toutes');
-	refus.video = { code: 'introuvable', message: 'Cette vidéo n’est plus là. Reviens à la liste.', reessayable: false };
+	refus.video = REFUS.videoIntrouvable;
 	await joue.annoncer({ type: 'videos', videos: ['v1'] });
 	await page.goBack();
 	await expect(page.getByText(/n.est plus dans Régie/)).toBeVisible();

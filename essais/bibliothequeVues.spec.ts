@@ -10,7 +10,8 @@ for (const largeur of [640, 900, 1100, 1600]) {
 		test(`musiques à ${largeur} px, thème ${theme === 'dark' ? 'sombre' : 'clair'}`, async ({ page }) => {
 			await page.emulateMedia({ colorScheme: theme });
 			await page.setViewportSize({ width: largeur, height: 890 });
-			await ouvrirRayon(page, { elements: musiques(), fiches: [chargee()], adresse: 'musiques?element=m0' });
+			// Étroite, la fenêtre montrerait la fiche par-dessus la liste.
+			await ouvrirRayon(page, { elements: musiques(), fiches: [chargee()], adresse: largeur > 860 ? 'musiques?element=m0' : 'musiques' });
 			const nom = `bibliotheque-musiques-${largeur}-${theme === 'dark' ? 'sombre' : 'clair'}`;
 			await expect(page.getByRole('option')).not.toHaveCount(0);
 			if (largeur > 860) await expect(page.getByRole('heading', { name: 'Réclamations' })).toBeAttached();

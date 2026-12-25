@@ -1,5 +1,5 @@
 //! Ce que les écrans reçoivent. Calculé à la demande, jamais écrit sur le disque.
-use crate::{Decoupe, Exigence, Fiche, FicheAtelier, Id, ListeEtapes, Modele, MusiqueVue, Role};
+use crate::{Decoupe, Exigence, Fiche, FicheAtelier, Id, ListeEtapes, Modele, MusiqueVue, Rayon, Role};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -172,14 +172,25 @@ pub enum TexteEcrit {
     ChangeAilleurs { sur_le_disque: String, empreinte: String },
 }
 
+/// Les vidéos d'abord, puis la bibliothèque.
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
+#[serde(tag = "type", rename_all = "snake_case")]
 #[ts(export)]
-pub struct Trouvaille {
-    pub video: Id,
-    pub titre: String,
-    /// null quand c'est le titre qui correspond, sinon le `chemin` du texte, tel que `FichierVu` et `lire_texte` le portent.
-    pub fichier: Option<String>,
-    pub extrait: String,
+pub enum Trouvaille {
+    Video {
+        video: Id,
+        titre: String,
+        /// null quand c'est le titre qui correspond, sinon le `chemin` du texte, tel que `FichierVu` et `lire_texte` le portent.
+        fichier: Option<String>,
+        extrait: String,
+    },
+    Element {
+        element: Id,
+        titre: String,
+        rayon: Rayon,
+        /// Ce qui correspond : son titre, son auteur ou une étiquette.
+        extrait: String,
+    },
 }
 
 /// Une action de l'historique, faite ou annulée.

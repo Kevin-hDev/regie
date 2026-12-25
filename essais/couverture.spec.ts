@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { retenir } from './bancJoue.ts';
 import { annonces } from './donneesEcrans.ts';
 import { montage } from './montageDonnees.ts';
+import { REFUS } from './motsDuMoteur.ts';
 import { sansFauteGrave, suivreErreurs } from './regard.ts';
 import { bouton, jouer, lecture } from './videoDonnees.ts';
 
@@ -53,7 +54,7 @@ test('une image de l’ordinateur, choisie ou déposée : pas d’aperçu invent
 });
 
 test('une image de la bibliothèque ; refusée, elle reste choisie et dit pourquoi', async ({ page }) => {
-	const refus: Parameters<typeof montage>[1] = { refus: { fabriquer_couverture: { code: 'fichier_illisible', message: 'Cette image est abîmée. Choisis-en une autre.', reessayable: false } } };
+	const refus: Parameters<typeof montage>[1] = { refus: { fabriquer_couverture: REFUS.pasUneImage } };
 	const { envois } = await montage(page, { onglet: 'couverture', ...refus });
 	await bouton(page, 'Image de la bibliothèque').click();
 	await expect(page.getByRole('list', { name: 'Images de la bibliothèque' }).getByRole('button')).toHaveCount(2);
@@ -61,7 +62,7 @@ test('une image de la bibliothèque ; refusée, elle reste choisie et dit pourqu
 	await expect(bouton(page, 'Mur bleu')).toHaveAttribute('aria-pressed', 'true');
 	await sansFauteGrave(page);
 	await fabriquer(page).click();
-	await expect(page.locator('.volet').getByRole('alert')).toContainText('Cette image est abîmée. Choisis-en une autre.');
+	await expect(page.locator('.volet').getByRole('alert')).toContainText(REFUS.pasUneImage.message);
 	await expect(bouton(page, 'Mur bleu')).toHaveAttribute('aria-pressed', 'true');
 	await expect(fabriquer(page)).toBeEnabled();
 	expect(envois('fabriquer_couverture')[0].depart).toEqual({ type: 'element', element: 'fond' });

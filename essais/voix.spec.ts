@@ -1,6 +1,7 @@
 // L'onde de la voix, faite par le moteur : l'écran ne lit jamais la vidéo entière pour la dessiner.
 import { expect, test, type Page } from '@playwright/test';
 import { montage, partie, piste } from './montageDonnees.ts';
+import { REFUS } from './motsDuMoteur.ts';
 import { suivreErreurs } from './regard.ts';
 import { retenir } from './bancJoue.ts';
 import { jouer } from './videoDonnees.ts';
@@ -29,7 +30,7 @@ test('sans son : dit, sans rien demander au moteur', async ({ page }) => {
 });
 
 test('silencieuse, ou illisible : la piste reste et le dit', async ({ page }) => {
-	const refus = { onde: { code: 'fichier_illisible', message: 'Ce son ne se lit pas.', reessayable: false } as const };
+	const refus = { onde: REFUS.sonIllisible };
 	const garde: { onde?: (typeof refus)['onde'] } = refus;
 	await montage(page, { pistes: PISTES, refus: garde, reponses: { onde: [] } });
 	await jouer(page);

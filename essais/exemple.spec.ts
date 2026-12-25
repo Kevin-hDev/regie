@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { bancJoue, demarrage } from './bancJoue.ts';
 import { affiches, annonces, atelier, lot } from './donneesEcrans.ts';
+import { REFUS } from './motsDuMoteur.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 
 const PHRASE = "Tu es dans l'exemple. Ce que tu y changes disparaît quand tu le quittes.";
@@ -51,10 +52,10 @@ test('ce que la personne avait ajouté est gardé : on lui dit où, et ça reste
 });
 
 test('un refus se dit, et on reste dans l’exemple', async ({ page }) => {
-	await dansLExemple(page, null, { quitter_exemple: { code: 'disque_plein', message: "Il n'y a plus de place sur le disque.", reessayable: true } });
+	await dansLExemple(page, null, { quitter_exemple: REFUS.disquePlein });
 	await page.goto('/');
 	await quitter(page).click();
-	await expect(page.locator('.avis')).toContainText('plus de place');
+	await expect(page.locator('.avis')).toContainText(REFUS.disquePlein.message);
 	await expect(page.getByText(PHRASE)).toBeVisible();
 });
 

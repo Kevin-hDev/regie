@@ -23,3 +23,9 @@ test('rien à ajouter ne change rien ; une légende vide ne commence pas par une
 	assert.equal(ajouterCredits('', [UN, UN]), UN);
 	assert.equal(ajouterCredits('', [`${UN}\n${DEUX}`]), `${UN}\n${DEUX}`);
 });
+
+test('un crédit s’écrit tel que le moteur le donne, espaces insécables compris', () => {
+	const credit = 'Pluie fine\u00a0: merci à  Noé';
+	assert.equal(ajouterCredits('Bonjour', [credit]), `Bonjour\n\n${credit}`);
+	assert.equal(ajouterCredits('Pluie fine : merci à Noé', [credit]), 'Pluie fine : merci à Noé');
+});

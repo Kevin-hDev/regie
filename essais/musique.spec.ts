@@ -1,6 +1,7 @@
 // Le volet Musique : écouter sans ajouter, ajouter, remplacer, régler, et n'entendre qu'un son à la fois.
 import { expect, test, type Page } from '@playwright/test';
 import { BIBLIOTHEQUE, montage, morceau, partie, piste } from './montageDonnees.ts';
+import { REFUS } from './motsDuMoteur.ts';
 import { sansFauteGrave, suivreErreurs } from './regard.ts';
 import { bouton, jouer } from './videoDonnees.ts';
 
@@ -87,12 +88,12 @@ test('d’où vient la musique : dans la vidéo, on coche ce qu’on entend ; au
 });
 
 test('la bibliothèque : vide, sans résultat, en panne puis relue, un titre de 200 caractères', async ({ page }) => {
-	const refus = { bibliotheque: { code: 'disque', message: 'Le disque ne répond pas.', reessayable: true } as const };
+	const refus = { bibliotheque: REFUS.disqueMuet };
 	const garde: { bibliotheque?: (typeof refus)['bibliotheque'] } = refus;
 	const long = 'Une très longue nuit '.repeat(10).slice(0, 200);
 	let elements: typeof BIBLIOTHEQUE = [];
 	const { annoncer } = await montage(page, { refus: garde, reponses: { bibliotheque: () => elements } });
-	await expect(page.locator('.volet')).toContainText('Le disque ne répond pas.');
+	await expect(page.locator('.volet')).toContainText(REFUS.disqueMuet.message);
 	delete garde.bibliotheque;
 	await page.locator('.volet').getByRole('button', { name: 'Réessayer' }).click();
 	await expect(page.locator('.volet')).toContainText('La bibliothèque ne contient encore aucun son.');

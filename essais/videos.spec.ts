@@ -3,6 +3,7 @@ import { expect, test, type Page, type Request } from '@playwright/test';
 import type { VideoVue } from '../ecrans/plateforme/contrat/VideoVue.ts';
 import { bancJoue, demarrage, retenir } from './bancJoue.ts';
 import { EN_COURS, affiches, annonces, atelier, lot, proposition, video } from './donneesEcrans.ts';
+import { REFUS } from './motsDuMoteur.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 
 const MELANGE: VideoVue[] = [
@@ -257,9 +258,9 @@ test('vide, en cours, en erreur, et une liste gardée quand la relecture échoue
 	await sansFauteGrave(page);
 	await page.unrouteAll();
 	await affiches(page);
-	await bancJoue(page, { demarrage: demarrage(atelier()), travaux: [] }, { videos: { code: 'interne', message: "Régie n'arrive pas à lire tes vidéos. Réessaie.", reessayable: true } });
+	await bancJoue(page, { demarrage: demarrage(atelier()), travaux: [] }, { videos: REFUS.disqueMuet });
 	await page.reload();
-	await expect(page.getByText("Régie n'arrive pas à lire tes vidéos")).toBeVisible({ timeout: 15_000 });
+	await expect(page.getByText(REFUS.disqueMuet.message)).toBeVisible({ timeout: 15_000 });
 	await capture(page, 'videos-erreur');
 	await sansFauteGrave(page);
 });

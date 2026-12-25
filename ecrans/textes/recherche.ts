@@ -3,7 +3,11 @@ import { TROUVAILLES_MAX } from '../plateforme/contrat/bornes.ts';
 import { combien } from './francais.ts';
 
 export const TROUVAILLES = 'Trouvailles';
-export const QUOI_CHERCHER = 'Cherche un mot dans les titres, les scripts et les légendes de tes vidéos. Les accents et les majuscules ne comptent pas.';
+export const QUOI_CHERCHER = 'Cherche un mot dans les titres, les scripts et les légendes de tes vidéos, ou dans ta bibliothèque. Les accents et les majuscules ne comptent pas.';
 export const rienTrouve = (texte: string): string => `Rien trouvé pour « ${texte} ». Vérifie l'orthographe, ou essaie avec moins de mots.`;
-export const bilan = (trouvailles: number, videos: number): string => (trouvailles === 0 ? 'Aucune trouvaille' : `${combien(trouvailles, 'trouvaille')} dans ${combien(videos, 'vidéo')}`);
+export function bilan(trouvailles: number, videos: number, bibliotheque: boolean): string {
+	if (trouvailles === 0) return 'Aucune trouvaille';
+	const ou = [videos > 0 && combien(videos, 'vidéo'), bibliotheque && 'la bibliothèque'].filter(Boolean);
+	return `${combien(trouvailles, 'trouvaille')} dans ${ou.join(' et ')}`;
+}
 export const BORNE = `Régie s'arrête à ${TROUVAILLES_MAX} trouvailles : ajoute un mot pour préciser.`;

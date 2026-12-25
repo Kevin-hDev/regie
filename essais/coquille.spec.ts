@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { Travail } from '../ecrans/plateforme/contrat/Travail.ts';
 import type { VideoVue } from '../ecrans/plateforme/contrat/VideoVue.ts';
 import { bancJoue, demarrage } from './bancJoue.ts';
+import { REFUS } from './motsDuMoteur.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 
 const video = (rang: number, etape: VideoVue['etape'], retours_ouverts = 0): VideoVue => ({ id: `v${rang}`, titre: `Vidéo ${rang}`, source: 's', etape, fichier: 'present', mesures: null, affiche: null, retours_ouverts, manque: [], modifiee_le: '2026-01-01T00:00:00Z' });
@@ -88,10 +89,10 @@ test("sans dossier choisi, c'est le premier lancement", async ({ page }) => {
 });
 
 test("un banc qui refuse s'explique", async ({ page }) => {
-	await page.route('**/agir', (route) => route.fulfill({ status: 400, json: { code: 'disque', message: 'Le dossier ne se lit pas. Vérifie le disque.', reessayable: false } }));
+	await page.route('**/agir', (route) => route.fulfill({ status: 400, json: REFUS.rate }));
 	await page.route('**/evenements', (route) => route.fulfill({ contentType: 'text/event-stream', body: 'retry: 600000\n\n' }));
 	await page.goto('/');
-	await expect(page.getByText('Le dossier ne se lit pas.')).toBeVisible();
+	await expect(page.getByText(REFUS.rate.message)).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Réessayer' })).toBeVisible();
 	await capture(page, 'demarrage-en-erreur');
 });

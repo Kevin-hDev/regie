@@ -85,13 +85,15 @@ pub(crate) fn ecrire_texte(atelier: &mut Atelier, sources: &Sources, video: &Id,
 fn noter(atelier: &mut Atelier, video: &Id, chemin: &str, ancien: &[u8], apres: &str) -> Result<(), Erreur> {
     let actuelle = empreinte(ancien);
     let suite = historique::derniere(atelier)?.filter(|entree| {
-        let meme = entree.defaire.iter().any(|d| matches!(d, Defaire::Texte { video: v, chemin: c, apres: a, .. } if v == video && c == chemin && *a == actuelle));
+        let meme = entree.defaire.iter().any(|d| matches!(d, Defaire::Texte { video: v, chemin: c, apres: a, avant, .. } if v == video && c == chemin && (*a == actuelle || avant.contains(&actuelle))));
         meme && millis().saturating_sub(millis_de(&entree.id)) < REGROUPEES_MS
     });
     if let Some(mut entree) = suite {
         for morceau in &mut entree.defaire {
-            if let Defaire::Texte { apres: a, .. } = morceau {
+            if let Defaire::Texte { apres: a, avant, .. } = morceau {
                 apres.clone_into(a);
+                avant.truncate(1);
+                avant.push(actuelle.clone());
             }
         }
         entree.le = maintenant();
@@ -99,7 +101,7 @@ fn noter(atelier: &mut Atelier, video: &Id, chemin: &str, ancien: &[u8], apres: 
     }
     let version = versions::garder(atelier, video, chemin, ancien)?;
     versions::borner(atelier, video, chemin, None)?;
-    let defaire = Defaire::Texte { video: video.clone(), chemin: chemin.into(), version, apres: apres.into() };
+    let defaire = Defaire::Texte { video: video.clone(), chemin: chemin.into(), version, apres: apres.into(), avant: vec![actuelle] };
     historique::inscrire(atelier, Entree::nouvelle("Texte modifié", Some(video.clone()), vec![defaire]), Vec::new())?;
     Ok(())
 }

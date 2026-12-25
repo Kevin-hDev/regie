@@ -1,0 +1,82 @@
+//! Un texte dont l'écriture a échoué, disque plein ou appli coupée, ne bloque pas l'annulation de ce qui le précède.
+use super::historique::{actions, basculer};
+use super::*;
+use crate::ecriture::coupure;
+use crate::reperes::empreinte;
+use regie_formats::CodeErreur;
+
+const TEXTE: &str = "videos/v0/s.txt";
+
+/// Un retour noté, puis ces écritures, toutes dans la même minute.
+fn pret(frappes: &[&str]) -> (Banc, Id) {
+    let banc = Banc::pret();
+    let id = banc.poser_fiches(1).remove(0);
+    fs::write(banc.chemin(TEXTE), "avant").unwrap();
+    banc.retour(&id, "plus tôt").unwrap();
+    frappes.iter().for_each(|frappe| drop(ecrire(&banc, &id, frappe).unwrap()));
+    (banc, id)
+}
+
+fn sur_disque(banc: &Banc) -> String {
+    fs::read_to_string(banc.chemin(TEXTE)).unwrap()
+}
+
+fn ecrire(banc: &Banc, id: &Id, contenu: &str) -> Result<Reponse, Erreur> {
+    banc.agir(json!({ "type": "ecrire_texte", "video": id, "chemin": "v0/s.txt", "contenu": contenu, "empreinte": empreinte(sur_disque(banc).as_bytes()) }))
+}
+
+/// Remonte jusqu'au retour, et rend les textes traversés.
+fn tout_annuler(banc: &Banc, id: &Id) -> Vec<String> {
+    let mut traverses = Vec::new();
+    while !banc.fiche(id).retours.is_empty() {
+        basculer(banc, "annuler");
+        traverses.push(sur_disque(banc));
+    }
+    traverses
+}
+
+#[test]
+fn ce_qui_precede_une_ecriture_ratee_reste_annulable() {
+    for frappes in [&[][..], &["a"], &["a", "ab"]] {
+        for (rouverte, recommencee) in [(false, false), (true, false), (false, true), (true, true)] {
+            let mut ratees = 0;
+            for pas in 0..30 {
+                let (mut banc, id) = pret(frappes);
+                coupure::apres(Some(pas));
+                let rendu = ecrire(&banc, &id, "la suite");
+                coupure::apres(None);
+                if rendu.is_ok() {
+                    break;
+                }
+                ratees += 1;
+                if rouverte {
+                    banc.relancer();
+                }
+                assert_eq!(sur_disque(&banc), *frappes.last().unwrap_or(&"avant"), "au pas {pas}");
+                if recommencee {
+                    ecrire(&banc, &id, "la suite").unwrap();
+                }
+                assert!(actions(&banc, Some(&id)).iter().all(|a| a.annulable), "au pas {pas}, après {frappes:?}");
+                let laisse = sur_disque(&banc);
+                let traverses = tout_annuler(&banc, &id);
+                assert_eq!(traverses.last().unwrap(), "avant", "au pas {pas}, après {frappes:?}");
+                traverses.iter().for_each(|_| drop(basculer(&banc, "retablir")));
+                assert_eq!((sur_disque(&banc), banc.fiche(&id).retours.len()), (laisse, 1), "au pas {pas}, après {frappes:?}");
+            }
+            assert!(ratees >= 3, "trop peu d'écritures ratées : {ratees}");
+        }
+    }
+}
+
+/// L'état d'avant est admis, pas n'importe lequel.
+#[test]
+fn un_texte_change_ailleurs_apres_une_ecriture_ratee_reste_intact() {
+    let (banc, id) = pret(&["a"]);
+    // Coupée après la note, avant le texte.
+    coupure::apres(Some(3));
+    assert!(ecrire(&banc, &id, "la suite").is_err());
+    coupure::apres(None);
+    fs::write(banc.chemin(TEXTE), "d'un autre programme").unwrap();
+    assert_eq!(code(banc.agir(json!({ "type": "annuler", "action": null }))), CodeErreur::ChangeAilleurs);
+    assert_eq!(sur_disque(&banc), "d'un autre programme");
+}

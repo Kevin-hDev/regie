@@ -4,6 +4,7 @@ import type { AjoutElements } from '../ecrans/plateforme/contrat/AjoutElements.t
 import { retenir } from './bancJoue.ts';
 import { demander, demandes, element, ouvrirRayon, rayonDe } from './bibliothequeDonnees.ts';
 import { annonces } from './donneesEcrans.ts';
+import { REFUS } from './motsDuMoteur.ts';
 import { capture, sansFauteGrave } from './regard.ts';
 import { bouton } from './videoDonnees.ts';
 
@@ -87,10 +88,10 @@ test('renoncer au dialogue : rien ne part, rien ne se dit', async ({ page }) => 
 });
 
 test('la copie échoue : l’avis dit pourquoi, le bouton revient', async ({ page }) => {
-	await ouvrirRayon(page, { refus: { ajouter_elements: { code: 'plein', message: 'Le disque est plein.', reessayable: false } } });
+	await ouvrirRayon(page, { refus: { ajouter_elements: REFUS.disquePlein } });
 	await demander(page, ['/a']);
 	await bouton(page, 'Ajouter').click();
-	await expect(avis(page)).toContainText('Le disque est plein.');
+	await expect(avis(page)).toContainText(REFUS.disquePlein.message);
 	await expect(bouton(page, 'Ajouter')).toBeEnabled();
 });
 

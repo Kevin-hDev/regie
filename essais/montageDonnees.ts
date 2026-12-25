@@ -11,7 +11,7 @@ import { banc, detail, type Banc, type Forme } from './videoDonnees.ts';
 const element = (id: string, titre: string, auteur: string, suite: Partial<ElementVu> = {}): ElementVu => ({ id, rayon: 'musique', titre, auteur, etiquettes: [], licence: 'cc_by', mesures: { duree_s: 12, largeur: null, hauteur: null, images_par_s: null, codec_video: null, codec_son: 'opus' }, adresse: 'm/son.webm', vignette: null, alertes: [], videos: 0, cree_le: '2026-03-04T10:20:00Z', ...suite });
 export const BIBLIOTHEQUE: ElementVu[] = [
 	element('matin', 'Matin clair', 'Alba Fictive'),
-	element('pluie', 'Pluie fine', 'Noé Inventé', { alertes: [{ type: 'non_commercial' }] }),
+	element('pluie', 'Pluie fine', 'Noé Inventé', { licence: 'cc_by_nc', alertes: [{ type: 'non_commercial' }] }),
 	element('marche', 'Longue marche', 'Alba Fictive'),
 	element('cloche', 'Petite cloche', 'Studio Exemple', { rayon: 'bruitage' }),
 	element('perdu', 'Vent du soir', 'Noé Inventé', { adresse: null, alertes: [{ type: 'fichier_absent' }] }),

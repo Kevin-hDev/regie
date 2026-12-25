@@ -44,7 +44,16 @@ pub(crate) enum Defaire {
     Element { id: Id, avant: Option<Box<Element>>, apres: Option<String> },
     Atelier { avant: Box<FicheAtelier>, apres: String },
     /// Un texte de l'utilisateur ; `version` garde ses octets d'avant.
-    Texte { video: Id, chemin: String, version: Id, apres: String },
+    Texte {
+        video: Id,
+        chemin: String,
+        version: Id,
+        apres: String,
+        /// Son empreinte d'avant, puis celle d'avant la dernière écriture regroupée. L'entrée se note avant le texte : ratée ou
+        /// coupée, l'écriture le laisse dans l'un de ces états, et l'action reste annulable.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        avant: Vec<String>,
+    },
     /// Un texte vide que Régie vient de créer.
     Cree { video: Id, chemin: String, apres: String },
     /// L'inverse : un texte vide que Régie vient d'effacer.

@@ -1,11 +1,11 @@
 // Ce qu'on écrit sur l'écran d'une vidéo, un retour ou le titre : rien ne se perd, et le clavier revient d'où il venait.
 import { expect, test, type Page } from '@playwright/test';
 import { retenir } from './bancJoue.ts';
+import { REFUS } from './motsDuMoteur.ts';
 import { capture, sansFauteGrave } from './regard.ts';
 import { FAIT, banc, bouton, detail, jouer, ouvrir, retour } from './videoDonnees.ts';
 
 const RETOURS = [retour('r1', 3, 'Couper ici.'), retour('r2', 8, 'Le son baisse.')];
-const DISQUE_PLEIN = { code: 'interne', message: 'Le disque est plein.', reessayable: false } as const;
 const saisie = (page: Page) => page.getByRole('textbox', { name: /Ce qu.il faut changer/ });
 const avis = (page: Page) => page.locator('.avis');
 const ECRIRE = 'Écrire un retour ici';
@@ -50,7 +50,7 @@ test('passer d’une correction à l’autre sans rien changer n’efface rien, 
 });
 
 test('une réponse refusée reste à l’écran avec ce qu’on a écrit, dit pourquoi, et se renvoie', async ({ page }) => {
-	const refus: Parameters<typeof banc>[2] = { modifier_retour: DISQUE_PLEIN };
+	const refus: Parameters<typeof banc>[2] = { modifier_retour: REFUS.disquePlein };
 	const { demandes } = await banc(page, { video: detail('vertical', { retours: RETOURS }), modifier_retour: FAIT }, refus);
 	const repondre = await retenir(page, 'modifier_retour');
 	await page.goto('/#/video/v1?onglet=retours');
@@ -64,7 +64,7 @@ test('une réponse refusée reste à l’écran avec ce qu’on a écrit, dit po
 	await page.keyboard.press('Escape');
 	await expect(reponse).toHaveValue('Coupé deux images plus tôt.');
 	repondre();
-	await expect(page.getByRole('dialog')).toContainText('Le disque est plein.');
+	await expect(page.getByRole('dialog')).toContainText(REFUS.disquePlein.message);
 	await expect(reponse).toHaveValue('Coupé deux images plus tôt.');
 	await page.mouse.move(0, 0);
 	await capture(page, 'video-reponse-refusee');
@@ -78,7 +78,7 @@ test('une réponse refusée reste à l’écran avec ce qu’on a écrit, dit po
 });
 
 test('tant qu’un avis propose « Annuler », Ctrl+Z annule ce qu’il dit, et rien d’autre', async ({ page }) => {
-	const joue = await banc(page, { video: detail('vertical', { retours: RETOURS }), modifier_retour: FAIT, annuler: { quoi: 'Vidéo classée « Publiée »' }, historique: [{ id: 'a0', le: '2026-03-04T10:20:00Z', quoi: 'Vidéo classée « Publiée »', video: 'v1', par: 'utilisateur', annulable: true, annulee: false }] });
+	const joue = await banc(page, { video: detail('vertical', { retours: RETOURS }), modifier_retour: FAIT, annuler: { quoi: 'Étape changée' }, historique: [{ id: 'a0', le: '2026-03-04T10:20:00Z', quoi: 'Étape changée', video: 'v1', par: 'utilisateur', annulable: true, annulee: false }] });
 	const annulees = () => joue.demandes.filter(({ type }) => type === 'annuler');
 	await page.goto('/#/video/v1?onglet=retours');
 	await jouer(page);
@@ -96,14 +96,14 @@ test('tant qu’un avis propose « Annuler », Ctrl+Z annule ce qu’il dit, et 
 	await page.keyboard.press('ControlOrMeta+z');
 	await expect.poll(annulees).toEqual([{ type: 'annuler', action: 'a1' }]);
 	// L'avis suivant n'a rien à annuler : la touche reprend la dernière action de cette vidéo.
-	await expect(avis(page)).toContainText('Vidéo classée');
+	await expect(avis(page)).toContainText('Étape changée');
 	await page.keyboard.press('ControlOrMeta+z');
 	await expect.poll(annulees).toEqual([{ type: 'annuler', action: 'a1' }, { type: 'annuler', action: 'a0' }]);
 });
 
 for (const nom of ['Annuler', 'Fermer']) {
 	test(`« ${nom} » d’un avis au clavier rend le clavier à qui l’avait, sinon à l’écran`, async ({ page }) => {
-		await banc(page, { video: detail('vertical', { retours: RETOURS }), modifier_retour: FAIT, annuler: { quoi: 'Retour marqué comme fait' } });
+		await banc(page, { video: detail('vertical', { retours: RETOURS }), modifier_retour: FAIT, annuler: { quoi: 'Retour modifié' } });
 		await page.goto('/#/video/v1?onglet=retours');
 		const menu = page.getByRole('button', { name: 'Actions sur ce retour' }).first();
 		for (const [avant, apres] of [[() => menu.focus(), menu], [() => menu.blur(), page.getByRole('main')]] as const) {

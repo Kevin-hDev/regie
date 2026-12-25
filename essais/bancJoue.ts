@@ -1,6 +1,7 @@
 // Un banc joué par l'essai : des réponses fixes, à la forme du contrat. Il prouve l'écran, pas l'appli ; le vrai banc prouve les deux.
 import type { Page } from '@playwright/test';
 import type { Action } from '../ecrans/plateforme/contrat/Action.ts';
+import type { Demarrage } from '../ecrans/plateforme/contrat/Demarrage.ts';
 import type { Erreur } from '../ecrans/plateforme/contrat/Erreur.ts';
 import type { Modele } from '../ecrans/plateforme/contrat/Modele.ts';
 import type { ModeleVu } from '../ecrans/plateforme/contrat/ModeleVu.ts';
@@ -15,7 +16,7 @@ const MODELES = [
 	modele('vide', 'Vide', ['À faire', 'Prête']),
 ];
 
-export const demarrage = (atelier: object | null) => ({ version_appli: '0.1.0', atelier, atelier_perdu: null, propose: 'p', modeles: MODELES, illisibles: [], conflits: [] });
+export const demarrage = (atelier: object | null) => ({ version_appli: '0.1.0', atelier, atelier_perdu: null, propose: 'p', modeles: MODELES, illisibles: [], conflits: [], exemple_garde: null }) satisfies Omit<Demarrage, 'atelier'> & { atelier: object | null };
 
 /** Une réponse peut être une fonction de l'action ; `refus` donne l'erreur d'une action. Rend les demandes reçues, dans l'ordre. */
 export async function bancJoue(page: Page, reponses: Reponses, refus: { [T in Action['type']]?: Erreur } = {}): Promise<Action[]> {

@@ -52,6 +52,7 @@ mod sources;
 mod sources_fabriques;
 mod studio;
 mod textes;
+mod textes_rates;
 mod travaux;
 mod videos;
 

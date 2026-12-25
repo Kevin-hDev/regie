@@ -1,4 +1,5 @@
-//! Retrouver une vidéo par son titre, ou par une phrase de son script ou de sa légende. Sans accents ni majuscules.
+//! Retrouver une vidéo par son titre, ou par une phrase de son script ou de sa légende ; un élément de la bibliothèque par son
+//! titre, son auteur ou une étiquette. Sans accents ni majuscules.
 use crate::chemins::{lire_borne, resoudre_dans};
 use crate::etat::Racines;
 use crate::reconnaitre::plier;
@@ -6,7 +7,7 @@ use crate::sources::dans_le_nuage;
 use crate::textes::{codage::decoder, est_texte};
 use crate::Regie;
 use regie_formats::bornes::TROUVAILLES_MAX;
-use regie_formats::{Erreur, Fiche, Role, Trouvaille};
+use regie_formats::{Element, Erreur, Fiche, Role, Trouvaille};
 use std::ops::Range;
 
 /// Un script tient en quelques pages ; au-delà c'est un journal ou un export, long à lire pour rien.
@@ -56,17 +57,19 @@ fn lire(racines: &mut Racines, fiche: &Fiche, chemin: &str) -> Option<String> {
 
 // ponytail: relit les textes à chaque recherche ; un index quand des milliers de scripts la rendront lente.
 pub(crate) fn rechercher(regie: &Regie, texte: &str) -> Result<Vec<Trouvaille>, Erreur> {
-    let (mut fiches, sources) = {
+    let (mut fiches, mut elements, sources) = {
         let mut etat = regie.etat()?;
         let sources = etat.sources();
-        (etat.atelier(&regie.lieux.donnees)?.fiches.par_id.values().cloned().collect::<Vec<_>>(), sources)
+        let atelier = etat.atelier(&regie.lieux.donnees)?;
+        (atelier.fiches.par_id.values().cloned().collect::<Vec<_>>(), atelier.elements.par_id.values().cloned().collect::<Vec<_>>(), sources)
     };
     let aiguille = plie(texte.trim());
     if aiguille.is_empty() {
         return Ok(Vec::new());
     }
     fiches.sort_by_cached_key(|f| plie(&f.titre));
-    let trouvaille = |fiche: &Fiche, fichier: Option<&str>, extrait: String| Trouvaille { video: fiche.id.clone(), titre: fiche.titre.clone(), fichier: fichier.map(Into::into), extrait };
+    elements.sort_by_cached_key(|e| plie(&e.titre));
+    let trouvaille = |fiche: &Fiche, fichier: Option<&str>, extrait: String| Trouvaille::Video { video: fiche.id.clone(), titre: fiche.titre.clone(), fichier: fichier.map(Into::into), extrait };
     let titres = fiches.iter().filter(|f| plie(&f.titre).contains(&aiguille)).map(|f| trouvaille(f, None, f.titre.clone()));
     let mut racines = Racines::new(sources);
     let textes = fiches.iter().flat_map(|f| [Role::Script, Role::Legende].into_iter().filter_map(move |role| Some((f, f.pieces.get(&role)?.chemin.as_str()))));
@@ -74,7 +77,16 @@ pub(crate) fn rechercher(regie: &Regie, texte: &str) -> Result<Vec<Trouvaille>, 
         let contenu = lire(&mut racines, fiche, chemin)?;
         Some(trouvaille(fiche, Some(chemin), extrait(&contenu, passage(&contenu, &aiguille)?)))
     });
-    Ok(titres.chain(dans_les_textes).take(TROUVAILLES_MAX).collect())
+    let dans_la_bibliotheque = elements.iter().filter_map(|element| {
+        let extrait = correspond(element, &aiguille)?.clone();
+        Some(Trouvaille::Element { element: element.id.clone(), titre: element.titre.clone(), rayon: element.rayon, extrait })
+    });
+    Ok(titres.chain(dans_les_textes).chain(dans_la_bibliotheque).take(TROUVAILLES_MAX).collect())
+}
+
+/// Le premier des mots d'un élément où se trouve ce qu'on cherche.
+fn correspond<'e>(element: &'e Element, aiguille: &str) -> Option<&'e String> {
+    [&element.titre, &element.auteur].into_iter().chain(&element.etiquettes).find(|mots| plie(mots).contains(aiguille))
 }
 
 #[cfg(test)]

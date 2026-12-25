@@ -1,8 +1,8 @@
 // Les pistes d'une vidéo : chaque geste part une seule fois, avec toutes les pistes, et l'écran ne revient jamais en arrière.
 import { expect, test, type Page } from '@playwright/test';
-import type { Erreur } from '../ecrans/plateforme/contrat/Erreur.ts';
 import { retenir } from './bancJoue.ts';
 import { montage, morceau, parSeconde, partie, piste, poigneeDe, tirer, type Montage } from './montageDonnees.ts';
+import { REFUS } from './motsDuMoteur.ts';
 import { suivreErreurs } from './regard.ts';
 import { bouton, jouer } from './videoDonnees.ts';
 
@@ -177,14 +177,13 @@ test('trois gestes rapides et un moteur lent : trois envois dans l’ordre, aucu
 });
 
 test('le deuxième refusé : l’écran rend l’état du moteur et le dit, le troisième ne part pas', async ({ page }) => {
-	const refusee: Erreur = { code: 'change_ailleurs', message: 'Cette vidéo a changé ailleurs.', reessayable: false };
 	let demandes = 0;
-	const joue = await montage(page, { pistes: DEUX(), refus: { get changer_musique() { demandes += 1; return demandes === 2 ? refusee : undefined; } } });
+	const joue = await montage(page, { pistes: DEUX(), refus: { get changer_musique() { demandes += 1; return demandes === 2 ? REFUS.changeAilleurs : undefined; } } });
 	await jouer(page);
 	const lacher = await retenir(page, 'changer_musique');
 	await troisPas(page);
 	lacher();
-	await expect(avis(page)).toContainText('Cette vidéo a changé ailleurs. La musique est revenue comme avant.');
+	await expect(avis(page)).toContainText(`${REFUS.changeAilleurs.message} La musique est revenue comme avant.`);
 	await page.waitForTimeout(400);
 	expect(debuts(joue)).toEqual([1, 2]);
 	await expect(page.locator('.morceau').first()).toHaveAttribute('style', /left: 8\.3/);

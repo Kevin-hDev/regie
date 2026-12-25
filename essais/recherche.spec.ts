@@ -2,15 +2,17 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Trouvaille } from '../ecrans/plateforme/contrat/Trouvaille.ts';
 import { bancJoue, demarrage } from './bancJoue.ts';
+import { element, ouvrirRayon } from './bibliothequeDonnees.ts';
 import { affiches, atelier, lot } from './donneesEcrans.ts';
+import { REFUS } from './motsDuMoteur.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 import { banc as bancVideo, detail } from './videoDonnees.ts';
 
 const TROUVEES: Trouvaille[] = [
-	{ video: 'v1', titre: 'Le pain sans pétrir', fichier: null, extrait: 'Le pain sans pétrir' },
-	{ video: 'v1', titre: 'Le pain sans pétrir', fichier: 'textes/script.md', extrait: '…on oublie la machine : ce pain se fait tout seul pendant la nuit, dans un saladier…' },
-	{ video: 'v1', titre: 'Le pain sans pétrir', fichier: 'legende.txt', extrait: 'Un PAIN croustillant, sans effort.' },
-	{ video: 'v6', titre: 'Le potager en hiver', fichier: 'script.md', extrait: '…<img src=x onerror="window.pirate = true"> du <b>pain</b> sec pour les oiseaux…' },
+	{ type: 'video', video: 'v1', titre: 'Le pain sans pétrir', fichier: null, extrait: 'Le pain sans pétrir' },
+	{ type: 'video', video: 'v1', titre: 'Le pain sans pétrir', fichier: 'textes/script.md', extrait: '…on oublie la machine : ce pain se fait tout seul pendant la nuit, dans un saladier…' },
+	{ type: 'video', video: 'v1', titre: 'Le pain sans pétrir', fichier: 'legende.txt', extrait: 'Un PAIN croustillant, sans effort.' },
+	{ type: 'video', video: 'v6', titre: 'Le potager en hiver', fichier: 'script.md', extrait: '…<img src=x onerror="window.pirate = true"> du <b>pain</b> sec pour les oiseaux…' },
 ];
 const trouver = ({ texte }: { texte: string }) => (texte.startsWith('pai') ? TROUVEES : []);
 
@@ -54,7 +56,7 @@ test('au clavier de bout en bout : de l’accueil au script de la vidéo, et ret
 
 test('un passage mène au fichier où il se trouve, pas au script', async ({ page }) => {
 	await affiches(page);
-	const { demandes } = await bancVideo(page, { videos: lot(12), rechercher: [{ video: 'v1', titre: 'Recette du pain', fichier: 'notes.md', extrait: 'du pain' }], video: detail(), lire_texte: { contenu: 'Le texte ouvert.', empreinte: 'e', modifiable: true, versions: [] } });
+	const { demandes } = await bancVideo(page, { videos: lot(12), rechercher: [{ type: 'video', video: 'v1', titre: 'Recette du pain', fichier: 'notes.md', extrait: 'du pain' }], video: detail(), lire_texte: { contenu: 'Le texte ouvert.', empreinte: 'e', modifiable: true, versions: [] } });
 	await page.goto('/#/recherche?q=pain');
 	await contenu(page).getByRole('link', { name: /notes\.md/ }).click();
 	const choix = page.getByRole('button', { name: 'Texte ouvert' });
@@ -65,6 +67,44 @@ test('un passage mène au fichier où il se trouve, pas au script', async ({ pag
 	await page.getByRole('menuitemradio', { name: 'script.txt' }).click();
 	await expect(page).toHaveURL(/onglet=script$/);
 	await expect.poll(lus).toEqual(['notes.md', 'script.txt']);
+});
+
+const ELEMENTS = [element(0, { titre: 'Four à pain', etiquettes: [] }), element(1, { rayon: 'image', id: 'i1', titre: 'Table de bois', etiquettes: ['pain'] }), element(2, { rayon: 'bruitage', id: 'b2', titre: 'Croûte', auteur: 'Noé Pain' })];
+const DANS_LA_BIBLIOTHEQUE: Trouvaille[] = [
+	{ type: 'element', element: 'b2', titre: 'Croûte', rayon: 'bruitage', extrait: 'Noé Pain' },
+	{ type: 'element', element: 'm0', titre: 'Four à pain', rayon: 'musique', extrait: 'Four à pain' },
+	{ type: 'element', element: 'i1', titre: 'Table de bois', rayon: 'image', extrait: 'pain' },
+];
+
+test('la bibliothèque vient après les vidéos, et un élément mène à sa fiche', async ({ page }) => {
+	const erreurs = suivreErreurs(page);
+	await affiches(page);
+	await ouvrirRayon(page, { elements: ELEMENTS, adresse: 'recherche?q=pain', reponses: { videos: lot(12), rechercher: [...TROUVEES, ...DANS_LA_BIBLIOTHEQUE] } });
+	await expect(trouvailles(page)).toHaveCount(5);
+	await expect(page.getByRole('status').filter({ hasText: 'trouvailles' })).toHaveText('7 trouvailles dans 2 vidéos et la bibliothèque');
+	await expect(trouvailles(page).nth(2)).toHaveText('Croûte Bruitages · Noé Pain');
+	await expect(trouvailles(page).nth(3)).toHaveText('Four à pain Musiques');
+	await expect(trouvailles(page).nth(4)).toHaveText('Table de bois Images · pain');
+	await expect(trouvailles(page).nth(4).locator('mark')).toHaveText('pain');
+	await expect(trouvailles(page).nth(4).locator('img')).toBeVisible();
+	await capture(page, 'recherche-bibliotheque');
+	await sansFauteGrave(page);
+	await contenu(page).getByRole('link', { name: /Four à pain/ }).focus();
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(/#\/musiques\?element=m0$/);
+	await expect(page.getByRole('complementary', { name: 'Musique choisie' })).toContainText('Four à pain');
+	await page.goBack();
+	await contenu(page).getByRole('link', { name: /Table de bois/ }).click();
+	await expect(page.getByRole('complementary', { name: 'Image choisie' })).toContainText('Table de bois');
+	expect(erreurs).toEqual([]);
+});
+
+test('fenêtre étroite, un élément trouvé ouvre sa fiche par-dessus la liste', async ({ page }) => {
+	await page.setViewportSize({ width: 640, height: 800 });
+	await ouvrirRayon(page, { elements: ELEMENTS, adresse: 'recherche?q=pain', reponses: { rechercher: DANS_LA_BIBLIOTHEQUE } });
+	await expect(page.getByRole('status').filter({ hasText: 'trouvailles' })).toHaveText('3 trouvailles dans la bibliothèque');
+	await contenu(page).getByRole('link', { name: /Croûte/ }).click();
+	await expect(page.getByRole('dialog', { name: 'Bruitage choisi' })).toContainText('Croûte');
 });
 
 test('ce qui est trouvé est souligné, et un extrait plein de HTML se lit tel quel', async ({ page }) => {
@@ -103,7 +143,7 @@ test('la recherche suit la frappe en une demande, et l’adresse sans empiler', 
 
 test('rien trouvé, puis la borne atteinte, puis en panne', async ({ page }) => {
 	const refus: { rechercher?: object } = {};
-	const cent = Array.from({ length: 100 }, (_, rang): Trouvaille => ({ video: `v${rang}`, titre: `Pain ${rang}`, fichier: null, extrait: `Pain ${rang}` }));
+	const cent = Array.from({ length: 100 }, (_, rang): Trouvaille => ({ type: 'video', video: `v${rang}`, titre: `Pain ${rang}`, fichier: null, extrait: `Pain ${rang}` }));
 	await banc(page, ({ texte }: { texte: string }) => (texte === 'pain' ? cent : []), refus);
 	await page.goto('/#/recherche?q=xylophone');
 	await expect(contenu(page)).toContainText('Rien trouvé pour « xylophone ».');
@@ -113,9 +153,9 @@ test('rien trouvé, puis la borne atteinte, puis en panne', async ({ page }) => 
 	await champ(page).fill('pain');
 	await expect(trouvailles(page)).toHaveCount(100);
 	await expect(contenu(page)).toContainText("Régie s'arrête à 100 trouvailles");
-	refus.rechercher = { code: 'interne', message: 'Régie n’a pas pu chercher.', reessayable: false };
+	refus.rechercher = REFUS.rate;
 	await champ(page).fill('lampe');
-	await expect(contenu(page)).toContainText('Régie n’a pas pu chercher.');
+	await expect(contenu(page)).toContainText(REFUS.rate.message);
 	await capture(page, 'recherche-erreur');
 	delete refus.rechercher;
 	await contenu(page).getByRole('button', { name: 'Réessayer' }).click();

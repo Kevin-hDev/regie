@@ -53,7 +53,8 @@ export function Bibliotheque({ rayon }: { rayon: Rayon }) {
 	const reglages = parametres.toString();
 	const filtres = useMemo(() => lireFiltres(new URLSearchParams(reglages)), [reglages]);
 	const { visibles, vu } = useVisibles(tous, rayon, filtres, voulu);
-	const [ouverte, setOuverte] = useState(false);
+	// Un lien mène à la fiche : étroite, la fenêtre l'ouvre par-dessus la liste.
+	const [ouverte, setOuverte] = useState(etroit && voulu !== null);
 	const [refus, setRefus] = useState<{ element: string; message: string } | null>(null);
 	const gauche = useRef<HTMLDivElement>(null);
 	const fiche = useRef<HTMLElement>(null);

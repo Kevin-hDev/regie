@@ -2,10 +2,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { retenir } from './bancJoue.ts';
 import { montage, partie, piste } from './montageDonnees.ts';
+import { REFUS, credit } from './motsDuMoteur.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 import { bouton } from './videoDonnees.ts';
 
-const CREDITS = ['« Matin clair », Alba Fictive (CC BY)', '« Pluie fine », Noé Inventé'];
+const CREDITS = [credit('Matin clair', 'Alba Fictive', 'https://exemple.test/matin'), credit('Pluie fine', 'Noé Inventé', 'https://exemple.test/pluie', { code: 'by-nc' })];
 const avis = (page: Page) => page.locator('.avis');
 const zone = (page: Page, nom = 'Contenu de legende.txt') => page.getByRole('textbox', { name: nom });
 const etatDit = (page: Page) => page.locator('.barre-texte [role="status"]');
@@ -99,13 +100,13 @@ test('un réseau : la sienne, puis retour à la commune, et « Annuler » la ren
 });
 
 test('refusée : le texte reste, l’écran dit pourquoi, et « Réessayer » l’enregistre', async ({ page }) => {
-	const refus = { ecrire_legende: { code: 'disque', message: 'Le disque ne répond pas.', reessayable: true } as const };
+	const refus = { ecrire_legende: REFUS.disqueMuet };
 	const garde: { ecrire_legende?: (typeof refus)['ecrire_legende'] } = refus;
 	const { etat } = await montage(page, { onglet: 'legende', refus: garde });
 	await choisir(page, 'Instagram');
 	const sienne = zone(page, 'Légende de Instagram');
 	await sienne.fill('Bonjour');
-	await expect(page.locator('.volet')).toContainText('Le disque ne répond pas.');
+	await expect(page.locator('.volet')).toContainText(REFUS.disqueMuet.message);
 	await expect(sienne).toHaveValue('Bonjour');
 	delete garde.ecrire_legende;
 	await bouton(page, 'Réessayer').click();

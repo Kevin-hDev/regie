@@ -1,5 +1,6 @@
 // L'écran Retours : les retours ouverts de toutes les vidéos, lus au fur et à mesure.
 import { expect, test } from '@playwright/test';
+import { REFUS } from './motsDuMoteur.ts';
 import { banc, detail, retour } from './videoDonnees.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 
@@ -70,7 +71,7 @@ test('aucun retour ouvert, puis en panne', async ({ page }) => {
 	await expect(page.getByText(/Aucun retour ouvert/)).toBeVisible();
 	await capture(page, 'retours-vide');
 	await sansFauteGrave(page);
-	await banc(page, {}, { videos: { code: 'interne', message: 'Régie n’a pas pu lire tes vidéos.', reessayable: false } });
+	await banc(page, {}, { videos: REFUS.rate });
 	await page.reload();
 	await expect(page.getByRole('main').getByRole('button', { name: 'Réessayer' })).toBeVisible();
 	await capture(page, 'retours-erreur');

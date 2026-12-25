@@ -10,7 +10,7 @@ import { fr } from '../../textes/francais.ts';
 import { horloge } from '../../textes/temps.ts';
 import { motsDe, parGravite } from './alertes.ts';
 
-const ICONES: Record<Rayon, LucideIcon> = { musique: Music, bruitage: Volume2, image: Image };
+export const ICONES: Record<Rayon, LucideIcon> = { musique: Music, bruitage: Volume2, image: Image };
 
 /** La plus grave, et combien d'autres : l'infobulle les nomme toutes. */
 function Risque({ alertes }: { alertes: Alerte[] }) {

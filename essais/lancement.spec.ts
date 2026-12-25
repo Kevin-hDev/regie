@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { bancJoue, demarrage } from './bancJoue.ts';
 import { annonces, atelier, lot, proposition } from './donneesEcrans.ts';
+import { REFUS } from './motsDuMoteur.ts';
 import { auClavier, capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 
 const BILAN = { ajoutees: 12, retrouvees: 0, introuvables: 0, sources_absentes: 0 };
@@ -84,22 +85,22 @@ test('un dossier vide : le dire, et rien pour continuer', async ({ page }) => {
 });
 
 test('un examen refusé se dit et se réessaie', async ({ page }) => {
-	await banc(page, { refus: { examiner_source: { code: 'refuse', message: 'Régie ne peut pas ouvrir ce dossier. Choisis-en un autre.', reessayable: false } } });
+	await banc(page, { refus: { examiner_source: REFUS.horsDAcces } });
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Choisir mon dossier de vidéos' }).click();
-	await expect(page.getByText('Régie ne peut pas ouvrir ce dossier.')).toBeVisible({ timeout: 15_000 });
+	await expect(page.getByText(REFUS.horsDAcces.message)).toBeVisible({ timeout: 15_000 });
 	await capture(page, 'lancement-erreur');
 	await sansFauteGrave(page);
 });
 
 test('si l’ajout échoue après la création, on est dans l’appli, avec de quoi réessayer', async ({ page }) => {
-	const demandes = await banc(page, { refus: { ajouter_source: { code: 'refuse', message: 'Le dossier a disparu. Branche le disque puis réessaie.', reessayable: true } } });
+	const demandes = await banc(page, { refus: { ajouter_source: REFUS.dossierParti } });
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Choisir mon dossier de vidéos' }).click();
 	await page.getByRole('button', { name: 'Continuer' }).click();
 	await page.getByRole('button', { name: 'Commencer' }).click();
 	const feuille = page.getByRole('dialog', { name: "Ton dossier de vidéos n'a pas pu être ajouté" });
-	await expect(feuille).toContainText('Le dossier a disparu.');
+	await expect(feuille).toContainText(REFUS.dossierParti.message);
 	await expect(page.getByRole('navigation', { name: 'Rubriques' })).toBeAttached();
 	await capture(page, 'lancement-ajout-rate');
 	await sansFauteGrave(page);

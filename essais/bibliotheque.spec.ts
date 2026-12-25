@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { demandes, element, fiche, ouvrirRayon, rayonDe } from './bibliothequeDonnees.ts';
 import { retenir } from './bancJoue.ts';
+import { REFUS } from './motsDuMoteur.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 import { bouton } from './videoDonnees.ts';
 
@@ -49,9 +50,9 @@ for (const [rayon, titre, nombre, vide] of RAYONS) {
 		lacher();
 		await expect(page.getByText(vide)).toBeVisible();
 
-		await page.route('**/agir', (route) => (route.request().postDataJSON().type === 'bibliotheque' ? route.fulfill({ status: 400, json: { code: 'disque', message: 'Le dossier de Régie ne se lit pas.', reessayable: false } }) : route.fallback()));
+		await page.route('**/agir', (route) => (route.request().postDataJSON().type === 'bibliotheque' ? route.fulfill({ status: 400, json: REFUS.rate }) : route.fallback()));
 		await page.reload();
-		await expect(page.getByRole('main').getByText('Le dossier de Régie ne se lit pas.')).toBeVisible();
+		await expect(page.getByRole('main').getByText(REFUS.rate.message)).toBeVisible();
 		await expect(bouton(page, 'Réessayer')).toBeVisible();
 		await capture(page, `bibliotheque-${rayon}-erreur`);
 		await sansFauteGrave(page);
@@ -127,7 +128,7 @@ test('l’alerte la plus grave se lit sur la ligne, les autres dans l’infobull
 	await expect(ligne).toContainText('+2');
 	await expect(ligne).not.toContainText('Crédit incomplet');
 	await ligne.locator('.risque').hover();
-	await expect(page.locator('.infobulle:popover-open')).toHaveText('Réclamation ouverte, Preuve à ajouter, Crédit incomplet');
+	await expect(page.locator('.infobulle:popover-open')).toHaveText('Réclamation ouverte, Crédit incomplet, Content ID');
 	await capture(page, 'bibliotheque-infobulle');
 });
 
@@ -192,7 +193,7 @@ test('Suppr retire, choisit la suivante, et l’avis annule', async ({ page }) =
 	const joue = await ouvrirRayon(page, { elements: restants, reponses: {
 		bibliotheque: () => restants,
 		retirer_elements: ({ elements }: { elements: string[] }) => { restants = restants.filter(({ id }) => !elements.includes(id)); return { action: 'a1' }; },
-		annuler: () => { restants = rayonDe('musique', 5); return { quoi: 'Retrait annulé' }; },
+		annuler: () => { restants = rayonDe('musique', 5); return { quoi: 'Musique retirée' }; },
 	} });
 	await lignes(page).nth(1).click();
 	const [nom, suivant] = [await lignes(page).nth(1).locator('b').textContent(), await lignes(page).nth(2).locator('b').textContent()];
@@ -204,7 +205,7 @@ test('Suppr retire, choisit la suivante, et l’avis annule', async ({ page }) =
 	expect(demandes(joue, 'retirer_elements')).toHaveLength(1);
 	await expect(page.locator('.avis')).toContainText(nom!);
 	await page.locator('.avis').getByRole('button', { name: 'Annuler' }).click();
-	await expect(page.locator('.avis')).toContainText('Retrait annulé');
+	await expect(page.locator('.avis')).toContainText('Musique retirée');
 	await joue.annoncer({ type: 'bibliotheque' });
 	await expect(lignes(page)).toHaveCount(5);
 	expect(demandes(joue, 'annuler')).toHaveLength(1);

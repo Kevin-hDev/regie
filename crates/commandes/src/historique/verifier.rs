@@ -42,16 +42,16 @@ impl Relu {
     }
 }
 
-/// Le texte de l'utilisateur visé et son contenu, s'il est toujours dans l'état laissé par l'action.
-pub(super) fn intact(atelier: &Atelier, sources: &Sources, video: &Id, relatif: &str, apres: &str, relu: &mut Relu) -> Option<(PathBuf, Vec<u8>)> {
+/// Le texte de l'utilisateur visé et son contenu, s'il est toujours dans l'un des états que l'action a pu laisser.
+pub(super) fn intact(atelier: &Atelier, sources: &Sources, video: &Id, relatif: &str, etats: &[String], relu: &mut Relu) -> Option<(PathBuf, Vec<u8>)> {
     let (fichier, octets) = if relu.reste > 0 { textes::ouvrir(atelier, sources, video, relatif).ok()? } else { return None };
     relu.reste = relu.reste.saturating_sub(octets.len() as u64);
-    (empreinte(&octets) == apres).then_some((fichier, octets))
+    etats.contains(&empreinte(&octets)).then_some((fichier, octets))
 }
 
 /// Un texte créé par Régie naît vide. Quoi que dise l'entrée, on n'efface qu'un texte vide.
 pub(super) fn encore_vide(atelier: &Atelier, sources: &Sources, video: &Id, relatif: &str, relu: &mut Relu) -> Option<PathBuf> {
-    intact(atelier, sources, video, relatif, &empreinte(b""), relu).map(|(fichier, _)| fichier)
+    intact(atelier, sources, video, relatif, &[empreinte(b"")], relu).map(|(fichier, _)| fichier)
 }
 
 /// Où remettre un fichier effacé, si rien n'a pris sa place. Son dossier, lui, doit exister, et dans la source.
@@ -74,9 +74,9 @@ pub(super) fn annulable(atelier: &Atelier, sources: &Sources, entree: &Entree, r
         Defaire::Fiche { id, avant, apres } => relu.intacte::<Fiche>(&atelier.racine, id, avant.as_deref(), apres),
         Defaire::Element { id, avant, apres } => relu.intacte::<Element>(&atelier.racine, id, avant.as_deref(), apres),
         Defaire::Atelier { apres, .. } => relu.atelier(atelier) == Some(apres),
-        Defaire::Texte { video, chemin, version, apres } => {
+        Defaire::Texte { video, chemin, version, apres, avant } => {
             let version = versions::fichier(video, chemin, version);
-            poids(&atelier.racine, &version).is_some_and(|octets| octets <= TEXTE_OCTETS as u64) && intact(atelier, sources, video, chemin, apres, relu).is_some()
+            poids(&atelier.racine, &version).is_some_and(|octets| octets <= TEXTE_OCTETS as u64) && intact(atelier, sources, video, chemin, &[&avant[..], std::slice::from_ref(apres)].concat(), relu).is_some()
         }
         Defaire::Cree { video, chemin, .. } => encore_vide(atelier, sources, video, chemin, relu).is_some(),
         Defaire::Efface { video, chemin } => est_texte(Path::new(chemin)) && place_libre(atelier, sources, video, chemin).is_some(),

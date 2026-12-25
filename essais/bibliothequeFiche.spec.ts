@@ -5,6 +5,7 @@ import type { ChampElement } from '../ecrans/plateforme/contrat/ChampElement.ts'
 import type { ElementDetail } from '../ecrans/plateforme/contrat/ElementDetail.ts';
 import { retenir } from './bancJoue.ts';
 import { chargee, demander, demandes, element, fiche, ouvrirRayon } from './bibliothequeDonnees.ts';
+import { REFUS } from './motsDuMoteur.ts';
 import { capture, sansFauteGrave } from './regard.ts';
 import { bouton, type Banc } from './videoDonnees.ts';
 
@@ -13,7 +14,7 @@ const avis = (page: Page) => page.locator('.avis');
 const saisie = (page: Page, name: string) => volet(page).getByRole('textbox', { name, exact: true });
 const choisir = async (page: Page, menu: string | RegExp, entree: string) => { await volet(page).getByRole('button', { name: menu }).click(); await page.getByRole('menuitemradio', { name: entree, exact: true }).click(); };
 const NEUF = () => fiche(element(4, { alertes: [] }), { content_id: 'inconnu' });
-const REFUS = { modifier_element: { code: 'disque', message: 'Le disque est plein.', reessayable: false } } as const;
+const REFUSEE = { modifier_element: REFUS.disquePlein };
 
 /** Un geste, l'action attendue, ce que l'avis dit, et ce que la fiche montre après un refus. */
 const CHAMPS: [nom: string, geste: (page: Page) => Promise<unknown>, champ: ChampElement, dit: string, reste: (page: Page) => Promise<unknown>][] = [
@@ -42,9 +43,9 @@ for (const [nom, geste, champ, dit, reste] of CHAMPS) {
 
 	test(`${nom} : refusé, la valeur d'avant revient et le refus se dit`, async ({ page }) => {
 		const vu = NEUF();
-		const joue = await ouvrirRayon(page, { elements: [vu.vu], fiches: [vu], refus: REFUS });
+		const joue = await ouvrirRayon(page, { elements: [vu.vu], fiches: [vu], refus: REFUSEE });
 		await geste(page);
-		await expect(avis(page)).toContainText('Le disque est plein.');
+		await expect(avis(page)).toContainText(REFUS.disquePlein.message);
 		await reste(page);
 		expect(demandes(joue, 'modifier_element')).toHaveLength(1);
 	});
@@ -172,13 +173,13 @@ test('licence d’un abonnement : un dernier jour impossible est refusé avant l
 
 test('licence refusée par Régie : la fenêtre reste, avec ce qui était écrit', async ({ page }) => {
 	const vu = NEUF();
-	await ouvrirRayon(page, { elements: [vu.vu], fiches: [vu], refus: REFUS });
+	await ouvrirRayon(page, { elements: [vu.vu], fiches: [vu], refus: REFUSEE });
 	await volet(page).getByRole('button', { name: /^Licence : / }).click();
 	const fenetre = page.getByRole('dialog', { name: 'Licence' });
 	await fenetre.getByRole('option', { name: 'Achetée', exact: true }).click();
 	await fenetre.getByRole('textbox', { name: /^Précision/ }).fill('Commande 12');
 	await fenetre.getByRole('button', { name: 'Noter cette licence' }).click();
-	await expect(avis(page)).toContainText('Le disque est plein.');
+	await expect(avis(page)).toContainText(REFUS.disquePlein.message);
 	await expect(fenetre.getByRole('textbox', { name: /^Précision/ })).toHaveValue('Commande 12');
 });
 

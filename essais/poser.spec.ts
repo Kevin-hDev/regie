@@ -4,12 +4,14 @@ import type { EtatTravail } from '../ecrans/plateforme/contrat/EtatTravail.ts';
 import type { Travail } from '../ecrans/plateforme/contrat/Travail.ts';
 import { retenir } from './bancJoue.ts';
 import { BIBLIOTHEQUE, montage, morceau, partie, piste } from './montageDonnees.ts';
+import { REFUS, credit } from './motsDuMoteur.ts';
 import { sansFauteGrave, suivreErreurs } from './regard.ts';
 import { bouton, jouer } from './videoDonnees.ts';
 
 const pied = (page: Page) => page.locator('.pied-musique');
 const poser = (page: Page) => pied(page).getByRole('button', { name: /^Poser/ });
 const travail = (etat: EtatTravail, id = 't1'): Travail => ({ id, genre: 'poser_musique', video: 'v1', etat });
+const MATIN = credit('Matin clair', 'Alba Fictive', 'https://exemple.test/matin');
 const DEUX = () => [piste('p1', partie('a', 'matin', 0, { duree_s: 12 }))];
 
 /** Une vidéo dont la pose se lance ; `suivre` joue ses nouvelles, comme le moteur. */
@@ -58,18 +60,18 @@ test('arrêtée ou ratée, elle le dit et se relance', async ({ page }) => {
 	await suivre({ type: 'arrete' });
 	await expect(pied(page)).toContainText("La pose a été arrêtée. Rien n'a changé.");
 	await poser(page).click();
-	await suivre({ type: 'echec', message: 'Le disque est plein. Libère de la place, puis recommence.' });
-	await expect(pied(page)).toContainText('Le disque est plein. Libère de la place, puis recommence.');
+	await suivre({ type: 'echec', message: REFUS.disquePlein.message });
+	await expect(pied(page)).toContainText(REFUS.disquePlein.message);
 	await expect(poser(page)).toBeEnabled();
 	expect(envois('poser_musique')).toHaveLength(2);
 });
 
 test('refusée avant de partir : la raison du moteur, et de quoi recommencer', async ({ page }) => {
-	const refus = { poser_musique: { code: 'occupe', message: 'Une pose tourne déjà pour cette vidéo.', reessayable: true } as const };
+	const refus = { poser_musique: REFUS.dejaPosee };
 	await montage(page, { pistes: DEUX(), refus });
 	await jouer(page);
 	await poser(page).click();
-	await expect(pied(page)).toContainText('Une pose tourne déjà pour cette vidéo.');
+	await expect(pied(page)).toContainText(REFUS.dejaPosee.message);
 	await expect(poser(page)).toBeEnabled();
 });
 
@@ -89,7 +91,7 @@ test('elle part après les gestes en route, jamais avant', async ({ page }) => {
 test('avant de poser : ce qu’il faut savoir, un morceau manquant nommé, un fichier perdu', async ({ page }) => {
 	const pistes = [piste('p1', partie('a', 'matin', 0, { duree_s: 4 })), piste('p2', partie('b', 'perdu', 5, { duree_s: 5 }), partie('c', 'pluie', 20, { duree_s: 3 }))];
 	let elements = BIBLIOTHEQUE;
-	const { envois, etat } = await montage(page, { pistes, reponses: { bibliotheque: () => elements }, regler: (vu) => { vu.musique.pose = 'perdue'; vu.musique.credits = ['« Matin clair », Alba Fictive']; } });
+	const { envois, etat } = await montage(page, { pistes, reponses: { bibliotheque: () => elements }, regler: (vu) => { vu.musique.pose = 'perdue'; vu.musique.credits = [MATIN]; } });
 	await jouer(page);
 	await expect(pied(page)).toContainText("Le fichier de la version finale n'est plus là. Pose la musique à nouveau.");
 	const empeche = bouton(page, 'Poser à nouveau : un morceau manque');
@@ -101,7 +103,7 @@ test('avant de poser : ce qu’il faut savoir, un morceau manquant nommé, un fi
 	await expect(dit).toContainText("« Vent du soir » : le fichier n'est plus dans le dossier de Régie.");
 	await expect(dit).toContainText("« Pluie fine » : la licence notée interdit l'usage commercial.");
 	await expect(dit).toContainText('Un morceau commence après la fin de la vidéo');
-	await expect(page.locator('.volet')).toContainText('« Matin clair », Alba Fictive');
+	await expect(page.locator('.volet')).toContainText(MATIN);
 	await expect(page.locator('.volet')).not.toContainText('tu as le droit');
 	await sansFauteGrave(page);
 	await dit.locator('li', { hasText: 'Vent du soir' }).getByRole('button', { name: 'Le choisir' }).click();

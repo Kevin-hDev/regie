@@ -45,8 +45,8 @@ export function relire(client: QueryClient, evenement: Evenement): void {
 			for (const cle of ['demarrage', 'videos', 'video', 'historique', 'rechercher', ...BIBLIOTHEQUE]) invalider(cle);
 			return;
 		case 'bibliotheque':
-			// La vidéo ouverte montre les titres, les crédits et les alertes de ses morceaux.
-			for (const cle of ['video', 'historique', ...BIBLIOTHEQUE]) invalider(cle);
+			// La vidéo ouverte montre les titres, les crédits et les alertes de ses morceaux ; la recherche trouve les éléments.
+			for (const cle of ['video', 'historique', 'rechercher', ...BIBLIOTHEQUE]) invalider(cle);
 			return;
 		case 'travail':
 			client.setQueryData<Travail[]>(['travaux'], (avant) => avant && ajouterTravail(avant, evenement.travail));
