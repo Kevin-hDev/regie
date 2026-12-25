@@ -6,18 +6,30 @@ mod charge;
 mod conflits;
 mod copie;
 mod coupures;
+mod couverture;
 mod detail;
 mod exemple;
 mod exemple_efface;
 mod fabrique;
+mod fabriques;
+#[cfg(unix)]
+mod flux;
+mod legendes;
 mod medias;
 mod parcours;
 #[cfg(unix)]
 mod pieges;
 mod plateau;
+mod pose;
+mod pose_formats;
+#[cfg(unix)]
+mod pose_heure;
+#[cfg(unix)]
+mod pose_refus;
 mod recherche;
 mod relecture;
 mod sources;
+mod studio;
 mod textes;
 mod travaux;
 mod videos;

@@ -5,19 +5,26 @@ mod atelier;
 mod autorisations;
 mod cache;
 mod chemins;
+#[cfg_attr(not(test), expect(dead_code, reason = "appelé par l'action `FabriquerCouverture`, pas encore branchée"))]
+mod couverture;
 mod demarrage;
 mod ecriture;
 mod erreurs;
 mod etapes;
 mod etat;
 mod exemple;
+#[cfg_attr(not(test), expect(dead_code, reason = "appelé par les actions `PoserMusique` et `FabriquerCouverture`, pas encore branchées"))]
+mod fabriques;
 mod fiches;
 mod fusion;
 mod historique;
 mod horloge;
 mod identite;
 mod journal;
+mod legendes;
 mod medias;
+#[cfg_attr(not(test), expect(dead_code, reason = "appelé par l'action `PoserMusique`, pas encore branchée"))]
+mod pose;
 mod programmes;
 mod recherche;
 mod reconnaitre;

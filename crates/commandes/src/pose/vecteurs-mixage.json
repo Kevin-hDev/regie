@@ -1,0 +1,41 @@
+{
+	"version": 1,
+	"cas": [
+		{
+			"nom": "fondus",
+			"parties": [{ "debutS": 2, "finS": 10, "volume": 0, "fonduDebutS": 2, "fonduFinS": 4 }],
+			"instants": [1, 2, 3, 4, 6, 8, 10, 11],
+			"attendus": [[0, 0, 0.5, 1, 1, 0.5, 0, 0]]
+		},
+		{
+			"nom": "deux parties recollées",
+			"parties": [{ "debutS": 0, "finS": 5, "volume": 0, "fonduDebutS": 0, "fonduFinS": 0 }, { "debutS": 5, "finS": 10, "volume": 0, "fonduDebutS": 0, "fonduFinS": 0 }],
+			"instants": [4.9, 5, 5.005, 5.01, 6, 10.005],
+			"attendus": [[1, 1, 0.5, 0, 0, 0], [0, 0, 0.5, 1, 1, 0.5]]
+		},
+		{
+			"nom": "un chevauchement",
+			"parties": [{ "debutS": 0, "finS": 6, "volume": 0, "fonduDebutS": 0, "fonduFinS": 0 }, { "debutS": 4, "finS": 10, "volume": 0, "fonduDebutS": 0, "fonduFinS": 0 }],
+			"instants": [3, 4, 5, 6, 7],
+			"attendus": [[1, 1, 0.7071067811865476, 0, 0], [0, 0, 0.7071067811865476, 1, 1]]
+		},
+		{
+			"nom": "des points comptés depuis le début de la partie",
+			"parties": [{ "debutS": 3, "finS": 13, "volume": [{ "t": 0, "db": -20 }, { "t": 10, "db": 0 }], "fonduDebutS": 0, "fonduFinS": 0 }],
+			"instants": [3, 8, 13],
+			"attendus": [[0, 0.31622776601683794, 1]]
+		},
+		{
+			"nom": "plus fort que l'original, et un fondu plus long que la partie",
+			"parties": [{ "debutS": 0, "finS": 2, "volume": 10, "fonduDebutS": 0, "fonduFinS": 10 }],
+			"instants": [1],
+			"attendus": [[1.5811388300841898]]
+		},
+		{
+			"nom": "une partie contenue dans une autre s'y ajoute",
+			"parties": [{ "debutS": 0, "finS": 12, "volume": 0, "fonduDebutS": 0, "fonduFinS": 0 }, { "debutS": 4, "finS": 6, "volume": 0, "fonduDebutS": 0, "fonduFinS": 0 }],
+			"instants": [3, 5, 6.5, 11],
+			"attendus": [[1, 1, 1, 1], [0, 1, 0, 0]]
+		}
+	]
+}

@@ -2,16 +2,17 @@
 use crate::erreurs::{disque, refus};
 use crate::Programmes;
 use regie_formats::{CodeErreur, Erreur};
-use std::io::{self, ErrorKind, Read};
+use std::io::{self, ErrorKind, Read, Write};
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{sync_channel, RecvTimeoutError};
+use std::sync::mpsc::{sync_channel, Receiver, RecvTimeoutError, SyncSender};
 use std::thread::Builder;
 use std::time::{Duration, Instant};
 
 const SORTIE_MAX: usize = 10 * 1024 * 1024;
-const PLAINTES_MAX: u64 = 64 * 1024;
+const PLAINTES_MAX: usize = 64 * 1024;
+const MORCEAU: usize = 64 * 1024;
 /// Le temps qu'un arrêt peut mettre à être vu.
 const REGARD: Duration = Duration::from_millis(50);
 
@@ -90,9 +91,31 @@ impl Drop for Enfant {
     }
 }
 
-/// Lance et attend la fin. `sortie` reçoit ce que le programme écrit, au fil de l'eau.
-pub(crate) fn executer(mut commande: Command, duree_max: Duration, arret: &AtomicBool, mut sortie: impl FnMut(&[u8])) -> Result<(), Echec> {
-    commande.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+/// Lance et attend la fin. `sortie` reçoit ce que le programme écrit, 10 Mo au plus.
+pub(crate) fn executer(commande: Command, duree_max: Duration, arret: &AtomicBool, mut sortie: impl FnMut(&[u8])) -> Result<(), Echec> {
+    let mut total = 0;
+    let mut borner = |morceau: &[u8]| {
+        total += morceau.len();
+        if total > SORTIE_MAX {
+            return Err(Echec::Refuse);
+        }
+        sortie(morceau);
+        Ok(())
+    };
+    executer_en_flux(commande, duree_max, arret, None, &mut borner).map(|_| ())
+}
+
+/// Ce que le programme lit : on lui remplit un morceau à la fois ; laissé vide, c'est la fin.
+pub(crate) type Entree<'e> = Option<&'e mut dyn FnMut(&mut Vec<u8>) -> Result<(), Echec>>;
+
+enum Nouvelle {
+    Dit(Vec<u8>),
+    AFaim,
+}
+
+/// Nourri et lu au fil de l'eau, sans rien garder : c'est à `sortie` de borner ce qu'elle accepte. Rend la fin de ses plaintes.
+pub(crate) fn executer_en_flux(mut commande: Command, duree_max: Duration, arret: &AtomicBool, mut entree: Entree<'_>, sortie: &mut dyn FnMut(&[u8]) -> Result<(), Echec>) -> Result<String, Echec> {
+    commande.stdin(if entree.is_some() { Stdio::piped() } else { Stdio::null() }).stdout(Stdio::piped()).stderr(Stdio::piped());
     #[cfg(windows)]
     {
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -102,34 +125,23 @@ pub(crate) fn executer(mut commande: Command, duree_max: Duration, arret: &Atomi
     let doit_finir = || if arret.load(Ordering::Relaxed) { Err(Echec::Arrete) } else if Instant::now() > echeance { Err(Echec::TropLong) } else { Ok(()) };
     doit_finir()?;
     let mut enfant = Enfant(commande.spawn().map_err(|panne| if panne.kind() == ErrorKind::NotFound { Echec::Absent } else { Echec::Disque(panne) })?);
-    let (Some(mut dit), Some(mut plaint)) = (enfant.0.stdout.take(), enfant.0.stderr.take()) else { return Err(Echec::Refuse) };
-    let (envoi, reception) = sync_channel::<Vec<u8>>(4);
-    // Les deux sorties se lisent en même temps : un programme dont personne ne lit les plaintes finit par se bloquer.
-    let lecteur = move || {
-        let mut morceau = vec![0; 16 * 1024];
-        // Une lecture ratée ferme le tube : le programme échoue, et c'est son code de fin qui le dit.
-        while let Ok(lus @ 1..) = dit.read(&mut morceau) {
-            if envoi.send(morceau[..lus].to_vec()).is_err() {
-                break;
-            }
-        }
-    };
-    Builder::new().spawn(lecteur)?;
-    let plaintes = Builder::new().spawn(move || {
-        let mut debut = Vec::new();
-        plaint.by_ref().take(PLAINTES_MAX).read_to_end(&mut debut).and_then(|_| io::copy(&mut plaint, &mut io::sink())).map(|_| debut)
-    });
-    let plaintes = plaintes?;
-    let mut total = 0;
+    let (Some(dit), Some(plaint)) = (enfant.0.stdout.take(), enfant.0.stderr.take()) else { return Err(Echec::Refuse) };
+    // Chaque tube a son fil : ce fil-ci ne lit ni n'écrit jamais dans un tube, qui pourrait le retenir après un arrêt.
+    let (envoi, reception) = sync_channel(4);
+    let plaintes = garder_la_fin(plaint)?;
+    let mut bouche = enfant.0.stdin.take().map(|tube| nourrir(tube, envoi.clone())).transpose()?;
+    ecouter(dit, envoi)?;
     loop {
         doit_finir()?;
         match reception.recv_timeout(REGARD) {
-            Ok(morceau) => {
-                total += morceau.len();
-                if total > SORTIE_MAX {
-                    return Err(Echec::Refuse);
+            Ok(Nouvelle::Dit(morceau)) => sortie(&morceau)?,
+            Ok(Nouvelle::AFaim) => {
+                let mut morceau = Vec::new();
+                if let Some(remplir) = entree.as_mut() {
+                    remplir(&mut morceau)?;
                 }
-                sortie(&morceau);
+                // Il attend ce morceau : l'envoi ne bloque pas. Plus rien à donner : lâcher la bouche ferme le tube.
+                bouche = bouche.filter(|b| !morceau.is_empty() && b.send(morceau).is_ok());
             }
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => break,
@@ -142,10 +154,64 @@ pub(crate) fn executer(mut commande: Command, duree_max: Duration, arret: &Atomi
         doit_finir()?;
         std::thread::sleep(Duration::from_millis(2));
     };
+    // Un programme lancé par le programme pourrait garder ce tube ouvert : on ne l'attend pas pour toujours.
+    let plaintes = String::from_utf8_lossy(&plaintes.recv_timeout(Duration::from_secs(1)).unwrap_or_default()).into_owned();
     if fin.success() {
-        return Ok(());
+        return Ok(plaintes);
     }
-    let plaintes = plaintes.join().ok().and_then(Result::ok).unwrap_or_default();
     // Le seul refus qui vient du disque et pas du fichier : il se dit autrement.
-    if String::from_utf8_lossy(&plaintes).contains("No space left") { Err(Echec::Disque(ErrorKind::StorageFull.into())) } else { Err(Echec::Refuse) }
+    if plaintes.contains("No space left") { Err(Echec::Disque(ErrorKind::StorageFull.into())) } else { Err(Echec::Refuse) }
+}
+
+fn ecouter(mut dit: ChildStdout, envoi: SyncSender<Nouvelle>) -> io::Result<()> {
+    Builder::new().spawn(move || {
+        let mut morceau = vec![0; MORCEAU];
+        // Une lecture ratée ferme le tube : le programme échoue, et c'est son code de fin qui le dit.
+        while let Ok(lus @ 1..) = dit.read(&mut morceau) {
+            if envoi.send(Nouvelle::Dit(morceau[..lus].to_vec())).is_err() {
+                break;
+            }
+        }
+    })?;
+    Ok(())
+}
+
+fn nourrir(mut tube: ChildStdin, envoi: SyncSender<Nouvelle>) -> io::Result<SyncSender<Vec<u8>>> {
+    let (donner, recevoir) = sync_channel::<Vec<u8>>(1);
+    Builder::new().spawn(move || {
+        while envoi.send(Nouvelle::AFaim).is_ok() {
+            // Une écriture ratée : le programme est mort ou en a assez, et c'est encore son code de fin qui le dit.
+            if !recevoir.recv().is_ok_and(|morceau| tube.write_all(&morceau).is_ok()) {
+                break;
+            }
+        }
+    })?;
+    Ok(donner)
+}
+
+/// La fin et pas le début : c'est là que FFmpeg dit pourquoi il échoue, et qu'il écrit ses mesures. Lu en même temps que
+/// le reste : un programme dont personne ne lit les plaintes finit par se bloquer.
+fn garder_la_fin(mut plaint: ChildStderr) -> io::Result<Receiver<Vec<u8>>> {
+    let (dire, plaintes) = sync_channel(1);
+    Builder::new().spawn(move || {
+        let (mut fin, mut morceau) = (Vec::new(), vec![0; MORCEAU]);
+        while let Ok(lus @ 1..) = plaint.read(&mut morceau) {
+            fin.extend_from_slice(&morceau[..lus]);
+            fin.drain(..fin.len().saturating_sub(PLAINTES_MAX));
+        }
+        dire.send(fin)
+    })?;
+    Ok(plaintes)
+}
+
+/// Rend ce que dit un programme ligne par ligne, où que tombent les morceaux.
+pub(crate) fn par_ligne(mut geste: impl FnMut(&str) -> Result<(), Echec>) -> impl FnMut(&[u8]) -> Result<(), Echec> {
+    let mut reste = Vec::new();
+    move |morceau| {
+        reste.extend_from_slice(morceau);
+        let Some(fin) = reste.iter().rposition(|o| *o == b'\n') else { return if reste.len() > MORCEAU { Err(Echec::Refuse) } else { Ok(()) } };
+        String::from_utf8_lossy(&reste[..fin]).lines().try_for_each(&mut geste)?;
+        reste.drain(..=fin);
+        Ok(())
+    }
 }

@@ -1,7 +1,7 @@
 //! Chaque action vers son domaine. Ce qui a changé est annoncé ensuite.
 use crate::etat::Etat;
 use crate::erreurs::refus;
-use crate::{demarrage, exemple, historique, medias, recherche, retours, sources, textes, videos, vues, Regie};
+use crate::{demarrage, exemple, historique, legendes, medias, recherche, retours, sources, textes, videos, vues, Regie};
 use regie_formats::{Action, CodeErreur, Erreur, Evenement, Fait, Reponse, Role};
 
 /// Les actions qui lisent des dossiers ou attendent un travail prennent elles-mêmes le verrou, le temps qu'il faut.
@@ -52,6 +52,7 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::LireVersion { video, chemin, version } => Reponse::LireVersion(textes::lire_version(etat.atelier(donnees)?, &video, &chemin, &version)?),
         Action::EcrireTexte { video, chemin, contenu, empreinte } => Reponse::EcrireTexte(textes::ecrire_texte(etat.atelier(donnees)?, &sources, &video, &chemin, &contenu, &empreinte)?),
         Action::CreerTexte { video, nom, role } => Reponse::CreerTexte(textes::creer(etat.atelier(donnees)?, &sources, &video, &nom, role)?),
+        Action::EcrireLegende { video, reseau, texte } => Reponse::EcrireLegende(legendes::ecrire(etat.atelier(donnees)?, &video, reseau, texte)?),
         Action::Historique { .. } => Reponse::Historique(historique::liste(etat.atelier(donnees)?, &sources)?),
         Action::Annuler { action } => Reponse::Annuler(historique::annuler(etat.atelier(donnees)?, &sources, action)?),
         // Pas encore construites.
@@ -72,7 +73,6 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         | Action::ChangerMusique { .. }
         | Action::PoserMusique { .. }
         | Action::FabriquerCouverture { .. }
-        | Action::EcrireLegende { .. }
         // Servies par `aiguiller`.
         | Action::EssayerExemple {}
         | Action::QuitterExemple {}
@@ -96,7 +96,7 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
 fn annoncer(etat: &mut Etat, reponse: &Reponse) {
     let evenement = match reponse {
         Reponse::ChangerListes(f) | Reponse::RetirerSource(f) if f.action.is_some() => Evenement::Atelier,
-        Reponse::Classer(f) | Reponse::Renommer(f) | Reponse::Designer(f) | Reponse::RetirerVideos(f) | Reponse::AjouterRetour(f) | Reponse::ModifierRetour(f) | Reponse::RetirerRetour(f) if f.action.is_some() => Evenement::Videos { videos: None },
+        Reponse::Classer(f) | Reponse::Renommer(f) | Reponse::Designer(f) | Reponse::RetirerVideos(f) | Reponse::AjouterRetour(f) | Reponse::ModifierRetour(f) | Reponse::RetirerRetour(f) | Reponse::EcrireLegende(f) if f.action.is_some() => Evenement::Videos { videos: None },
         Reponse::CreerTexte(_) | Reponse::EcrireTexte(regie_formats::TexteEcrit::Ecrit { .. }) => Evenement::Videos { videos: None },
         Reponse::Annuler(a) => {
             etat.annonces.push(Evenement::Atelier);

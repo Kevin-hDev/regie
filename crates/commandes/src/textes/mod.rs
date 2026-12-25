@@ -19,7 +19,7 @@ use regie_formats::{CodeErreur, Erreur, Id, TexteEcrit, TexteLu, VERSION_ATELIER
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-const REGROUPEES_MS: u64 = 60_000;
+pub(crate) const REGROUPEES_MS: u64 = 60_000;
 
 pub(crate) fn est_texte(chemin: &Path) -> bool {
     chemin.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("txt") || e.eq_ignore_ascii_case("md"))

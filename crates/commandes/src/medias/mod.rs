@@ -10,6 +10,7 @@ mod regards;
 mod veille;
 
 pub(crate) use lecture::preparer;
+pub(crate) use mesurer::mesurer;
 
 use crate::annonces::Annonces;
 use crate::cache::{cle, Cache};
