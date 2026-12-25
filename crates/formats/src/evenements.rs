@@ -16,5 +16,9 @@ pub enum Evenement {
     OutilEcoute,
     /// La page du téléphone s'est ouverte, a été vue, ou s'est fermée.
     Envoi,
+    /// La porte des IA s'est ouverte, fermée, ou vient de servir.
+    PorteIa,
+    /// Une IA vient d'écrire : de quoi le dire, et l'annuler.
+    ParIa { quoi: String, video: Option<Id>, action: Id },
     Travail { travail: Travail },
 }

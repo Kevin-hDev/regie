@@ -40,6 +40,8 @@ pub struct Retour {
     #[serde(default)]
     pub reponse: Option<String>,
     #[serde(default)]
+    pub reponse_par: Auteur,
+    #[serde(default)]
     pub par: Auteur,
     pub cree_le: String,
 }

@@ -127,7 +127,7 @@ fn les_retours_s_ajoutent_se_modifient_se_retirent_et_sont_bornes() {
     let mut etat = banc.regie.etat().unwrap();
     let atelier = etat.atelier(&banc.regie.lieux.donnees).unwrap();
     let fiche = atelier.fiches.par_id.get_mut(&id).unwrap();
-    let modele = regie_formats::Retour { id: nouvel_id(), instant_s: 0.0, texte: "x".into(), point: None, etat: regie_formats::EtatRetour::Clos, reponse: None, par: Default::default(), cree_le: maintenant() };
+    let modele = regie_formats::Retour { id: nouvel_id(), instant_s: 0.0, texte: "x".into(), point: None, etat: regie_formats::EtatRetour::Clos, reponse: None, reponse_par: Default::default(), par: Default::default(), cree_le: maintenant() };
     fiche.retours = vec![modele; 500];
     fs::write(banc.fichier_fiche(&id), serde_json::to_vec(fiche).unwrap()).unwrap();
     drop(etat);

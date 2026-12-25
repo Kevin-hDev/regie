@@ -4,4 +4,4 @@ import type { EtatRetour } from "./EtatRetour.ts";
 import type { Id } from "./Id.ts";
 import type { Point } from "./Point.ts";
 
-export type Retour = { id: Id, instant_s: number, texte: string, point: Point | null, etat: EtatRetour, reponse: string | null, par: Auteur, cree_le: string, };
+export type Retour = { id: Id, instant_s: number, texte: string, point: Point | null, etat: EtatRetour, reponse: string | null, reponse_par: Auteur, par: Auteur, cree_le: string, };

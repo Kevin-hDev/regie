@@ -111,6 +111,9 @@ pub enum Reponse {
     Envoi(Option<EnvoiVu>),
     FermerEnvoi(Fait),
 
+    PorteIa(PorteIaVue),
+    OuvrirPorteIa(PorteIaVue),
+
     ArreterTravail(Fait),
     /// L'action annulée.
     Annuler(ActionPassee),

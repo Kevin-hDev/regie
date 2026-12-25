@@ -24,7 +24,7 @@ fn musique(pistes: usize, parties: usize, points: usize) -> Musique {
 }
 
 fn fiche(retours: usize, texte: &str, reponse: &str, musique: Musique, legendes: usize, legende: &str) -> Fiche {
-    let retour = |i: usize| Retour { id: nouvel_id(), instant_s: 12.345 + i as f64, texte: texte.into(), point: Some(Point { x: 0.512_345, y: 0.312_345 }), etat: EtatRetour::Fait, reponse: Some(reponse.into()), par: Auteur::Ia, cree_le: maintenant() };
+    let retour = |i: usize| Retour { id: nouvel_id(), instant_s: 12.345 + i as f64, texte: texte.into(), point: Some(Point { x: 0.512_345, y: 0.312_345 }), etat: EtatRetour::Fait, reponse: Some(reponse.into()), reponse_par: Default::default(), par: Auteur::Ia, cree_le: maintenant() };
     let chemin = "2026/12/2026-12-25-une-video-au-nom-assez-long/publication/une-video.mp4";
     let piece = |role| (role, Piece { chemin: chemin.into(), repere: crate::reperes::inconnu(123_456_789), choisi: false });
     Fiche {

@@ -53,6 +53,7 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::Jeter { fichiers } => Reponse::Jeter(menage::jeter(regie, &fichiers)?),
         Action::ViderReste { reste } => Reponse::ViderReste(menage::vider(regie, reste)?),
         Action::OuvrirEnvoi { fichiers, legende_de } => Reponse::OuvrirEnvoi(envoi::ouvrir(regie, &fichiers, legende_de)?),
+        Action::PorteIa {} | Action::OuvrirPorteIa { .. } => return Err(refus(CodeErreur::Interne, "La porte des IA n'est pas encore construite.")),
         Action::Envoi {} => Reponse::Envoi(regie.envois.voir()),
         Action::FermerEnvoi {} => Reponse::FermerEnvoi(regie.envois.fermer()?),
         courte => return sous_verrou(regie, courte),
@@ -165,7 +166,9 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         | Action::ViderReste { .. }
         | Action::OuvrirEnvoi { .. }
         | Action::Envoi {}
-        | Action::FermerEnvoi {} => return Err(refus(CodeErreur::Interne, "Régie n'a pas pu faire cette action. Relance-la, puis recommence.")),
+        | Action::FermerEnvoi {}
+        | Action::PorteIa {}
+        | Action::OuvrirPorteIa { .. } => return Err(refus(CodeErreur::Interne, "Régie n'a pas pu faire cette action. Relance-la, puis recommence.")),
     };
     annoncer(etat, &reponse);
     Ok(reponse)

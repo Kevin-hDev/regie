@@ -14,6 +14,7 @@ pub struct ReglagesOrdinateur {
     /// Rempli tant qu'on est dans l'exemple : où sont ses sources à lui. `atelier` et `sources` restent ceux de l'utilisateur.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub exemple: Option<BTreeMap<Id, String>>,
+    pub porte_ia: bool,
 }
 
 impl ReglagesOrdinateur {
@@ -29,6 +30,6 @@ impl ReglagesOrdinateur {
 
 impl Default for ReglagesOrdinateur {
     fn default() -> Self {
-        Self { version: VERSION_REGLAGES, atelier: None, sources: BTreeMap::new(), exemple: None }
+        Self { version: VERSION_REGLAGES, atelier: None, sources: BTreeMap::new(), exemple: None, porte_ia: false }
     }
 }

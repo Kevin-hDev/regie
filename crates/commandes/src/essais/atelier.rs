@@ -104,7 +104,7 @@ fn remplir(fiche: &mut Fiche, de_plus: [usize; 7]) {
     fiche.pieces.insert(regie_formats::Role::Script, regie_formats::Piece { chemin: "c".repeat(4_096 + de_plus[3]), repere, choisi: true });
     let retour = regie_formats::Retour {
         id: nouvel_id(), instant_s: 1.0, texte: long(2_000, 4), point: None, etat: regie_formats::EtatRetour::Ouvert,
-        reponse: Some(long(2_000, 5)), par: Default::default(), cree_le: maintenant(),
+        reponse: Some(long(2_000, 5)), reponse_par: Default::default(), par: Default::default(), cree_le: maintenant(),
     };
     fiche.retours = vec![retour; 500 + de_plus[6]];
 }

@@ -13,7 +13,7 @@ import { DOSSIER, TAILLES, fabriquer } from './medias.ts';
 
 export type Forme = keyof typeof TAILLES | 'son' | 'illisible';
 const fichier = (nom: string, genre: FichierVu['genre'], suite: Partial<FichierVu> = {}): FichierVu => ({ chemin: nom, nom, genre, octets: 2_400_000, modifie_le: '2026-03-04T10:20:00Z', role: null, adresse: null, ...suite });
-export const retour = (id: string, instant_s: number, texte: string, suite: Partial<Retour> = {}): Retour => ({ id, instant_s, texte, point: null, etat: 'ouvert', reponse: null, par: 'utilisateur', cree_le: '2026-03-04T10:20:00Z', ...suite });
+export const retour = (id: string, instant_s: number, texte: string, suite: Partial<Retour> = {}): Retour => ({ id, instant_s, texte, point: null, etat: 'ouvert', reponse: null, reponse_par: 'utilisateur', par: 'utilisateur', cree_le: '2026-03-04T10:20:00Z', ...suite });
 
 export function detail(forme: Forme = 'vertical', { retours = [] as Retour[], id = 'v1', titre = 'Recette du pain', fichiers = undefined as FichierVu[] | undefined } = {}): VideoDetail {
 	const nom = forme === 'illisible' ? 'illisible.mp4' : `${forme}.webm`;

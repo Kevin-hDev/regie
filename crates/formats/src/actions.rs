@@ -174,6 +174,10 @@ pub enum Action {
     Envoi {},
     FermerEnvoi {},
 
+    // La porte des IA
+    PorteIa {},
+    OuvrirPorteIa { ouverte: bool },
+
     ArreterTravail { travail: Id },
     /// La dernière action pas encore annulée si `action` est null.
     Annuler { action: Option<Id> },

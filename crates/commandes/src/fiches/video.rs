@@ -107,7 +107,7 @@ mod essais {
     fn fiche(nom: &str, retours: usize) -> Fiche {
         let retour = |i: usize| Retour {
             id: crate::horloge::nouvel_id(), instant_s: 12.345 + i as f64, texte: "Le texte arrive trop tard sur la voix, avance-le d'une demi-seconde et agrandis-le un peu. ".repeat(2), point: Some(regie_formats::Point { x: 0.512_345, y: 0.312_345 }),
-            etat: EtatRetour::Fait, reponse: Some("Avancé d'une demi-seconde, et agrandi.".into()), par: Auteur::Ia, cree_le: maintenant(),
+            etat: EtatRetour::Fait, reponse: Some("Avancé d'une demi-seconde, et agrandi.".into()), reponse_par: Default::default(), par: Auteur::Ia, cree_le: maintenant(),
         };
         let piece = |nom: &str| Piece { chemin: format!("2026/12/2026-12-25-une-video-au-nom-assez-long/publication/{nom}"), repere: inconnu(123_456_789), choisi: false };
         Fiche {

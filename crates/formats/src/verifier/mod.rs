@@ -185,7 +185,7 @@ impl Action {
             Self::Transformer { fichiers, outil } => outils::transformer(fichiers, outil),
             Self::Jeter { fichiers } => outils::jeter(fichiers),
             Self::OuvrirEnvoi { fichiers, .. } => outils::envoi(fichiers),
-            Self::Transformations {} | Self::ChercherMenage {} | Self::Menage {} | Self::ViderReste { .. } | Self::Envoi {} | Self::FermerEnvoi {} => Ok(()),
+            Self::Transformations {} | Self::ChercherMenage {} | Self::Menage {} | Self::ViderReste { .. } | Self::Envoi {} | Self::FermerEnvoi {} | Self::PorteIa {} | Self::OuvrirPorteIa { .. } => Ok(()),
             Self::Analyser { .. } | Self::Planche { .. } | Self::Lecons {} | Self::RetirerLecon { .. } => Ok(()),
         }
     }

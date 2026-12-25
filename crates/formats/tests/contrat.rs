@@ -30,6 +30,7 @@ fn les_ecrans_recoivent_les_memes_limites() {
         ("ETAPES_MAX", bornes::ETAPES_MAX),
         ("ETIQUETTES_MAX", bornes::ETIQUETTES_MAX),
         ("ETIQUETTE_CARACTERES", bornes::ETIQUETTE_CARACTERES),
+        ("IA_ECRITURES_HEURE", bornes::IA_ECRITURES_HEURE),
         ("IDEE_NOTES_CARACTERES", bornes::IDEE_NOTES_CARACTERES),
         ("JETER_MAX", bornes::JETER_MAX),
         ("LECONS_MAX", bornes::LECONS_MAX),
@@ -233,6 +234,22 @@ fn une_demande_inconnue_ou_tordue_est_refusee() {
     ] {
         assert!(from_value::<Action>(tordue.clone()).is_err(), "acceptée : {tordue}");
     }
+}
+
+/// Trois noms sont communs aux deux listes ; aucune autre action n'est à la portée d'une IA.
+#[test]
+fn une_ia_ne_peut_demander_que_ce_qui_est_dans_sa_liste() {
+    let connue = |nom: &str| !from_value::<DemandeIa>(json!({ "type": nom })).is_err_and(|e| e.to_string().contains("unknown variant"));
+    let permises: Vec<String> = noms(&Action::decl(&Config::new())).into_iter().filter(|nom| connue(nom)).collect();
+    assert_eq!(permises, ["ecrire_legende", "lire_texte", "noter_chiffres"]);
+
+    let demande = |d: serde_json::Value| from_value::<DemandeIa>(d);
+    assert!(!demande(json!({ "type": "lire_videos" })).unwrap().est_une_ecriture());
+    assert!(demande(json!({ "type": "montrer_version", "video": "a", "chemin": "v2.mp4" })).unwrap().est_une_ecriture());
+    assert!(demande(json!({ "type": "lire_idees", "en_plus": 1 })).is_err());
+    assert!(demande(json!({ "type": "lire_video", "video": "../secret" })).is_err());
+    assert!(demande(json!({ "type": "noter_idee", "idee": "a", "note": { "genre": "idee", "phrase": "Une idée" } })).is_err(), "une idée existante ne se change pas");
+    assert!(demande(json!({ "type": "noter_chiffres", "video": "a", "releve": "r", "reseau": "x", "le": "2026-12-25T10:30:00Z", "chiffres": {} })).is_err());
 }
 
 fn refusee(demande: serde_json::Value) -> bool {

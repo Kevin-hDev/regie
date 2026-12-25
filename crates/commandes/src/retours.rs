@@ -15,7 +15,7 @@ pub(crate) fn ajouter(atelier: &mut Atelier, video: &Id, instant_s: f64, texte: 
         if fiche.retours.len() >= RETOURS_MAX {
             return Err(refus(CodeErreur::Plein, "Cette vidéo a déjà 500 retours. Supprime ceux qui sont clos."));
         }
-        fiche.retours.push(Retour { id: nouvel_id(), instant_s, texte, point, etat: EtatRetour::Ouvert, reponse: None, par: Auteur::Utilisateur, cree_le: maintenant() });
+        fiche.retours.push(Retour { id: nouvel_id(), instant_s, texte, point, etat: EtatRetour::Ouvert, reponse: None, reponse_par: Auteur::Utilisateur, par: Auteur::Utilisateur, cree_le: maintenant() });
         Ok(())
     })
 }

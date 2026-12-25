@@ -128,3 +128,13 @@ pub const JETER_MAX: usize = 1_000;
 pub const ENVOI_FICHIERS: usize = 10;
 /// Dix minutes : le temps de prendre une grosse vidéo par le Wi-Fi.
 pub const ENVOI_S: u64 = 600;
+
+/// Une ligne de la porte des IA, dans chaque sens.
+pub const IA_LIGNE_OCTETS: usize = 1_000_000;
+pub const IA_VIDEOS_PAGE: usize = 100;
+/// Retours ouverts rendus d'un coup.
+pub const IA_RETOURS_MAX: usize = 200;
+/// L'historique garde 100 actions : une IA qui boucle en chasserait celles de l'utilisateur, qui ne pourrait plus les annuler.
+pub const IA_ECRITURES_HEURE: usize = 60;
+/// Une connexion muette rend la place.
+pub const IA_LECTURE_S: u64 = 5;
