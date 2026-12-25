@@ -41,7 +41,7 @@ test('les zones du réseau choisi, sa réserve et sa date ; « Rien n’est cach
 	await expect(feuille).toContainText('Zones mesurées par des tiers');
 	await feuille.getByRole('button', { name: "Rien n'est caché" }).press('Enter');
 	await expect(feuille).toHaveCount(0);
-	expect(joue.envois('juger')).toEqual([{ type: 'juger', video: 'v1', sujet: { type: 'zones' }, verdict: 'bon', raison: null }]);
+	expect(joue.envois('juger')).toEqual([{ type: 'juger', video: 'v1', sujet: { type: 'zones' }, verdict: 'bon', pour: 'x', raison: null }]);
 	await expect(page.locator('.vers-controle')).toHaveText('Prête');
 	await expect(bouton(page, 'Reprendre : Texte caché par les boutons')).toBeFocused();
 });
@@ -77,6 +77,7 @@ test('la planche ratée se dit, et se réessaie', async ({ page }) => {
 	await bouton(page, 'Regarder').click();
 	const feuille = page.getByRole('dialog');
 	await expect(feuille).toContainText(REFUS.sonIllisible.message);
+	for (const verdict of ["Rien n'est caché", 'Quelque chose est caché']) await expect(feuille.getByRole('button', { name: verdict })).toBeDisabled();
 	await feuille.getByRole('button', { name: 'Réessayer' }).click();
 	await expect.poll(() => joue.envois('planche').length).toBeGreaterThan(1);
 	await capture(page, 'zones-ratee');

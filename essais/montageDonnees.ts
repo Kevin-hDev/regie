@@ -27,9 +27,8 @@ export type Montage = Banc & { etat: VideoDetail; /** Ce que l'écran a envoyé,
 
 export async function montage(page: Page, { pistes = [], forme, onglet = 'musique', regler, reponses = {}, refus = {} }: Options = {}): Promise<Montage> {
 	const etat = detail(forme);
-	const nom = etat.fichiers[0].adresse!;
 	etat.fiche.musique = { choix: pistes.length > 0 ? 'ici' : 'a_choisir', deja: [], pistes };
-	etat.musique = { ...etat.musique, depart: nom, morceaux: BIBLIOTHEQUE.filter(({ id }) => pistes.some(({ parties }) => parties.some(({ morceau }) => morceau === id))) };
+	etat.musique = { ...etat.musique, depart: etat.fichiers[0].chemin, morceaux: BIBLIOTHEQUE.filter(({ id }) => pistes.some(({ parties }) => parties.some(({ morceau }) => morceau === id))) };
 	regler?.(etat);
 	let actions = 0;
 	let dire = async () => {};

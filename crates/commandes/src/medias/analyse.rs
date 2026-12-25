@@ -1,4 +1,5 @@
 //! Ce que FFmpeg voit et entend dans une vidéo, en une seule lecture : son volume, sa crête, ses passages figés. Gardé dans le cache.
+use super::figes::{self, Figes};
 use super::lecture::{verifier, ILLISIBLE};
 use super::{mesurer::mesurer, patience, Medias};
 use crate::cache::cle;
@@ -9,19 +10,19 @@ use crate::programmes::{executer_en_flux, par_ligne, Echec};
 use crate::reperes::repere;
 use crate::sources::Trace;
 use crate::travaux::Suivi;
-use regie_formats::bornes::{FIGES_MAX, FIGE_MIN_S};
+use regie_formats::bornes::FIGES_MAX;
 use regie_formats::{Erreur, Mesures, Passage, Repere};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 use std::sync::Arc;
 
 /// À changer avec la façon de mesurer : les analyses déjà faites seront refaites.
-const RECETTE: &str = "analyse 1";
+const RECETTE: &str = "analyse 2";
 const EXTENSION: &str = "analyse";
+/// Ce qu'une lecture entière peut finir avant la durée annoncée : la dernière fenêtre d'images, et un son un peu plus court.
+const FIN_S: f64 = 1.0;
 /// `FIGES_MAX` passages en font moins de vingt.
 const ANALYSE_OCTETS: u64 = 64 * 1024;
-/// En dessous de ce qui change entre deux images, l'image est arrêtée. Plus haut (0,0003), un petit objet qui bouge le serait aussi.
-const BRUIT: f64 = 0.0001;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub(crate) struct Son {
@@ -50,6 +51,12 @@ impl Analyse {
 
 pub(crate) fn a_une_image(mesures: &Mesures) -> bool {
     mesures.codec_video.is_some() || mesures.largeur.is_some()
+}
+
+/// L'instant où FFmpeg s'est arrêté, tel qu'il l'écrit à la fin de ses plaintes : `time=00:01:02.50`. Zéro quand il n'a rien lu.
+fn lu_jusqu_a(plaintes: &str) -> f64 {
+    let instant = plaintes.rsplit_once("time=").and_then(|(_, suite)| suite.split_whitespace().next()).unwrap_or_default();
+    instant.split(':').try_fold(0.0, |total, part| Some(total * 60.0 + part.parse::<f64>().ok()?)).unwrap_or(0.0)
 }
 
 impl Medias {
@@ -82,9 +89,7 @@ impl Medias {
         let mut commande = self.programmes.ffmpeg().map_err(|_| Echec::Absent)?;
         commande.args(["-v", "info", "-nostats", "-i"]).arg(chemin);
         if a_une_image(&mesures) {
-            // `vu` marque chaque image : elles s'écrivent alors toutes, et disent où en est la lecture.
-            let filtre = format!("scale=w='min(360,iw)':h=-2:flags=area,freezedetect=n={BRUIT}:d={FIGE_MIN_S},metadata=mode=add:key=vu:value=1,metadata=mode=print:file=-");
-            commande.args(["-map", "0:V:0", "-vf", &filtre, "-f", "null", "-"]);
+            commande.args(["-map", "0:V:0", "-vf", &figes::filtre(), "-f", "null", "-"]);
         }
         if mesures.codec_son.is_some() {
             commande.args(["-map", "0:a:0", "-af", niveau::MESURE, "-f", "null", "-"]);
@@ -96,6 +101,10 @@ impl Medias {
             }
             Ok(())
         }))?;
+        // Un fichier coupé en route se lit sans échec jusqu'à la coupure : sa fin n'a été ni vue ni entendue.
+        if mesures.duree_s - lu_jusqu_a(&plaintes) > FIN_S {
+            return Err(Echec::Refuse);
+        }
         let son = match mesures.codec_son {
             // Un son muet n'a pas de niveau : `-inf` n'est un nombre pour aucun écran.
             Some(_) => Some(niveau::lire(&plaintes).ok_or(Echec::Refuse)?).filter(|n| n.lufs.is_finite() && n.crete_db.is_finite()).map(|n| Son { lufs: n.lufs, crete_db: n.crete_db }),
@@ -106,66 +115,20 @@ impl Medias {
     }
 }
 
-#[derive(Default)]
-struct Figes {
-    ouvert: Option<f64>,
-    passages: Vec<Passage>,
-}
-
-impl Figes {
-    /// Rend l'instant de l'image, quand la ligne le dit.
-    fn lire(&mut self, ligne: &str) -> Option<f64> {
-        let nombre = |texte: &str| texte.trim().parse::<f64>().ok().filter(|n| n.is_finite());
-        if let Some(debut) = ligne.strip_prefix("lavfi.freezedetect.freeze_start=") {
-            self.ouvert = nombre(debut);
-        } else if let Some(fin) = ligne.strip_prefix("lavfi.freezedetect.freeze_end=") {
-            nombre(fin).into_iter().for_each(|fin| self.fermer(fin));
-        } else if ligne.starts_with("frame:") {
-            return nombre(ligne.rsplit_once("pts_time:")?.1);
-        }
-        None
-    }
-
-    /// Une vidéo de douze heures peut en avoir des milliers : seuls les plus longs restent.
-    fn fermer(&mut self, fin_s: f64) {
-        let centieme = |s: f64| (s * 100.0).round() / 100.0;
-        let Some(debut_s) = self.ouvert.take().map(|debut| centieme(debut.max(0.0))).filter(|debut| *debut < centieme(fin_s)) else { return };
-        self.passages.push(Passage { debut_s, fin_s: centieme(fin_s) });
-        if self.passages.len() > FIGES_MAX {
-            let duree = |p: &Passage| p.fin_s - p.debut_s;
-            if let Some((rang, _)) = self.passages.iter().enumerate().min_by(|(_, a), (_, b)| duree(a).total_cmp(&duree(b))) {
-                self.passages.remove(rang);
-            }
-        }
-    }
-
-    /// Un passage qui va jusqu'au bout n'a pas de fin : il se ferme avec la vidéo.
-    fn finir(mut self, duree_s: f64) -> Vec<Passage> {
-        self.fermer(duree_s);
-        self.passages
-    }
-}
-
 #[cfg(test)]
 mod essais {
     use super::*;
 
     #[test]
-    fn les_passages_se_lisent_ligne_a_ligne_et_le_dernier_se_ferme_avec_la_video() {
-        let mut figes = Figes::default();
-        let lignes = ["frame:8    pts:16384   pts_time:1.6", "lavfi.freezedetect.freeze_start=1.004", "vu=1", "lavfi.freezedetect.freeze_duration=1.4", "lavfi.freezedetect.freeze_end=2.404", "lavfi.freezedetect.freeze_start=3", "lavfi.freezedetect.freeze_end=nan"];
-        let instants: Vec<f64> = lignes.iter().filter_map(|l| figes.lire(l)).collect();
-        assert_eq!((instants, figes.finir(4.0)), (vec![1.6], vec![Passage { debut_s: 1.0, fin_s: 2.4 }, Passage { debut_s: 3.0, fin_s: 4.0 }]));
-        assert_eq!(Figes { ouvert: Some(4.0), ..Figes::default() }.finir(4.0), []);
-    }
-
-    #[test]
-    fn au_dela_de_la_borne_les_plus_longs_restent_dans_l_ordre_du_temps() {
-        let mut figes = Figes::default();
-        for i in 0..FIGES_MAX + 50 {
-            figes.ouvert = Some(i as f64 * 10.0);
-            figes.fermer(i as f64 * 10.0 + if i < 50 { 0.5 } else { 1.0 });
+    fn la_fin_de_la_lecture_se_lit_dans_la_derniere_ligne() {
+        for (plaintes, attendu) in [
+            ("title: time=09:00:00.00\nframe=  304 Lsize=N/A time=00:00:10.14 bitrate=N/A", 10.14),
+            ("time=11:59:58.50 bitrate=N/A", 43_198.5),
+            ("time=N/A bitrate=N/A", 0.0),
+            ("rien", 0.0),
+            ("", 0.0),
+        ] {
+            assert_eq!(lu_jusqu_a(plaintes), attendu, "{plaintes}");
         }
-        assert!(figes.passages.len() == FIGES_MAX && figes.passages[0].debut_s == 500.0 && figes.passages.is_sorted_by(|a, b| a.fin_s < b.debut_s));
     }
 }

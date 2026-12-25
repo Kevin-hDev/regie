@@ -15,6 +15,10 @@ const enregistre = async (reel: VraiBanc) => (await reel.fiche('Pain')).musique.
 test('un morceau de l’ordinateur : ajouté, réglé, posé, changé, annulé, retrouvé après avoir fermé Régie', async ({ page, reel }) => {
 	test.setTimeout(90_000);
 	const erreurs = suivreErreurs(page);
+	await page.addInitScript(() => {
+		const { start } = AudioBufferSourceNode.prototype;
+		AudioBufferSourceNode.prototype.start = function (...tout) { document.documentElement.dataset.morceaux = 'joués'; return start.apply(this, tout as []); };
+	});
 	reel.film('Films/Pain/montage.mp4');
 	reel.film('Sons/Vent du soir.m4a', 'morceau.m4a');
 	const avant = reel.empreintes('Films');
@@ -30,6 +34,10 @@ test('un morceau de l’ordinateur : ajouté, réglé, posé, changé, annulé, 
 	await page.keyboard.press('ArrowRight');
 	await expect.poll(() => enregistre(reel)).toBeGreaterThan(depart);
 	const regle = await enregistre(reel);
+	// Avant d'être posé, le morceau s'entend déjà avec la vidéo.
+	await bouton(page, 'Lire').click();
+	await expect(page.locator('html')).toHaveAttribute('data-morceaux', 'joués');
+	await bouton(page, 'Pause').click();
 
 	await bouton(page, 'Retour à la liste des musiques').click();
 	await expect(pied(page)).toContainText('Pas encore posée sur la vidéo.');

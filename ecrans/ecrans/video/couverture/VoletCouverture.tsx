@@ -11,6 +11,7 @@ import { usePlateforme } from '../../../plateforme/contexte.tsx';
 import type { DepartCouverture } from '../../../plateforme/contrat/DepartCouverture.ts';
 import type { Id } from '../../../plateforme/contrat/Id.ts';
 import { enErreur } from '../../../plateforme/plateforme.ts';
+import { RENONCER } from '../../../textes/composants.ts';
 import * as T from '../../../textes/couverture.ts';
 import { fr } from '../../../textes/francais.ts';
 import { horloge } from '../../../textes/temps.ts';
@@ -68,7 +69,7 @@ export function VoletCouverture({ video, lecteur, avecImage, format, posee }: Pr
 			{erreur !== null && <p className="souci" role="alert">{fr(erreur)}</p>}
 			{choisie !== null && (
 				<div className="boutons">
-					<Bouton onClick={() => { setChoisie(null); setErreur(null); rendreLeClavier(); }}>{T.RENONCER}</Bouton>
+					<Bouton onClick={() => { setChoisie(null); setErreur(null); rendreLeClavier(); }}>{RENONCER}</Bouton>
 					<Bouton genre="fort" enCours={enCours} onClick={fabriquer}>{T.FABRIQUER}</Bouton>
 				</div>
 			)}

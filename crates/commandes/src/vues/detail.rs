@@ -10,7 +10,7 @@ use crate::fiches::fichiers;
 use crate::horloge::date_de;
 use crate::pose::fiche::depart;
 use crate::reconnaitre::{affichable, compose};
-use crate::sources::{relever, Fichier, ENTREES_MAX, NIVEAUX_MAX};
+use crate::sources::{relever, Fichier, Trace, ENTREES_MAX, NIVEAUX_MAX};
 use crate::Regie;
 use regie_formats::{Decoupe, Erreur, Fiche, FichierVu, Genre, Id, MusiqueVue, Role, VideoDetail};
 use std::collections::{HashMap, HashSet};
@@ -68,6 +68,8 @@ fn montrer(regie: &Regie, racine: &Path, role: Option<Role>, fichier: Fichier) -
         Genre::Texte | Genre::Autre => false,
     };
     // Le relevé ne suit pas les liens et part d'une racine réelle : le chemin l'est aussi.
-    let adresse = (se_montre && !fichier.nuage).then(|| regie.medias.adresse(racine.join(&fichier.chemin)));
+    // Rien à relire ailleurs : seul le détail donne ces adresses, et une vidéo en cours d'export le ferait relire sans fin.
+    let trace = Trace { octets: fichier.octets, modifie: fichier.modifie };
+    let adresse = (se_montre && !fichier.nuage).then(|| regie.medias.adresse_de(racine.join(&fichier.chemin), trace, None));
     FichierVu { nom: fichier.nom().to_owned(), genre: fichier.genre, octets: fichier.octets, modifie_le: date_de(fichier.modifie), role, adresse, chemin: fichier.chemin }
 }

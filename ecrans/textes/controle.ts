@@ -100,7 +100,6 @@ export const LAISSER = 'Laisser tel quel';
 export const laisser = (nom: string): string => `Laisser tel quel : ${nom}`;
 export const RAISON = 'Pourquoi (facultatif)';
 export const RAISON_AIDE = "Ta raison reste écrite avec le point, qui se reprend d'un clic.";
-export const ANNULER = 'Annuler';
 export const REPRENDRE = 'Reprendre';
 export const reprendre = (nom: string): string => `Reprendre : ${nom}`;
 export const JUGE: Record<Verdict, string> = { bon: 'Point vérifié', present: 'Point à régler', ecarte: 'Point laissé tel quel' };

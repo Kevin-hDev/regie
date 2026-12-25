@@ -27,7 +27,6 @@ export const retirer = (nom: string): string => `Retirer le compte ${nom}`;
 export const REGLER = 'Régler';
 export const regler = (quoi: string): string => `Régler ${quoi}`;
 export const ENREGISTRER = 'Enregistrer';
-export const RENONCER = 'Renoncer';
 
 /** « 3 s », « 10 min », « 2 min 20 », « 12 h » */
 export function dureeRonde(secondes: number): string {

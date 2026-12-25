@@ -1,4 +1,5 @@
 //! Essais sans écran, dans des dossiers temporaires. « Un autre ordinateur » : le fichier changé à la main.
+mod adresses;
 mod annulation;
 mod atelier;
 mod attaques;

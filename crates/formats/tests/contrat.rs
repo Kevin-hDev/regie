@@ -1,7 +1,7 @@
 #![allow(clippy::unwrap_used)]
 use regie_formats::*;
 use serde_json::{from_value, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use ts_rs::{Config, TS};
 
 fn noms(declaration: &str) -> BTreeSet<String> {
@@ -35,6 +35,7 @@ fn les_ecrans_recoivent_les_memes_limites() {
         ("ONDE_BARRES", bornes::ONDE_BARRES),
         ("PARTIES_MAX", bornes::PARTIES_MAX),
         ("PISTES_MAX", bornes::PISTES_MAX),
+        ("PLANCHE_IMAGES", bornes::PLANCHE_IMAGES),
         ("POINTS_VOLUME_MAX", bornes::POINTS_VOLUME_MAX),
         ("POINTS_VOLUME_MIN", bornes::POINTS_VOLUME_MIN),
         ("PREUVES_MAX", bornes::PREUVES_MAX),
@@ -43,7 +44,9 @@ fn les_ecrans_recoivent_les_memes_limites() {
         ("TROUVAILLES_MAX", bornes::TROUVAILLES_MAX),
     ];
     let reelles = [
+        ("CRETE_MAX_DB", bornes::CRETE_MAX_DB),
         ("CRETE_MIN_DB", bornes::CRETE_MIN_DB),
+        ("FIGE_DEPART_S", FIGE_DEPART_S),
         ("FIGE_MAX_S", bornes::FIGE_MAX_S),
         ("FIGE_MIN_S", bornes::FIGE_MIN_S),
         ("FONDU_MAX_S", bornes::FONDU_MAX_S),
@@ -70,6 +73,15 @@ fn les_ecrans_recoivent_la_meme_table_des_licences() {
     let table = serde_json::to_string_pretty(&Licence::TOUTES.map(Licence::connue)).unwrap();
     let texte = format!("// Fabriqué par `cargo test -p regie-formats` d'après crates/formats/src/licences.rs. Ne se modifie pas à la main.\nimport type {{ LicenceConnue }} from './LicenceConnue.ts';\n\nexport const LICENCES: LicenceConnue[] = {table};\n");
     std::fs::write(Config::from_env().out_dir().join("licences.ts"), texte).unwrap();
+}
+
+#[test]
+fn les_ecrans_savent_quels_points_s_ecartent() {
+    let sujets = noms(&Sujet::decl(&Config::new()));
+    assert!(sujets.len() > 10, "la lecture des noms a changé : {sujets:?}");
+    let table: BTreeMap<String, bool> = sujets.into_iter().map(|nom| (nom.clone(), from_value::<Sujet>(json!({ "type": nom, "lecon": "a" })).unwrap().s_ecarte())).collect();
+    let texte = format!("// Fabriqué par `cargo test -p regie-formats` d'après crates/formats/src/controle.rs. Ne se modifie pas à la main.\nimport type {{ Sujet }} from './Sujet.ts';\n\nexport const S_ECARTE: Record<Sujet['type'], boolean> = {};\n", serde_json::to_string_pretty(&table).unwrap());
+    std::fs::write(Config::from_env().out_dir().join("sujets.ts"), texte).unwrap();
 }
 
 #[test]
@@ -104,6 +116,8 @@ fn le_controle_refuse_ce_qui_n_a_pas_de_sens() {
     let juger = |sujet: &str, verdict: &str, raison: Option<&str>| json!({ "type": "juger", "video": "a", "sujet": { "type": sujet }, "verdict": verdict, "raison": raison });
     assert!(!refusee(juger("zones", "bon", None)));
     assert!(!refusee(juger("volume", "ecarte", Some("Voulu plus fort"))));
+    assert!(!refusee(juger("volume", "ecarte", Some(&"é\n".repeat(bornes::NOM_CARACTERES / 2)))), "la raison s'écrit sur plusieurs lignes");
+    assert!(refusee(juger("volume", "ecarte", Some(&"é".repeat(bornes::NOM_CARACTERES + 1)))));
     assert!(refusee(juger("volume", "bon", None)), "un point mesuré ne se déclare pas bon");
     assert!(refusee(juger("compte", "ecarte", None)), "sans compte, rien n'est contrôlé");
     assert!(refusee(juger("zones", "bon", Some("une raison"))));

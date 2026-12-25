@@ -18,24 +18,23 @@ fn tout_annuler_puis_tout_retablir_repasse_par_les_memes_etats() {
     let photo = |banc: &Banc| (nu(banc, &id), atelier_nu(banc));
     let mut etats = vec![photo(&banc)];
     let mut noms = Vec::new();
-    let mut geste = |nom: &str, demande: Value| {
-        banc.ok(demande);
+    let mut geste = |nom: &str, _: Reponse| {
         etats.push(photo(&banc));
         noms.push(nom.to_owned());
     };
-    geste("volume écarté", json!({ "type": "juger", "video": id, "sujet": sujet("volume"), "verdict": "ecarte", "raison": "exprès" }));
-    geste("erreur ajoutée", json!({ "type": "ecrire_lecon", "lecon": null, "consigne": { "phrase": "Le logo", "verification": { "type": "a_regarder" } } }));
+    geste("volume écarté", banc.juger(&id, &sujet("volume"), Some("ecarte"), Some("exprès")).unwrap());
+    geste("erreur ajoutée", banc.ok(json!({ "type": "ecrire_lecon", "lecon": null, "consigne": { "phrase": "Le logo", "verification": { "type": "a_regarder" } } })));
     let logo = crate::atelier::lire_fiche_atelier(&banc.chemin("Regie")).unwrap().lecons.pop().unwrap().id;
-    geste("erreur notée", json!({ "type": "juger", "video": id, "sujet": Sujet::Lecon { lecon: logo.clone() }, "verdict": "present", "raison": null }));
-    geste("compte b", json!({ "type": "changer_comptes", "comptes": [compte("a", &[Reseau::Tiktok, Reseau::Instagram]), compte("b", &[Reseau::Tiktok, Reseau::Youtube])] }));
-    geste("destinée à b", json!({ "type": "destiner", "videos": [id], "compte": "b", "sans": ["youtube"] }));
-    geste("zones à revoir", json!({ "type": "juger", "video": id, "sujet": sujet("zones"), "verdict": null, "raison": null }));
-    geste("zones bonnes", json!({ "type": "juger", "video": id, "sujet": sujet("zones"), "verdict": "bon", "raison": null }));
-    geste("erreur corrigée", json!({ "type": "juger", "video": id, "sujet": Sujet::Lecon { lecon: logo.clone() }, "verdict": "bon", "raison": null }));
-    geste("compte b supprimé", json!({ "type": "changer_comptes", "comptes": [compte("a", &[Reseau::Tiktok, Reseau::Instagram])] }));
-    geste("erreur retirée", json!({ "type": "retirer_lecon", "lecon": logo }));
-    geste("retour", json!({ "type": "ajouter_retour", "video": id, "instant_s": 1.0, "texte": "Plus lent", "point": null }));
-    geste("retours écartés", json!({ "type": "juger", "video": id, "sujet": sujet("retours"), "verdict": "ecarte", "raison": null }));
+    geste("erreur notée", banc.juger(&id, &json!(Sujet::Lecon { lecon: logo.clone() }), Some("present"), None).unwrap());
+    geste("compte b", banc.ok(json!({ "type": "changer_comptes", "comptes": [compte("a", &[Reseau::Tiktok, Reseau::Instagram]), compte("b", &[Reseau::Tiktok, Reseau::Youtube])] })));
+    geste("destinée à b", banc.ok(json!({ "type": "destiner", "videos": [id], "compte": "b", "sans": ["youtube"] })));
+    geste("zones à revoir", banc.juger(&id, &sujet("zones"), None, None).unwrap());
+    geste("zones bonnes", banc.juger(&id, &sujet("zones"), Some("bon"), None).unwrap());
+    geste("erreur corrigée", banc.juger(&id, &json!(Sujet::Lecon { lecon: logo.clone() }), Some("bon"), None).unwrap());
+    geste("compte b supprimé", banc.ok(json!({ "type": "changer_comptes", "comptes": [compte("a", &[Reseau::Tiktok, Reseau::Instagram])] })));
+    geste("erreur retirée", banc.ok(json!({ "type": "retirer_lecon", "lecon": logo })));
+    geste("retour", banc.ok(json!({ "type": "ajouter_retour", "video": id, "instant_s": 1.0, "texte": "Plus lent", "point": null })));
+    geste("retours écartés", banc.juger(&id, &sujet("retours"), Some("ecarte"), None).unwrap());
     for rang in (0..noms.len()).rev() {
         let passee = basculer(&banc, "annuler");
         assert!(photo(&banc) == etats[rang], "après l'annulation de « {} » ({}), la fiche n'est pas comme avant ce geste :\n{}\n---\n{}", noms[rang], passee.quoi, photo(&banc).0, etats[rang].0);

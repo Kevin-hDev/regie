@@ -15,5 +15,4 @@ export const AUCUN_RESULTAT = 'Aucune image ne correspond.';
 export const imageAbsente = (titre: string): string => `${titre} : son fichier manque`;
 export const sansApercu = (nom: string): string => `${nom} : son aperçu se montre une fois la couverture fabriquée`;
 export const FABRIQUER = 'Fabriquer la couverture';
-export const RENONCER = 'Renoncer';
 export const FABRIQUEE = 'Couverture fabriquée';

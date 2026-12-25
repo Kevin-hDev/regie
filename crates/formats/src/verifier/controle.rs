@@ -34,8 +34,8 @@ pub(super) fn comptes(comptes: &[Compte]) -> Result<(), Erreur> {
             return Err(refus(&format!("Une taille va de {COTE_MIN} à {COTE_MAX} points, une durée minimale reste sous la durée maximale, et une légende a {LEGENDE_CARACTERES} caractères au plus.")));
         }
         let son = &compte.son;
-        if !entre(son.lufs, LUFS_MIN, LUFS_MAX) || !entre(son.ecart, LUFS_ECART_MIN, LUFS_ECART_MAX) || !entre(son.crete_max_db, CRETE_MIN_DB, 0.0) {
-            return Err(refus(&format!("Volume de {LUFS_MIN} à {LUFS_MAX} LUFS, à {LUFS_ECART_MAX} près au plus, et crête de {CRETE_MIN_DB} à 0 dB.")));
+        if !entre(son.lufs, LUFS_MIN, LUFS_MAX) || !entre(son.ecart, LUFS_ECART_MIN, LUFS_ECART_MAX) || !entre(son.crete_max_db, CRETE_MIN_DB, CRETE_MAX_DB) {
+            return Err(refus(&format!("Volume de {LUFS_MIN} à {LUFS_MAX} LUFS, à {LUFS_ECART_MAX} près au plus, et crête de {CRETE_MIN_DB} à {CRETE_MAX_DB} dB.")));
         }
         if !compte.fige_s.is_none_or(fige) {
             return Err(refus(&format!("Un passage figé se signale à partir de {FIGE_MIN_S} à {FIGE_MAX_S} secondes.")));
@@ -66,7 +66,8 @@ pub(super) fn jugement(sujet: &Sujet, verdict: Option<Verdict>, raison: Option<&
     }
     match raison {
         Some(_) if verdict != Some(Verdict::Ecarte) => Err(refus("Une raison ne se note que pour un point écarté.")),
-        Some(texte) => nom(texte, "La raison"),
+        Some(texte) if texte.chars().count() > NOM_CARACTERES => Err(refus(&format!("Cette raison est trop longue : {NOM_CARACTERES} caractères au plus."))),
+        Some(texte) => message(texte),
         None => Ok(()),
     }
 }

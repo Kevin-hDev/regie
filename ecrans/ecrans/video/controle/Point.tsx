@@ -7,11 +7,12 @@ import type { EtatPoint } from '../../../plateforme/contrat/EtatPoint.ts';
 import type { Lecon } from '../../../plateforme/contrat/Lecon.ts';
 import type { PointControle } from '../../../plateforme/contrat/PointControle.ts';
 import type { Sujet } from '../../../plateforme/contrat/Sujet.ts';
+import { S_ECARTE } from '../../../plateforme/contrat/sujets.ts';
 import type { Verdict } from '../../../plateforme/contrat/Verdict.ts';
 import * as T from '../../../textes/controle.ts';
 import { fr } from '../../../textes/francais.ts';
 import { Constats } from './Constats.tsx';
-import { S_ECARTE, cleSujet, nomSujet, remedes, type Remede } from './points.ts';
+import { cleSujet, nomSujet, remedes, type Remede } from './points.ts';
 
 export type GestesPoint = {
 	juger: (sujet: Sujet, verdict: Verdict | null, ligne: Element) => void; laisser: (sujet: Sujet) => void;

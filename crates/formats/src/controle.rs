@@ -160,6 +160,8 @@ pub struct PointControle {
     pub constats: Vec<Constat>,
     /// Seulement tant qu'elle vaut.
     pub decision: Option<Decision>,
+    /// Sur quoi porterait une décision prise maintenant. `None` : rien ne s'y décide encore.
+    pub pour: Option<String>,
     /// Les erreurs à ne plus refaire que ce point vérifie.
     pub lecons: Vec<Id>,
 }

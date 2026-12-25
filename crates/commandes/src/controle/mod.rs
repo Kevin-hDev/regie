@@ -20,10 +20,11 @@ pub(crate) use faits::Regles;
 pub(crate) use mesure::analyser;
 pub(crate) use ouvrir::{ouvrir, planche, pret, Examen};
 
+use crate::horloge::maintenant;
 use crate::reperes::empreinte;
 use destination::{viser, Cible};
 use faits::Faits;
-use regie_formats::{Constat, Controle, Decision, EtatFichier, EtatPoint, Id, Lecon, PointControle, Reseau, ReseauControle, Sujet, Taille, Verdict, Verification};
+use regie_formats::{Constat, Controle, Decision, EtatFichier, EtatPoint, Id, Lecon, PointControle, Repere, Reseau, ReseauControle, Sujet, Taille, Verdict, Verification};
 use std::collections::BTreeSet;
 
 /// Un constat, et le réseau qu'il concerne. `None` : tous.
@@ -97,6 +98,16 @@ fn points(faits: &Faits<'_>, cible: &Cible<'_>) -> Vec<Point> {
     points
 }
 
+fn signer(constats: &[Constat], repere: Option<&Repere>, reseaux: &[Reseau], textes: &[&str]) -> Option<String> {
+    serde_json::to_vec(&(constats, repere, reseaux, textes)).ok().map(|octets| empreinte(&octets))
+}
+
+/// Pour l'exemple : une de ses vidéos arrive déjà regardée, avant que rien soit mesuré. `reseaux` : pour les zones, ceux qui en couvrent. `textes` : pour une erreur, sa phrase.
+pub(crate) fn regarde_d_avance(sujet: Sujet, verdict: Verdict, raison: Option<&str>, repere: &Repere, reseaux: &[Reseau], textes: &[&str]) -> Option<Decision> {
+    let pour = signer(&[Constat::ARegarder], Some(repere), reseaux, textes)?;
+    Some(Decision { sujet, verdict, pour, raison: raison.map(Into::into), le: maintenant() })
+}
+
 impl Point {
     /// Sans le réseau, un même constat peut revenir.
     fn constats(&self) -> Vec<Constat> {
@@ -125,7 +136,7 @@ impl Point {
             Sujet::Lecon { lecon } => faits.regles.lecons.iter().filter(|l| l.id == *lecon).map(|l| l.consigne.phrase.as_str()).collect(),
             _ => Vec::new(),
         };
-        serde_json::to_vec(&(constats, repere, reseaux, textes)).ok().map(|octets| empreinte(&octets))
+        signer(&constats, repere, &reseaux, &textes)
     }
 
     fn decision(&self, faits: &Faits<'_>) -> Option<Decision> {
@@ -149,7 +160,7 @@ impl Point {
         } else {
             EtatPoint::ARegler
         };
-        PointControle { sujet: self.sujet, etat, constats, decision, lecons: self.lecons }
+        PointControle { pour: self.empreinte(faits), sujet: self.sujet, etat, constats, decision, lecons: self.lecons }
     }
 }
 

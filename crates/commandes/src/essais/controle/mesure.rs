@@ -65,8 +65,12 @@ fn arretee_elle_attend_qu_on_la_redemande() {
     assert_eq!(mesures(&banc).len(), 1, "elle ne repart pas seule");
     jamais_prete(&banc, &id);
 
-    fs::remove_file(&bloque).unwrap();
+    // Redemandée, les écrans l'apprennent dès son départ, sans attendre sa fin.
+    let recu = banc.ecouter();
     let relancee = analyser(&banc, &id).unwrap();
+    attendre("l'annonce", || recu.try_iter().any(|e| e == Evenement::Videos { videos: Some(vec![id.clone()]) }).then_some(()));
+    assert_eq!(banc.detail("lac").controle.unwrap().analyse, EtatAnalyse::EnCours);
+    fs::remove_file(&bloque).unwrap();
     assert_eq!(banc.fin(&relancee.id), EtatTravail::Fini { adresse: None });
     assert_eq!(banc.regardee(&id).restent, 0);
 }
@@ -110,6 +114,21 @@ fn sans_ffmpeg_ou_ratee_elle_le_dit_et_la_video_n_est_pas_prete() {
         let relancee = analyser(&banc, &id).unwrap();
         assert!(matches!(banc.fin(&relancee.id), EtatTravail::Echec { .. }));
     }
+}
+
+/// Un export coupé en route dit encore, à son début, la durée de la vidéo entière.
+#[test]
+fn coupee_en_route_elle_ne_se_mesure_pas_a_moitie() {
+    let dossier = tempfile::tempdir().unwrap();
+    let chemin = dossier.path().join("entiere.mp4");
+    fabriquer(&chemin, &format!("-i {} -c copy -movflags +faststart", films().join("sain.mp4").display()));
+    let entiere = fs::read(chemin).unwrap();
+    let (banc, id) = finie(programmes(), "sain.mp4");
+    banc.remplacer(&entiere[..entiere.len() / 2], 2);
+    assert_eq!(banc.mesuree().analyse, EtatAnalyse::Ratee);
+    jamais_prete(&banc, &id);
+    banc.remplacer(&entiere, 3);
+    assert_eq!(banc.regardee(&id).restent, 0);
 }
 
 #[test]

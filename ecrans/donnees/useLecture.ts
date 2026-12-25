@@ -21,7 +21,7 @@ function useLent(enCours: boolean): boolean {
 	return lent;
 }
 
-/** actif faux : rien n'est demandé (une recherche vide, par exemple). trace : ce qui change quand le fichier lu change ; tant qu'elle tient, il ne se relit pas. */
+/** actif faux : rien n'est demandé (une recherche vide, par exemple). trace : l'adresse du fichier lu, qui change avec lui ; tant qu'elle tient, il ne se relit pas. */
 export function useLecture<T extends TypeLecture>(action: Lecture<T>, { actif = true, trace }: { actif?: boolean; trace?: string } = {}): Lu<T> {
 	const plateforme = usePlateforme();
 	const { data, error, isFetching, isPlaceholderData, refetch } = useQuery<Donnees<T>, ErreurRegie>({

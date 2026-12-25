@@ -79,6 +79,26 @@ fn autre_chose_de_trouve_une_autre_video_ou_d_autres_reseaux_rouvrent_le_point()
     assert_eq!(banc.mesuree().restent, 0, "la première décision vaut de nouveau");
 }
 
+/// L'écran peut montrer la version d'avant : ce qui y a été regardé ne dit rien de la nouvelle.
+#[test]
+fn une_reponse_donnee_sur_la_version_d_avant_est_refusee() {
+    let (banc, id) = finie(programmes(), "faible.mp4");
+    let vus = [("zones", "bon", Sujet::Zones), ("volume", "ecarte", Sujet::Volume)].map(|(nom, verdict, sujet)| (nom, verdict, point(&banc.mesuree(), &sujet).pour));
+    assert!(vus.iter().all(|(_, _, pour)| pour.is_some()));
+    banc.remplacer([film("faible.mp4"), b"\0\0\0\x08free".to_vec()].concat(), 3);
+    // Pas encore mesurée, la nouvelle n'a même pas ce point.
+    assert_eq!(code(banc.juger_pour(&id, &sujet("zones"), Some("bon"), vus[0].2.clone(), None)), CodeErreur::ChangeAilleurs);
+    banc.mesuree();
+    for (nom, verdict, avant) in vus {
+        for pour in [avant, None] {
+            assert_eq!(code(banc.juger_pour(&id, &sujet(nom), Some(verdict), pour, None)), CodeErreur::ChangeAilleurs, "{nom}");
+        }
+    }
+    assert_eq!(banc.mesuree().restent, 2);
+    banc.juger(&id, &sujet("volume"), Some("ecarte"), None).unwrap();
+    assert_eq!(banc.regardee(&id).restent, 0);
+}
+
 #[test]
 fn un_autre_retour_ouvert_rouvre_le_point() {
     let (banc, id) = finie(programmes(), "sain.mp4");
@@ -107,7 +127,7 @@ fn ce_qui_n_a_pas_de_sens_ne_se_decide_pas() {
         assert_eq!(code(banc.juger(&id, &sujet(nom), Some(verdict), None)), CodeErreur::DemandeInvalide, "{nom}");
     }
     // Un point qui n'est pas listé ; un point déjà bon.
-    assert_eq!(code(banc.juger(&id, &sujet("format"), Some("ecarte"), None)), CodeErreur::DemandeInvalide);
+    assert_eq!(code(banc.juger(&id, &sujet("format"), Some("ecarte"), None)), CodeErreur::ChangeAilleurs);
     assert!(sans_effet(banc.juger(&id, &sujet("couverture"), Some("ecarte"), None).unwrap()));
     // Écrite à la main dans la fiche, elle ne dit pas non plus la vidéo prête : un retour ouvert s'écarte, il ne se dit pas « bon ».
     banc.comptes(&[compte("a", &[Reseau::Tiktok])]);

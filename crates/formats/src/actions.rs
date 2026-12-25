@@ -98,8 +98,8 @@ pub enum Action {
     ChangerComptes { comptes: Vec<Compte> },
     /// `compte` null : celui de l'atelier s'il n'y en a qu'un. `sans` : les réseaux de ce compte où elles ne sortent pas.
     Destiner { videos: Vec<Id>, compte: Option<Id>, sans: BTreeSet<Reseau> },
-    /// `verdict` null : le point redevient ce que Régie en trouve.
-    Juger { video: Id, sujet: Sujet, verdict: Option<Verdict>, raison: Option<String> },
+    /// `verdict` null : le point redevient ce que Régie en trouve. `pour` : celui du point tel qu'il était à l'écran ; un verdict sur autre chose est refusé.
+    Juger { video: Id, sujet: Sujet, verdict: Option<Verdict>, pour: Option<String>, raison: Option<String> },
     /// Un passage figé fait exprès : il se marque encore, et ne compte plus.
     Vouloir { video: Id, passage: Passage, voulu: bool },
     /// Remesure l'image et le son, après un arrêt ou un échec.

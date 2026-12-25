@@ -10,9 +10,11 @@ type Props = { point: PointControle; compte: Compte | null; /** null : la vidéo
 
 export function Constats({ point: { etat, constats }, compte, montrer = null }: Props) {
 	if (constats.length === 0) return etat === 'pas_verifie' ? <p>{fr(ETATS.pas_verifie)}</p> : null;
-	return (
+	// Laissé tel quel, ce point n'attend plus qu'on le regarde.
+	const dits = etat === 'ecarte' ? constats.filter(({ type }) => type !== 'a_regarder') : constats;
+	return dits.length > 0 && (
 		<ul className="constats">
-			{constats.map((constat, rang) => {
+			{dits.map((constat, rang) => {
 				const texte = direConstat(constat, (reseau) => nomReseau(reseau, compte), (alerte) => motsDe(alerte).phrase);
 				return <li key={rang}>{constat.type === 'fige' && montrer ? <Bouton genre="lien" onClick={() => montrer(constat.debut_s)}>{texte}</Bouton> : fr(texte)}</li>;
 			})}

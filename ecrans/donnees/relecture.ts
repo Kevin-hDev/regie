@@ -24,7 +24,7 @@ export function poserEtape(client: QueryClient, ids: Id[], etape: Etape): void {
 
 const TIRES_DU_FICHIER = ['onde', 'planche'];
 
-/** Sans clé : tout, sauf ce qui se tire du fichier. Sa clé porte déjà la date du fichier : rien d'autre ne le change, et le redemander à un disque parti échouerait. */
+/** Sans clé : tout, sauf ce qui se tire du fichier. Sa clé porte déjà l'adresse du fichier, qui change avec lui : rien d'autre ne le change, et le redemander à un disque parti échouerait. */
 function perimer(client: QueryClient, queryKey?: string[]): void {
 	const concernee = ({ queryKey: [quoi] }: Query) => !TIRES_DU_FICHIER.includes(String(quoi));
 	// La bibliothèque garde la toute première lecture d'une clé, même partie avant le changement annoncé : elle se refait dès qu'elle arrive.
@@ -33,6 +33,9 @@ function perimer(client: QueryClient, queryKey?: string[]): void {
 	// Son échec, lui, se montre déjà avec « Réessayer ».
 	for (const lecture of premieres) lecture.promise?.then(() => client.invalidateQueries({ queryKey: lecture.queryKey, exact: true }), () => undefined);
 }
+
+/** Sans attendre une annonce : Régie ne surveille pas les dossiers, et un film exporté à nouveau laisserait la réponse d'avant, « Prête » comprise. */
+export const relireOuvertes = (client: QueryClient): void => perimer(client, ['video']);
 
 export function relire(client: QueryClient, evenement: Evenement): void {
 	const invalider = (...cle: string[]) => perimer(client, cle);

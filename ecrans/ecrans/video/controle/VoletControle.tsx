@@ -34,7 +34,7 @@ function Contenu({ detail, controle, ouvrirVolet, montrer, zones, poserZones }: 
 	const zone = useRef<HTMLDivElement>(null);
 	const { donnees: demarrage, etat, reessayer } = useLecture({ type: 'demarrage' });
 	const analyse = useAnalyse(fiche.id);
-	const { juger, enCours } = useJuger(fiche.id);
+	const { juger, enCours } = useJuger(fiche.id, controle.points);
 	const [laisse, setLaisse] = useState<Sujet | null>(null);
 	const [regarde, setRegarde] = useState(false);
 	useClavierSuivi(zone);
@@ -69,7 +69,7 @@ function Contenu({ detail, controle, ouvrirVolet, montrer, zones, poserZones }: 
 				</ul>
 			</section>
 			{laisse && <Laisser nom={nomSujet(laisse, lecons)} enCours={enCours} fermer={() => setLaisse(null)} valider={(raison) => juger(laisse, 'ecarte', raison)} />}
-			{regarde && <Planche detail={detail} compte={compte} vises={controle.reseaux.map(({ reseau }) => reseau)} enCours={enCours} fermer={() => setRegarde(false)} juger={(verdict) => juger({ type: 'zones' }, verdict)} poser={(reseau) => { setRegarde(false); poserZones(reseau); }} />}
+			{regarde && <Planche detail={detail} compte={compte} vises={controle.reseaux.map(({ reseau }) => reseau)} notable={points.some(({ sujet, pour }) => sujet.type === 'zones' && pour !== null)} enCours={enCours} fermer={() => setRegarde(false)} juger={(verdict) => juger({ type: 'zones' }, verdict)} poser={(reseau) => { setRegarde(false); poserZones(reseau); }} />}
 		</div>
 	);
 }

@@ -77,6 +77,7 @@ pub const LUFS_MAX: f64 = -5.0;
 pub const LUFS_ECART_MIN: f64 = 0.5;
 pub const LUFS_ECART_MAX: f64 = 5.0;
 pub const CRETE_MIN_DB: f64 = -10.0;
+pub const CRETE_MAX_DB: f64 = 0.0;
 pub const COTE_MIN: u32 = 16;
 pub const COTE_MAX: u32 = 8_192;
 /// Assez pour voir chaque plan d'une vidéo courte sans faire défiler.

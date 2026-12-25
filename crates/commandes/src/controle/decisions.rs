@@ -3,7 +3,7 @@ use super::faits::Faits;
 use super::image_et_son::le_meme;
 use super::ouvrir::{regarder, Releve};
 use super::{points, viser};
-use crate::erreurs::refus;
+use crate::erreurs::{change_ailleurs, refus};
 use crate::historique::{inscrire, Changement, Entree};
 use crate::horloge::maintenant;
 use crate::lecons::noter_revenues;
@@ -42,23 +42,26 @@ fn nom(sujet: &Sujet) -> &'static str {
     }
 }
 
-/// `None` : le point est déjà bon, il n'y a rien à écarter.
-fn decider(regie: &Regie, video: &Id, sujet: &Sujet, verdict: Verdict, raison: Option<String>) -> Result<Option<Decision>, Erreur> {
+/// `None` : le point est déjà bon, il n'y a rien à écarter. `vu` : ce sur quoi il portait quand la personne l'a regardé.
+fn decider(regie: &Regie, video: &Id, sujet: &Sujet, verdict: Verdict, vu: Option<String>, raison: Option<String>) -> Result<Option<Decision>, Erreur> {
     let releve = Releve::en_cours(regie, video)?;
     let faits = Faits::lire(releve.examen(), regarder(regie, releve.examen(), false));
     let point = points(&faits, &viser(&faits.regles.comptes, &faits.fiche.controle)).into_iter().find(|p| p.sujet == *sujet);
-    let point = point.ok_or_else(|| refus(CodeErreur::DemandeInvalide, "Ce point ne se contrôle plus pour cette vidéo. Rouvre-la pour voir ce qui reste."))?;
+    let point = point.ok_or_else(change_ailleurs)?;
     if point.trouves.is_empty() {
         return Ok(None);
     }
     let pour = point.empreinte(&faits).ok_or_else(|| refus(CodeErreur::DemandeInvalide, "Ce point n'est pas encore mesuré. Lance la mesure de la vidéo, puis recommence."))?;
+    if vu.as_ref() != Some(&pour) {
+        return Err(change_ailleurs());
+    }
     Ok(Some(Decision { sujet: sujet.clone(), verdict, pour, raison: raison.filter(|r| !r.trim().is_empty()), le: maintenant() }))
 }
 
-pub(crate) fn juger(regie: &Regie, video: Id, sujet: Sujet, verdict: Option<Verdict>, raison: Option<String>) -> Result<Fait, Erreur> {
+pub(crate) fn juger(regie: &Regie, video: Id, sujet: Sujet, verdict: Option<Verdict>, vu: Option<String>, raison: Option<String>) -> Result<Fait, Erreur> {
     let decidee = match verdict {
         None => None,
-        Some(verdict) => match decider(regie, &video, &sujet, verdict, raison)? {
+        Some(verdict) => match decider(regie, &video, &sujet, verdict, vu, raison)? {
             None => return Ok(Fait { action: None }),
             decidee => decidee,
         },

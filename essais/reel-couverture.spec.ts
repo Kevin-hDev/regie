@@ -16,6 +16,21 @@ async function fabriquer(page: Page): Promise<void> {
 	await expect(avis(page)).toContainText('Couverture fabriquée');
 }
 
+/** L'image que montre la liste des vidéos, réduite à quelques points. La page reste la même : la fenêtre a encore les images d'avant en mémoire. */
+async function dansLaListe(page: Page): Promise<string> {
+	await page.evaluate(() => { location.hash = '#/videos/toutes'; });
+	const image = page.getByRole('main').locator('img').first();
+	await expect.poll(() => image.evaluate((vue: HTMLImageElement) => vue.complete && vue.naturalWidth > 0)).toBe(true);
+	const points = await image.evaluate((vue: HTMLImageElement) => {
+		const toile = Object.assign(document.createElement('canvas'), { width: 4, height: 4 });
+		toile.getContext('2d')!.drawImage(vue, 0, 0, 4, 4);
+		return toile.toDataURL();
+	});
+	await page.goBack();
+	await jouer(page);
+	return points;
+}
+
 test('depuis l’instant regardé, puis une image de l’ordinateur, puis deux fois « Annuler »', async ({ page, reel }) => {
 	const erreurs = suivreErreurs(page);
 	reel.film('Films/Pain/montage.mp4');
@@ -51,6 +66,7 @@ test('depuis l’instant regardé, puis une image de l’ordinateur, puis deux f
 	await expect(page.locator('.apercu-couverture img').last()).toBeVisible();
 	await capture(page, 'reel-couverture');
 	await sansFauteGrave(page);
+	const enListe = await dansLaListe(page);
 
 	await bouton(page, 'Choisir un fichier').click();
 	await expect(page.locator('.apercu-couverture')).toContainText('mire.jpg');
@@ -59,6 +75,8 @@ test('depuis l’instant regardé, puis une image de l’ordinateur, puis deux f
 	expect(deuxieme).toEqual({ ...avant, [FABRIQUEE]: expect.any(String) });
 	expect(deuxieme[FABRIQUEE]).not.toBe(premiere[FABRIQUEE]);
 	expect(ressemblance(reel.chemin(FABRIQUEE), media('mire.jpg'))).toBeGreaterThan(0.93);
+	// Refaite sous le même nom, elle se voit aussi dans la liste.
+	expect(await dansLaListe(page)).not.toBe(enListe);
 
 	await annuler(page);
 	await expect(avis(page)).toContainText('Annulé : Couverture fabriquée');

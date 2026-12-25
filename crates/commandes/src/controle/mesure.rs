@@ -36,6 +36,8 @@ pub(crate) fn analyser(regie: &Regie, video: Id) -> Result<Travail, Erreur> {
     let (chemin, trace) = trouver(releve.examen()).map_err(absent)?;
     regie.analyses.oublier_l_echec(&Medias::cle_d_analyse(&chemin, trace));
     if let Some(travail) = lancer(regie, releve.examen(), chemin, trace)? {
+        // Sans quoi les écrans la diraient encore arrêtée jusqu'à sa fin.
+        regie.annonces.dire(Evenement::Videos { videos: Some(vec![video]) });
         return Ok(travail);
     }
     let en_route = |t: &Travail| t.genre == GenreTravail::Analyser && t.video.as_ref() == Some(&video) && matches!(t.etat, EtatTravail::EnAttente | EtatTravail::EnCours { .. });

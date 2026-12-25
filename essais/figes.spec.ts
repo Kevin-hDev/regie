@@ -1,11 +1,12 @@
 // Les images arrêtées sur la règle du temps : y aller, les dire voulues, et en faire une erreur à ne plus refaire.
 import { expect, test, type Page } from '@playwright/test';
-import { avec, compte, controlee, point } from './controleDonnees.ts';
+import { avec, compte, controlee, lecon, point } from './controleDonnees.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 import { FAIT, lecture, retour } from './videoDonnees.ts';
 
 const FIGES = [{ debut_s: 3, fin_s: 5.1, voulu: false }, { debut_s: 8, fin_s: 9.6, voulu: true }];
 const marque = (page: Page, nom: RegExp) => page.locator('.regle').getByRole('button', { name: nom });
+const COURTE = lecon('f', 'Image figée', { verification: { type: 'fige', max_s: 0.3 } });
 const PREMIERE = /^Image arrêtée 2,1\ss, de 0:03 à 0:05$/;
 
 test('une marque par passage, distincte des retours : le survol la dit, un clic y mène la vidéo', async ({ page }) => {
@@ -63,7 +64,7 @@ test('« Ne plus refaire » sur une image arrêtée : la feuille reprend sa seco
 
 test('des passages serrés restent tous atteignables, à 640 px aussi', async ({ page }) => {
 	await page.setViewportSize({ width: 640, height: 800 });
-	await controlee(page, { points: avec(point('figes', 'a_regler', [{ type: 'fige', debut_s: 5, fin_s: 6 }])), controle: { figes: [5, 5.2, 5.4, 5.6, 11.5].map((debut_s) => ({ debut_s, fin_s: debut_s + 0.5, voulu: false })) } });
+	await controlee(page, { lecons: [COURTE], points: avec(point('figes', 'a_regler', [{ type: 'fige', debut_s: 5, fin_s: 6 }], { lecons: ['f'] })), controle: { figes: [5, 5.2, 5.4, 5.6, 11.5].map((debut_s) => ({ debut_s, fin_s: debut_s + 0.5, voulu: false })) } });
 	const marques = page.locator('.regle .fige');
 	await expect(marques).toHaveCount(5);
 	const boites = await marques.evaluateAll((toutes) => toutes.map((une) => { const { left, right } = une.getBoundingClientRect(); return { left, right, vue: document.elementFromPoint((left + right) / 2, une.getBoundingClientRect().top + 8)?.closest('.fige') === une }; }));
@@ -75,7 +76,7 @@ test('des passages serrés restent tous atteignables, à 640 px aussi', async ({
 });
 
 test('sans passage, la règle garde sa hauteur ; dans le volet, une phrase y mène aussi', async ({ page }) => {
-	const joue = await controlee(page, { points: avec(point('figes', 'a_regler', [{ type: 'fige', debut_s: 3, fin_s: 5.1 }])) });
+	const joue = await controlee(page, { lecons: [COURTE], points: avec(point('figes', 'a_regler', [{ type: 'fige', debut_s: 3, fin_s: 5.1 }], { lecons: ['f'] })) });
 	await expect(page.locator('.regle')).toBeVisible();
 	await expect(page.locator('.regle .figes')).toHaveCount(0);
 	await page.getByRole('tabpanel').getByRole('button', { name: /^Image arrêtée/ }).press('Enter');

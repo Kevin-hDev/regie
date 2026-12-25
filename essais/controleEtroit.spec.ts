@@ -10,20 +10,19 @@ const DIMANCHE = compte('d', 'Les recettes du dimanche matin racontées à toute
 const TITRE = 'Une très longue chanson dont le titre ne tient jamais sur une seule ligne';
 const ALERTES: Alerte[] = [{ type: 'fichier_absent' }, { type: 'licence_a_completer' }, { type: 'expiree', le: '2026-01-02' }, { type: 'expire_bientot', le: '2027-01-02', jours: 8 }, { type: 'sans_preuve' }, { type: 'credit_incomplet' }, { type: 'non_commercial' }, { type: 'modification_interdite' }, { type: 'content_id' }, { type: 'reclamation_ouverte' }];
 const VOULUE = { largeur: 1080, hauteur: 1920 };
-const LECONS = [lecon('p', "Le texte à l'écran passe beaucoup trop vite pour être lu jusqu'au bout, surtout quand deux phrases s'enchaînent sans laisser respirer.", { exemple: { video: 'v1', instant_s: 7 } }), lecon('q', 'Anticonstitutionnellementanticonstitutionnellementanticonstitutionnellement')];
+const LECONS = [lecon('p', "Le texte à l'écran passe beaucoup trop vite pour être lu jusqu'au bout, surtout quand deux phrases s'enchaînent sans laisser respirer.", { exemple: { video: 'v1', instant_s: 7 } }), lecon('q', 'Anticonstitutionnellementanticonstitutionnellementanticonstitutionnellement'), lecon('s', "La voix se perd sous la musique dès que le refrain commence, et plus personne ne comprend la recette.", { verification: { type: 'volume' } }), lecon('f', "L'image reste figée pendant que la voix continue.", { verification: { type: 'fige', max_s: 1.5 } })];
 const TOUT = avec(
-	point('fichier', 'a_regler', [{ type: 'codec_image', reseau: 'autre', codec: 'prores' }, { type: 'codec_son', reseau: 'instagram', codec: 'flac' }]),
-	point('format', 'a_regler', [{ type: 'autre_taille', reseau: 'autre', largeur: 720, hauteur: 1280, voulue: VOULUE }]),
+	point('format', 'a_regler', [{ type: 'autre_taille', reseau: 'autre', largeur: 720, hauteur: 1280, voulue: VOULUE }, { type: 'codec_image', reseau: 'autre', codec: 'prores' }, { type: 'codec_son', reseau: 'instagram', codec: 'flac' }]),
 	point('duree', 'a_regler', [{ type: 'trop_courte', reseau: 'autre', duree_s: 2.4, min_s: 3 }, { type: 'trop_longue', reseau: 'x', duree_s: 240, max_s: 140 }]),
-	point('volume', 'a_regler', [{ type: 'niveau', lufs: -18.2, voulu: -14, ecart: 1 }, { type: 'crete', crete_db: 0.4, max_db: -1 }], { lecons: ['p'] }),
-	point('figes', 'a_regler', [{ type: 'fige', debut_s: 3, fin_s: 5.1 }, { type: 'fige', debut_s: 8, fin_s: 9.6 }]),
+	point('volume', 'a_regler', [{ type: 'niveau', lufs: -18.2, voulu: -14, ecart: 1 }, { type: 'crete', crete_db: 0.4, max_db: -1 }], { lecons: ['s'] }),
+	point('figes', 'a_regler', [{ type: 'fige', debut_s: 3, fin_s: 5.1 }, { type: 'fige', debut_s: 8, fin_s: 9.6 }], { lecons: ['f'] }),
 	point('couverture', 'a_regler', [{ type: 'forme_couverture', largeur: 1920, hauteur: 1080, voulue: VOULUE }]),
 	point('legende', 'a_regler', [{ type: 'legende_longue', reseau: 'autre', longueur: 2300, max: 2200 }, { type: 'sans_legende', reseau: 'x' }]),
 	point('musique', 'a_regler', [{ type: 'musique_a_poser' }, { type: 'morceaux_inconnus' }, { type: 'morceau_retire', element: 'e' }, ...ALERTES.map((alerte) => ({ type: 'morceau' as const, element: 'e', titre: TITRE, alerte }))]),
 	point('credits', 'a_regler', [{ type: 'sans_credit', reseau: 'autre', credit: `« ${TITRE} », par une autrice au nom interminable, https://exemple.test/une/adresse/sans/aucun/espace/du/tout/du/tout` }]),
 	point('zones', 'pas_verifie', [{ type: 'a_regarder' }]),
 	point('retours', 'ecarte', [{ type: 'retours_ouverts', nombre: 3 }], { decision: { sujet: { type: 'retours' }, verdict: 'ecarte', pour: 'x', raison: "Je les garde pour la prochaine vidéo de la série, celle-ci sort demain matin et rien n'est grave.", le: '2026-03-04T10:20:00Z' } }),
-	...LECONS.map(({ id }) => point({ type: 'lecon', lecon: id }, 'pas_verifie', [{ type: 'a_regarder' }])),
+	...LECONS.slice(0, 2).map(({ id }) => point({ type: 'lecon', lecon: id }, 'pas_verifie', [{ type: 'a_regarder' }])),
 );
 
 /** Ce qui dépasse du volet, ou dont le texte ne tient pas dans sa boîte. */
@@ -42,7 +41,7 @@ for (const [largeur, volet] of [[1280, false], [1280, true], [640, false], [640,
 			await page.getByRole('separator', { name: 'Largeur du volet de droite' }).focus();
 			await page.keyboard.press('Home');
 		}
-		await expect(page.locator('.reponse-controle')).toContainText('Il manque 12 choses');
+		await expect(page.locator('.reponse-controle')).toContainText('Il manque 11 choses');
 		expect(await depasse(page)).toEqual([]);
 		await capture(page, `controle-${nom}-haut`);
 		await sansFauteGrave(page);
@@ -54,13 +53,14 @@ for (const [largeur, volet] of [[1280, false], [1280, true], [640, false], [640,
 }
 
 for (const [nom, comptes, analyse, reponse] of [
-	['sans-compte', [], 'a_faire', 'Il manque 13 choses'],
+	['sans-compte', [], 'a_faire', 'Il manque 7 choses'],
+	['sans-fichier', [DIMANCHE], 'sans_objet', 'Il manque 5 choses'],
 	['ratee', [DIMANCHE], 'ratee', 'Vérifier'],
 	['en-cours', [DIMANCHE], 'en_cours', 'Vérification en cours…'],
 ] as const) {
 	test(`volet à 260 px, ${nom} : aucun bouton ni phrase coupés`, async ({ page }) => {
 		await page.setViewportSize({ width: 640, height: 800 });
-		const points = comptes.length === 0 ? [point('compte', 'a_regler', [{ type: 'sans_compte' }]), ...TOUT.filter(({ sujet }) => sujet.type !== 'compte')] : TOUT;
+		const points = analyse === 'sans_objet' ? TOUT.map((un) => (un.sujet.type === 'fichier' ? point('fichier', 'a_regler', [{ type: 'fichier_absent', etat: 'source_absente' }]) : un)) : TOUT;
 		await controlee(page, { points, comptes: [...comptes], controle: { analyse }, lecons: LECONS });
 		await page.getByRole('separator', { name: 'Largeur du volet de droite' }).focus();
 		await page.keyboard.press('Home');

@@ -36,7 +36,7 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::FabriquerCouverture { video, depart } => Reponse::FabriquerCouverture(couverture::pour(regie, video, depart)?),
         Action::Analyser { video } => Reponse::Analyser(controle::analyser(regie, video)?),
         Action::Planche { video } => Reponse::Planche(controle::planche(regie, &video)?),
-        Action::Juger { video, sujet, verdict, raison } => Reponse::Juger(controle::juger(regie, video, sujet, verdict, raison)?),
+        Action::Juger { video, sujet, verdict, pour, raison } => Reponse::Juger(controle::juger(regie, video, sujet, verdict, pour, raison)?),
         Action::Vouloir { video, passage, voulu } => Reponse::Vouloir(controle::vouloir(regie, video, passage, voulu)?),
         courte => return sous_verrou(regie, courte),
     })

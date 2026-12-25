@@ -4,7 +4,7 @@ import type { PointControle } from '../../../plateforme/contrat/PointControle.ts
 import type { Sujet } from '../../../plateforme/contrat/Sujet.ts';
 import { cleSujet, nomSujet, parUrgence, remedes } from './points.ts';
 
-const point = (sujet: Sujet, etat: PointControle['etat']): PointControle => ({ sujet, etat, constats: [], decision: null, lecons: [] });
+const point = (sujet: Sujet, etat: PointControle['etat']): PointControle => ({ sujet, etat, constats: [], decision: null, pour: null, lecons: [] });
 
 test('ce qui reste passe devant, et l’ordre du moteur tient à état égal', () => {
 	const points = [point({ type: 'fichier' }, 'bon'), point({ type: 'zones' }, 'pas_verifie'), point({ type: 'legende' }, 'ecarte'), point({ type: 'volume' }, 'a_regler'), point({ type: 'musique' }, 'a_regler')];

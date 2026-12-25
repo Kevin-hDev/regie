@@ -73,10 +73,8 @@ test('une image de la bibliothèque ; refusée, elle reste choisie et dit pourqu
 test('refabriquée ou rendue par une annulation, la couverture garde son nom, et la nouvelle image se voit partout', async ({ page }) => {
 	const joue = await montage(page, { onglet: 'couverture' });
 	await jouer(page);
-	// Le moteur garde la même adresse tant que le fichier garde sa place : l'image servie, elle, change de largeur.
-	let largeur = 90;
-	await page.route('**/m/couverture-fabriquee*', (route) => route.fulfill({ contentType: 'image/svg+xml', headers: { 'cache-control': 'private, max-age=0' }, body: `<svg xmlns="http://www.w3.org/2000/svg" width="${largeur}" height="160"/>` }));
-	const couverture = { chemin: 'pain-couverture.jpg', nom: 'pain-couverture.jpg', genre: 'image' as const, octets: 90, modifie_le: '2026-03-04T10:20:00Z', role: 'couverture' as const, adresse: 'm/couverture-fabriquee' };
+	await page.route('**/m/couverture-fabriquee*', (route) => route.fulfill({ contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" width="${/\d+$/.exec(route.request().url())![0]}" height="160"/>` }));
+	const couverture = { chemin: 'pain-couverture.jpg', nom: 'pain-couverture.jpg', genre: 'image' as const, octets: 90, modifie_le: '2026-03-04T10:20:00Z', role: 'couverture' as const, adresse: 'm/couverture-fabriquee-90' };
 	joue.etat.fichiers.push(couverture);
 	joue.etat.fiche.pieces.couverture = { chemin: couverture.chemin, repere: { octets: 90, bouts: 'x' }, choisi: false };
 	joue.etat.vue.affiche = couverture.adresse;
@@ -86,11 +84,12 @@ test('refabriquée ou rendue par une annulation, la couverture garde son nom, et
 	await expect.poll(largeurs).toEqual([90, 90, 90]);
 	const affiche = () => page.locator('video').getAttribute('poster');
 	const avant = await affiche();
-	const change = async (suite: Partial<typeof couverture>, large: number) => { largeur = large; Object.assign(couverture, suite); joue.etat.fiche.revision += 1; await joue.dire(); };
-	await change({ octets: 120, modifie_le: '2026-03-04T10:21:00Z' }, 120);
+	// Refaite sous le même nom, le moteur lui donne une autre adresse.
+	const change = async (largeur: number) => { couverture.adresse = `m/couverture-fabriquee-${largeur}`; joue.etat.fiche.revision += 1; await joue.dire(); };
+	await change(120);
 	await expect.poll(largeurs).toEqual([120, 120, 120]);
 	expect(await affiche()).not.toBe(avant);
-	await change({ octets: 90, modifie_le: '2026-03-04T10:22:00Z' }, 90);
+	await change(90);
 	await expect.poll(largeurs).toEqual([90, 90, 90]);
 });
 

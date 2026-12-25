@@ -7,7 +7,7 @@ export const reprendre = (echecs: number, erreur: Error): boolean => echecs < 2 
 export const creerClient = (): QueryClient => new QueryClient({
 	defaultOptions: {
 		// Rien ne vient d'Internet : sans « always », une coupure de réseau mettrait les lectures en pause.
-		// Jamais périmé : ce sont les annonces de Régie qui font relire.
+		// Jamais périmé : `relecture.ts` dit seul quand relire.
 		queries: { retry: reprendre, staleTime: Infinity, refetchOnWindowFocus: false, networkMode: 'always' },
 	},
 });

@@ -1,5 +1,6 @@
 // Le volet Contrôle et la ligne sous le titre, avec un banc joué.
 import { expect, test } from '@playwright/test';
+import { NOM_CARACTERES } from '../ecrans/plateforme/contrat/bornes.ts';
 import type { Controle } from '../ecrans/plateforme/contrat/Controle.ts';
 import type { Travail } from '../ecrans/plateforme/contrat/Travail.ts';
 import { CUISINE, avec, compte, controlee, lecon, point, pointDe } from './controleDonnees.ts';
@@ -26,13 +27,17 @@ test('tout est vérifié : « Prête » sous le titre et en haut du volet, qui s
 	expect(erreurs).toEqual([]);
 });
 
+const A_REGARDER = point('zones', 'pas_verifie', [{ type: 'a_regarder' }]);
+const SANS_FICHIER = point('fichier', 'a_regler', [{ type: 'fichier_absent', etat: 'introuvable' }]);
 const JAMAIS: [string, Parameters<typeof controlee>[1], string][] = [
 	['analyse en cours', { controle: { analyse: 'en_cours' } }, 'Vérification en cours…'],
-	['analyse à faire', { controle: { analyse: 'a_faire' } }, 'Pas encore vérifiée'],
-	['analyse ratée', { controle: { analyse: 'ratee' } }, 'Pas encore vérifiée'],
-	['il reste un point', { controle: { restent: 2 } }, 'Il manque 2 choses'],
-	['un point pas vérifié', { points: avec(point('zones', 'pas_verifie', [{ type: 'a_regarder' }])), controle: { restent: 0, reseaux: [{ reseau: 'tiktok', restent: 0 }] } }, 'Il manque 1 chose'],
-	['aucun compte', { comptes: [], controle: { restent: 0 } }, 'Il manque 1 chose'],
+	['analyse à faire', { controle: { analyse: 'a_faire' } }, 'Il manque 1 chose'],
+	['analyse ratée', { controle: { analyse: 'ratee' } }, 'Il manque 1 chose'],
+	['il reste deux points', { points: avec(SON_BAS, A_REGARDER) }, 'Il manque 2 choses'],
+	['un point pas vérifié', { points: avec(A_REGARDER) }, 'Il manque 1 chose'],
+	['le fichier n’est plus là', { points: avec(SANS_FICHIER) }, 'Il manque 1 chose'],
+	['aucun compte', { comptes: [] }, 'Il manque 1 chose'],
+	['aucun réseau', { regler: (etat) => { etat.fiche.controle.sans = ['tiktok', 'instagram']; } }, 'Il manque 1 chose'],
 ];
 for (const [cas, options, attendu] of JAMAIS) {
 	test(`jamais « Prête » : ${cas}`, async ({ page }) => {
@@ -61,7 +66,7 @@ test('ce que l’étape demande passe devant la réponse du contrôle, et rien n
 });
 
 test('un point dit ce qui est trouvé et attendu, mène à son volet, et ceux qui restent passent devant', async ({ page }) => {
-	const demandes = await controlee(page, { points: avec(SON_BAS, point('legende', 'a_regler', [{ type: 'sans_legende', reseau: 'tiktok' }]), point('zones', 'pas_verifie', [{ type: 'a_regarder' }])) });
+	const demandes = await controlee(page, { points: avec(SON_BAS, point('legende', 'a_regler', [{ type: 'sans_legende', reseau: 'tiktok' }]), A_REGARDER) });
 	await expect(page.locator('.points > li').first()).toContainText('Volume du son');
 	await expect(pointDe(page, 'Volume du son')).toContainText('Son à −18,2 LUFS, attendu −14 à 1 près');
 	await expect(pointDe(page, 'Texte caché')).toContainText('Pas encore vérifié');
@@ -87,7 +92,7 @@ test('laisser un point tel quel avec sa raison, puis le reprendre : le clavier r
 	await page.keyboard.type('Voix chuchotée exprès');
 	await feuille.getByRole('button', { name: 'Laisser tel quel' }).press('Enter');
 	await expect(feuille).toHaveCount(0);
-	expect(demandes.envois('juger')).toEqual([{ type: 'juger', video: 'v1', sujet: { type: 'volume' }, verdict: 'ecarte', raison: 'Voix chuchotée exprès' }]);
+	expect(demandes.envois('juger')).toEqual([{ type: 'juger', video: 'v1', sujet: { type: 'volume' }, verdict: 'ecarte', pour: 'x', raison: 'Voix chuchotée exprès' }]);
 	await expect(pointDe(page, 'Volume du son')).toContainText('Laissé tel quel : Voix chuchotée exprès');
 	await expect(page.locator('.vers-controle')).toHaveText('Prête');
 	const reprendre = bouton(page, 'Reprendre : Volume du son');
@@ -99,12 +104,17 @@ test('laisser un point tel quel avec sa raison, puis le reprendre : le clavier r
 	await expect(page.locator('.points > li:focus-within, .points > li:focus')).toHaveCount(1);
 });
 
-test('laisser tel quel refusé : la feuille garde la raison ; le compte et le fichier ne se laissent pas', async ({ page }) => {
-	await controlee(page, { points: avec(SON_BAS, point('fichier', 'a_regler', [{ type: 'fichier_absent', etat: 'introuvable' }])), refus: { juger: REFUS.disquePlein } });
+test('le fichier absent ne se laisse pas tel quel', async ({ page }) => {
+	await controlee(page, { points: avec(SANS_FICHIER) });
 	await expect(pointDe(page, 'Fichier de la vidéo')).toContainText('Remets-le dans son dossier');
 	await expect(pointDe(page, 'Fichier de la vidéo').getByRole('button', { name: /^Laisser/ })).toHaveCount(0);
+});
+
+test('laisser tel quel refusé : la feuille garde la raison', async ({ page }) => {
+	await controlee(page, { points: avec(SON_BAS), refus: { juger: REFUS.disquePlein } });
 	await bouton(page, 'Laisser tel quel : Volume du son').click();
 	const feuille = page.getByRole('dialog');
+	await expect(feuille.getByRole('textbox')).toHaveAttribute('maxlength', String(NOM_CARACTERES));
 	await feuille.getByRole('textbox').fill('Exprès');
 	await feuille.getByRole('button', { name: 'Laisser tel quel' }).click();
 	await expect(page.locator('.avis')).toContainText(REFUS.disquePlein.message);
@@ -135,7 +145,7 @@ test('une erreur à regarder : « Ce n’est pas le cas » ou « Elle est revenu
 });
 
 test('sans compte : une phrase, le chemin des réglages, et les autres points se contrôlent quand même', async ({ page }) => {
-	await controlee(page, { comptes: [], points: avec(point('compte', 'a_regler', [{ type: 'sans_compte' }]), SON_BAS) });
+	await controlee(page, { comptes: [], points: avec(SON_BAS) });
 	await expect(page.getByRole('tabpanel')).toContainText('Aucun compte dans Régie.');
 	await expect(pointDe(page, 'Volume du son')).toBeVisible();
 	await expect(page.locator('.vers-controle')).toHaveText('Il manque 2 choses');
@@ -145,7 +155,7 @@ test('sans compte : une phrase, le chemin des réglages, et les autres points se
 });
 
 test('pour qui : choisir le compte parmi plusieurs, puis décocher ses réseaux, au clavier', async ({ page }) => {
-	const demandes = await controlee(page, { comptes: [CUISINE, compte('d', 'Jardin du matin', ['youtube', 'autre'], { autre: 'Mon blog' })], points: avec(point('compte', 'a_regler', [{ type: 'compte_a_choisir' }])) });
+	const demandes = await controlee(page, { comptes: [CUISINE, compte('d', 'Jardin du matin', ['youtube', 'autre'], { autre: 'Mon blog' })] });
 	await expect(page.getByRole('tabpanel')).toContainText('Choisis le compte où elle va sortir.');
 	await page.getByRole('button', { name: /^Compte/ }).press('Enter');
 	await page.getByRole('menuitemradio', { name: 'Jardin du matin' }).press('Enter');

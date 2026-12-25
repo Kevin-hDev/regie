@@ -79,7 +79,7 @@ interface Plateforme {
 | `quandDepot` | événement de dépôt de Tauri, passé par `autoriser` | `POST /deposer`, appelé par les essais ; annoncé dans le flux d'événements |
 | `montrer`, `glisser`, `ouvrirLien` | commandes `montrer`, `glisser`, `ouvrir_lien` | `POST /geste` : noté, relu par les essais avec `GET /gestes` |
 
-**Adresse de média** : `m/<jeton>`, le jeton étant fabriqué par `commandes` pour un fichier précis et gardé en mémoire (20 000 au plus, les plus anciens retirés). L'écran n'y voit aucun chemin et ne peut pas en inventer. La fenêtre et le banc y ajoutent leur début d'adresse et servent des plages d'octets, par morceaux de 1 Mo. Demandé sans plage, un fichier part entier jusqu'à 64 Mo, et est refusé (413) au-delà : le couper le tronquerait sans le dire.
+**Adresse de média** : `m/<jeton>`, le jeton étant fabriqué par `commandes` pour un fichier précis et gardé en mémoire (20 000 au plus, les plus anciens retirés). Le poids ou la date du fichier change, et l'adresse change : dès que Régie l'a vu, l'ancienne n'ouvre plus, et les écrans qui l'ont encore sont prévenus. *La fenêtre garde en mémoire l'image d'une adresse : une couverture refaite sous le même nom y resterait l'ancienne.* L'écran n'y voit aucun chemin et ne peut pas en inventer. La fenêtre et le banc y ajoutent leur début d'adresse et servent des plages d'octets, par morceaux de 1 Mo. Demandé sans plage, un fichier part entier jusqu'à 64 Mo, et est refusé (413) au-delà : le couper le tronquerait sans le dire.
 
 ## Sur le disque
 
@@ -113,6 +113,8 @@ exemple/ordinateur/           ses propres réglages, le temps de le fabriquer
 exemple-garde/<date>/         ce que l'utilisateur y avait mis, ou remplacé
 ```
 
+« Radis en 25 jours » y arrive prête à publier, et les autres ont de quoi régler : son au niveau des réseaux, musique connue, points déjà regardés (`exemple/depart.rs`). *Sans elle, on quitterait l'exemple sans avoir vu à quoi ressemble une vidéo prête.* Refaite, sa vidéo garde un son à −14 LUFS et une crête sous −1 dBTP.
+
 `reglages.json` porte un champ `exemple` : ses sources quand on y est, rien sinon. Il dit seul si on est dans l'exemple. L'atelier et les sources de l'utilisateur restent à côté, intacts. *Écraser ces champs puis les rétablir perdrait l'atelier de l'utilisateur à la première coupure.*
 
 - **Entrer** : la marque, les fichiers, l'atelier et ses fiches, puis `reglages.json`. Coupé avant ce dernier, on n'est pas dedans, et le démarrage suivant efface le reste.
@@ -130,7 +132,7 @@ exemple-garde/<date>/         ce que l'utilisateur y avait mis, ou remplacé
 8. **Travaux longs** : tous dans un même registre, qui sait les arrêter et attendre leur fin.
 9. **Erreurs** : une phrase simple qui dit pourquoi et quoi faire. Le détail va au journal, avec l'identifiant de l'opération, sans chemin ni nom de fichier.
 10. **Bibliothèque** : un élément porte les 40 premiers caractères de l'empreinte de son fichier : le même fichier ajouté deux fois, ici ou sur un autre ordinateur, est le même élément. Retirer un élément ou une preuve n'efface que sa fiche : l'annulation retrouve le fichier. Régie dit ce que la licence notée exige, jamais « tu as le droit ». La recherche générale trouve un élément par son titre, son auteur et ses étiquettes, après les vidéos ; `TROUVAILLES_MAX` borne l'ensemble.
-11. **Écrans** : chaque zone a ses quatre états (vide, en cours, en erreur, avec contenu). Tout se fait au clavier. « Prête » ne se décide qu'à un endroit, `ecrans/video/controle/reponse.ts` : un point pas encore vérifié compte comme ce qui manque. Les comptes partent tous ensemble vers le moteur : `ecrans/reglages/useComptes.ts` les relit juste avant chaque envoi, un geste après l'autre.
+11. **Écrans** : chaque zone a ses quatre états (vide, en cours, en erreur, avec contenu). Tout se fait au clavier. « Prête » ne se dit qu'à un endroit, `ecrans/video/controle/reponse.ts` : le moteur a compté ce qui reste, il n'en reste rien, et la vidéo est mesurée. Une vidéo ouverte se relit à chaque annonce, et quand on revient à la fenêtre. *Régie ne surveille pas les dossiers : un film exporté à nouveau garderait la réponse d'avant.* Les comptes partent tous ensemble vers le moteur : `ecrans/reglages/useComptes.ts` les relit juste avant chaque envoi, un geste après l'autre.
 
 ## La musique d'une vidéo
 
@@ -149,11 +151,12 @@ La pose part toujours de la vidéo sans musique, jamais de la dernière version 
 Avant de publier, `crates/commandes/src/controle/` dit ce qui reste à régler, réseau par réseau. `faits.rs` lit, chaque famille juge sans rien lire, `mod.rs` en fait une réponse. *Un jugement qui lirait ne pourrait ni s'essayer seul, ni servir à la fois à la liste et à la fiche.*
 
 - **Jamais « prête » sans mesure** : le volume est un point de toute vidéo dont le fichier est là, et il ne s'écarte pas tant qu'il n'est pas mesuré. Un son qui va changer (musique à poser) compte comme pas mesuré.
-- **Une mesure par version du fichier** : volume, crête et passages figés viennent d'une seule lecture de FFmpeg, gardée dans le cache. Ouvrir une vidéo en cours la lance ; une liste ne lance rien. Arrêtée ou ratée, elle attend qu'on la redemande.
+- **Une mesure par version du fichier** : volume, crête et passages figés viennent d'une seule lecture de FFmpeg, gardée dans le cache. Ouvrir une vidéo en cours la lance ; une liste ne lance rien. Arrêtée ou ratée, elle attend qu'on la redemande. Un fichier dont la lecture s'arrête plus d'une seconde avant la durée annoncée est refusé. *Un export coupé en route se lit sans erreur jusqu'à la coupure : il passerait pour vérifié en entier.*
 - **Le seuil s'applique après la mesure** : elle garde tous les passages figés d'au moins une demi-seconde. *Changer le seuil d'un compte ne remesure rien.*
-- **Une décision porte sur ce qui a été trouvé** : l'empreinte des constats, de la vidéo quand le point en dépend, des réseaux pour les zones, des retours ouverts, de la phrase d'une erreur à regarder. Autre chose de trouvé, et le point se rouvre ; revenu comme avant, la décision vaut de nouveau.
+- **Une décision porte sur ce qui a été trouvé** : l'empreinte des constats, de la vidéo quand le point en dépend, des réseaux pour les zones, des retours ouverts, de la phrase d'une erreur à regarder. Autre chose de trouvé, et le point se rouvre ; revenu comme avant, la décision vaut de nouveau. Chaque point donne cette empreinte (`pour`), et la réponse la renvoie : si elle n'est plus la même, l'action est refusée (`change_ailleurs`) et l'écran relit. *Sinon une réponse donnée devant l'ancienne version vaudrait pour la nouvelle, que personne n'a regardée.*
 - **Les erreurs qui reviennent se comptent une fois par vidéo**, corrigées ou non. Notée par l'utilisateur, une erreur cesse d'être comptée s'il se reprend, ou la juge bonne sur le même fichier. *Rien n'a pu y être corrigé : c'était un clic de trop.* Celle que la mesure trouve n'est pas un geste : rien dans l'historique, et l'annulation d'un geste ne l'efface pas.
-- **Limite connue** : certains exports (images clés rapprochées, puce de la carte graphique) coupent un long arrêt en morceaux d'une seconde environ, et un seuil plus long ne les voit pas. *Les recoller prendrait un diaporama pour une image figée.*
+- **Une image arrêtée se juge par demi-seconde** (`medias/figes.rs`) : sur chaque suite de 15 images, l'écart entre la valeur la plus haute et la plus basse de chaque point ; elle est arrêtée quand aucun point ne s'écarte de plus de 16 sur 255. *Une moyenne de toute l'image (`freezedetect`) prend les retouches de l'encodeur pour un mouvement, ou un petit objet qui bouge pour un arrêt.* Voulu aussi : un chiffre qui change chaque seconde donne des passages d'une seconde, un éclair d'une image coupe l'arrêt en deux, un motif qui clignote deux fois par seconde n'est pas un arrêt, une lumière qui baisse de 3 % par seconde en est un.
+- **Limite connue** : une image couverte de bruit fort, exportée avec peu de débit, voit encore son arrêt coupé en morceaux. *Les recoller prendrait un diaporama pour une image figée.*
 
 ## Vérifier
 
@@ -165,4 +168,4 @@ cargo test && cargo clippy --all-targets -- -D warnings
 npm run types && npm test && npm run ecran
 ```
 
-`npm run ecran` construit d'abord les écrans et le banc : les `essais/reel-*.spec.ts` passent par les vraies commandes, sur de vrais fichiers fabriqués avec FFmpeg. Les autres jouent des réponses fixes (`essais/bancJoue.ts`). Leurs refus et leurs crédits viennent d'`essais/motsDuMoteur.ts`, que `npm test` compare au code du moteur. *Une phrase inventée cache les défauts de la vraie : plus longue, ou écrite autrement.* `npm run ecran:charge` mesure les écrans avec 2 000 vidéos.
+`npm run ecran` construit d'abord les écrans et le banc : les `essais/reel-*.spec.ts` passent par les vraies commandes, sur de vrais fichiers fabriqués avec FFmpeg. Les autres jouent des réponses fixes (`essais/bancJoue.ts`) ; celles du contrôle se comptent comme dans le moteur (`essais/controleDonnees.ts`). Leurs refus et leurs crédits viennent d'`essais/motsDuMoteur.ts`, que `npm test` compare au code du moteur. *Une phrase inventée cache les défauts de la vraie : plus longue, ou écrite autrement.* `npm run ecran:charge` mesure les écrans avec 2 000 vidéos.

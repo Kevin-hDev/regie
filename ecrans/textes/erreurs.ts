@@ -6,7 +6,6 @@ import { duree } from './temps.ts';
 export const NE_PLUS_REFAIRE = 'Ne plus refaire';
 export const NOTER = 'Noter';
 export const ENREGISTRER = 'Enregistrer';
-export const RENONCER = 'Renoncer';
 export const NOTEE = 'Erreur notée : Régie la contrôlera avant chaque publication.';
 export const CHANGEE = 'Erreur modifiée';
 export const MISE_AU_REPOS = 'Erreur mise au repos';

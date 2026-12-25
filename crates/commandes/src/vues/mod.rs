@@ -13,7 +13,7 @@ use crate::pose;
 use crate::reconnaitre::affichable;
 use crate::sources::{dans_le_nuage, Trace};
 use crate::{chemins, Regie};
-use regie_formats::{Erreur, EtatFichier, EtatPose, EtatRetour, Fiche, ListeEtapes, Role, VideoVue};
+use regie_formats::{Erreur, EtatFichier, EtatPose, EtatRetour, Evenement, Fiche, ListeEtapes, Role, VideoVue};
 use std::fs::Metadata;
 use std::path::{Path, PathBuf};
 
@@ -27,7 +27,7 @@ fn fichier_de(racine: &Path, fiche: &Fiche, role: Role) -> Option<(PathBuf, Meta
 /// Ce qui se voit d'un coup d'œil sur le disque, avant toute mesure.
 struct Aspect {
     etat: EtatFichier,
-    couverture: Option<PathBuf>,
+    couverture: Option<(PathBuf, Trace)>,
     demande: Option<Demande>,
 }
 
@@ -35,7 +35,7 @@ fn regarder(fiche: &Fiche, racine: Option<&Path>) -> Aspect {
     let sans = |etat| Aspect { etat, couverture: None, demande: None };
     let principal = [Role::Regarder, Role::Finale].into_iter().find(|r| fiche.pieces.contains_key(r));
     let Some(racine) = racine else { return sans(if principal.is_some() { EtatFichier::SourceAbsente } else { EtatFichier::Aucun }) };
-    let couverture = fichier_de(racine, fiche, Role::Couverture).filter(|(chemin, infos)| affichable(chemin) && !dans_le_nuage(infos)).map(|(chemin, _)| chemin);
+    let couverture = fichier_de(racine, fiche, Role::Couverture).filter(|(chemin, infos)| affichable(chemin) && !dans_le_nuage(infos)).map(|(chemin, infos)| (chemin, Trace::new(&infos)));
     let Some(principal) = principal else { return Aspect { couverture, ..sans(EtatFichier::Aucun) } };
     let Some((chemin, infos)) = fichier_de(racine, fiche, principal) else { return Aspect { couverture, ..sans(EtatFichier::Introuvable) } };
     if dans_le_nuage(&infos) {
@@ -47,6 +47,7 @@ fn regarder(fiche: &Fiche, racine: Option<&Path>) -> Aspect {
 
 fn assembler(regie: &Regie, examen: Examen<'_>, listes: &[ListeEtapes], aspect: Aspect, connu: Connu) -> VideoVue {
     let Examen { fiche, pose, .. } = examen;
+    let refaite = || Some(Evenement::Videos { videos: Some(vec![fiche.id.clone()]) });
     VideoVue {
         id: fiche.id.clone(),
         titre: fiche.titre.clone(),
@@ -54,7 +55,7 @@ fn assembler(regie: &Regie, examen: Examen<'_>, listes: &[ListeEtapes], aspect: 
         etape: fiche.etape.clone(),
         fichier: if connu.en_ecriture { EtatFichier::EnEcriture } else { aspect.etat },
         mesures: connu.mesures,
-        affiche: aspect.couverture.map(|c| regie.medias.adresse(c)).or(connu.affiche),
+        affiche: aspect.couverture.map(|(chemin, trace)| regie.medias.adresse_de(chemin, trace, refaite())).or(connu.affiche),
         retours_ouverts: fiche.retours.iter().filter(|r| r.etat == EtatRetour::Ouvert).count() as u32,
         manque: manquants(fiche, listes, pose, a_controler(fiche, listes) && pret(regie, examen)),
         modifiee_le: fiche.modifiee_le.clone(),

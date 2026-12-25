@@ -6,7 +6,7 @@ import type { Travail } from '../plateforme/contrat/Travail.ts';
 import { ErreurRegie } from '../plateforme/plateforme.ts';
 import { cleDe } from './cles.ts';
 import { creerClient, reprendre } from './client.ts';
-import { poserEtape, relire } from './relecture.ts';
+import { poserEtape, relire, relireOuvertes } from './relecture.ts';
 
 const CLES = [['demarrage'], ['videos'], ['video', 'a'], ['video', 'a', 'texte', 's.md'], ['video', 'b'], ['historique'], ['rechercher', 'pain'], ['bibliotheque'], ['element', 'e'], ['travaux'], ['lecons']];
 
@@ -48,6 +48,13 @@ test('atelier relit le démarrage, les vidéos, l’historique, la recherche, la
 	const client = rempli();
 	relire(client, { type: 'atelier' });
 	assert.deepEqual(perimees(client), ['demarrage', 'videos', 'video/a', 'video/a/texte/s.md', 'video/b', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e', 'lecons']);
+	client.clear();
+});
+
+test('revenir dans Régie relit les vidéos déjà ouvertes et leurs textes, sans relire toute la liste', () => {
+	const client = rempli();
+	relireOuvertes(client);
+	assert.deepEqual(perimees(client), ['video/a', 'video/a/texte/s.md', 'video/b']);
 	client.clear();
 });
 

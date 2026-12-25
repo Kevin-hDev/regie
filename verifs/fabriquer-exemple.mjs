@@ -21,23 +21,23 @@ const EXEMPLE = fileURLToPath(new URL('../exemple/', import.meta.url));
 const POIDS_MAX = 6 * 1024 * 1024;
 const BIBLIOTHEQUE = 'bibliotheque';
 
-// `couverture` : la seconde photographiée. `tonique` : la note de départ du son, en hertz.
+// `couverture` : la seconde photographiée. `tonique` : la note de départ du son, en hertz. Celle des radis est « Matin au balcon », au niveau que demandent les réseaux : c'est la vidéo prête à publier.
 const VIDEOS = [
 	{ sortie: 'tomates/tomates-v1.mp4', scene: tomatesV1, tonique: 220 },
 	{ sortie: 'tomates/tomates-v2.mp4', scene: tomatesV2, tonique: 220 },
 	{ sortie: 'tomates/tomates-final.mp4', scene: tomates, tonique: 220, couverture: 9 },
 	{ sortie: 'basilic/basilic.mp4', scene: basilic, tonique: 247, couverture: 6 },
-	{ sortie: 'radis/radis.mp4', scene: radisEnPot, tonique: 262, couverture: 7 },
+	{ sortie: 'radis/radis.mp4', scene: radisEnPot, tonique: 294, plus: 20.5, couverture: 7 },
 	{ sortie: 'arrosage/arrosage.mp4', scene: arrosage, tonique: 196 },
 	{ sortie: 'menthe/menthe.mp4', scene: menthe, tonique: 233, couverture: 6.5 },
 	{ sortie: 'fraises/fraises.mp4', scene: fraises, tonique: 277 },
 	{ sortie: 'vacances/ficelle.mp4', scene: vacances, tonique: 208 },
 ];
 
-async function filmer({ sortie, scene, tonique }, prendre) {
+async function filmer({ sortie, scene, tonique, plus }, prendre) {
 	const fichier = path.join(EXEMPLE, sortie);
 	const aCote = `${fichier}.en-cours.mp4`;
-	const { entree, filtre } = son(tonique, scene.duree);
+	const { entree, filtre } = son(tonique, scene.duree, plus);
 	const ffmpeg = spawn('ffmpeg', [
 		'-v', 'error', '-nostdin', '-y', '-f', 'image2pipe', '-framerate', String(PAR_SECONDE), '-c:v', 'png', '-i', 'pipe:0', ...entree,
 		'-vf', `scale=${LARGEUR}:${HAUTEUR}:out_color_matrix=bt709:out_range=tv,format=yuv420p`, '-af', filtre,

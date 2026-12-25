@@ -4,6 +4,7 @@ import { Bouton } from '../../composants/Bouton.tsx';
 import { Feuille } from '../../composants/Feuille.tsx';
 import type { Compte } from '../../plateforme/contrat/Compte.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
+import { RENONCER } from '../../textes/composants.ts';
 import * as T from '../../textes/comptes.ts';
 import { fr } from '../../textes/francais.ts';
 import { useComptes } from './useComptes.ts';
@@ -32,7 +33,7 @@ export function FeuilleCompte({ titre, bouton = T.ENREGISTRER, fait = T.CHANGES,
 	};
 	return (
 		<Feuille titre={titre} quandFerme={renoncer}
-			actions={<><Bouton onClick={renoncer}>{T.RENONCER}</Bouton><Bouton genre="fort" enCours={enCours} onClick={() => void envoyer()}>{bouton}</Bouton></>}>
+			actions={<><Bouton onClick={renoncer}>{RENONCER}</Bouton><Bouton genre="fort" enCours={enCours} onClick={() => void envoyer()}>{bouton}</Bouton></>}>
 			<div className="feuille-compte" onKeyDown={({ key, target }) => { if (key === 'Enter' && target instanceof HTMLInputElement) void envoyer(); }}>
 				{children}
 				{erreur && <p className="erreur" role="alert">{fr(erreur)}</p>}

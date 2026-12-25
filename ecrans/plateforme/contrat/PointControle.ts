@@ -15,6 +15,10 @@ constats: Array<Constat>,
  */
 decision: Decision | null, 
 /**
+ * Sur quoi porterait une décision prise maintenant. `None` : rien ne s'y décide encore.
+ */
+pour: string | null, 
+/**
  * Les erreurs à ne plus refaire que ce point vérifie.
  */
 lecons: Array<Id>, };

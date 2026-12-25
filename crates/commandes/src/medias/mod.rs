@@ -3,6 +3,7 @@ mod affiche;
 pub(crate) mod analyse;
 mod connues;
 mod contenu;
+mod figes;
 mod file;
 mod jetons;
 mod lecture;
@@ -32,7 +33,7 @@ use file::File;
 use jetons::Jetons;
 use regards::Regards;
 use regie_formats::bornes::CACHE_OCTETS;
-use regie_formats::{Id, Mesures};
+use regie_formats::{Evenement, Id, Mesures};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -97,9 +98,19 @@ impl Medias {
         self.memoire.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// `chemin` : réel, dans une source ou dans le cache.
-    pub(crate) fn adresse(&self, chemin: PathBuf) -> String {
-        self.jetons.adresse(chemin)
+    /// `chemin` : réel, dans le cache.
+    fn adresse(&self, chemin: PathBuf) -> String {
+        self.jetons.adresse(chemin, None).0
+    }
+
+    /// `chemin` : réel, dans une source ou dans la bibliothèque. `ailleurs` : ce que d'autres écrans doivent relire s'il a été
+    /// refait sous le même nom, car leur ancienne adresse n'ouvre plus. Jamais sous un verrou.
+    pub(crate) fn adresse_de(&self, chemin: PathBuf, trace: Trace, ailleurs: Option<Evenement>) -> String {
+        let (adresse, refait) = self.jetons.adresse(chemin, Some(trace));
+        if let Some(evenement) = ailleurs.filter(|_| refait) {
+            self.annonces.dire(evenement);
+        }
+        adresse
     }
 
     /// Toutes : les écrans en redemandent de neuves avec leurs vidéos.

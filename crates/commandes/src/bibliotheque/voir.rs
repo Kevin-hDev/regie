@@ -8,7 +8,7 @@ use crate::medias::{empreinte_lue, empreinte_retenue, Image};
 use crate::programmes::{arrete, Echec};
 use crate::reconnaitre::affichable;
 use crate::Regie;
-use regie_formats::{Element, ElementDetail, ElementVu, Erreur, Fiche, GenreTravail, Id, Rayon};
+use regie_formats::{Element, ElementDetail, ElementVu, Erreur, Evenement, Fiche, GenreTravail, Id, Rayon};
 use std::path::{Path, PathBuf};
 
 pub(crate) fn lister(regie: &Regie) -> Result<Vec<ElementVu>, Erreur> {
@@ -35,7 +35,7 @@ fn voir<'e>(regie: &Regie, racine: &Path, elements: impl Iterator<Item = (&'e El
         // En ligne, il n'est pas perdu ; mais le lire le téléchargerait sans qu'on l'ait demandé.
         let lisible = la.filter(|p| !p.en_ligne);
         let montrable = lisible.as_ref().filter(|p| element.rayon != Rayon::Image || affichable(&p.chemin));
-        let adresse = montrable.map(|p| regie.medias.adresse(p.chemin.clone()));
+        let adresse = montrable.map(|p| regie.medias.adresse_de(p.chemin.clone(), p.trace, Some(Evenement::Bibliotheque)));
         if let Some(image) = lisible.filter(|_| element.rayon == Rayon::Image) {
             images.push(Image { id: element.id.clone(), chemin: image.chemin, trace: image.trace });
             rangs.push(vus.len());

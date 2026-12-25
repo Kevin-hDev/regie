@@ -56,7 +56,7 @@ test('un son déjà dessiné ne se redemande que si le fichier change, et reste 
 	expect(envois('onde')).toHaveLength(1);
 	// Exporté à nouveau sous le même nom.
 	const rendre = await retenir(page, 'onde');
-	etat.fichiers[0]!.octets += 1;
+	etat.fichiers[0]!.adresse = `m/refait/${etat.fichiers[0]!.nom}`;
 	const redemande = page.waitForRequest((demande) => demande.postData()?.startsWith('{"type":"onde"') === true);
 	await dire();
 	await redemande;

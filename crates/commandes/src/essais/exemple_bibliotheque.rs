@@ -54,7 +54,7 @@ fn ecouter_completer_ajouter_puis_sortir_sans_rien_perdre_de_l_utilisateur() {
     // Son propre son, et une preuve à lui sur un élément de l'exemple : copiés là, l'original a pu partir depuis.
     let siens = banc.musique(2);
     banc.preuves(&arrosoir, &["achats/a.pdf"]).unwrap();
-    banc.geste(json!({ "type": "retirer_elements", "elements": [musique.id] })).unwrap();
+    banc.geste(json!({ "type": "retirer_elements", "elements": [vu(&banc, "Goutte après goutte").id] })).unwrap();
 
     let garde = banc.quitter().exemple_garde.unwrap();
     assert!(!banc.chemin("ordi/exemple").exists());

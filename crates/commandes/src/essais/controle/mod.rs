@@ -4,6 +4,7 @@ mod decisions;
 mod destination;
 mod exemple;
 mod fautives;
+mod figes;
 mod lecons;
 #[cfg(unix)]
 mod mesure;
@@ -84,8 +85,16 @@ impl Banc {
         self.ok(json!({ "type": "classer", "videos": [id], "etape": { "type": "en_cours", "liste": "video-courte", "etape": etape } }));
     }
 
+    /// Comme l'écran : la réponse porte sur le point tel qu'il vient d'être lu.
     fn juger(&self, id: &Id, sujet: &Value, verdict: Option<&str>, raison: Option<&str>) -> Result<Reponse, Erreur> {
-        self.agir(json!({ "type": "juger", "video": id, "sujet": sujet, "verdict": verdict, "raison": raison }))
+        let Reponse::Video(detail) = self.agir(json!({ "type": "video", "video": id }))? else { unreachable!() };
+        let points = detail.controle.map(|c| c.points).unwrap_or_default();
+        let pour = points.into_iter().find(|p| json!(p.sujet) == *sujet).and_then(|p| p.pour);
+        self.juger_pour(id, sujet, verdict, pour, raison)
+    }
+
+    fn juger_pour(&self, id: &Id, sujet: &Value, verdict: Option<&str>, pour: Option<String>, raison: Option<&str>) -> Result<Reponse, Erreur> {
+        self.agir(json!({ "type": "juger", "video": id, "sujet": sujet, "verdict": verdict, "pour": pour, "raison": raison }))
     }
 
     /// Une erreur à ne plus refaire. Rend son identifiant.
@@ -102,7 +111,9 @@ impl Banc {
 
     /// Ouvre la vidéo, ce qui lance sa mesure, et attend qu'elle soit finie.
     fn mesuree(&self) -> Controle {
-        attendre("la mesure", || self.detail("lac").controle.filter(|c| c.analyse != EtatAnalyse::EnCours))
+        let controle = attendre("la mesure", || self.detail("lac").controle.filter(|c| c.analyse != EtatAnalyse::EnCours));
+        compte_juste(&controle);
+        controle
     }
 
     /// Mesurée, et les zones regardées.
@@ -118,9 +129,15 @@ fn point(controle: &Controle, sujet: &Sujet) -> PointControle {
     controle.points.iter().find(|p| p.sujet == *sujet).cloned().unwrap_or_else(|| unreachable!("{sujet:?} n'est pas dans {controle:?}"))
 }
 
+/// L'écran dit « Prête » d'après `restent` seul : chaque point ouvert y est, et rien ne manque qu'à une vidéo mesurée, pour un compte et un réseau.
+fn compte_juste(controle: &Controle) {
+    let ouverts = controle.points.iter().filter(|p| !matches!(p.etat, EtatPoint::Bon | EtatPoint::Ecarte)).count() as u32;
+    assert_eq!(ouverts, controle.restent, "{controle:?}");
+    assert!(controle.reseaux.iter().all(|r| r.restent <= ouverts), "{controle:?}");
+    assert!(ouverts > 0 || (controle.analyse == EtatAnalyse::Faite && controle.compte.is_some() && !controle.reseaux.is_empty()), "{controle:?}");
+}
+
 /// Ce qui n'est ni bon ni écarté.
 fn restent(controle: &Controle) -> Vec<(Sujet, Vec<Constat>)> {
-    let restent: Vec<_> = controle.points.iter().filter(|p| !matches!(p.etat, EtatPoint::Bon | EtatPoint::Ecarte)).map(|p| (p.sujet.clone(), p.constats.clone())).collect();
-    assert_eq!(restent.len() as u32, controle.restent);
-    restent
+    controle.points.iter().filter(|p| !matches!(p.etat, EtatPoint::Bon | EtatPoint::Ecarte)).map(|p| (p.sujet.clone(), p.constats.clone())).collect()
 }

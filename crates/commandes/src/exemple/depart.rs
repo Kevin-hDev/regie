@@ -2,13 +2,14 @@
 use super::collection;
 use super::contenu::{ARROSAGE, BASILIC, MENTHE, RADIS, SCRIPT, SEMIS, TOMATES, VACANCES};
 use crate::atelier::Atelier;
+use crate::controle::regarde_d_avance;
 use crate::erreurs::{disque, video_introuvable};
 use crate::historique::{inscrire, tout_oublier, Changement, Entree};
 use crate::horloge::{maintenant, nouvel_id};
 use crate::reconnaitre::compose;
 use crate::reperes::repere;
 use crate::Regie;
-use regie_formats::{Action, ChoixMusique, Compte, CompteType, Consigne, Erreur, Etape, EtatRetour, Exemple, Fiche, Id, Limites, Modele, Piece, Point, Reseau, Role, Taille, Verification, VERSION_FICHE};
+use regie_formats::{Action, ChoixMusique, Compte, CompteType, Consigne, Erreur, Etape, EtatRetour, Exemple, Fiche, Id, Limites, Modele, Piece, Point, Rayon, Reseau, Role, Sujet, Taille, Verdict, Verification, VERSION_FICHE};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -42,33 +43,47 @@ fn par_dossier<'a>(fiches: impl Iterator<Item = &'a Fiche>) -> BTreeMap<String, 
     fiches.map(|f| (compose(&f.dossier).into_owned(), f.id.clone())).collect()
 }
 
+const RESEAUX: [Reseau; 2] = [Reseau::Tiktok, Reseau::Instagram];
+
 /// Un compte inventé, à la taille de ces vidéos.
 fn compte() -> Compte {
     let limites = |reseau: Reseau| (reseau, Limites { taille: Some(Taille { largeur: 540, hauteur: 960 }), ..reseau.limites(Modele::VideoCourte) });
     let modele = CompteType::de(Modele::VideoCourte);
-    Compte { id: nouvel_id(), nom: "Potager au balcon".into(), reseaux: [Reseau::Tiktok, Reseau::Instagram].map(limites).into(), autre: String::new(), son: modele.son, fige_s: modele.fige_s }
+    Compte { id: nouvel_id(), nom: "Potager au balcon".into(), reseaux: RESEAUX.map(limites).into(), autre: String::new(), son: modele.son, fige_s: modele.fige_s }
+}
+
+/// Prête à publier : ce qui se regarde l'a été. Le titre des radis est là dès la première image ; leurs phrases du bas, elles, passent bien sous les boutons.
+fn regardee(atelier: &mut Atelier, video: &Id) -> Result<(), Erreur> {
+    let mut fiche = atelier.video(video)?.clone();
+    let repere = fiche.pieces.get(&Role::Regarder).map(|p| p.repere.clone()).ok_or_else(video_introuvable)?;
+    let raison = "Les phrases du bas seront en partie cachées. Le dessin se comprend sans elles.";
+    let zones = regarde_d_avance(Sujet::Zones, Verdict::Ecarte, Some(raison), &repere, &RESEAUX, &[]);
+    let lecons = atelier.fiche.lecons.iter().filter_map(|l| regarde_d_avance(Sujet::Lecon { lecon: l.id.clone() }, Verdict::Bon, None, &repere, &[], &[&l.consigne.phrase]));
+    fiche.controle.decisions = zones.into_iter().chain(lecons).collect();
+    inscrire(atelier, Entree::nouvelle("Vidéo regardée", Some(video.clone()), Vec::new()), vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))]).map(drop)
 }
 
 pub(super) fn remplir(regie: &Regie, videos: &Path) -> Result<(), Erreur> {
     let donnees = &regie.lieux.donnees;
-    let (par_dossier, etapes) = {
+    let (par_dossier, melodie, etapes) = {
         let mut etat = regie.etat()?;
         let atelier = etat.atelier(donnees)?;
         idee(atelier, videos)?;
         collection::remplir(atelier)?;
-        (par_dossier(atelier.fiches.par_id.values()), [etape(atelier, "finition")?, etape(atelier, "tournage-montage")?, etape(atelier, "prete")?])
+        let melodie = atelier.elements.par_id.values().find(|e| e.rayon == Rayon::Musique).map(|e| e.id.clone());
+        (par_dossier(atelier.fiches.par_id.values()), melodie, [etape(atelier, "finition")?, etape(atelier, "tournage-montage")?, etape(atelier, "prete")?])
     };
     let id = |dossier: &str| par_dossier.get(dossier).cloned().ok_or_else(video_introuvable);
-    let (tomates, arrosage) = (id(TOMATES)?, id(ARROSAGE)?);
+    let (tomates, arrosage, radis) = (id(TOMATES)?, id(ARROSAGE)?, id(RADIS)?);
     let [finition, tournage, prete] = etapes;
-    for (videos, etape) in [(vec![tomates.clone(), arrosage.clone(), id(MENTHE)?], finition), (vec![id(VACANCES)?], tournage), (vec![id(RADIS)?], prete), (vec![id(BASILIC)?], Etape::Publiee)] {
+    for (videos, etape) in [(vec![tomates.clone(), arrosage.clone(), id(MENTHE)?], finition), (vec![id(VACANCES)?], tournage), (vec![radis.clone()], prete), (vec![id(BASILIC)?], Etape::Publiee)] {
         regie.agir(Action::Classer { videos, etape })?;
     }
     regie.agir(Action::Renommer { video: id(VACANCES)?, titre: "Partir une semaine sans arroser".into() })?;
 
-    // Leur mélodie est déjà dedans. « Arroser au bon moment » reste à décider : on y voit que la musique se réclame.
-    for video in [tomates.clone(), id(MENTHE)?, id(RADIS)?, id(BASILIC)?] {
-        regie.agir(Action::ChoisirMusique { video, choix: ChoixMusique::DejaDedans, deja: Default::default() })?;
+    // Leur mélodie est déjà dedans. « Arroser au bon moment » reste à décider : on y voit que la musique se réclame. Des autres, on ne connaît que celle des radis.
+    for (video, connue) in [(tomates.clone(), None), (id(MENTHE)?, None), (radis.clone(), melodie), (id(BASILIC)?, None)] {
+        regie.agir(Action::ChoisirMusique { video, choix: ChoixMusique::DejaDedans, deja: connue.into_iter().collect() })?;
     }
 
     retour(regie, &tomates, 0.6, "Le titre arrive trop tard. Montre-le dès la première image.", None, Some((EtatRetour::Fait, None)))?;
@@ -80,9 +95,11 @@ pub(super) fn remplir(regie: &Regie, videos: &Path) -> Result<(), Erreur> {
     let consigne = Consigne { phrase: "Le titre arrive après la première image.".into(), exemple: Some(Exemple { video: tomates, instant_s: 0.6 }), verification: Verification::ARegarder {}, compte: None, au_repos: false };
     regie.agir(Action::EcrireLecon { lecon: None, consigne })?;
 
-    // La première annulation de l'utilisateur ne doit pas défaire l'exemple lui-même.
     let mut etat = regie.etat()?;
-    tout_oublier(&etat.atelier(donnees)?.racine)
+    let atelier = etat.atelier(donnees)?;
+    regardee(atelier, &radis)?;
+    // La première annulation de l'utilisateur ne doit pas défaire l'exemple lui-même.
+    tout_oublier(&atelier.racine)
 }
 
 #[cfg(test)]

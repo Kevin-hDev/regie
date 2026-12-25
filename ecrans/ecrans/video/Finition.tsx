@@ -61,7 +61,7 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 	const depart = musique.choix === 'ici' && musique.pistes.length > 0 ? fichierDepart(detail) : null;
 	const fichier = depart ?? fichierRegarde(detail);
 	const enPlace = vue.fichier === 'present';
-	const copie = useCopie(fiche.id, fichier?.chemin ?? null);
+	const copie = useCopie(fiche.id, fichier);
 	const brute = copie.adresse ?? fichier?.adresse ?? null;
 	const adresse = enPlace && brute !== null ? plateforme.media(brute) : null;
 	const couverture = couverturePosee(detail, plateforme.media);
