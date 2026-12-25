@@ -12,7 +12,7 @@ const TRAVAUX: Travail[] = [{ id: 't', genre: 'mesurer', video: 'v1', etat: { ty
 const ATELIER = { fiche: { version: 1, id: 'a', revision: 1, listes: [], sources: [], cree_le: '' }, exemple: false, lieu: 'l', sources: [] };
 
 const banc = (page: Page, { atelier = ATELIER as object | null, videos = VIDEOS, travaux = TRAVAUX } = {}) =>
-	bancJoue(page, { demarrage: demarrage(atelier), videos, travaux, annuler: { id: 'x', le: '', quoi: 'Retour ajouté', video: null, par: 'personne', annulable: false } });
+	bancJoue(page, { demarrage: demarrage(atelier), videos, travaux, annuler: { id: 'x', le: '', quoi: 'Retour ajouté', video: null, par: 'utilisateur', annulable: false } });
 
 const barre = (page: Page) => page.getByRole('navigation', { name: 'Rubriques' });
 
@@ -74,7 +74,7 @@ test('tout se fait au clavier : rubriques, recherche, raccourcis, annuler', asyn
 	await capture(page, 'coquille-raccourcis');
 	await page.keyboard.press('Escape');
 	await page.keyboard.press('ControlOrMeta+z');
-	await expect(page.getByRole('status')).toHaveText('Annulé : Retour ajouté');
+	await expect(page.getByRole('status').filter({ hasText: 'Annulé : Retour ajouté' })).toHaveCount(1);
 	expect(demandes).toContainEqual({ type: 'annuler', action: null });
 });
 

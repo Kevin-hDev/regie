@@ -1,0 +1,290 @@
+// Les écrans des vidéos, avec un banc joué.
+import { expect, test, type Page } from '@playwright/test';
+import type { VideoVue } from '../ecrans/plateforme/contrat/VideoVue.ts';
+import { bancJoue, demarrage } from './bancJoue.ts';
+import { EN_COURS, affiches, annonces, atelier, lot, proposition, video } from './donneesEcrans.ts';
+import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
+
+const MELANGE: VideoVue[] = [
+	video(1, { etape: EN_COURS('montage'), fichier: 'aucun', mesures: null, affiche: null, manque: [{ quoi: 'video', etape: 'montage', maintenant: true }] }),
+	video(2, { manque: [{ quoi: 'couverture', etape: 'finition', maintenant: true }, { quoi: 'legende', etape: 'finition', maintenant: true }] }),
+	video(3, { retours_ouverts: 2 }),
+	video(4, { etape: EN_COURS('prete') }),
+	video(5, { fichier: 'introuvable' }),
+	video(6, { fichier: 'source_absente' }),
+	video(7, { etape: EN_COURS('script'), fichier: 'en_ecriture' }),
+	video(8, { etape: { type: 'publiee' } }),
+	video(9, { etape: { type: 'a_trier' } }),
+	video(10, { etape: { type: 'abandonnee' } }),
+	video(11, { etape: EN_COURS('idee'), fichier: 'dans_le_nuage' }),
+];
+
+async function banc(page: Page, videos = MELANGE) {
+	await affiches(page);
+	return bancJoue(page, {
+		demarrage: demarrage(atelier()), videos, travaux: [], classer: { action: 'c1' }, retirer_videos: { action: 'r1' },
+		annuler: { id: 'c1', le: '', quoi: 'Étape changée', video: null, par: 'utilisateur', annulable: false },
+	});
+}
+
+const lignes = (page: Page) => page.getByRole('main').getByRole('option');
+const ligne = (page: Page, titre: string) => lignes(page).filter({ hasText: titre });
+const classements = (demandes: { type: string }[]) => demandes.filter(({ type }) => type === 'classer');
+
+test('la liste, la grille et les colonnes, et le choix se garde', async ({ page }) => {
+	const erreurs = suivreErreurs(page);
+	await banc(page);
+	await page.goto('/#/videos/finir');
+	await expect(lignes(page)).toHaveCount(8);
+	await expect(ligne(page, 'Le pain sans pétrir')).toContainText('Pas encore de vidéo');
+	await capture(page, 'videos-liste');
+	await sansFauteGrave(page);
+	await page.getByRole('radio', { name: "Grille d'affiches" }).click();
+	await expect(lignes(page)).toHaveCount(8);
+	await capture(page, 'videos-grille');
+	await sansFauteGrave(page);
+	await page.getByRole('radio', { name: 'Colonnes par étape' }).click();
+	await expect(page.getByRole('region', { name: 'Publiées' }).getByRole('option')).toHaveCount(1);
+	await expect(page.getByRole('region', { name: 'Finition' }).getByRole('option')).toHaveCount(4);
+	await capture(page, 'videos-colonnes');
+	await sansFauteGrave(page);
+	await page.reload();
+	await expect(page.getByRole('radio', { name: 'Colonnes par étape' })).toHaveAttribute('aria-checked', 'true');
+	expect(erreurs).toEqual([]);
+});
+
+test('chaque état de fichier a ses mots et dit quoi faire', async ({ page }) => {
+	await banc(page);
+	await page.goto('/#/videos/finir');
+	const etats = [
+		['Le pain sans pétrir', 'Pas encore de vidéo', 'Exporte ta vidéo'],
+		['Réparer une lampe', 'Fichier introuvable', 'déplacé ou effacé'],
+		['Le potager en hiver', 'Dossier absent', 'Branche le disque'],
+		['Dessiner une main', "En cours d'écriture", "Attends la fin de l'export"],
+		['partie 11', 'Pas encore sur cet ordinateur', 'Télécharge-le'],
+	];
+	const apercu = page.getByRole('complementary', { name: 'Vidéo choisie' });
+	for (const [titre, mot, quoiFaire] of etats) {
+		await ligne(page, titre).click();
+		await expect(ligne(page, titre)).toContainText(mot);
+		await expect(apercu).toContainText(quoiFaire);
+	}
+	await capture(page, 'videos-fichier-absent');
+	await ligne(page, 'Ranger son atelier').click();
+	await expect(apercu).not.toContainText('Fichier introuvable');
+});
+
+test('on choisit comme dans le Finder, et Entrée ouvre', async ({ page }) => {
+	await banc(page, lot(20));
+	await page.goto('/#/videos/finir');
+	const choisies = page.getByRole('main').getByRole('option', { selected: true });
+	await expect(choisies).toHaveCount(1);
+	await lignes(page).nth(1).click();
+	await lignes(page).nth(4).click({ modifiers: ['Shift'] });
+	await expect(choisies).toHaveCount(4);
+	await lignes(page).nth(6).click({ modifiers: ['ControlOrMeta'] });
+	await expect(choisies).toHaveCount(5);
+	// Une ligne choisie est bleue, rayée ou non.
+	const fonds = await choisies.evaluateAll((elements) => [...new Set(elements.map((element) => getComputedStyle(element).backgroundColor))]);
+	expect(fonds).toHaveLength(1);
+	await capture(page, 'videos-selection');
+	await page.keyboard.press('ControlOrMeta+a');
+	await expect(choisies).toHaveCount(20);
+	await page.keyboard.press('Escape');
+	await expect(choisies).toHaveCount(0);
+	await expect(page.getByRole('toolbar')).toHaveCount(0);
+	await page.keyboard.press('ArrowDown');
+	await page.keyboard.press('Shift+ArrowDown');
+	await expect(choisies).toHaveCount(2);
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(/#\/video\//);
+	const garde = await page.evaluate(() => JSON.parse(sessionStorage.getItem('regie-liste')!));
+	expect(garde).toMatchObject({ version: 1, vue: 'finir' });
+	expect(garde.ids).toHaveLength(20);
+	await page.goBack();
+	await lignes(page).nth(3).dblclick();
+	await expect(page).toHaveURL(/#\/video\//);
+});
+
+test('2 000 vidéos : moins de 150 lignes dans la page, en liste comme en grille', async ({ page }) => {
+	await banc(page, lot(2000));
+	await page.goto('/#/videos/toutes');
+	const liste = page.getByRole('listbox', { name: 'Toutes' });
+	await expect(lignes(page).first()).toBeVisible();
+	for (const forme of ['Liste', "Grille d'affiches"]) {
+		await page.getByRole('radio', { name: forme }).click();
+		await expect(lignes(page).first()).toBeVisible();
+		expect(await lignes(page).count()).toBeLessThan(150);
+		await liste.evaluate((zone) => { zone.scrollTop = zone.scrollHeight; });
+		await expect(liste.locator('[aria-posinset="2000"]')).toBeVisible();
+		expect(await lignes(page).count()).toBeLessThan(150);
+		await liste.evaluate((zone) => { zone.scrollTop = 0; });
+	}
+	await lignes(page).first().click();
+	await page.keyboard.press('End');
+	await expect(liste.locator('[aria-posinset="2000"]')).toBeFocused();
+});
+
+test('« À trier » : 300 vidéos classées en un seul appel, sans rien signaler comme manquant', async ({ page }) => {
+	const demandes = await banc(page, lot(300, { etape: { type: 'a_trier' }, fichier: 'present', manque: [{ quoi: 'script', etape: 'script', maintenant: true }] }));
+	await page.goto('/#/videos/a-trier');
+	await expect(page.getByText('300 vidéos à classer')).toBeVisible();
+	await expect(page.getByRole('main')).not.toContainText('Script à écrire');
+	await capture(page, 'videos-a-trier');
+	await sansFauteGrave(page);
+	await page.getByRole('button', { name: 'Déjà publiées' }).click();
+	await expect(page.getByRole('status').filter({ hasText: '300 vidéos classées' })).toBeAttached();
+	expect(classements(demandes)).toHaveLength(1);
+	expect((classements(demandes)[0] as unknown as { videos: string[] }).videos).toHaveLength(300);
+	await page.getByRole('button', { name: 'En cours : En cours' }).click();
+	await page.getByRole('menuitem', { name: 'Script' }).click();
+	await expect.poll(() => classements(demandes).length).toBe(2);
+	expect(classements(demandes)[1]).toMatchObject({ etape: { type: 'en_cours', liste: 'l', etape: 'script' } });
+});
+
+test('l’aperçu pour une vidéo, la barre pour plusieurs : un appel, ce qui manquait, et « Annuler » défait', async ({ page }) => {
+	const demandes = await banc(page);
+	await page.goto('/#/videos/finir');
+	await ligne(page, 'Trois nœuds').click();
+	await expect(page.getByRole('toolbar')).toHaveCount(0);
+	const apercu = page.getByRole('complementary', { name: 'Vidéo choisie' });
+	await apercu.getByRole('button', { name: 'Étape : Finition' }).click();
+	await expect(page.getByRole('menuitemradio', { name: 'Finition' })).toBeChecked();
+	await page.getByRole('menuitemradio', { name: 'Publiée' }).click();
+	await expect(page.locator('.avis')).toContainText('Vidéo classée « Publiée ». Il manquait : la couverture, la légende.');
+	await page.locator('.avis').getByRole('button', { name: 'Annuler' }).click();
+	await expect.poll(() => demandes.at(-1)).toEqual({ type: 'annuler', action: 'c1' });
+	await ligne(page, 'Trois nœuds').click();
+	await ligne(page, 'Ranger son').click({ modifiers: ['ControlOrMeta'] });
+	await page.getByRole('toolbar').getByRole('button', { name: 'Retirer de Régie' }).click();
+	await expect(page.locator('.avis')).toContainText('2 vidéos retirées de Régie. Tes fichiers restent à leur place.');
+	expect(demandes.filter(({ type }) => type === 'retirer_videos')).toEqual([{ type: 'retirer_videos', videos: ['v2', 'v3'] }]);
+	await ligne(page, 'Trois nœuds').click();
+	await apercu.getByRole('button', { name: 'Étape : Finition' }).click();
+	await page.getByRole('menuitem', { name: 'Retirer de Régie' }).click();
+	await expect.poll(() => demandes.filter(({ type }) => type === 'retirer_videos').at(-1)).toEqual({ type: 'retirer_videos', videos: ['v2'] });
+});
+
+test('colonnes : glisser une carte, ou Alt et les flèches, ou le menu', async ({ page }) => {
+	const demandes = await banc(page);
+	await page.goto('/#/videos/toutes');
+	await page.getByRole('radio', { name: 'Colonnes par étape' }).click();
+	const colonne = (nom: string) => page.getByRole('region', { name: nom });
+	await expect(page.getByText('2 vidéos hors des colonnes')).toBeVisible();
+	const carte = colonne('Finition').getByRole('option').filter({ hasText: 'Trois nœuds' });
+	const depart = (await carte.boundingBox())!;
+	const arrivee = (await colonne('Prête').boundingBox())!;
+	await page.mouse.move(depart.x + 20, depart.y + 10);
+	await page.mouse.down();
+	await page.mouse.move(arrivee.x + 40, arrivee.y + 200, { steps: 8 });
+	await capture(page, 'videos-colonnes-tirage');
+	await page.mouse.up();
+	await expect.poll(() => classements(demandes).length).toBe(1);
+	expect(classements(demandes)[0]).toEqual({ type: 'classer', videos: ['v2'], etape: EN_COURS('prete') });
+	await expect(page.locator('.avis')).toContainText('Il manquait : la couverture, la légende.');
+	await colonne('Finition').getByRole('option').filter({ hasText: 'Ranger son' }).click();
+	await page.keyboard.press('Alt+ArrowLeft');
+	await expect.poll(() => classements(demandes).length).toBe(2);
+	expect(classements(demandes)[1]).toEqual({ type: 'classer', videos: ['v3'], etape: EN_COURS('montage') });
+	await page.getByRole('toolbar').getByRole('button', { name: "Changer d'étape" }).click();
+	await page.getByRole('menuitem', { name: 'Idée' }).click();
+	await expect.poll(() => classements(demandes).length).toBe(3);
+	await expect(page).toHaveURL(/videos\/toutes/);
+});
+
+test('recherche, tri et filtres', async ({ page }) => {
+	await banc(page);
+	await page.goto('/#/videos/toutes');
+	await page.getByRole('textbox', { name: 'Rechercher une vidéo' }).fill('reparer lampe');
+	await expect(lignes(page)).toHaveCount(1);
+	await page.getByRole('textbox', { name: 'Rechercher une vidéo' }).fill('zzz');
+	await expect(page.getByText('Aucune vidéo ne correspond.')).toBeVisible();
+	await capture(page, 'videos-filtre-vide');
+	await page.getByRole('main').getByRole('button', { name: 'Retirer les filtres' }).click();
+	await expect(lignes(page)).toHaveCount(11);
+	await page.getByRole('button', { name: 'Filtres' }).click();
+	await page.getByRole('menuitemcheckbox', { name: 'Retours ouverts' }).click();
+	await expect(lignes(page)).toHaveCount(1);
+	await page.keyboard.press('Escape');
+	await page.getByRole('button', { name: /^Trier par/ }).click();
+	await page.getByRole('menuitemradio', { name: 'Titre' }).click();
+	await expect(page).toHaveURL(/tri=titre/);
+});
+
+test('vide, en cours, en erreur, et une liste gardée quand la relecture échoue', async ({ page }) => {
+	await banc(page, []);
+	await page.goto('/#/videos/publiees');
+	await expect(page.getByText('Aucune vidéo publiée.')).toBeVisible();
+	await capture(page, 'videos-vide');
+	await sansFauteGrave(page);
+	await page.unrouteAll();
+	await affiches(page);
+	await bancJoue(page, { demarrage: demarrage(atelier()), travaux: [] }, { videos: { code: 'interne', message: "Régie n'arrive pas à lire tes vidéos. Réessaie.", reessayable: true } });
+	await page.reload();
+	await expect(page.getByText("Régie n'arrive pas à lire tes vidéos")).toBeVisible({ timeout: 15_000 });
+	await capture(page, 'videos-erreur');
+	await sansFauteGrave(page);
+});
+
+test('à 640 de large, sans aperçu, un clic choisit et le titre reste lisible', async ({ page }) => {
+	await page.setViewportSize({ width: 640, height: 700 });
+	await banc(page);
+	await page.goto('/#/videos/finir');
+	await expect(lignes(page)).toHaveCount(8);
+	await expect(page.getByRole('complementary', { name: 'Vidéo choisie' })).toHaveCount(0);
+	await lignes(page).nth(1).click();
+	await capture(page, 'videos-640');
+	await sansFauteGrave(page);
+	await page.getByRole('radio', { name: 'Colonnes par étape' }).click();
+	await capture(page, 'videos-640-colonnes');
+	await sansFauteGrave(page);
+});
+
+test('déposer : un fichier connu ouvre sa vidéo ; un fichier d’ailleurs ne se copie que sur demande', async ({ page }) => {
+	let lacher = false;
+	await affiches(page);
+	const demandes = await bancJoue(page, {
+		demarrage: demarrage(atelier()), videos: MELANGE, travaux: [], examiner_source: proposition(2),
+		examiner_depot: [{ type: 'ailleurs', nom: 'essai.mp4', lieu: '/Bureau/essai.mp4', genre: 'video' }],
+		copier_dans_atelier: { ajoutees: 1, retrouvees: 0, introuvables: 0, sources_absentes: 0 },
+	});
+	await annonces(page, () => {
+		if (!lacher) return [];
+		lacher = false;
+		return [{ nom: 'depot', donnees: ['/Bureau/essai.mp4'] }];
+	});
+	await page.goto('/#/videos/finir');
+	await expect(lignes(page)).toHaveCount(8);
+	lacher = true;
+	const feuille = page.getByRole('dialog', { name: 'Fichiers déposés' });
+	await expect(feuille).toContainText('essai.mp4');
+	await capture(page, 'videos-depot');
+	await sansFauteGrave(page);
+	expect(demandes.filter(({ type }) => type === 'copier_dans_atelier')).toHaveLength(0);
+	await feuille.getByRole('button', { name: 'Copier dans le dossier de Régie' }).click();
+	await expect(page.locator('.avis')).toContainText('1 vidéo ajoutée');
+	await expect(feuille).toHaveCount(0);
+});
+
+test('déposer un dossier : on montre ce qu’il contient avant de l’ajouter', async ({ page }) => {
+	let lacher = false;
+	const demandes = await bancJoue(page, {
+		demarrage: demarrage(atelier()), videos: MELANGE, travaux: [], examiner_source: proposition(2),
+		examiner_depot: [{ type: 'dossier', nom: 'Films', lieu: '/Films/Autres' }],
+		ajouter_source: { ajoutees: 2, retrouvees: 0, introuvables: 0, sources_absentes: 0 },
+	});
+	await annonces(page, () => {
+		if (!lacher) return [];
+		lacher = false;
+		return [{ nom: 'depot', donnees: ['/Films/Autres'] }];
+	});
+	await page.goto('/#/videos/finir');
+	await expect(lignes(page)).toHaveCount(8);
+	lacher = true;
+	const feuille = page.getByRole('dialog', { name: 'Ajouter ce dossier' });
+	await expect(feuille).toContainText('2 vidéos trouvées');
+	expect(demandes.filter(({ type }) => type === 'ajouter_source')).toHaveLength(0);
+	await feuille.getByRole('button', { name: 'Ajouter ce dossier' }).click();
+	await expect(feuille).toHaveCount(0);
+	expect(demandes.at(-1)).toMatchObject({ type: 'ajouter_source' });
+});

@@ -78,23 +78,37 @@ fn a_ignorer(fiche: &Fiche, decoupe: Decoupe) -> Vec<String> {
     [Role::Regarder, Role::Finale].iter().filter_map(|role| fiche.pieces.get(role)).map(|piece| piece.chemin.clone()).collect()
 }
 
-pub(crate) fn retirer_video(atelier: &mut Atelier, video: Id) -> Result<Fait, Erreur> {
-    let fiche = atelier.video(&video)?.clone();
-    let mut changements = vec![Changement::Fiche(video.clone(), None)];
+pub(crate) fn retirer(atelier: &mut Atelier, videos: Vec<Id>) -> Result<Fait, Erreur> {
+    let videos = videos.into_iter().collect::<BTreeSet<_>>();
     let mut voulu = atelier.fiche.clone();
-    if let Some(source) = voulu.sources.iter_mut().find(|s| s.id == fiche.source) {
-        source.ignores.extend(a_ignorer(&fiche, source.decoupe));
+    let mut changements = Vec::new();
+    for id in &videos {
+        let fiche = atelier.video(id)?;
+        if let Some(source) = voulu.sources.iter_mut().find(|s| s.id == fiche.source) {
+            source.ignores.extend(a_ignorer(fiche, source.decoupe));
+        }
+        changements.push(Changement::Fiche(id.clone(), None));
+    }
+    for source in &mut voulu.sources {
         let trop = source.ignores.len().saturating_sub(IGNORES_MAX);
         source.ignores.drain(..trop);
+    }
+    if voulu != atelier.fiche {
         changements.push(Changement::Atelier(Box::new(voulu)));
     }
-    fait(atelier, "Vidéo retirée".into(), Some(video), changements)
+    let quoi = if videos.len() == 1 { "Vidéo retirée".into() } else { format!("{} vidéos retirées", videos.len()) };
+    let seule = videos.iter().next().filter(|_| videos.len() == 1).cloned();
+    fait(atelier, quoi, seule, changements)
 }
 
 pub(crate) fn changer_listes(atelier: &mut Atelier, listes: Vec<ListeEtapes>) -> Result<Fait, Erreur> {
     let orphelines = atelier.fiches.par_id.values().filter(|f| matches!(f.etape, Etape::EnCours { .. }) && place(&f.etape, &listes).is_none()).count();
     if orphelines > 0 {
-        let message = format!("Impossible : {orphelines} vidéo(s) sont encore à une étape que tu retires. Classe-les à une autre étape, puis recommence.");
+        let message = if orphelines == 1 {
+            "Impossible : 1 vidéo est encore à une étape que tu retires. Classe-la à une autre étape, puis recommence.".into()
+        } else {
+            format!("Impossible : {orphelines} vidéos sont encore à une étape que tu retires. Classe-les à une autre étape, puis recommence.")
+        };
         return Err(refus(CodeErreur::DemandeInvalide, &message));
     }
     if atelier.fiche.listes == listes {

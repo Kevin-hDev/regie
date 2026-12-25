@@ -53,3 +53,7 @@ pub enum Modele {
     Podcast,
     Vide,
 }
+
+impl Modele {
+    pub const TOUS: [Self; 4] = [Self::VideoCourte, Self::VideoLongue, Self::Podcast, Self::Vide];
+}

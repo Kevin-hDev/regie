@@ -1,0 +1,33 @@
+// Les dernières actions, et de quoi les reprendre.
+import { Bouton } from '../../composants/Bouton.tsx';
+import { Zone } from '../../composants/Zone.tsx';
+import { useAnnulation } from '../../donnees/useAnnulation.ts';
+import { useLecture } from '../../donnees/useLecture.ts';
+import { fr } from '../../textes/francais.ts';
+import { ANNULER, AUCUNE_ACTION, HISTORIQUE, PAR, annulerQuoi } from '../../textes/reglages.ts';
+import { jourHeure } from '../../textes/temps.ts';
+
+const MONTREES = 100;
+
+export function Historique() {
+	const { donnees, etat, reessayer } = useLecture({ type: 'historique' });
+	const { annuler } = useAnnulation();
+	return (
+		<section aria-label={HISTORIQUE}>
+			<h2>{HISTORIQUE}</h2>
+			<Zone etat={etat} vide={donnees?.length === 0 || donnees === undefined} siVide={AUCUNE_ACTION} reessayer={reessayer}>
+				<ul className="rangees">
+					{donnees?.slice(0, MONTREES).map((action) => (
+						<li key={action.id}>
+							<div className="nom">
+								<span>{fr(action.quoi)}</span>
+								<span className="discret petit">{jourHeure(action.le)}, {PAR[action.par]}</span>
+							</div>
+							{action.annulable && <Bouton aria-label={fr(annulerQuoi(action.quoi))} onClick={() => annuler(action.id)}>{ANNULER}</Bouton>}
+						</li>
+					))}
+				</ul>
+			</Zone>
+		</section>
+	);
+}

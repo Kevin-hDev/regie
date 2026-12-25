@@ -14,7 +14,8 @@ const evenement = (video: HTMLVideoElement, nom: string, arret: AbortSignal) => 
 
 async function prendre(adresse: string, arret: AbortSignal, montrer: (images: string[]) => void): Promise<void> {
 	const video = document.createElement('video');
-	Object.assign(video, { muted: true, preload: 'auto', playsInline: true, src: adresse });
+	// Dans la vraie fenêtre, le média vient d'une autre origine (regie://) : sans cet accord, toDataURL est refusé.
+	Object.assign(video, { muted: true, preload: 'auto', playsInline: true, crossOrigin: 'anonymous', src: adresse });
 	try {
 		await evenement(video, 'loadeddata', arret);
 		const toile = document.createElement('canvas');

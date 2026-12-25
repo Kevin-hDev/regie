@@ -12,7 +12,7 @@
 .repere i { width: var(--point); height: var(--e6); border-radius: var(--rond); background: var(--encre-3); }
 .repere[data-ouvert] i { background: var(--manque); }
 .couche-tete { position: absolute; inset: 0 0 0 var(--piste-nom); z-index: 3; pointer-events: none; }
-.tete { position: absolute; top: 0; bottom: 0; width: var(--e1); margin-inline-start: calc(var(--e1) / -2); border-radius: var(--rond); background: var(--encre-forte); }
+.couche-tete .tete { position: absolute; top: 0; bottom: 0; width: var(--e1); margin-inline-start: calc(var(--e1) / -2); border-radius: var(--rond); background: var(--encre-forte); }
 .onde { position: absolute; inset: 0; width: 100%; height: 100%; }
 .onde path { stroke: var(--onde); stroke-width: 1.6; stroke-linecap: round; }
 .piste.voix .rail { background: var(--fond-voix); }

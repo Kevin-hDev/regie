@@ -13,7 +13,7 @@ export function Feuille({ titre, quandFerme, children, actions, large = false }:
 	const fenetre = useRef<HTMLDialogElement>(null);
 	useLayoutEffect(() => ouvrirFenetre(fenetre.current!), []);
 	return (
-		<dialog ref={fenetre} className="feuille" data-large={large || undefined} aria-labelledby={id} onCancel={(evenement) => { evenement.preventDefault(); quandFerme(); }} onPointerDown={({ target, currentTarget }) => { if (target === currentTarget) quandFerme(); }}>
+		<dialog ref={fenetre} tabIndex={-1} className="feuille" data-large={large || undefined} aria-labelledby={id} onCancel={(evenement) => { evenement.preventDefault(); quandFerme(); }} onPointerDown={({ target, currentTarget }) => { if (target === currentTarget) quandFerme(); }}>
 			<div>
 				<header><h2 id={id} className="coupe">{fr(titre)}</h2><BoutonIcone icone={X} nom="Fermer" onClick={quandFerme} /></header>
 				<div className="defile corps-feuille">{children}</div>

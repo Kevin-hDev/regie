@@ -10,6 +10,8 @@ button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit
 button { background: none; border: 0; padding: 0; cursor: default; text-align: start; touch-action: manipulation; }
 a { color: var(--accent-texte); }
 :focus-visible { outline: var(--anneau) solid var(--accent-anneau); outline-offset: var(--trait); border-radius: var(--rayon); }
+/* Le focus y est posé pour la suite de la lecture, pas pour agir. */
+:is(h1, main, dialog):focus-visible { outline: none; }
 [hidden] { display: none !important; }
 
 .icone { width: var(--icone); height: var(--icone); flex: none; stroke-width: 1.8; }

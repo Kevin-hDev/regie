@@ -10,12 +10,13 @@ pub(crate) fn aiguiller(etat: &mut Etat, lieux: &Lieux, version: &str, action: A
     let reponse = match action {
         Action::Demarrage {} => Reponse::Demarrage(demarrage::demarrage(etat, lieux, version)?),
         Action::ChoisirAtelier { lieu, modele } => Reponse::ChoisirAtelier(demarrage::choisir_atelier(etat, lieux, &lieu, modele)?),
+        Action::RetrouverAtelier { lieu } => Reponse::RetrouverAtelier(demarrage::retrouver_atelier(etat, lieux, &lieu)?),
         Action::ChangerListes { listes } => Reponse::ChangerListes(videos::changer_listes(etat.atelier(donnees)?, listes)?),
         Action::RetirerSource { source } => Reponse::RetirerSource(videos::retirer_source(etat.atelier(donnees)?, source)?),
         Action::Classer { videos: v, etape } => Reponse::Classer(videos::classer(etat.atelier(donnees)?, v, etape)?),
         Action::Renommer { video, titre } => Reponse::Renommer(videos::renommer(etat.atelier(donnees)?, video, titre)?),
         Action::Designer { video, role, chemin } => Reponse::Designer(videos::designer(etat.atelier(donnees)?, &sources, video, role, chemin)?),
-        Action::RetirerVideo { video } => Reponse::RetirerVideo(videos::retirer_video(etat.atelier(donnees)?, video)?),
+        Action::RetirerVideos { videos: v } => Reponse::RetirerVideos(videos::retirer(etat.atelier(donnees)?, v)?),
         Action::AjouterRetour { video, instant_s, texte, point } => Reponse::AjouterRetour(retours::ajouter(etat.atelier(donnees)?, &video, instant_s, texte, point)?),
         Action::ModifierRetour { video, retour, texte, etat: e, reponse } => Reponse::ModifierRetour(retours::modifier(etat.atelier(donnees)?, &video, &retour, texte, e, reponse)?),
         Action::RetirerRetour { video, retour } => Reponse::RetirerRetour(retours::retirer(etat.atelier(donnees)?, &video, &retour)?),
@@ -48,7 +49,7 @@ pub(crate) fn aiguiller(etat: &mut Etat, lieux: &Lieux, version: &str, action: A
 fn annoncer(etat: &mut Etat, reponse: &Reponse) {
     let evenement = match reponse {
         Reponse::ChangerListes(f) | Reponse::RetirerSource(f) if f.action.is_some() => Evenement::Atelier,
-        Reponse::Classer(f) | Reponse::Renommer(f) | Reponse::Designer(f) | Reponse::RetirerVideo(f) | Reponse::AjouterRetour(f) | Reponse::ModifierRetour(f) | Reponse::RetirerRetour(f) if f.action.is_some() => Evenement::Videos { videos: None },
+        Reponse::Classer(f) | Reponse::Renommer(f) | Reponse::Designer(f) | Reponse::RetirerVideos(f) | Reponse::AjouterRetour(f) | Reponse::ModifierRetour(f) | Reponse::RetirerRetour(f) if f.action.is_some() => Evenement::Videos { videos: None },
         Reponse::CreerTexte(_) | Reponse::EcrireTexte(regie_formats::TexteEcrit::Ecrit { .. }) => Evenement::Videos { videos: None },
         Reponse::Annuler(a) => {
             etat.annonces.push(Evenement::Atelier);

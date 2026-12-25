@@ -21,6 +21,8 @@ pub enum Action {
     // L'atelier et les sources. `lieu` : un dossier choisi dans un dialogue, déposé, ou proposé par `demarrage`.
     /// Ouvre l'atelier s'il y en a un, sinon le crée dans un dossier vide ou absent.
     ChoisirAtelier { lieu: String, modele: Modele },
+    /// L'atelier perdu, à sa nouvelle place. Refuse un dossier sans atelier, au lieu d'en créer un.
+    RetrouverAtelier { lieu: String },
     /// Ouvre un petit atelier fabriqué, à part, pour essayer sans ses propres vidéos.
     EssayerExemple {},
     /// Efface l'exemple et revient à l'atelier d'avant, ou au premier lancement.
@@ -43,8 +45,8 @@ pub enum Action {
     Renommer { video: Id, titre: String },
     /// `chemin` null : ce rôle n'a plus de fichier.
     Designer { video: Id, role: Role, chemin: Option<String> },
-    /// Retire la fiche ; les fichiers restent.
-    RetirerVideo { video: Id },
+    /// Retire les fiches ; les fichiers restent.
+    RetirerVideos { videos: Vec<Id> },
 
     AjouterRetour { video: Id, instant_s: f64, texte: String, point: Option<Point> },
     ModifierRetour { video: Id, retour: Id, texte: Option<String>, etat: Option<EtatRetour>, reponse: Option<String> },

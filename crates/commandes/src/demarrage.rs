@@ -1,10 +1,11 @@
 //! Le premier écran : l'atelier s'il est là, sinon quoi proposer. Et le choix d'un atelier.
 use crate::atelier::{self, Atelier};
-use crate::erreurs::disque;
+use crate::erreurs::{disque, refus};
+use crate::etapes;
 use crate::etat::Etat;
 use crate::reglages::ecrire_reglages;
 use crate::Lieux;
-use regie_formats::{AtelierVu, Demarrage, Erreur, Evenement, Modele, SourceVue};
+use regie_formats::{AtelierVu, CodeErreur, Demarrage, Erreur, Evenement, Modele, ModeleVu, SourceVue};
 
 fn vue(atelier: &Atelier, etat_sources: &std::collections::BTreeMap<regie_formats::Id, String>) -> AtelierVu {
     let sources = atelier.fiche.sources.iter().map(|s| {
@@ -36,7 +37,8 @@ pub(crate) fn demarrage(etat: &mut Etat, lieux: &Lieux, version_appli: &str) -> 
         conflits.clone_from(&atelier.fiches.conflits);
     }
     let propose = etat.autorisations.ajouter(&[lieux.personnel.join("Regie")])?.remove(0);
-    Ok(Demarrage { version_appli: version_appli.into(), atelier_perdu: note.filter(|_| !present), atelier: atelier_vu, propose, illisibles, conflits })
+    let modeles = Modele::TOUS.iter().flat_map(|&modele| etapes::listes(modele).into_iter().map(move |liste| ModeleVu { modele, liste })).collect();
+    Ok(Demarrage { version_appli: version_appli.into(), atelier_perdu: note.filter(|_| !present), atelier: atelier_vu, propose, modeles, illisibles, conflits })
 }
 
 pub(crate) fn choisir_atelier(etat: &mut Etat, lieux: &Lieux, lieu: &str, modele: Modele) -> Result<AtelierVu, Erreur> {
@@ -54,4 +56,12 @@ pub(crate) fn choisir_atelier(etat: &mut Etat, lieux: &Lieux, lieu: &str, modele
     etat.annonces.push(Evenement::Atelier);
     let sources = etat.reglages.sources.clone();
     Ok(vue(etat.atelier(&lieux.donnees)?, &sources))
+}
+
+pub(crate) fn retrouver_atelier(etat: &mut Etat, lieux: &Lieux, lieu: &str) -> Result<AtelierVu, Erreur> {
+    if !etat.autorisations.exiger(lieu)?.join("atelier.json").is_file() {
+        return Err(refus(CodeErreur::Introuvable, "Il n'y a pas d'atelier Régie dans ce dossier. Choisis le dossier où tu l'avais créé."));
+    }
+    // Il existe : le modèle ne sert qu'à en créer un.
+    choisir_atelier(etat, lieux, lieu, Modele::Vide)
 }

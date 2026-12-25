@@ -2,20 +2,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export const VITESSES = [0.5, 1, 1.5, 2];
-// ponytail: un pas d'image suppose 30 images par seconde ; prendre la cadence mesurée quand le contrat la donne.
-export const IMAGE_S = 1 / 30;
+/** Quand la cadence du fichier n'est pas connue. */
+const IMAGES_PAR_S = 30;
 
 export type Lecteur = {
 	poser: (video: HTMLVideoElement | null) => void; element: () => HTMLVideoElement | null; pret: boolean; panne: boolean;
-	lecture: boolean; dureeS: number; vitesse: number; muet: boolean; format: number;
+	lecture: boolean; dureeS: number; vitesse: number; muet: boolean; volume: number; boucle: boolean; format: number; /** La durée d'une image, en secondes. */ imageS: number;
 	instant: () => number; suivre: (quand: () => void) => () => void;
 	lire: () => void; pause: () => void; basculer: () => void; aller: (secondes: number) => void;
-	changerVitesse: (vitesse: number) => void; changerMuet: () => void; recharger: () => void;
+	changerVitesse: (vitesse: number) => void; changerMuet: () => void; changerVolume: (volume: number) => void; changerBoucle: () => void; recharger: () => void;
 };
 
-export function useLecteur(dureeConnue: number | null): Lecteur {
+export function useLecteur(dureeConnue: number | null, imagesParS: number | null = null): Lecteur {
 	const [video, setVideo] = useState<HTMLVideoElement | null>(null);
-	const [etat, setEtat] = useState({ pret: false, panne: false, lecture: false, dureeS: 0, vitesse: 1, muet: false, format: 9 / 16 });
+	const [etat, setEtat] = useState({ pret: false, panne: false, lecture: false, dureeS: 0, vitesse: 1, muet: false, volume: 1, boucle: false, format: 9 / 16 });
 	const abonnes = useRef(new Set<() => void>());
 	// Pendant un déplacement, la vidéo rend encore l'ancien instant : on montre celui qui est demandé.
 	const cible = useRef<number | null>(null);
@@ -29,7 +29,7 @@ export function useLecteur(dureeConnue: number | null): Lecteur {
 		let image = 0;
 		const boucle = () => { prevenir(); image = video.paused ? 0 : requestAnimationFrame(boucle); };
 		const relire = () => {
-			setEtat({ pret: video.readyState >= 1, panne: video.error !== null, lecture: !video.paused && !video.ended, dureeS: Number.isFinite(video.duration) ? video.duration : 0, vitesse: video.playbackRate, muet: video.muted, format: video.videoWidth > 0 ? video.videoWidth / video.videoHeight : 9 / 16 });
+			setEtat({ pret: video.readyState >= 1, panne: video.error !== null, lecture: !video.paused && !video.ended, dureeS: Number.isFinite(video.duration) ? video.duration : 0, vitesse: video.playbackRate, muet: video.muted, volume: video.volume, boucle: video.loop, format: video.videoWidth > 0 ? video.videoWidth / video.videoHeight : 9 / 16 });
 			if (!video.paused && image === 0) image = requestAnimationFrame(boucle);
 			if (video.readyState >= 1) dernier.current = { instant: video.currentTime, lisait: !video.paused && !video.ended };
 			prevenir();
@@ -71,7 +71,7 @@ export function useLecteur(dureeConnue: number | null): Lecteur {
 		const lire = () => { video?.play().catch((cause: DOMException) => { if (cause.name !== 'AbortError') console.warn('Lecture refusée', cause.name); }); };
 		const pause = () => video?.pause();
 		return {
-			...etat, dureeS, poser: setVideo, element: () => video, instant,
+			...etat, dureeS, imageS: 1 / (imagesParS || IMAGES_PAR_S), poser: setVideo, element: () => video, instant,
 			suivre: (quand) => { abonnes.current.add(quand); return () => abonnes.current.delete(quand); },
 			lire, pause, basculer: () => (video?.paused === false ? pause() : lire()),
 			aller: (secondes) => {
@@ -83,7 +83,9 @@ export function useLecteur(dureeConnue: number | null): Lecteur {
 			},
 			changerVitesse: (vitesse) => { if (video) { video.defaultPlaybackRate = vitesse; video.playbackRate = vitesse; } },
 			changerMuet: () => { if (video) video.muted = !video.muted; },
+			changerVolume: (volume) => { if (video) { video.volume = Math.max(0, Math.min(1, volume)); video.muted = volume <= 0; } },
+			changerBoucle: () => { if (video) { video.loop = !video.loop; setEtat((avant) => ({ ...avant, boucle: video.loop })); } },
 			recharger: () => { video?.load(); },
 		};
-	}, [video, etat, dureeS, prevenir]);
+	}, [video, etat, dureeS, imagesParS, prevenir]);
 }

@@ -10,6 +10,7 @@ import { Recherche } from './ecrans/recherche/Recherche.tsx';
 import { Reglages } from './ecrans/reglages/Reglages.tsx';
 import { Retours } from './ecrans/retours/Retours.tsx';
 import { Video } from './ecrans/video/Video.tsx';
+import { Depot } from './ecrans/videos/Depot.tsx';
 import { Videos, estVue } from './ecrans/videos/Videos.tsx';
 
 function EcranDe({ route: { chemin, parametres } }: { route: Route }) {
@@ -34,6 +35,7 @@ export function App() {
 		<>
 			<Coquille chemin={route.chemin} rubrique={route.chemin.startsWith('video/') ? 'videos/finir' : route.chemin}><EcranDe route={route} /></Coquille>
 			<Raccourcis />
+			<Depot />
 		</>
 	);
 }

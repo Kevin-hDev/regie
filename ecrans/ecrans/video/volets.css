@@ -1,0 +1,24 @@
+.volet-retours, .saisie-retour, .volet-script, .editeur, .volet-fichiers { display: grid; align-content: start; gap: var(--e5); }
+.volet-retours .ecrire { justify-self: stretch; justify-content: center; }
+.volet-retours li { padding: var(--e3) 0; border-bottom: var(--trait) solid var(--filet); }
+.volet-retours li[data-montre] { background: var(--rayure); }
+.vers-retour { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); gap: var(--e3); width: 100%; }
+.vers-retour .instant { color: var(--accent-texte); }
+.suite-retour { display: flex; align-items: center; gap: var(--e3); font-size: var(--texte-petit); }
+.pousse { flex: 1; }
+.par-ia { border: var(--trait) solid var(--filet-fort); border-radius: var(--rond); padding: 0 var(--e3); color: var(--encre-2); }
+.reponse { font-size: var(--texte-petit); }
+.saisie-retour .boutons { justify-content: start; }
+.volet-script { height: 100%; grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
+.choix-texte, .barre-texte, .mise-de-cote, .choix-fait { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--e3); }
+.editeur { display: flex; flex-direction: column; min-height: 0; }
+.editeur > textarea { flex: 1; min-height: 10rem; width: 100%; resize: none; border: var(--trait) solid var(--filet); border-radius: var(--rayon); background: var(--vide-image); padding: var(--e5); line-height: 1.55; }
+.conflit { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--e4); }
+.conflit > .bandeau { grid-column: 1 / -1; padding-inline: var(--e3); }
+.conflit section, .version-gardee { display: grid; gap: var(--e3); align-content: start; }
+.editeur pre { margin: 0; max-height: 14rem; border: var(--trait) solid var(--filet); border-radius: var(--rayon); padding: var(--e4); font: inherit; white-space: pre-wrap; }
+.volet-fichiers li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--e4); align-items: start; padding: var(--e4) 0; border-bottom: var(--trait) solid var(--filet); }
+/* Le texte du lien s'aligne sur le nom du fichier, pas le bord du bouton. */
+.volet-fichiers li .bouton.lien { margin-inline-start: calc(-1 * var(--e3)); }
+.nom-fichier { overflow-wrap: anywhere; }
+.volet-fichiers .regarde { color: var(--accent-texte); }

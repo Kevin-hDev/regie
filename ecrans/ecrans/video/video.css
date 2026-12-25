@@ -1,0 +1,24 @@
+.finition { display: grid; grid-template-columns: minmax(0, 1fr) min(var(--inspecteur), 100% - var(--voisin-min)); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'bandeau bandeau' 'lecteur inspecteur' 'pistes pistes'; min-height: 0; overflow: auto; }
+.finition > .bandeau { grid-area: bandeau; }
+.finition > .lecteur { grid-area: lecteur; min-height: var(--lecteur-h-min); }
+.finition > .inspecteur { grid-area: inspecteur; display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; border-left: var(--trait) solid var(--filet); background: var(--volet); }
+.finition > .poignee[data-vers='gauche'] { grid-area: inspecteur; justify-self: start; }
+.finition > .pistes { grid-area: pistes; }
+.inspecteur > .capsule.pleine { width: auto; margin: var(--e4) var(--e6) 0; }
+.inspecteur > .volet { padding: var(--e6); }
+.titre-ligne { display: flex; align-items: center; gap: var(--e2); }
+.titre-saisi { width: 100%; border: var(--trait) solid var(--filet-fort); border-radius: var(--rayon); background: var(--vide-image); padding: var(--e2) var(--e4); }
+.voisines { display: flex; }
+.voisines button:disabled { opacity: .35; }
+.point-image { position: absolute; z-index: 2; width: var(--prise); height: var(--prise); margin: calc(var(--prise) / -2) 0 0 calc(var(--prise) / -2); border: var(--anneau) solid var(--manque); border-radius: 50%; box-shadow: var(--ombre-poignee); pointer-events: none; }
+.point-image.saisi { pointer-events: auto; cursor: move; }
+.point-image.saisi:focus-visible { border-radius: 50%; }
+.finition .boutons { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--e3); }
+/* Fenêtre étroite : l'un sous l'autre, et c'est l'écran entier qui défile. */
+@media (max-width: 600px) {
+	.finition { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto; grid-template-areas: 'bandeau' 'lecteur' 'pistes' 'inspecteur'; }
+	.finition > .lecteur { height: 60dvh; }
+	.finition > .inspecteur { border-left: 0; }
+	.finition > .inspecteur > .volet { overflow: visible; }
+	.finition > .poignee { display: none; }
+}

@@ -1,0 +1,59 @@
+.videos { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); overflow: hidden; }
+.videos:has(> .apercu) { grid-template-columns: minmax(0, 1fr) min(var(--apercu), 100% - var(--voisin-min)); }
+.videos > .poignee { grid-area: 1 / 2; }
+.videos > .gauche { display: flex; flex-direction: column; min-height: 0; container-type: inline-size; }
+.videos .gauche > .liste.virtuelle, .videos .gauche > .grille.virtuelle { flex: 1 1 0; height: auto; }
+.videos .gauche > .message { flex: 1; }
+.a-trier { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e4) var(--e6); padding: var(--e4) var(--e8); border-bottom: var(--trait) solid var(--filet); }
+.a-trier > p { flex: 1 1 var(--menu-l); }
+.a-trier > div, .barre-selection { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e4); }
+.barre-selection { padding: var(--e4) var(--e8); border-top: var(--trait) solid var(--filet); }
+.barre-selection > p { margin-inline-end: auto; }
+.ligne-video { display: grid; grid-template-columns: var(--affiche-ligne) minmax(0, 1fr) 6em auto 5.5em; gap: var(--e6); align-items: center; width: 100%; }
+.ligne-video .nom { display: grid; }
+.ligne-video b, .carte-video b, .carte-colonne b { font-weight: 500; }
+.ligne-video .resume { display: none; }
+/* L'état se coupe avec des points de suspension dans une colonne étroite. */
+.ligne-video .coupe > .etat, .carte-colonne .coupe > .etat { display: inline; }
+.ligne-video .coupe > .etat > i, .carte-colonne .coupe > .etat > i { display: inline-block; margin-inline-end: var(--e3); }
+.ligne-video .etats { display: grid; grid-template-columns: 9em 14em; gap: var(--e4); }
+[aria-selected='true'] :is(.ligne-video, .carte-colonne) .discret { color: var(--encre-choisie); }
+.carte-video { display: grid; }
+.carte-video b { margin-top: var(--e4); font-size: var(--texte-petit); }
+.carte-video .discret { font-size: var(--texte-mini); }
+.videos > .apercu { display: flex; flex-direction: column; gap: var(--e6); }
+.apercu > .affiche { width: min(100%, clamp(var(--apercu-min), 48dvh, var(--apercu-max)) * 9 / 16); margin: 0 auto; border-radius: var(--rayon-grand); }
+.apercu h2 { text-wrap: balance; overflow-wrap: anywhere; }
+.apercu dl { display: grid; grid-template-columns: auto 1fr; gap: var(--e3) var(--e6); }
+.apercu dt { color: var(--encre-2); }
+.apercu dd { text-align: end; justify-self: end; min-width: 0; }
+/* L'étape se lit comme les autres détails ; son menu se devine à la flèche. */
+.apercu dd .bouton-menu { height: auto; padding: 0; background: none; font-weight: inherit; }
+.apercu dd .bouton-menu:hover { color: var(--encre-forte); }
+.apercu .pieces { display: grid; gap: var(--e3); }
+.apercu .bouton { width: 100%; }
+.tete-colonnes { display: flex; align-items: center; gap: var(--e6); padding: 0 var(--e8) var(--e4); }
+.colonnes { flex: 1 1 0; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(var(--menu-l), 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--e4); padding: 0 var(--e6) var(--e4); }
+.colonnes > section { display: flex; flex-direction: column; min-height: 0; border-radius: var(--rayon-moyen); background: var(--rayure); }
+.colonnes > section[data-vise] { box-shadow: inset 0 0 0 var(--anneau) var(--accent-anneau); background: var(--survol); }
+.colonnes h2 { display: flex; justify-content: space-between; gap: var(--e4); padding: var(--e4) var(--e6); font-size: var(--texte-petit); }
+.colonnes > section > p { padding: var(--e4) var(--e6); }
+.colonnes .liste.virtuelle { flex: 1 1 0; height: auto; }
+.colonnes .liste > li { padding: 0 var(--e4); }
+.carte-colonne { display: flex; align-items: center; gap: var(--e4); width: 100%; }
+.carte-colonne > div { display: grid; min-width: 0; }
+.fantome { position: fixed; z-index: 20; pointer-events: none; transform: translate(var(--e6), var(--e6)); max-width: var(--menu-l); padding: var(--e3) var(--e6); border-radius: var(--rayon-moyen); background: var(--feuille); box-shadow: var(--ombre-flottante); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Les fichiers déposés, dans leur fenêtre. */
+.deposes > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e4); padding: var(--e2) 0; }
+.deposes b { font-weight: 500; }
+/* Liste étroite : le titre passe avant le reste, et ce qui manque se lit dessous. En em, ces seuils suivent le zoom. */
+@container (max-width: 56em) {
+	.ligne-video { grid-template-columns: var(--affiche-ligne) minmax(0, 1fr) auto 5.5em; }
+	.ligne-video .large { display: none; }
+}
+@container (max-width: 48em) {
+	.ligne-video { grid-template-columns: var(--affiche-ligne) minmax(0, 1fr) auto; }
+	.ligne-video .etats { display: none; }
+	.ligne-video .resume { display: block; font-size: var(--texte-petit); }
+	.ligne-video > .discret { font-size: var(--texte-petit); }
+}

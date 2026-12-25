@@ -1,8 +1,8 @@
 .liste { padding: var(--e2) var(--e4) var(--e8); }
 .liste > li { display: flex; align-items: center; min-height: var(--ligne-liste); padding: 0 var(--e6); border-radius: var(--rayon); }
-.liste > li:nth-child(odd) { background: var(--rayure); }
-.liste > li:hover { background: var(--survol); }
-.liste > li[aria-selected='true'] { background: var(--ligne); color: var(--encre-forte); }
+.liste:not(.virtuelle) > li:nth-child(odd), .liste.virtuelle > li[data-impair] { background: var(--rayure); }
+.liste > li:hover, .liste.virtuelle > li:hover { background: var(--survol); }
+.liste > li[aria-selected='true'], .liste.virtuelle > li[aria-selected='true'] { background: var(--ligne); color: var(--encre-forte); }
 .liste > li[aria-selected='true'] .discret { color: var(--encre-choisie); }
 .liste > li:focus-visible, .grille > li:focus-visible { outline-offset: calc(-1 * var(--e1)); }
 .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--affiche-grille), 1fr)); gap: var(--e8) var(--e7); padding: var(--e8) var(--e9); }
@@ -10,3 +10,13 @@
 .grille > li[aria-selected='true'] .affiche { box-shadow: 0 0 0 var(--e1) var(--fond), 0 0 0 calc(var(--e1) + var(--anneau)) var(--accent); }
 .grille > li:hover .affiche { filter: brightness(1.12); }
 .fin-de-liste { height: var(--trait); }
+/* Liste qui ne dessine que ce qui se voit : ses éléments sont posés à leur place, sur toute la hauteur réservée.
+   `row-gap`, `column-gap` et `grid-auto-columns` ne disposent rien ici : useRangees les lit. Pas de `column-width`,
+   qui couperait la liste en colonnes. */
+.virtuelle { position: relative; height: 100%; min-height: 0; user-select: none; }
+.virtuelle::after { content: ''; display: block; height: var(--total); }
+.virtuelle > li { position: absolute; }
+.liste.virtuelle { display: block; row-gap: var(--ligne-liste); }
+.liste.virtuelle > li { left: var(--e4); right: var(--e4); margin-top: var(--e2); }
+.grille.virtuelle { display: block; grid-auto-columns: var(--affiche-grille); column-gap: var(--e7); row-gap: calc((var(--texte-petit) + var(--texte-mini)) * var(--interligne) + var(--e2) + var(--e8)); padding-block: var(--e6); }
+.grille.virtuelle > li { --largeur: calc((100% - 2 * var(--e9) - (var(--voies) - 1) * var(--e7)) / var(--voies)); width: var(--largeur); left: calc(var(--e9) + var(--voie) * (var(--largeur) + var(--e7))); margin-top: var(--e6); }

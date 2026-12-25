@@ -7,6 +7,8 @@ const changer = (suivantes: HTMLDialogElement[]) => { ouvertes = suivantes; for 
 
 export function ouvrirFenetre(fenetre: HTMLDialogElement): () => void {
 	fenetre.showModal();
+	// Sans cela, le navigateur vise la croix : on arrive dans le champ à remplir, ou sur la fenêtre elle-même.
+	(fenetre.querySelector<HTMLElement>('.corps-feuille :is(input, textarea)') ?? fenetre).focus();
 	changer([...ouvertes, fenetre]);
 	return () => {
 		// Fermée avant de quitter la page : le navigateur rend alors le focus à l'élément qui l'avait.

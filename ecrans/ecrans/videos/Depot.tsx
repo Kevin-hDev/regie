@@ -1,0 +1,117 @@
+// Ce qu'on fait des fichiers déposés sur la fenêtre, et l'ajout de dossier qui n'a pas abouti. Posé une seule fois.
+import { useEffect, useState } from 'react';
+import { useAvis } from '../../composants/Avis.tsx';
+import { Bouton } from '../../composants/Bouton.tsx';
+import { Feuille } from '../../composants/Feuille.tsx';
+import { aller, lienVideo } from '../../coquille/route.ts';
+import { useAction } from '../../donnees/useAction.ts';
+import { usePlateforme } from '../../plateforme/contexte.tsx';
+import type { Depot as Tombe } from '../../plateforme/contrat/Depot.ts';
+import { enErreur } from '../../plateforme/plateforme.ts';
+import { REESSAYER } from '../../textes/etats.ts';
+import { fr } from '../../textes/francais.ts';
+import { AJOUT_RATE, PLUS_TARD, videosAjoutees } from '../../textes/lancement.ts';
+import { AILLEURS, AJOUTER_DOSSIER, AJOUTER_SON_DOSSIER, COPIER, DEJA_SUIVI, DEPOSEE, EXAMEN_DEPOT, OUVRIR_COURT, etAutres } from '../../textes/videos.ts';
+import { ajouterSource, oublierAjout, useAjout } from '../lancement/attente.ts';
+import { ExamenSource, useExamen } from '../lancement/ExamenSource.tsx';
+
+/** La fenêtre d'ajout d'un dossier, avec ce que Régie y trouve. */
+export function AjoutDossier({ lieu, quandFerme }: { lieu: string; quandFerme: () => void }) {
+	const examen = useExamen(lieu);
+	const { agir, enCours } = useAction();
+	const dire = useAvis();
+	const [erreur, setErreur] = useState<string | null>(null);
+	const { pret, decoupe } = examen;
+	const ajouter = async () => {
+		setErreur(null);
+		try {
+			const bilan = await agir({ type: 'ajouter_source', lieu, nom: pret!.nom, decoupe });
+			dire(videosAjoutees(bilan.ajoutees));
+			quandFerme();
+		} catch (cause) {
+			setErreur(enErreur(cause).message);
+		}
+	};
+	return (
+		<Feuille large titre={AJOUTER_DOSSIER} quandFerme={quandFerme} actions={pret && <Bouton genre="fort" enCours={enCours} onClick={ajouter}>{AJOUTER_DOSSIER}</Bouton>}>
+			{erreur && <p className="erreur" role="alert">{fr(erreur)}</p>}
+			<ExamenSource examen={examen} />
+		</Feuille>
+	);
+}
+
+function AjoutRate() {
+	const plateforme = usePlateforme();
+	const ajout = useAjout();
+	if (ajout === null || ajout.erreur === null) return null;
+	return (
+		<Feuille titre={AJOUT_RATE} quandFerme={oublierAjout} actions={<><Bouton onClick={oublierAjout}>{PLUS_TARD}</Bouton><Bouton genre="fort" onClick={() => void ajouterSource(plateforme, ajout.source)}>{REESSAYER}</Bouton></>}>
+			<p className="chemin">{ajout.source.lieu}</p>
+			<p role="alert">{fr(ajout.erreur)}</p>
+		</Feuille>
+	);
+}
+
+export function Depot() {
+	const plateforme = usePlateforme();
+	const { agir, enCours } = useAction();
+	const dire = useAvis();
+	const [tombes, setTombes] = useState<Tombe[] | 'examen' | null>(null);
+	const [dossier, setDossier] = useState<string | null>(null);
+
+	useEffect(() => plateforme.quandDepot((lieux) => {
+		setTombes('examen');
+		plateforme.agir({ type: 'examiner_depot', lieux }).then((trouves) => {
+			const [seul] = trouves;
+			// Un seul fichier déjà connu, ou un seul dossier : la suite ne fait pas de doute.
+			if (trouves.length === 1 && seul.type === 'connu' && seul.video !== null) { setTombes(null); return aller(lienVideo(seul.video)); }
+			if (trouves.length === 1 && seul.type === 'dossier') { setTombes(null); return setDossier(seul.lieu); }
+			setTombes(trouves.length === 0 ? null : trouves);
+		}, (cause: unknown) => { setTombes(null); dire(enErreur(cause).message, { erreur: true }); });
+	}), [plateforme, dire]);
+
+	const fermer = () => setTombes(null);
+	const ailleurs = Array.isArray(tombes) ? tombes.filter((un) => un.type === 'ailleurs') : [];
+	const copier = async () => {
+		try {
+			const bilan = await agir({ type: 'copier_dans_atelier', lieux: ailleurs.map(({ lieu }) => lieu) });
+			dire(videosAjoutees(bilan.ajoutees));
+			fermer();
+		} catch (cause) {
+			dire(enErreur(cause).message, { erreur: true });
+		}
+	};
+	// Le dossier qui contient le premier fichier déposé.
+	const parent = ailleurs[0]?.lieu.replace(/[/\\][^/\\]*$/, '') ?? '';
+
+	return (
+		<>
+			<AjoutRate />
+			{dossier !== null && <AjoutDossier key={dossier} lieu={dossier} quandFerme={() => setDossier(null)} />}
+			{tombes !== null && (
+				<Feuille titre={DEPOSEE} quandFerme={fermer} actions={ailleurs.length > 0 && (
+					<>
+						<Bouton onClick={() => { fermer(); setDossier(parent); }}>{AJOUTER_SON_DOSSIER}</Bouton>
+						<Bouton genre="fort" enCours={enCours} onClick={copier}>{COPIER}</Bouton>
+					</>
+				)}>
+					{tombes === 'examen' ? <p role="status">{EXAMEN_DEPOT}</p> : (
+						<>
+							{ailleurs.length > 0 && <p>{fr(AILLEURS)}</p>}
+							<ul className="deposes">
+								{tombes.slice(0, 8).map((un) => (
+									<li key={un.type === 'connu' ? un.nom : un.lieu}>
+										<b className="coupe">{un.nom}</b>
+										{un.type === 'connu' && (un.video === null ? <span className="discret petit">{fr(DEJA_SUIVI)}</span> : <Bouton genre="lien" onClick={() => { fermer(); aller(lienVideo(un.video!)); }}>{OUVRIR_COURT}</Bouton>)}
+										{un.type === 'dossier' && <Bouton genre="lien" onClick={() => { fermer(); setDossier(un.lieu); }}>{AJOUTER_DOSSIER}</Bouton>}
+									</li>
+								))}
+							</ul>
+							{tombes.length > 8 && <p className="discret petit">{etAutres(tombes.length - 8)}</p>}
+						</>
+					)}
+				</Feuille>
+			)}
+		</>
+	);
+}

@@ -17,6 +17,7 @@ pub enum Reponse {
     Travaux(Vec<Travail>),
 
     ChoisirAtelier(AtelierVu),
+    RetrouverAtelier(AtelierVu),
     EssayerExemple(AtelierVu),
     QuitterExemple(Demarrage),
     ExaminerSource(Proposition),
@@ -31,7 +32,7 @@ pub enum Reponse {
     Classer(Fait),
     Renommer(Fait),
     Designer(Fait),
-    RetirerVideo(Fait),
+    RetirerVideos(Fait),
 
     AjouterRetour(Fait),
     ModifierRetour(Fait),

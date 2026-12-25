@@ -75,16 +75,16 @@ impl Action {
     pub fn verifier(&self) -> Result<(), Erreur> {
         match self {
             Self::Demarrage {} | Self::Videos {} | Self::Historique {} | Self::Travaux {} | Self::RelireSources {} | Self::EssayerExemple {} | Self::QuitterExemple {} => Ok(()),
-            Self::Video { .. } | Self::RetirerSource { .. } | Self::RetirerVideo { .. } | Self::RetirerRetour { .. } | Self::ArreterTravail { .. } | Self::Annuler { .. } => Ok(()),
+            Self::Video { .. } | Self::RetirerSource { .. } | Self::RetirerRetour { .. } | Self::ArreterTravail { .. } | Self::Annuler { .. } => Ok(()),
             Self::LireTexte { chemin: c, .. } | Self::LireVersion { chemin: c, .. } | Self::PreparerLecture { chemin: c, .. } => chemin(c),
             Self::Rechercher { texte } if texte.chars().count() > RECHERCHE_CARACTERES => Err(refus("Cette recherche est trop longue.")),
             Self::Rechercher { .. } => Ok(()),
-            Self::ChoisirAtelier { lieu, .. } | Self::ExaminerSource { lieu, .. } | Self::RetrouverSource { lieu, .. } => chemin(lieu),
+            Self::ChoisirAtelier { lieu, .. } | Self::RetrouverAtelier { lieu } | Self::ExaminerSource { lieu, .. } | Self::RetrouverSource { lieu, .. } => chemin(lieu),
             Self::AjouterSource { lieu, nom: n, .. } => chemin(lieu).and_then(|()| nom(n, "Le nom de la source")),
             Self::ExaminerDepot { lieux: l } | Self::CopierDansAtelier { lieux: l } => lieux(l),
             Self::ChangerListes { listes: l } => listes(l),
-            Self::Classer { videos, .. } if videos.is_empty() || videos.len() > VIDEOS_MAX => Err(refus("Choisis au moins une vidéo.")),
-            Self::Classer { .. } => Ok(()),
+            Self::Classer { videos, .. } | Self::RetirerVideos { videos } if videos.is_empty() || videos.len() > VIDEOS_MAX => Err(refus("Choisis au moins une vidéo.")),
+            Self::Classer { .. } | Self::RetirerVideos { .. } => Ok(()),
             Self::Renommer { titre, .. } => nom(titre, "Le titre"),
             Self::Designer { chemin: c, .. } => c.as_deref().map_or(Ok(()), chemin),
             Self::AjouterRetour { instant_s, texte, point: p, .. } => {

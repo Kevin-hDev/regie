@@ -1,5 +1,5 @@
 //! Ce que les écrans reçoivent. Calculé à la demande, jamais écrit sur le disque.
-use crate::{Decoupe, Exigence, Fiche, FicheAtelier, Id, Role};
+use crate::{Decoupe, Exigence, Fiche, FicheAtelier, Id, ListeEtapes, Modele, Role};
 use serde::Serialize;
 use std::collections::BTreeMap;
 use ts_rs::TS;
@@ -29,6 +29,13 @@ pub struct AtelierVu {
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[ts(export)]
+pub struct ModeleVu {
+    pub modele: Modele,
+    pub liste: ListeEtapes,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
+#[ts(export)]
 pub struct Demarrage {
     pub version_appli: String,
     /// null au premier lancement, ou si l'atelier n'est plus à sa place.
@@ -37,6 +44,8 @@ pub struct Demarrage {
     pub atelier_perdu: Option<String>,
     /// Le dossier proposé pour un nouvel atelier. Déjà autorisé.
     pub propose: String,
+    /// Les listes d'étapes toutes faites, dans l'ordre où les proposer.
+    pub modeles: Vec<ModeleVu>,
     /// Fiches que l'appli n'a pas pu lire : mises de côté, jamais effacées.
     pub illisibles: Vec<String>,
     /// Copies « en conflit » laissées par iCloud, OneDrive ou Dropbox : montrées, jamais fusionnées toutes seules.

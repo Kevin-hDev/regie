@@ -38,7 +38,7 @@ fn chaque_action_s_annule() {
         json!({ "type": "changer_listes", "listes": listes }),
         json!({ "type": "ecrire_texte", "video": id, "chemin": "v0/script.txt", "contenu": "après", "empreinte": lu.empreinte }),
         json!({ "type": "creer_texte", "video": id, "nom": "notes", "role": "legende" }),
-        json!({ "type": "retirer_video", "video": id }),
+        json!({ "type": "retirer_videos", "videos": [id] }),
         json!({ "type": "retirer_source", "source": "s" }),
     ] {
         let avant = photo(&banc, &id);

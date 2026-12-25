@@ -1,14 +1,15 @@
 // Les pistes sous la vidéo : une règle en secondes, une tête de lecture, et un rail par piste.
 import { useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { fr } from '../textes/francais.ts';
-import { duree, horloge } from '../textes/temps.ts';
+import { duree } from '../textes/temps.ts';
+import { horloge } from '../textes/temps.ts';
 import { useInstant } from './useInstant.ts';
 import type { Lecteur } from './useLecteur.ts';
 import './pistes.css';
 
 export type Repere = { cle: string; instantS: number; nom: string; ouvert: boolean; aller: () => void };
 
-const PAS = [1, 2, 5, 10, 15, 30, 60, 120];
+const PAS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200];
 const graduations = (dureeS: number, combien: number) => {
 	const pas = PAS.find((possible) => dureeS / possible <= combien) ?? PAS.at(-1)!;
 	return Array.from({ length: Math.floor(dureeS / pas) + 1 }, (_, rang) => rang * pas).filter((instant) => instant < dureeS * 0.92);
@@ -61,7 +62,8 @@ function Regle({ lecteur, reperes, zoom }: { lecteur: Lecteur; reperes: Repere[]
 	const { dureeS } = lecteur;
 	const instant = useInstant(lecteur, 0.1);
 	const surTouche = (evenement: KeyboardEvent) => {
-		const pas = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10, Home: -dureeS, End: dureeS }[evenement.key];
+		const court = evenement.shiftKey ? 5 : 1;
+		const pas = { ArrowRight: court, ArrowUp: court, ArrowLeft: -court, ArrowDown: -court, PageUp: 10, PageDown: -10, Home: -dureeS, End: dureeS }[evenement.key];
 		if (pas === undefined) return;
 		evenement.preventDefault();
 		lecteur.aller(lecteur.instant() + pas);
@@ -69,7 +71,7 @@ function Regle({ lecteur, reperes, zoom }: { lecteur: Lecteur; reperes: Repere[]
 	return (
 		<div className="regle">
 			<div className="graduations" role="slider" tabIndex={0} aria-label="Instant de la vidéo" aria-valuemin={0} aria-valuemax={Math.round(dureeS)} aria-valuenow={Math.round(instant)} aria-valuetext={fr(duree(instant, { dixieme: true }))} onKeyDown={surTouche} {...balayer(lecteur)}>
-				{graduations(dureeS, 10 * zoom).map((graduation) => <span key={graduation} style={{ left: partDe(graduation, dureeS) }}>{horloge(graduation)}</span>)}
+				{graduations(dureeS, 10 * zoom).map((graduation) => <span key={graduation} style={{ left: partDe(graduation, dureeS) }}>{horloge(graduation, { long: dureeS >= 3600 })}</span>)}
 			</div>
 			{reperes.map(({ cle, instantS, nom, ouvert, aller }) => <button key={cle} type="button" className="repere" data-ouvert={ouvert || undefined} style={{ left: partDe(instantS, dureeS) }} aria-label={fr(nom)} onClick={aller}><i aria-hidden /></button>)}
 		</div>

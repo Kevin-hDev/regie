@@ -18,6 +18,9 @@ fn le_premier_lancement_propose_un_dossier_deja_autorise() {
     let banc = Banc::nu();
     let vu = demarrage(&banc.regie);
     assert!(vu.atelier.is_none() && vu.atelier_perdu.is_none());
+    let modeles: Vec<_> = vu.modeles.iter().map(|m| (m.modele, m.liste.nom.as_str(), m.liste.etapes.len())).collect();
+    use regie_formats::Modele::*;
+    assert_eq!(modeles, [(VideoCourte, "Vidéo courte", 5), (VideoLongue, "Vidéo longue", 6), (Podcast, "Podcast", 5), (Vide, "Vide", 2)]);
     banc.ok(json!({ "type": "choisir_atelier", "lieu": vu.propose, "modele": "video_courte" }));
     let atelier = demarrage(&banc.regie).atelier.unwrap();
     assert_eq!(atelier.fiche.listes[0].nom, "Vidéo courte");
@@ -62,6 +65,15 @@ fn un_atelier_deplace_est_dit_perdu() {
     banc.regie = ouvrir(banc.dossier.path(), "ordi");
     let vu = demarrage(&banc.regie);
     assert!(vu.atelier.is_none() && vu.atelier_perdu.is_some());
+    // Un dossier sans atelier est refusé et reste tel quel ; le bon est repris avec ses étapes.
+    fs::create_dir(banc.chemin("vide")).unwrap();
+    let vide = banc.autoriser("vide");
+    assert_eq!(code(banc.agir(json!({ "type": "retrouver_atelier", "lieu": vide }))), CodeErreur::Introuvable);
+    assert_eq!(fs::read_dir(banc.chemin("vide")).unwrap().count(), 0);
+    let lieu = banc.autoriser("ailleurs");
+    let Reponse::RetrouverAtelier(retrouve) = banc.ok(json!({ "type": "retrouver_atelier", "lieu": lieu })) else { unreachable!() };
+    assert_eq!(retrouve.fiche.listes[0].nom, "Vidéo courte");
+    assert!(demarrage(&banc.regie).atelier_perdu.is_none());
 }
 
 #[test]
@@ -98,7 +110,7 @@ fn une_version_plus_recente_est_en_lecture_seule() {
     let id = banc.poser_fiches(1).remove(0);
     banc.ailleurs(&id, |f| f.version = 2);
     banc.relancer();
-    for demande in [json!({ "type": "renommer", "video": id, "titre": "Autre" }), json!({ "type": "retirer_video", "video": id })] {
+    for demande in [json!({ "type": "renommer", "video": id, "titre": "Autre" }), json!({ "type": "retirer_videos", "videos": [id] })] {
         assert_eq!(code(banc.agir(demande)), CodeErreur::FichierIllisible);
     }
     assert_eq!(banc.fiche(&id).titre, "Vidéo 0");

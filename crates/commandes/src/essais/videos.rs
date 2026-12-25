@@ -131,8 +131,16 @@ fn une_video_retiree_est_ignoree_a_la_relecture_et_l_annulation_l_oublie() {
     let banc = Banc::pret();
     let ids = banc.poser_fiches(2);
     let ignores = |banc: &Banc| crate::atelier::lire_fiche_atelier(&banc.chemin("Regie")).unwrap().sources.remove(0).ignores;
-    banc.ok(json!({ "type": "retirer_video", "video": ids[0] }));
+    banc.ok(json!({ "type": "retirer_videos", "videos": [ids[0]] }));
     assert_eq!(ignores(&banc), ["v0"]);
     banc.ok(json!({ "type": "annuler", "action": null }));
     assert!(ignores(&banc).is_empty() && banc.fichier_fiche(&ids[0]).is_file());
+    // Plusieurs à la fois : un seul geste, donc une seule annulation. Une inconnue dans le lot : rien n'est retiré.
+    let inconnue = "00000000-0000-4000-8000-000000000000";
+    assert_eq!(code(banc.agir(json!({ "type": "retirer_videos", "videos": [ids[0], inconnue] }))), CodeErreur::Introuvable);
+    assert!(ignores(&banc).is_empty() && banc.fichier_fiche(&ids[0]).is_file());
+    banc.ok(json!({ "type": "retirer_videos", "videos": ids }));
+    assert_eq!(ignores(&banc).into_iter().collect::<std::collections::BTreeSet<_>>(), ["v0".into(), "v1".into()].into());
+    banc.ok(json!({ "type": "annuler", "action": null }));
+    assert!(ignores(&banc).is_empty() && ids.iter().all(|id| banc.fichier_fiche(id).is_file()));
 }

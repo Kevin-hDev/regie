@@ -1,0 +1,45 @@
+// Les retours : sur une vidéo, et l'écran qui les réunit.
+import type { EtatRetour } from '../plateforme/contrat/EtatRetour.ts';
+import { fr } from './francais.ts';
+
+export const ECRIRE = 'Écrire un retour ici';
+export const reprendreLeRetour = (instant: string): string => `Reprendre ton retour à ${instant}`;
+export const AUCUN = "Aucun retour. Appuie sur R pendant la lecture pour en écrire un à l'instant que tu vois.";
+export const nouveauRetour = (instant: string): string => `Ton retour à ${instant}`;
+export const correction = (instant: string): string => `Corriger ton retour de ${instant}`;
+export const A_CHANGER = "Ce qu'il faut changer";
+export const AIDE_SAISIE = 'Entrée enregistre, Maj+Entrée va à la ligne, Échap ferme en gardant le texte.';
+export const TOUCHER = "Touche l'image pour montrer un endroit.";
+export const MONTRER_ENDROIT = 'Montrer un endroit';
+export const ENDROIT_MONTRE = "Endroit montré sur l'image.";
+export const ENLEVER = "L'enlever";
+export const endroit = (x: number, y: number): string => fr(`Endroit montré : ${Math.round(x * 100)} % en largeur, ${Math.round(y * 100)} % en hauteur. Les flèches le déplacent.`);
+export const ENREGISTRER = 'Enregistrer';
+export const FERMER = 'Fermer';
+export const JETER = 'Jeter';
+export const BROUILLON_JETE = 'Texte effacé';
+export const AJOUTE = 'Retour ajouté';
+export const CORRIGE = 'Retour corrigé';
+export const retourA = (instant: string, texte: string): string => `Retour à ${instant} : ${texte.slice(0, 80)}`;
+export const ETATS: Record<EtatRetour, { texte: string; genre: 'manque' | 'fait' | 'neutre' }> = { ouvert: { texte: 'Ouvert', genre: 'manque' }, fait: { texte: 'Fait', genre: 'fait' }, clos: { texte: 'Clos', genre: 'neutre' } };
+export const PAR_IA = 'Écrit par une IA';
+export const ACTIONS = 'Actions sur ce retour';
+export const CORRIGER = 'Modifier le texte';
+export const FAIT = 'Marquer comme fait';
+export const FAIT_AVEC = 'Fait, avec une réponse…';
+export const CLORE = 'Clore';
+export const ROUVRIR = 'Rouvrir';
+export const RETIRER = 'Retirer';
+export const MARQUE_FAIT = 'Retour marqué comme fait';
+export const MARQUE_CLOS = 'Retour clos';
+export const ROUVERT = 'Retour rouvert';
+export const RETIRE = 'Retour retiré';
+export const REPONSE = 'Réponse';
+export const REPONSE_AIDE = "Ce qui a été fait. Facultatif : tu peux laisser vide.";
+export const VALIDER = 'Marquer comme fait';
+export const ANNULER_SAISIE = 'Renoncer';
+
+export const LISTE = 'Vidéos avec des retours ouverts';
+export const AUCUN_OUVERT = "Aucun retour ouvert. Ouvre une vidéo et appuie sur R pendant la lecture pour en écrire un.";
+export const SEULS_OUVERTS = 'Seuls les retours ouverts sont réunis ici. Les autres se voient sur chaque vidéo.';
+export const ouvrirAu = (titre: string, instant: string): string => `Ouvrir « ${titre} » à ${instant}`;
