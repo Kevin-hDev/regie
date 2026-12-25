@@ -7,6 +7,8 @@ export const TITRES = {
 	programmees: 'Programmées',
 	publiees: 'En ligne',
 	calendrier: 'Calendrier',
+	chiffres: 'Chiffres',
+	idees: 'Idées',
 	retours: 'Retours',
 	musiques: 'Musiques',
 	bruitages: 'Bruitages',

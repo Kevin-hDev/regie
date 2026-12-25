@@ -1,0 +1,18 @@
+.chiffres { display: flex; flex-direction: column; }
+.chiffres > * { flex: none; }
+.choix-chiffres { display: flex; flex-wrap: wrap; gap: var(--e5) var(--e6); padding: var(--e6) var(--e8); }
+.choix-chiffres .capsule { max-width: 100%; }
+@media (max-width: 600px) { .choix-chiffres { padding-inline: var(--e6); } }
+.graphiques { padding: var(--e3) var(--e8) var(--e7); }
+.graphique figcaption { padding-bottom: var(--e3); }
+.graphique figcaption b { font-weight: 600; }
+.graphique .rien { display: grid; align-content: center; padding: var(--e8) 0; }
+.toile { position: relative; touch-action: pan-y; }
+.graphique svg text { fill: var(--encre-2); font-size: var(--texte-mini); }
+.graphique .trait { stroke: var(--filet); }
+.graphique .repere { stroke: var(--filet-fort); }
+.graphique .point { fill: var(--accent); stroke: var(--fond); stroke-width: 2; paint-order: stroke; }
+.lecture-point { position: absolute; top: 0; display: grid; width: max-content; max-width: var(--menu-l); margin-inline-start: var(--e5); padding: var(--e4) var(--e5); border-radius: var(--rayon-moyen); background: var(--opaque); box-shadow: var(--ombre-flottante); font-size: var(--texte-petit); pointer-events: none; z-index: 3; }
+.lecture-point[data-gauche] { transform: translateX(-100%); margin-inline-start: calc(-1 * var(--e5)); }
+.lecture-point b { color: var(--encre-forte); font-size: var(--texte); }
+.chiffres .tableau { overflow-y: visible; border-top: var(--trait) solid var(--filet); }

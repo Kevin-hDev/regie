@@ -4,6 +4,7 @@ import { Bouton } from '../../composants/Bouton.tsx';
 import { Champ } from '../../composants/Champ.tsx';
 import { ChampDate } from '../../composants/ChampDate.tsx';
 import { Interrupteur } from '../../composants/Interrupteur.tsx';
+import { LIEN } from '../../donnees/lien.ts';
 import { MINUTE_MS } from '../../donnees/useMaintenant.ts';
 import { useSorties, type Constat } from '../../donnees/useSorties.ts';
 import { LIEN_CARACTERES } from '../../plateforme/contrat/bornes.ts';
@@ -15,8 +16,6 @@ import { ecrireMoment, lireMoment, type Moment } from '../../textes/saisieDate.t
 import * as T from '../../textes/sorties.ts';
 import { FeuilleSortie } from './FeuilleSortie.tsx';
 
-/** Comme le moteur, à la frontière : `https://`, puis quelque chose, sans espace. */
-const LIEN = /^https:\/\/[^\s\p{Cc}]+$/u;
 type Ligne = { reseau: Reseau; oui: boolean; lien: string };
 type Props = { video: VideoVue; reseaux: Reseau[]; /** Le seul coché au départ ; sinon, tous. */ dit?: Reseau; compte?: Compte | null; quandFerme: () => void };
 

@@ -1,0 +1,9 @@
+.tri-idees { display: flex; flex-wrap: wrap; gap: var(--e5) var(--e6); padding: var(--e6) var(--e8) 0; }
+@media (max-width: 600px) { .tri-idees { padding-inline: var(--e6); } }
+.idees-notees { max-width: 52rem; padding: var(--e4) var(--e9) var(--e10); }
+.idees-notees > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--e6); align-items: start; padding: var(--e6) 0; border-bottom: var(--trait) solid var(--filet); }
+.idee-notee { display: grid; gap: var(--e2); justify-items: start; min-width: 0; }
+.idees-notees :is(.phrase, a, p) { overflow-wrap: anywhere; }
+.idee-notee .notes { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.feuille-idee { display: grid; gap: var(--e6); }
+@media (max-width: 600px) { .idees-notees { padding-inline: var(--e6); } }

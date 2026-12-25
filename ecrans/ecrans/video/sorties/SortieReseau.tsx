@@ -7,6 +7,7 @@ import { etatDe } from '../../../donnees/sorties.ts';
 import { MINUTE_MS } from '../../../donnees/useMaintenant.ts';
 import { usePlateforme } from '../../../plateforme/contexte.tsx';
 import type { Compte } from '../../../plateforme/contrat/Compte.ts';
+import type { Releve } from '../../../plateforme/contrat/Releve.ts';
 import type { Reseau } from '../../../plateforme/contrat/Reseau.ts';
 import type { Sortie } from '../../../plateforme/contrat/Sortie.ts';
 import { enErreur } from '../../../plateforme/plateforme.ts';
@@ -14,10 +15,11 @@ import { nomReseau } from '../../../textes/controle.ts';
 import { fr } from '../../../textes/francais.ts';
 import * as T from '../../../textes/sorties.ts';
 import { MarqueSortie } from '../../sorties/MarqueSortie.tsx';
+import { Releves } from './Releves.tsx';
 
-type Props = { reseau: Reseau; compte: Compte | null; sortie?: Sortie; maintenant: number; occupe: boolean; planifier: () => void; constater: () => void; retirer: () => void };
+type Props = { reseau: Reseau; compte: Compte | null; sortie?: Sortie; maintenant: number; occupe: boolean; planifier: () => void; constater: () => void; retirer: () => void; noter: (releve: Releve | null) => void };
 
-export function SortieReseau({ reseau, compte, sortie, maintenant, occupe, planifier, constater, retirer }: Props) {
+export function SortieReseau({ reseau, compte, sortie, maintenant, occupe, planifier, constater, retirer, noter }: Props) {
 	const plateforme = usePlateforme();
 	const dire = useAvis();
 	const nom = nomReseau(reseau, compte);
@@ -43,6 +45,7 @@ export function SortieReseau({ reseau, compte, sortie, maintenant, occupe, plani
 			{etat === 'a_confirmer' && <p className="question">{fr(T.EST_ELLE_EN_LIGNE)}</p>}
 			{etat === 'en_ligne' && prevue_le !== null && Math.abs(Date.parse(prevue_le) - Date.parse(le)) >= MINUTE_MS && <p className="discret petit">{fr(T.etaitPrevue(prevue_le, maintenant))}</p>}
 			{etat === 'en_ligne' && <p className="discret petit lien-note">{lien === '' ? fr(T.SANS_LIEN) : lien}</p>}
+			{etat === 'en_ligne' && <Releves nom={nom} sortie={sortie!} noter={noter} />}
 			{/* Un bouton qui change de rôle sous le clavier ferait autre chose au second appui : chaque état a les siens. */}
 			<div key={etat} className="boutons">
 				{etat === 'en_ligne' ? (

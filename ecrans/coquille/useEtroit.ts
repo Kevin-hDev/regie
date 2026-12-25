@@ -1,7 +1,12 @@
 import { useSyncExternalStore } from 'react';
 
-/** En dessous, la barre passe devant l'écran au lieu de le pousser. */
-const ETROIT = matchMedia('(max-width: 860px)');
-const suivre = (quand: () => void) => { ETROIT.addEventListener('change', quand); return () => ETROIT.removeEventListener('change', quand); };
+const jusqua = (largeur: number) => {
+	const requete = matchMedia(`(max-width: ${largeur}px)`);
+	const suivre = (quand: () => void) => { requete.addEventListener('change', quand); return () => requete.removeEventListener('change', quand); };
+	return (): boolean => useSyncExternalStore(suivre, () => requete.matches);
+};
 
-export const useEtroit = (): boolean => useSyncExternalStore(suivre, () => ETROIT.matches);
+/** En dessous, la barre passe devant l'écran au lieu de le pousser. */
+export const useEtroit = jusqua(860);
+/** En dessous, une barre d'outils chargée n'a plus la place de son titre et de sa recherche. */
+export const useSerre = jusqua(960);

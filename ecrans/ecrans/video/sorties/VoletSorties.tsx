@@ -6,19 +6,22 @@ import { estAClasser, sortiesDe } from '../../../donnees/sorties.ts';
 import { useLecture } from '../../../donnees/useLecture.ts';
 import { useMaintenant } from '../../../donnees/useMaintenant.ts';
 import { useSorties } from '../../../donnees/useSorties.ts';
+import type { Releve } from '../../../plateforme/contrat/Releve.ts';
 import type { Reseau } from '../../../plateforme/contrat/Reseau.ts';
 import type { VideoDetail } from '../../../plateforme/contrat/VideoDetail.ts';
+import { nomReseau } from '../../../textes/controle.ts';
 import { fr } from '../../../textes/francais.ts';
 import * as T from '../../../textes/sorties.ts';
 import { AClasser } from '../../sorties/AClasser.tsx';
 import { EnLigne } from '../../sorties/EnLigne.tsx';
 import { Planifier } from '../../sorties/Planifier.tsx';
 import { reseauxDe } from '../../sorties/reseaux.ts';
+import { FeuilleReleve } from './FeuilleReleve.tsx';
 import { SortieReseau } from './SortieReseau.tsx';
 import './voletSorties.css';
 
 /** Quelle feuille est ouverte, et pour quel réseau ; `reseau` null : plusieurs à la fois. */
-type Ouverte = { quoi: 'planifier' | 'constater'; reseau: Reseau } | { quoi: 'planifier'; reseau: null };
+type Ouverte = { quoi: 'planifier' | 'constater'; reseau: Reseau } | { quoi: 'planifier'; reseau: null } | { quoi: 'releve'; reseau: Reseau; releve: Releve | null };
 
 export function VoletSorties({ detail }: { detail: VideoDetail }) {
 	const { vue, fiche } = detail;
@@ -45,7 +48,7 @@ export function VoletSorties({ detail }: { detail: VideoDetail }) {
 		<ul>
 			{reseaux.map((reseau) => (
 				<SortieReseau key={reseau} reseau={reseau} compte={compte} sortie={fiche.sorties[reseau]} maintenant={maintenant} occupe={enRoute.length > 0}
-					planifier={() => ouvrir({ quoi: 'planifier', reseau })} constater={() => ouvrir({ quoi: 'constater', reseau })} retirer={() => { suivie.current = reseau; void planifier(fiche.id, [reseau], null); }} />
+					planifier={() => ouvrir({ quoi: 'planifier', reseau })} constater={() => ouvrir({ quoi: 'constater', reseau })} noter={(releve) => ouvrir({ quoi: 'releve', reseau, releve })} retirer={() => { suivie.current = reseau; void planifier(fiche.id, [reseau], null); }} />
 			))}
 		</ul>
 	);
@@ -60,6 +63,7 @@ export function VoletSorties({ detail }: { detail: VideoDetail }) {
 			</div>
 			{ouverte?.quoi === 'planifier' && <Planifier video={vue} sortie={ouverte.reseau && prevue ? { le: prevue, reseaux: [ouverte.reseau] } : undefined} reseau={ouverte.reseau ?? undefined} quandFerme={fermer} />}
 			{ouverte?.quoi === 'constater' && <EnLigne video={vue} reseaux={ensemble(ouverte.reseau)} dit={ouverte.reseau} compte={compte} quandFerme={fermer} />}
+			{ouverte?.quoi === 'releve' && <FeuilleReleve video={vue} reseau={ouverte.reseau} nom={nomReseau(ouverte.reseau, compte)} releve={ouverte.releve} quandFerme={fermer} />}
 		</Zone>
 	);
 }

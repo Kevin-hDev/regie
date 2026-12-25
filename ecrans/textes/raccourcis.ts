@@ -1,11 +1,13 @@
 // Ce que « ? » montre, et le geste « / » qui mène à la recherche.
+import { dansFenetre } from '../plateforme/dansFenetre.ts';
+
 const SUR_MAC = /Mac/.test(globalThis.navigator?.userAgent ?? '');
 const COMMANDE = SUR_MAC ? '⌘' : 'Ctrl';
 /** La combinaison telle qu'une infobulle l'écrit sur cet ordinateur : « ⇧⌘Z » ou « Ctrl + Maj + Z ». */
 export const avecCommande = (touche: string, maj = false): string => (SUR_MAC ? `${maj ? '⇧' : ''}⌘${touche}` : ['Ctrl', ...(maj ? ['Maj'] : []), touche].join(' + '));
 
 export const RACCOURCIS: { titre: string; touches: [touches: string[], effet: string][] }[] = [
-	{ titre: 'Partout', touches: [[['/'], 'Rechercher'], [['Échap'], 'Fermer, ou effacer la recherche'], [['↑', '↓'], "Passer d'une ligne à l'autre"], [['Entrée'], 'Ouvrir la vidéo choisie'], [[COMMANDE, 'Z'], 'Annuler la dernière action'], [['Maj', COMMANDE, 'Z'], 'Rétablir'], [['?'], 'Montrer cette liste'], [[COMMANDE, '+'], "Agrandir l'appli"], [[COMMANDE, '−'], "Réduire l'appli"], [[COMMANDE, '0'], 'Revenir à la taille réelle']] },
+	{ titre: 'Partout', touches: [[['/'], 'Rechercher'], ...(dansFenetre() ? [[[COMMANDE, 'I'], 'Noter une idée'] as [string[], string]] : []), [['Échap'], 'Fermer, ou effacer la recherche'], [['↑', '↓'], "Passer d'une ligne à l'autre"], [['Entrée'], 'Ouvrir la vidéo choisie'], [[COMMANDE, 'Z'], 'Annuler la dernière action'], [['Maj', COMMANDE, 'Z'], 'Rétablir'], [['?'], 'Montrer cette liste'], [[COMMANDE, '+'], "Agrandir l'appli"], [[COMMANDE, '−'], "Réduire l'appli"], [[COMMANDE, '0'], 'Revenir à la taille réelle']] },
 	{ titre: 'Dans la barre de gauche', touches: [[['↑', '↓'], 'Changer de rubrique'], [['Début', 'Fin'], 'Aller à la première ou à la dernière rubrique'], [['→', 'Entrée'], "Aller dans l'écran"], [['←'], 'Revenir à la barre depuis une liste']] },
 	{ titre: 'Dans les colonnes', touches: [[['Alt', '←', '→'], "Changer d'étape la carte choisie"]] },
 	{ titre: 'Dans le calendrier', touches: [[['←', '→', '↑', '↓'], "Passer d'un jour à l'autre"], [['Tab'], 'Aller aux sorties de ce jour'], [['Entrée'], 'Poser une vidéo ce jour-là, ou ouvrir la sortie choisie'], [['Alt', '←', '→'], "Déplacer d'un jour la sortie choisie"], [['Alt', '↑', '↓'], "Déplacer d'une semaine la sortie choisie"]] },

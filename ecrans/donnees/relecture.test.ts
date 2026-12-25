@@ -8,7 +8,7 @@ import { cleDe } from './cles.ts';
 import { creerClient, reprendre } from './client.ts';
 import { poserEtape, relire, relireOuvertes } from './relecture.ts';
 
-const CLES = [['demarrage'], ['videos'], ['video', 'a'], ['video', 'a', 'texte', 's.md'], ['video', 'a', 'paroles'], ['video', 'b'], ['historique'], ['rechercher', 'pain'], ['bibliotheque'], ['element', 'e'], ['travaux'], ['lecons'], ['idees'], ['outil_ecoute']];
+const CLES = [['demarrage'], ['videos'], ['video', 'a'], ['video', 'a', 'texte', 's.md'], ['video', 'a', 'paroles'], ['video', 'b'], ['historique'], ['rechercher', 'pain'], ['bibliotheque'], ['element', 'e'], ['travaux'], ['lecons'], ['idees'], ['chiffres'], ['outil_ecoute']];
 
 function rempli() {
 	const client = creerClient();
@@ -20,7 +20,7 @@ const perimees = (client: ReturnType<typeof creerClient>) => CLES.filter((cle) =
 test('une vidéo qui change relit la liste, sa fiche, ses textes, ses paroles, l’historique, la recherche, où servent les éléments et combien de fois une erreur est revenue', () => {
 	const client = rempli();
 	relire(client, { type: 'videos', videos: ['a'] });
-	assert.deepEqual(perimees(client), ['videos', 'video/a', 'video/a/texte/s.md', 'video/a/paroles', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e', 'lecons']);
+	assert.deepEqual(perimees(client), ['videos', 'video/a', 'video/a/texte/s.md', 'video/a/paroles', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e', 'lecons', 'idees', 'chiffres']);
 	client.clear();
 });
 
@@ -45,6 +45,13 @@ test('les idées qui changent ne relisent qu’elles, l’historique et la reche
 	client.clear();
 });
 
+test('une vidéo changée fait relire les idées et les chiffres', () => {
+	const client = rempli();
+	relire(client, { type: 'videos', videos: ['b'] });
+	assert.ok(perimees(client).includes('idees') && perimees(client).includes('chiffres'));
+	client.clear();
+});
+
 test('videos null relit tout, sauf l’onde et les images d’un fichier qui n’a pas bougé', () => {
 	const client = rempli();
 	const onde = [...cleDe({ type: 'onde', video: 'a', chemin: 'film.mp4' }), '12 lundi'];
@@ -61,7 +68,7 @@ test('videos null relit tout, sauf l’onde et les images d’un fichier qui n�
 test('atelier relit le démarrage, les vidéos, l’historique, la recherche, la bibliothèque et les erreurs à ne plus refaire', () => {
 	const client = rempli();
 	relire(client, { type: 'atelier' });
-	assert.deepEqual(perimees(client), ['demarrage', 'videos', 'video/a', 'video/a/texte/s.md', 'video/a/paroles', 'video/b', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e', 'lecons']);
+	assert.deepEqual(perimees(client), ['demarrage', 'videos', 'video/a', 'video/a/texte/s.md', 'video/a/paroles', 'video/b', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e', 'lecons', 'idees', 'chiffres']);
 	client.clear();
 });
 

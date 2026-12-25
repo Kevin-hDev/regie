@@ -21,7 +21,7 @@ test('la barre montre ses rubriques, leurs nombres et les travaux', async ({ pag
 	const erreurs = suivreErreurs(page);
 	await banc(page);
 	await page.goto('/');
-	await expect(barre(page).getByRole('link')).toHaveText(['Accueil', 'À trier1', 'À finir2', 'Toutes', 'Programmées', 'En ligne', 'Calendrier', 'Retours3', 'Musiques', 'Bruitages', 'Images', 'Erreurs à ne plus refaire', 'Réglages']);
+	await expect(barre(page).getByRole('link')).toHaveText(['Accueil', 'À trier1', 'À finir2', 'Toutes', 'Programmées', 'En ligne', 'Calendrier', 'Chiffres', 'Retours3', 'Idées', 'Musiques', 'Bruitages', 'Images', 'Erreurs à ne plus refaire', 'Réglages']);
 	await expect(barre(page).getByRole('list', { name: 'Travaux en cours' })).toContainText('40');
 	await expect(page.getByRole('heading', { name: 'Accueil' })).toBeVisible();
 	await capture(page, 'coquille-ouverte');
@@ -35,7 +35,7 @@ test('la barre montre ses rubriques, leurs nombres et les travaux', async ({ pag
 test('sans rien à trier ni travail, leurs places disparaissent', async ({ page }) => {
 	await banc(page, { videos: [], travaux: [] });
 	await page.goto('/');
-	await expect(barre(page).getByRole('link')).toHaveText(['Accueil', 'À finir', 'Toutes', 'Programmées', 'En ligne', 'Calendrier', 'Retours', 'Musiques', 'Bruitages', 'Images', 'Erreurs à ne plus refaire', 'Réglages']);
+	await expect(barre(page).getByRole('link')).toHaveText(['Accueil', 'À finir', 'Toutes', 'Programmées', 'En ligne', 'Calendrier', 'Chiffres', 'Retours', 'Idées', 'Musiques', 'Bruitages', 'Images', 'Erreurs à ne plus refaire', 'Réglages']);
 	await expect(page.getByRole('list', { name: 'Travaux en cours' })).toHaveCount(0);
 });
 
@@ -72,8 +72,12 @@ test('tout se fait au clavier : rubriques, recherche, raccourcis, annuler', asyn
 	await page.locator('main').focus();
 	await page.keyboard.press('?');
 	await expect(page.getByRole('dialog', { name: 'Raccourcis du clavier' })).toBeVisible();
+	// Dans un navigateur, ⌘I ne fait rien et ne s'annonce pas : il n'est à Régie que dans sa fenêtre.
+	await expect(page.getByRole('dialog')).not.toContainText('Noter une idée');
 	await capture(page, 'coquille-raccourcis');
 	await page.keyboard.press('Escape');
+	await page.keyboard.press('ControlOrMeta+i');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await page.keyboard.press('ControlOrMeta+z');
 	await expect(page.getByRole('status').filter({ hasText: 'Annulé : Retour ajouté' })).toHaveCount(1);
 	expect(demandes).toContainEqual({ type: 'annuler', action: null });

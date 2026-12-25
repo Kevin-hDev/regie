@@ -1,8 +1,9 @@
-// Les gestes valables partout : « ? », « / », annuler, rétablir, et le zoom dans la fenêtre de l'appli.
+// Les gestes valables partout : « ? », « / », annuler, rétablir, noter une idée, et le zoom dans la fenêtre de l'appli.
 import { Fragment, useEffect, useState } from 'react';
 import { useAvis } from '../composants/Avis.tsx';
 import { Feuille } from '../composants/Feuille.tsx';
 import { useAnnulation } from '../donnees/useAnnulation.ts';
+import { FeuilleIdee } from '../ecrans/idees/FeuilleIdee.tsx';
 import { dansFenetre } from '../plateforme/dansFenetre.ts';
 import { AIDE_TITRE, zoom } from '../textes/coquille.ts';
 import { RACCOURCIS, chercher } from '../textes/raccourcis.ts';
@@ -14,6 +15,7 @@ const SAISIES = 'input:not([type="range"]), textarea';
 
 export function Raccourcis() {
 	const [ouverts, setOuverts] = useState(false);
+	const [idee, setIdee] = useState(false);
 	const dire = useAvis();
 	const { aller } = useAnnulation();
 	// Dans la fenêtre seulement : un navigateur a son propre zoom.
@@ -41,7 +43,9 @@ export function Raccourcis() {
 			const { chemin } = lireRoute(location.hash);
 			const video = chemin.startsWith('video/') ? idVideo(chemin) || null : null;
 			const defaire = () => { const propose = document.querySelector<HTMLElement>('.avis .annuler'); if (propose) propose.click(); else aller('annuler', video); };
-			const faire = commande ? (key.toLowerCase() !== 'z' ? undefined : shiftKey ? () => aller('retablir', video) : defaire) : { '?': () => setOuverts(true), '/': chercher }[key];
+			// Dans un navigateur, ⌘I appartient au navigateur.
+			const noter = key.toLowerCase() === 'i' && !shiftKey && dansFenetre() ? () => setIdee(true) : undefined;
+			const faire = commande ? (key.toLowerCase() !== 'z' ? noter : shiftKey ? () => aller('retablir', video) : defaire) : { '?': () => setOuverts(true), '/': chercher }[key];
 			if (faire === undefined) return;
 			evenement.preventDefault();
 			faire();
@@ -49,6 +53,7 @@ export function Raccourcis() {
 		addEventListener('keydown', surTouche);
 		return () => removeEventListener('keydown', surTouche);
 	}, [aller]);
+	if (idee) return <FeuilleIdee genre="idee" quandFerme={() => setIdee(false)} />;
 	if (!ouverts) return null;
 	return (
 		<Feuille titre={AIDE_TITRE} quandFerme={() => setOuverts(false)}>

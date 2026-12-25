@@ -10,6 +10,8 @@ import { Bibliotheque } from './ecrans/bibliotheque/Bibliotheque.tsx';
 import { rayonDe } from './ecrans/bibliotheque/rayons.ts';
 import { Calendrier } from './ecrans/calendrier/Calendrier.tsx';
 import { Erreurs } from './ecrans/erreurs/Erreurs.tsx';
+import { Chiffres } from './ecrans/chiffres/Chiffres.tsx';
+import { Idees } from './ecrans/idees/Idees.tsx';
 import { AtelierRefuse } from './ecrans/lancement/AtelierRefuse.tsx';
 import { Lancement } from './ecrans/lancement/Lancement.tsx';
 import { Recherche } from './ecrans/recherche/Recherche.tsx';
@@ -28,6 +30,8 @@ function EcranDe({ route: { chemin, parametres } }: { route: Route }) {
 	if (chemin === 'calendrier') return <Calendrier parametres={parametres} />;
 	if (chemin === 'retours') return <Retours />;
 	if (chemin === 'erreurs') return <Erreurs />;
+	if (chemin === 'chiffres') return <Chiffres parametres={parametres} />;
+	if (chemin === 'idees') return <Idees parametres={parametres} />;
 	if (chemin === 'reglages') return <Reglages />;
 	if (chemin === 'recherche') return <Recherche texte={parametres.get('q') ?? ''} />;
 	const rayon = rayonDe(chemin);

@@ -103,12 +103,19 @@ const DANS_LA_BIBLIOTHEQUE: Trouvaille[] = [
 	{ type: 'element', element: 'i1', titre: 'Table de bois', rayon: 'image', extrait: 'pain' },
 ];
 
-test('la bibliothèque vient après les vidéos, et un élément mène à sa fiche', async ({ page }) => {
+const DANS_LES_IDEES: Trouvaille[] = [
+	{ type: 'idee', idee: 'i1', genre: 'idee', phrase: 'Un pain à la cocotte', extrait: 'Un pain à la cocotte' },
+	{ type: 'idee', idee: 'a1', genre: 'accroche', phrase: 'Tu achètes encore ça ?', extrait: '…le pain de la veille…' },
+];
+
+test('la bibliothèque et les idées viennent après les vidéos, et un élément mène à sa fiche', async ({ page }) => {
 	const erreurs = suivreErreurs(page);
 	await affiches(page);
-	await ouvrirRayon(page, { elements: ELEMENTS, adresse: 'recherche?q=pain', reponses: { videos: lot(12), rechercher: [...TROUVEES, ...DANS_LA_BIBLIOTHEQUE] } });
-	await expect(trouvailles(page)).toHaveCount(5);
-	await expect(page.getByRole('status').filter({ hasText: 'trouvailles' })).toHaveText('7 trouvailles dans 2 vidéos et la bibliothèque');
+	await ouvrirRayon(page, { elements: ELEMENTS, adresse: 'recherche?q=pain', reponses: { videos: lot(12), idees: [], chiffres: [], rechercher: [...TROUVEES, ...DANS_LA_BIBLIOTHEQUE, ...DANS_LES_IDEES] } });
+	await expect(trouvailles(page)).toHaveCount(7);
+	await expect(page.getByRole('status').filter({ hasText: 'trouvailles' })).toHaveText('9 trouvailles dans 2 vidéos, la bibliothèque et tes idées');
+	await expect(trouvailles(page).nth(5)).toHaveText('Un pain à la cocotte Idée');
+	await expect(trouvailles(page).nth(6)).toHaveText('Tu achètes encore ça ? Accroche · …le pain de la veille…');
 	await expect(trouvailles(page).nth(2)).toHaveText('Croûte Bruitages · Noé Pain');
 	await expect(trouvailles(page).nth(3)).toHaveText('Four à pain Musiques');
 	await expect(trouvailles(page).nth(4)).toHaveText('Table de bois Images · pain');
@@ -123,6 +130,10 @@ test('la bibliothèque vient après les vidéos, et un élément mène à sa fic
 	await page.goBack();
 	await contenu(page).getByRole('link', { name: /Table de bois/ }).click();
 	await expect(page.getByRole('complementary', { name: 'Image choisie' })).toContainText('Table de bois');
+	await page.goBack();
+	await contenu(page).getByRole('link', { name: /Tu achètes encore/ }).click();
+	await expect(page).toHaveURL(/#\/idees\?genre=accroche$/);
+	await expect(page.getByRole('main')).toContainText('Aucune accroche notée.');
 	expect(erreurs).toEqual([]);
 });
 

@@ -3,6 +3,9 @@ import type { Page } from '@playwright/test';
 import { noterEnLigne, prevoir } from '../ecrans/donnees/sorties.ts';
 import type { Action } from '../ecrans/plateforme/contrat/Action.ts';
 import type { Compte } from '../ecrans/plateforme/contrat/Compte.ts';
+import type { Id } from '../ecrans/plateforme/contrat/Id.ts';
+import type { LigneChiffres } from '../ecrans/plateforme/contrat/LigneChiffres.ts';
+import type { Releve } from '../ecrans/plateforme/contrat/Releve.ts';
 import type { Erreur } from '../ecrans/plateforme/contrat/Erreur.ts';
 import type { Reseau } from '../ecrans/plateforme/contrat/Reseau.ts';
 import type { SortieVue } from '../ecrans/plateforme/contrat/SortieVue.ts';
@@ -32,10 +35,12 @@ export const MOIS: VideoVue[] = [
 	video(21),
 ];
 
-type Options = { comptes?: Compte[]; maintenant?: string; adresse?: string; refus?: { [T in Action['type']]?: Erreur }; affichees?: boolean };
+/** Ce qu'un essai ajoute au moteur joué : des vidéos neuves, et les origines gardées dans leur fiche. */
+export type Jeu = { ajouter: (video: VideoVue) => void; origines: Record<Id, { idee: Id | null; accroche: Id | null }>; annoncer: Banc['annoncer'] };
+type Options = { comptes?: Compte[]; maintenant?: string; adresse?: string; refus?: { [T in Action['type']]?: Erreur }; affichees?: boolean; releves?: Record<Id, Partial<Record<Reseau, Releve[]>>>; autres?: (jeu: Jeu) => Record<string, unknown> };
 
 /** L'horloge s'arrête à `maintenant` ; les sorties changées le restent, comme dans le moteur. */
-export async function banc(page: Page, videos: VideoVue[], { comptes = [COMPTE], maintenant = MIDI, adresse = 'calendrier', refus = {} }: Options = {}): Promise<Banc> {
+export async function banc(page: Page, videos: VideoVue[], { comptes = [COMPTE], maintenant = MIDI, adresse = 'calendrier', refus = {}, releves = {}, autres }: Options = {}): Promise<Banc> {
 	await page.clock.setFixedTime(new Date(maintenant));
 	await affiches(page);
 	let vues = videos;
@@ -46,19 +51,34 @@ export async function banc(page: Page, videos: VideoVue[], { comptes = [COMPTE],
 		void joue.annoncer({ type: 'videos', videos: [id] });
 		return { action: `a${(actions += 1)}` };
 	};
+	const gardes = structuredClone(releves);
+	const relevesDe = (video: Id, reseau: Reseau) => gardes[video]?.[reseau] ?? [];
+	const ecrireReleves = (video: Id, reseau: Reseau, suite: Releve[]) => changer(video, () => { gardes[video] = { ...gardes[video], [reseau]: suite }; return {}; });
+	const jeu: Jeu = { ajouter: (neuve) => { vues = [...vues, neuve]; }, origines: {}, annoncer: (evenement) => joue.annoncer(evenement) };
 	const joue: Banc = await bancVideo(page, {
 		demarrage: demarrage({ ...complet, fiche: { ...complet.fiche, comptes } }),
 		videos: () => vues,
 		video: ({ video: id }: { video: string }) => {
 			const vue = vues.find((une) => une.id === id)!;
 			const base = detail('vertical', { id, titre: vue.titre });
-			const sorties = Object.fromEntries(vue.sorties.map(({ reseau, ...reste }) => [reseau, { ...reste, releves: [] }]));
-			return { ...base, vue, fiche: { ...base.fiche, etape: vue.etape, sorties } };
+			const sorties = Object.fromEntries(vue.sorties.map(({ reseau, ...reste }) => [reseau, { ...reste, releves: relevesDe(id, reseau) }]));
+			return { ...base, vue, fiche: { ...base.fiche, etape: vue.etape, sorties, ...jeu.origines[id] } };
 		},
 		planifier: ({ video: id, reseaux, le }: Extract<Action, { type: 'planifier' }>) => changer(id, ({ sorties }) => ({ sorties: prevoir(sorties, reseaux, le) })),
 		constater: ({ video: id, reseau, le, lien }: Extract<Action, { type: 'constater' }>) => changer(id, ({ sorties }) => ({ sorties: noterEnLigne(sorties, reseau, le, lien) })),
 		classer: ({ videos: ids, etape }: Extract<Action, { type: 'classer' }>) => { for (const id of ids) changer(id, () => ({ etape })); return { action: 'c1' }; },
 		annuler: { action: null },
+		chiffres: (): LigneChiffres[] => vues.flatMap(({ id, sorties }) => sorties.flatMap(({ reseau, sortie_le }) => {
+			if (sortie_le === null) return [];
+			const tous = [...relevesDe(id, reseau)].sort((a, b) => Date.parse(b.le) - Date.parse(a.le));
+			return [{ video: id, reseau, sortie_le, dernier: tous[0] ?? null, releves: tous.length }];
+		})).sort((a, b) => Date.parse(b.sortie_le) - Date.parse(a.sortie_le)),
+		noter_chiffres: ({ video: id, reseau, releve, le, chiffres }: Extract<Action, { type: 'noter_chiffres' }>) => {
+			const autresReleves = relevesDe(id, reseau).filter((un) => un.id !== releve);
+			return ecrireReleves(id, reseau, [...autresReleves, { id: releve ?? `r${(actions += 1)}`, le, chiffres, par: 'utilisateur' }]);
+		},
+		retirer_chiffres: ({ video: id, reseau, releve }: Extract<Action, { type: 'retirer_chiffres' }>) => ecrireReleves(id, reseau, relevesDe(id, reseau).filter((un) => un.id !== releve)),
+		...autres?.(jeu),
 	}, refus);
 	await page.goto(`/#/${adresse}`);
 	return joue;
