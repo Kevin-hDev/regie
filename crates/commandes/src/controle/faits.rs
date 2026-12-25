@@ -60,7 +60,7 @@ pub(super) enum Couverture {
     Taille(u32, u32),
 }
 
-pub(super) enum Commune {
+pub(crate) enum Commune {
     Absente,
     Illisible,
     Texte(String),
@@ -131,7 +131,7 @@ fn couverture(fiche: &Fiche, racine: Option<&Path>) -> Couverture {
     }
 }
 
-fn commune(fiche: &Fiche, racine: Option<&Path>) -> Commune {
+pub(crate) fn commune(fiche: &Fiche, racine: Option<&Path>) -> Commune {
     match lieu(fiche, racine, Role::Legende) {
         Lieu::Absent => Commune::Absente,
         Lieu::Hors => Commune::Illisible,

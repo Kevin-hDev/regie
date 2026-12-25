@@ -14,6 +14,7 @@ mod couvertures;
 mod demarrage;
 mod ecriture;
 mod emporter;
+mod envoi;
 mod erreurs;
 mod etapes;
 mod etat;
@@ -55,6 +56,8 @@ mod essais;
 
 use annonces::Annonces;
 use controle::Analyses;
+pub use envoi::AdresseLocale;
+use envoi::Envois;
 use etat::Etat;
 use journal::{Journal, Ligne};
 use medias::Medias;
@@ -63,6 +66,7 @@ pub use menage::{Corbeille, PanneCorbeille};
 use modele_ecoute::Modele;
 pub use modele_ecoute::ModeleAttendu;
 pub use reconnaitre::extensions;
+use regie_formats::bornes::ENVOI_S;
 use regie_formats::{Action, Cible, CodeErreur, Erreur, Evenement, Id, Reponse};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -103,6 +107,8 @@ pub struct Regie {
     outils: Arc<outils::Outils>,
     menage: Arc<Menage>,
     corbeille: Option<Corbeille>,
+    envois: Arc<Envois>,
+    reseau: Option<AdresseLocale>,
 }
 
 impl Regie {
@@ -120,7 +126,8 @@ impl Regie {
         let travaux = Arc::new(Travaux::new(Arc::clone(&annonces), Arc::clone(&journal)));
         let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces)));
         let modele = Arc::new(Modele::new(ModeleAttendu::default(), &lieux.donnees, Arc::clone(&medias), Arc::clone(&annonces)));
-        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), menage: Arc::default(), corbeille: None })
+        let envois = Arc::new(Envois::new(Arc::clone(&annonces), Duration::from_secs(ENVOI_S)));
+        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), menage: Arc::default(), corbeille: None, envois, reseau: None })
     }
 
     /// Un autre modèle que celui de Régie : minuscule, pour les essais et le banc. Aucune action ne le permet.
@@ -132,6 +139,12 @@ impl Regie {
     /// Sans elle, Régie refuse de jeter : elle n'efface jamais à la place.
     pub fn avec_corbeille(mut self, corbeille: Corbeille) -> Self {
         self.corbeille = Some(corbeille);
+        self
+    }
+
+    /// Sans lui, Régie refuse d'ouvrir la page du téléphone.
+    pub fn avec_reseau(mut self, reseau: AdresseLocale) -> Self {
+        self.reseau = Some(reseau);
         self
     }
 

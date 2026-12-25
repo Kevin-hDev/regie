@@ -22,6 +22,8 @@ mod couverture;
 mod couvertures;
 mod creer_video;
 mod detail;
+mod envoi;
+mod envoi_fin;
 mod exemple;
 mod exemple_bibliotheque;
 mod exemple_efface;

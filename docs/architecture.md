@@ -7,6 +7,7 @@ Régie suit des vidéos du tournage à la publication. Tout reste sur l'ordinate
 ```
 crates/formats/     les données et la liste fermée des actions ; ne touche ni au disque, ni à l'écran
 crates/commandes/   tout ce que fait l'appli, sans Tauri ni écran
+crates/telephone/   la page de l'envoi au téléphone, son serveur et le code à scanner ; ne connaît ni l'atelier, ni les actions
 crates/appli/       la fenêtre Tauri : fait passer les actions, sert les médias, ouvre les dialogues
 crates/banc/        jamais livré : les vraies commandes derrière une adresse locale, pour essayer les écrans dans un navigateur
 ecrans/             React ; plateforme/ est la seule porte vers le reste
@@ -34,6 +35,8 @@ impl Regie {
     pub fn ouvrir(lieux: Lieux, programmes: Programmes, version_appli: &str) -> Result<Self, Erreur>;
     /// Un modèle d'écoute minuscule, pour les essais et le banc. Aucune action ne le permet.
     pub fn avec_modele(self, attendu: ModeleAttendu) -> Self;
+    /// Où trouver l'adresse privée de cet ordinateur. Sans lui, la page du téléphone ne s'ouvre pas.
+    pub fn avec_reseau(self, reseau: AdresseLocale) -> Self;
     /// Vérifie la demande, l'exécute, rend la réponse qui porte le même nom.
     pub fn agir(&self, action: Action) -> Result<Reponse, Erreur>;
     /// Un dossier ou des fichiers que l'utilisateur vient de choisir ou de déposer. Rend les `lieu` à redonner dans une action.
@@ -134,7 +137,7 @@ exemple-garde/<date>/         ce que l'utilisateur y avait mis, ou remplacé
 4. **Chemins** : relatif, sans `..`, résolu liens compris, puis comparé à la source ou à l'atelier. Un dossier jamais passé par `autoriser` est refusé. L'atelier peut venir de quelqu'un d'autre : chacun de ses morceaux passe par `chemins::morceau`, qui refuse un lien ou une autre sorte de fichier ; seule la racine peut être un lien, puisque l'utilisateur l'a choisie.
 5. **Fichiers de l'utilisateur** : jamais modifiés, sauf un texte qu'il modifie dans l'appli. À côté de ses vidéos, Régie fabrique deux fichiers, `<nom>-finale.mp4` (`.m4a` pour un podcast) et `<nom>-couverture.jpg`, et ne remplace que ceux-là, tant que leur contenu est l'une des versions qu'elle y a écrites (`Fabrique::empreintes`). Changés par un autre programme, ils sont à l'utilisateur : la version suivante prend un autre nom. Un seul endroit efface un dossier entier, `exemple/effacer.rs` : il ne reçoit aucun chemin, ne suit aucun lien et refuse un dossier sans marque. Il n'efface que ce que Régie a écrit : dans l'atelier de l'exemple, ce qui porte la place et le nom exacts d'un de ses fichiers ; à côté des vidéos, les fichiers de la marque restés tels quels, les textes de la marque même retouchés, et les textes vides ; partout, les fichiers du système (`.DS_Store`…). Tout le reste part dans `exemple-garde/`, `Videos/` et les scripts écrits de `Projets/` compris, et l'appli dit où. *L'utilisateur a pu supprimer l'original depuis.*
 6. **Lecture tolérante** : champ inconnu ignoré, champ manquant rempli par défaut, fichier illisible mis de côté et signalé. Une `version` plus récente que l'appli : lecture seule, et on le dit. Un fichier de l'atelier ou un texte se lit par `chemins::lire_borne` : fichier ordinaire vérifié avant de l'ouvrir, et taille bornée. Une fiche, `atelier.json` ou une action de l'historique qui dépasse ce que Régie peut écrire (`formats/verifier.rs`) compte pour illisible : signalée ou passée, jamais écrasée.
-7. **Programmes** : arguments en liste, durée bornée, arrêtables, dans `programmes.rs` seulement. FFmpeg : `-nostdin -protocol_whitelist file,pipe`. `curl` est le seul à toucher au réseau : `--disable` d'abord, pour ignorer les réglages de l'utilisateur, puis `https` seulement, renvois compris.
+7. **Programmes** : arguments en liste, durée bornée, arrêtables, dans `programmes.rs` seulement. FFmpeg : `-nostdin -protocol_whitelist file,pipe`. `curl` est le seul programme à toucher au réseau : `--disable` d'abord, pour ignorer les réglages de l'utilisateur, puis `https` seulement, renvois compris.
 8. **Travaux longs** : tous dans un même registre, qui sait les arrêter et attendre leur fin.
 9. **Erreurs** : une phrase simple qui dit pourquoi et quoi faire. Le détail va au journal, avec l'identifiant de l'opération, sans chemin ni nom de fichier.
 10. **Bibliothèque** : un élément porte les 40 premiers caractères de l'empreinte de son fichier : le même fichier ajouté deux fois, ici ou sur un autre ordinateur, est le même élément. Retirer un élément ou une preuve n'efface que sa fiche : l'annulation retrouve le fichier. Régie dit ce que la licence notée exige, jamais « tu as le droit ». La recherche générale trouve un élément par son titre, son auteur et ses étiquettes, après les vidéos ; `TROUVAILLES_MAX` borne l'ensemble.
@@ -177,6 +180,19 @@ Avant de publier, `crates/commandes/src/controle/` dit ce qui reste à régler, 
 - **Le modèle invente dans les silences** : une phrase sans lettre ni chiffre, ou entièrement dans un silence, est retirée. Limite connue : sur de la musique seule, rien ne le voit.
 - **Des sous-titres coupés à chaque pause**, puis à la ponctuation, puis au milieu (`paroles/sous_titres.rs`, bornes `SOUS_TITRE_*`), jamais deux à la fois. L'export ne remplace aucun fichier.
 - **Des langues qui séparent les mots par une espace** seulement, pour l'instant (`Langue`).
+
+## L'envoi au téléphone
+
+Une page servie par Régie elle-même sur le réseau local, le temps de prendre des fichiers. Rien ne passe par Internet.
+
+- **Elle n'existe que pendant l'envoi** : dix minutes (`ENVOI_S`), ou jusqu'au clic, ou jusqu'à la fermeture de Régie, téléchargement en cours compris. C'est un travail du registre, un seul à la fois : le suivant ferme le précédent.
+- **Seulement sur l'adresse privée de l'ordinateur**, jamais sur toutes à la fois. Elle est donnée de l'extérieur (`avec_reseau`). *Le banc et les essais restent sur `127.0.0.1` : ouvrir le Wi-Fi ferait demander l'autorisation du pare-feu.*
+- **Tout est derrière un jeton au hasard**, neuf à chaque envoi ; le reste reçoit la même réponse vide. Les fichiers se demandent par leur rang, jamais par un nom, et chacun est revérifié à chaque demande : changé, remplacé ou retiré, il n'est plus servi.
+- **La liaison n'est pas chiffrée** : l'adresse et les fichiers sont lisibles par qui écoute le Wi-Fi. *Un certificat fait par l'ordinateur ferait afficher une alerte au téléphone.*
+- **Une demande par connexion, seize connexions au plus**, coupées si elles n'envoient rien pendant 5 s ou ne prennent rien pendant 30 s. Limite connue : quelqu'un du même réseau peut occuper ces places et ralentir l'envoi, sans rien lire.
+- **Ni adresse, ni jeton, ni nom de fichier** dans les traces ou le journal.
+- **La page ne charge rien d'ailleurs**, et ses règles (`page.rs`) n'acceptent que son style et son script, par leur empreinte : les changer fait échouer un essai, qui donne la nouvelle.
+- **Le code à scanner est fabriqué ici** (`code.rs`), d'une seule taille, 78 caractères au plus. Deux codes relus par le lecteur de macOS servent de témoins.
 
 ## Les sorties, les chiffres et les idées
 

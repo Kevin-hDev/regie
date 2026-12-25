@@ -2856,6 +2856,7 @@ version = "0.1.0"
 dependencies = [
  "crc32fast",
  "regie-formats",
+ "regie-telephone",
  "rustix",
  "serde",
  "serde_json",
@@ -2882,6 +2883,20 @@ version = "0.1.0"
 dependencies = [
  "percent-encoding",
  "tempfile",
+]
+
+[[package]]
+name = "regie-telephone"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "hyper",
+ "hyper-util",
+ "percent-encoding",
+ "regie-medias",
+ "sha2",
+ "tempfile",
+ "tokio",
 ]
 
 [[package]]

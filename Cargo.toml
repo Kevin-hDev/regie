@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/formats", "crates/commandes", "crates/medias", "crates/appli", "crates/banc"]
+members = ["crates/formats", "crates/commandes", "crates/medias", "crates/telephone", "crates/appli", "crates/banc"]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,6 +12,7 @@ publish = false
 regie-formats = { path = "crates/formats" }
 regie-commandes = { path = "crates/commandes" }
 regie-medias = { path = "crates/medias" }
+regie-telephone = { path = "crates/telephone" }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.151"
 ts-rs = "=12.0.1"

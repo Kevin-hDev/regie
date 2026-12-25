@@ -69,7 +69,7 @@ pub(super) fn recette(choisi: &Choisi, source: &Source, comment: Allegement) -> 
         Allegement::Moyen {} => &MOYEN,
         Allegement::Fort {} => &FORT,
         // La taille visée a sa propre recette.
-        Allegement::Taille { .. } => return Err(refus(CodeErreur::Interne, "Cette fonction n'est pas encore branchée.")),
+        Allegement::Taille { .. } => return Err(refus(CodeErreur::Interne, "Régie s'est trompée de réglage pour ce fichier. Recommence.")),
     };
     let son = force.son.to_string();
     let arguments = match (choisi.genre, debit_image(source, force)) {

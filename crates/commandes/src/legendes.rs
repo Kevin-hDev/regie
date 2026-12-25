@@ -6,7 +6,7 @@ use crate::horloge::{millis, millis_de};
 use crate::textes::REGROUPEES_MS;
 use regie_formats::{Erreur, Fait, Fiche, Id, Reseau};
 
-fn nom(reseau: Reseau) -> &'static str {
+pub(crate) fn nom(reseau: Reseau) -> &'static str {
     match reseau {
         Reseau::Tiktok => "TikTok",
         Reseau::Instagram => "Instagram",

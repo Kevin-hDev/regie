@@ -1,6 +1,6 @@
 //! Servir les médias par plages d'octets : la même réponse dans la fenêtre et au banc. Sans Tauri.
 //! Ne reçoit qu'un chemin déjà rendu par `Regie::media` : rien ici ne fabrique un chemin depuis une demande.
-mod plage;
+pub mod plage;
 mod programmes;
 
 pub use programmes::trouver;
@@ -90,7 +90,7 @@ fn lire(plage: Option<&str>, chemin: &Path, sans_corps: bool) -> io::Result<Repo
 }
 
 /// Liste fermée : un fichier d'une autre sorte n'est jamais présenté comme une page ou un script.
-fn genre(chemin: &Path) -> &'static str {
+pub fn genre(chemin: &Path) -> &'static str {
     let extension = chemin.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
     match extension.as_deref() {
         Some("mp4" | "m4v") => "video/mp4",

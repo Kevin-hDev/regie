@@ -1,7 +1,7 @@
 //! Chaque action vers son domaine. Ce qui a changé est annoncé ensuite.
 use crate::etat::Etat;
 use crate::erreurs::refus;
-use crate::{bibliotheque, comptes, controle, couverture, demarrage, exemple, historique, idees, lecons, legendes, medias, menage, modele_ecoute, musique, outils, paroles, pose, recherche, retours, sorties, sources, textes, videos, vues, Regie};
+use crate::{bibliotheque, comptes, controle, couverture, demarrage, envoi, exemple, historique, idees, lecons, legendes, medias, menage, modele_ecoute, musique, outils, paroles, pose, recherche, retours, sorties, sources, textes, videos, vues, Regie};
 use regie_formats::{Action, CodeErreur, Erreur, Evenement, Fait, Reponse, Role};
 
 /// Les actions qui lisent des dossiers ou attendent un travail prennent elles-mêmes le verrou, le temps qu'il faut.
@@ -52,10 +52,9 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::Menage {} => Reponse::Menage(menage::voir(regie)?),
         Action::Jeter { fichiers } => Reponse::Jeter(menage::jeter(regie, &fichiers)?),
         Action::ViderReste { reste } => Reponse::ViderReste(menage::vider(regie, reste)?),
-        // Jetable : chaque bras part quand sa partie de la tranche 6 est branchée.
-        Action::OuvrirEnvoi { .. }
-        | Action::Envoi {}
-        | Action::FermerEnvoi {} => return Err(refus(CodeErreur::Interne, "Cette fonction n'est pas encore branchée.")),
+        Action::OuvrirEnvoi { fichiers, legende_de } => Reponse::OuvrirEnvoi(envoi::ouvrir(regie, &fichiers, legende_de)?),
+        Action::Envoi {} => Reponse::Envoi(regie.envois.voir()),
+        Action::FermerEnvoi {} => Reponse::FermerEnvoi(regie.envois.fermer()?),
         courte => return sous_verrou(regie, courte),
     })
 }

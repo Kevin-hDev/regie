@@ -4,6 +4,7 @@ use regie_commandes::{Lieux, Programmes, Regie};
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
+use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -23,18 +24,26 @@ impl Drop for Lance {
 }
 
 fn lancer() -> Lance {
+    lancer_avec(|_, _| {})
+}
+
+/// `regler` : la commande, et le dossier de l'essai.
+fn lancer_avec(regler: impl FnOnce(&mut Command, &Path)) -> Lance {
     let dossier = tempfile::tempdir().unwrap();
     let ecrans = dossier.path().join("ecrans");
     std::fs::create_dir(&ecrans).unwrap();
     std::fs::write(ecrans.join("index.html"), "<p>ici</p>").unwrap();
     std::fs::write(dossier.path().join("secret.txt"), "non").unwrap();
-    let mut processus = Command::new(env!("CARGO_BIN_EXE_regie-banc"))
+    let mut commande = Command::new(env!("CARGO_BIN_EXE_regie-banc"));
+    commande
         .args(["--origine", "http://127.0.0.1:5178"])
         .arg("--donnees").arg(dossier.path().join("donnees"))
         .arg("--personnel").arg(dossier.path())
         .arg("--choix").arg(dossier.path().join("atelier"))
         .arg("--ecrans").arg(&ecrans)
-        .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        .stdin(Stdio::piped()).stdout(Stdio::piped());
+    regler(&mut commande, dossier.path());
+    let mut processus = commande.spawn().unwrap();
     let mut ligne = String::new();
     BufReader::new(processus.stdout.take().unwrap()).read_line(&mut ligne).unwrap();
     let port = ligne.trim().rsplit(':').next().unwrap().parse().unwrap();
@@ -180,6 +189,56 @@ fn le_banc_s_arrete_quand_son_entree_se_ferme() {
         std::thread::sleep(Duration::from_millis(20));
     };
     assert!(fin.success());
+}
+
+/// Ce qui reste écrit d'un envoi ne permet à personne de le retrouver, même quand il se passe mal.
+#[test]
+fn ni_les_traces_ni_le_journal_d_un_envoi_ne_disent_son_adresse_ou_ses_fichiers() {
+    let banc = lancer_avec(|commande, dossier| {
+        commande.args(["--telephone", "127.0.0.1"]).stderr(std::fs::File::create(dossier.join("traces.txt")).unwrap());
+    });
+    let atelier = poster(banc.port, "/choisir", Value::Null).1;
+    poster(banc.port, "/agir", json!({"type": "choisir_atelier", "lieu": atelier, "modele": "vide"}));
+    let film = banc.dossier.path().join("atelier/film-secret.mp4");
+    std::fs::File::create(&film).unwrap().set_len(50_000_000).unwrap();
+    let lieux = poster(banc.port, "/choisir-fichiers", json!("video")).1;
+    let (statut, reponse) = poster(banc.port, "/agir", json!({"type": "ouvrir_envoi", "fichiers": [{"type": "lieu", "lieu": lieux[0]}], "legende_de": null}));
+    assert_eq!(statut, 200, "{reponse}");
+    let adresse = reponse["donnees"]["adresse"].as_str().unwrap().strip_prefix("http://127.0.0.1:").unwrap();
+    let (port, jeton) = adresse.trim_end_matches('/').split_once('/').unwrap();
+    let telephone: u16 = port.parse().unwrap();
+    assert_eq!(demander(telephone, &format!("GET /{jeton}/"), "", "").0, 200);
+    assert_eq!(demander(telephone, &format!("GET /{jeton}/f/9"), "", "").0, 404);
+    // Raccrocher au nez du serveur n'est pas une panne : un inconnu en remplirait les traces.
+    for _ in 0..3 {
+        ouvrir(telephone, &format!("GET /{jeton}/f/0"), "", "").read_exact(&mut [0; 100]).unwrap();
+    }
+    // Raccourci pendant qu'il part, puis demandé encore : une trace sort, sans dire lequel.
+    let mut en_route = ouvrir(telephone, &format!("GET /{jeton}/f/0"), "", "");
+    en_route.read_exact(&mut [0; 100]).unwrap();
+    std::fs::File::options().write(true).open(&film).unwrap().set_len(30_000_000).unwrap();
+    en_route.set_read_timeout(Some(Duration::from_secs(1))).unwrap();
+    let _coupe = en_route.read_to_end(&mut Vec::new());
+    assert_eq!(demander(telephone, &format!("GET /{jeton}/f/0"), "", "").0, 404);
+    assert_eq!(poster(banc.port, "/agir", json!({"type": "fermer_envoi"})).0, 200);
+    assert!(TcpStream::connect(("127.0.0.1", telephone)).is_err());
+
+    let traces = std::fs::read_to_string(banc.dossier.path().join("traces.txt")).unwrap();
+    let journal = std::fs::read_to_string(banc.dossier.path().join("donnees/journal.jsonl")).unwrap();
+    assert!(traces.contains("envoi interrompu") && journal.contains("envoi_ouvert") && journal.contains("pris 0 sur 1"), "{traces}{journal}");
+    assert_eq!(traces.lines().count(), 1, "{traces}");
+    for secret in [jeton, port, "127.0.0.1", "film-secret"] {
+        assert!(!traces.contains(secret) && !journal.contains(secret), "{secret}\n{traces}{journal}");
+    }
+}
+
+#[test]
+fn le_banc_refuse_d_ouvrir_un_envoi_sur_le_vrai_reseau() {
+    let dossier = tempfile::tempdir().unwrap();
+    for adresse in ["10.0.0.1", "0.0.0.0", "localhost"] {
+        let sortie = Command::new(env!("CARGO_BIN_EXE_regie-banc")).arg("--donnees").arg(dossier.path()).arg("--personnel").arg(dossier.path()).args(["--telephone", adresse]).stdin(Stdio::null()).output().unwrap();
+        assert!(!sortie.status.success() && String::from_utf8_lossy(&sortie.stderr).contains("127.0.0.1"), "{adresse}");
+    }
 }
 
 /// `Regie::media` ne fabrique encore aucune adresse : le serveur est lancé ici avec une adresse connue.

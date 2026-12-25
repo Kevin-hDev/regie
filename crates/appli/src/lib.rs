@@ -14,6 +14,7 @@ mod glisser;
 #[path = "glisser_ailleurs.rs"]
 mod glisser;
 mod medias_fenetre;
+mod reseau;
 
 use fermeture::Fermeture;
 use tauri::{Manager, RunEvent, WindowEvent};

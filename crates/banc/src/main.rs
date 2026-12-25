@@ -1,4 +1,4 @@
-//! `regie-banc --donnees <dossier> --personnel <dossier> [--port n] [--choix <dossier>] [--ecrans <dossier>] [--origine <adresse>] [--ecoute <dossier>] [--corbeille <dossier>]`
+//! `regie-banc --donnees <dossier> --personnel <dossier> [--port n] [--choix <dossier>] [--ecrans <dossier>] [--origine <adresse>] [--ecoute <dossier>] [--corbeille <dossier>] [--telephone 127.0.0.1]`
 mod corbeille;
 mod ecoute;
 
@@ -6,11 +6,12 @@ use regie_banc::{ecouter_sur, servir, Banc};
 use regie_commandes::{Lieux, Programmes, Regie};
 use std::collections::HashMap;
 use std::io::{self, Write};
+use std::net::Ipv4Addr;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::{env, process, thread};
 
-const OPTIONS: [&str; 8] = ["--port", "--donnees", "--personnel", "--choix", "--ecrans", "--origine", "--ecoute", "--corbeille"];
+const OPTIONS: [&str; 9] = ["--port", "--donnees", "--personnel", "--choix", "--ecrans", "--origine", "--ecoute", "--corbeille", "--telephone"];
 
 fn lancer() -> Result<(), String> {
     let mut donnes = HashMap::new();
@@ -36,6 +37,11 @@ fn lancer() -> Result<(), String> {
     }
     if let Some(corbeille) = dossier("--corbeille") {
         regie = regie.avec_corbeille(corbeille::vers(corbeille));
+    }
+    if let Some(adresse) = donnes.get("--telephone") {
+        // Jamais le Wi-Fi : le pare-feu demanderait à l'utilisateur s'il l'autorise.
+        let adresse = adresse.parse().ok().filter(Ipv4Addr::is_loopback).ok_or("--telephone n'accepte que 127.0.0.1")?;
+        regie = regie.avec_reseau(Box::new(move || Some(adresse)));
     }
     let regie = Arc::new(regie);
     let (ecoute, port) = ecouter_sur(port).map_err(|e| format!("port impossible à ouvrir : {e}"))?;

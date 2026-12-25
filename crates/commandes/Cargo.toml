@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 regie-formats.workspace = true
+regie-telephone.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true

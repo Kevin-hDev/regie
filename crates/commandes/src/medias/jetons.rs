@@ -26,7 +26,7 @@ struct Registre {
 pub(crate) struct Jetons(Mutex<Registre>);
 
 /// 128 bits au hasard : les 122 d'un seul UUID n'y suffisent pas.
-fn hasard() -> String {
+pub(crate) fn hasard() -> String {
     let (a, b) = (uuid::Uuid::new_v4(), uuid::Uuid::new_v4());
     let mut jeton = empreinte(&[a.into_bytes(), b.into_bytes()].concat());
     jeton.truncate(32);

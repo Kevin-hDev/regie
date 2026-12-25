@@ -1,7 +1,7 @@
 //! L'en-tête `Range` : `bytes=a-b`, `a-` ou `-n`, une seule plage.
 
 /// Les bornes comprises, ou `None` si la plage est mal écrite ou hors du fichier.
-pub(crate) fn lire(texte: &str, taille: u64) -> Option<(u64, u64)> {
+pub fn lire(texte: &str, taille: u64) -> Option<(u64, u64)> {
     let (debut, fin) = texte.strip_prefix("bytes=")?.split_once('-')?;
     let dernier = taille.checked_sub(1)?;
     // `parse` accepte « +5 » : on exige des chiffres.
