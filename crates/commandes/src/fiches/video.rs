@@ -99,7 +99,7 @@ mod essais {
         Fiche {
             version: VERSION_FICHE, id: id(nom), revision: 1, titre: "Une vidéo au nom assez long pour tenir sur deux lignes".into(), source: id("s"), dossier: "2026/12/2026-12-25-une-video-au-nom-assez-long".into(),
             pieces: [(Role::Regarder, piece("video.mp4")), (Role::Couverture, piece("couverture.jpg")), (Role::Script, piece("script.txt")), (Role::Legende, piece("legende.txt"))].into(),
-            ecartes: Default::default(), etape: Etape::Publiee, retours: (0..retours).map(retour).collect(), musique: Default::default(), legendes: Default::default(), fabriques: Default::default(), creee_le: maintenant(), modifiee_le: maintenant(),
+            ecartes: Default::default(), etape: Etape::Publiee, retours: (0..retours).map(retour).collect(), musique: Default::default(), legendes: Default::default(), controle: Default::default(), fabriques: Default::default(), lecons_vues: Default::default(), creee_le: maintenant(), modifiee_le: maintenant(),
         }
     }
 

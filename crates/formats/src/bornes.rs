@@ -64,5 +64,22 @@ pub const VITESSE_MAX: f64 = 1.2;
 pub const LEGENDE_CARACTERES: usize = 5_000;
 /// Ce que Régie retient d'un fichier qu'elle a refait plusieurs fois, pour le reconnaître après une annulation.
 pub const FABRIQUE_VERSIONS: usize = 100;
+pub const COMPTES_MAX: usize = 20;
+pub const LECONS_MAX: usize = 200;
+/// Chaque point du contrôle une fois, et chaque erreur à regarder.
+pub const DECISIONS_MAX: usize = 20 + LECONS_MAX;
+/// Les plus longs d'abord : au-delà, la règle du temps ne se lirait plus.
+pub const FIGES_MAX: usize = 200;
+pub const FIGE_MIN_S: f64 = 0.5;
+pub const FIGE_MAX_S: f64 = 10.0;
+pub const LUFS_MIN: f64 = -30.0;
+pub const LUFS_MAX: f64 = -5.0;
+pub const LUFS_ECART_MIN: f64 = 0.5;
+pub const LUFS_ECART_MAX: f64 = 5.0;
+pub const CRETE_MIN_DB: f64 = -10.0;
+pub const COTE_MIN: u32 = 16;
+pub const COTE_MAX: u32 = 8_192;
+/// Assez pour voir chaque plan d'une vidéo courte sans faire défiler.
+pub const PLANCHE_IMAGES: usize = 12;
 /// Une onde se voit encore nette quand les pistes sont agrandies.
 pub const ONDE_BARRES: usize = 1_000;

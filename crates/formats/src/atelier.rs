@@ -1,4 +1,4 @@
-use crate::{Id, ListeEtapes};
+use crate::{Compte, Id, Lecon, ListeEtapes};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -35,5 +35,9 @@ pub struct FicheAtelier {
     pub listes: Vec<ListeEtapes>,
     #[serde(default)]
     pub sources: Vec<Source>,
+    #[serde(default)]
+    pub comptes: Vec<Compte>,
+    #[serde(default)]
+    pub lecons: Vec<Lecon>,
     pub cree_le: String,
 }

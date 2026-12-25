@@ -24,7 +24,7 @@ fn idee(atelier: &mut Atelier, videos: &Path) -> Result<(), Erreur> {
     let (le, etape) = (maintenant(), etape(atelier, "idee")?);
     let fiche = Fiche {
         version: VERSION_FICHE, id: nouvel_id(), revision: 0, titre: SEMIS.into(), source, dossier: SEMIS.into(), pieces: BTreeMap::from([(Role::Script, script)]),
-        ecartes: Default::default(), etape, retours: Vec::new(), musique: Default::default(), legendes: Default::default(), fabriques: Default::default(), creee_le: le.clone(), modifiee_le: le,
+        ecartes: Default::default(), etape, retours: Vec::new(), musique: Default::default(), legendes: Default::default(), controle: Default::default(), fabriques: Default::default(), lecons_vues: Default::default(), creee_le: le.clone(), modifiee_le: le,
     };
     inscrire(atelier, Entree::nouvelle("Idée ajoutée", None, Vec::new()), vec![Changement::Fiche(fiche.id.clone(), Some(Box::new(fiche)))]).map(drop)
 }
@@ -84,7 +84,7 @@ mod essais {
     fn un_disque_qui_decompose_les_accents_rend_les_memes_videos() {
         let fiche = |dossier: &str| Fiche {
             version: VERSION_FICHE, id: nouvel_id(), revision: 1, titre: dossier.into(), source: nouvel_id(), dossier: dossier.nfd().collect(), pieces: Default::default(),
-            ecartes: Default::default(), etape: Etape::ATrier, retours: Vec::new(), musique: Default::default(), legendes: Default::default(), fabriques: Default::default(), creee_le: maintenant(), modifiee_le: maintenant(),
+            ecartes: Default::default(), etape: Etape::ATrier, retours: Vec::new(), musique: Default::default(), legendes: Default::default(), controle: Default::default(), fabriques: Default::default(), lecons_vues: Default::default(), creee_le: maintenant(), modifiee_le: maintenant(),
         };
         let dossiers = [TOMATES, BASILIC, RADIS, ARROSAGE, MENTHE, VACANCES, SEMIS];
         let fiches = dossiers.map(fiche);

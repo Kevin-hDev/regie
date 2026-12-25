@@ -1,5 +1,5 @@
 //! Ce que les écrans reçoivent. Calculé à la demande, jamais écrit sur le disque.
-use crate::{Decoupe, Exigence, Fiche, FicheAtelier, Id, ListeEtapes, Modele, MusiqueVue, Rayon, Role};
+use crate::{Controle, Decoupe, Exigence, Fiche, FicheAtelier, Id, ListeEtapes, Modele, MusiqueVue, Rayon, Role};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -142,6 +142,8 @@ pub struct VideoDetail {
     /// Vrai si le dossier en a trop pour tout montrer.
     pub tronque: bool,
     pub musique: MusiqueVue,
+    /// null pour une vidéo qui n'est pas en cours : rien n'y est mesuré ni compté.
+    pub controle: Option<Controle>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]

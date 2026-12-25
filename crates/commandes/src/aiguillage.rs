@@ -101,7 +101,17 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         | Action::ExaminerDepot { .. }
         | Action::PoserMusique { .. }
         | Action::FabriquerCouverture { .. }
-        | Action::Onde { .. } => return Err(refus(CodeErreur::Interne, "Régie n'a pas pu faire cette action. Relance-la, puis recommence.")),
+        | Action::Onde { .. }
+        // ponytail: provisoire, la tâche 16 les sert ; aucun écran ne les demande avant.
+        | Action::ChangerComptes { .. }
+        | Action::Destiner { .. }
+        | Action::Juger { .. }
+        | Action::Vouloir { .. }
+        | Action::Analyser { .. }
+        | Action::Planche { .. }
+        | Action::Lecons {}
+        | Action::EcrireLecon { .. }
+        | Action::RetirerLecon { .. } => return Err(refus(CodeErreur::Interne, "Régie n'a pas pu faire cette action. Relance-la, puis recommence.")),
     };
     annoncer(etat, &reponse);
     Ok(reponse)

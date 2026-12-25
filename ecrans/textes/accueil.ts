@@ -20,4 +20,4 @@ export const fichesDeCote = (illisibles: number, conflits: number): string => [
 	conflits > 0 && combien(conflits, 'copie en conflit', 'copies en conflit'),
 ].filter(Boolean).join(', ');
 
-export const SANS: Record<Exigence, string> = { video: 'sans vidéo', script: 'sans script', couverture: 'sans couverture', legende: 'sans légende', musique: 'avec la musique à régler', aucun_retour: 'avec des retours' };
+export const SANS: Record<Exigence, string> = { video: 'sans vidéo', script: 'sans script', couverture: 'sans couverture', legende: 'sans légende', musique: 'avec la musique à régler', aucun_retour: 'avec des retours', controle: 'sans contrôle passé' };

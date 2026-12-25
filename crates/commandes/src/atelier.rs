@@ -76,7 +76,7 @@ pub(crate) fn choisir(racine: &Path, donnees: &Path, modele: Modele) -> Result<A
     }
     fs::create_dir_all(racine).map_err(disque)?;
     let verrou = verrou::prendre(racine)?;
-    let fiche = FicheAtelier { version: VERSION_ATELIER, id: nouvel_id(), revision: 1, listes: etapes::listes(modele), sources: Vec::new(), cree_le: maintenant() };
+    let fiche = FicheAtelier { version: VERSION_ATELIER, id: nouvel_id(), revision: 1, listes: etapes::listes(modele), sources: Vec::new(), comptes: Vec::new(), lecons: Vec::new(), cree_le: maintenant() };
     ecrire(&principal, en_texte(&fiche)?.as_bytes()).map_err(disque)?;
     Ok(Atelier { racine: racine.into(), donnees: donnees.into(), fiche, fiches: Rangees::default(), elements: Rangees::default(), _verrou: verrou })
 }

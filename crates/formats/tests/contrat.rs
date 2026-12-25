@@ -20,10 +20,14 @@ fn chaque_action_a_sa_reponse() {
 #[test]
 fn les_ecrans_recoivent_les_memes_limites() {
     let entieres = [
+        ("COMPTES_MAX", bornes::COMPTES_MAX),
+        ("COTE_MAX", bornes::COTE_MAX as usize),
+        ("COTE_MIN", bornes::COTE_MIN as usize),
         ("ETAPES_MIN", bornes::ETAPES_MIN),
         ("ETAPES_MAX", bornes::ETAPES_MAX),
         ("ETIQUETTES_MAX", bornes::ETIQUETTES_MAX),
         ("ETIQUETTE_CARACTERES", bornes::ETIQUETTE_CARACTERES),
+        ("LECONS_MAX", bornes::LECONS_MAX),
         ("LEGENDE_CARACTERES", bornes::LEGENDE_CARACTERES),
         ("LIEN_CARACTERES", bornes::LIEN_CARACTERES),
         ("LISTES_MAX", bornes::LISTES_MAX),
@@ -39,7 +43,15 @@ fn les_ecrans_recoivent_les_memes_limites() {
         ("TROUVAILLES_MAX", bornes::TROUVAILLES_MAX),
     ];
     let reelles = [
+        ("CRETE_MIN_DB", bornes::CRETE_MIN_DB),
+        ("FIGE_MAX_S", bornes::FIGE_MAX_S),
+        ("FIGE_MIN_S", bornes::FIGE_MIN_S),
         ("FONDU_MAX_S", bornes::FONDU_MAX_S),
+        ("INSTANT_MAX_S", bornes::INSTANT_MAX_S),
+        ("LUFS_ECART_MAX", bornes::LUFS_ECART_MAX),
+        ("LUFS_ECART_MIN", bornes::LUFS_ECART_MIN),
+        ("LUFS_MAX", bornes::LUFS_MAX),
+        ("LUFS_MIN", bornes::LUFS_MIN),
         ("PARTIE_MIN_S", bornes::PARTIE_MIN_S),
         ("VITESSE_MAX", bornes::VITESSE_MAX),
         ("VITESSE_MIN", bornes::VITESSE_MIN),
@@ -58,6 +70,52 @@ fn les_ecrans_recoivent_la_meme_table_des_licences() {
     let table = serde_json::to_string_pretty(&Licence::TOUTES.map(Licence::connue)).unwrap();
     let texte = format!("// Fabriqué par `cargo test -p regie-formats` d'après crates/formats/src/licences.rs. Ne se modifie pas à la main.\nimport type {{ LicenceConnue }} from './LicenceConnue.ts';\n\nexport const LICENCES: LicenceConnue[] = {table};\n");
     std::fs::write(Config::from_env().out_dir().join("licences.ts"), texte).unwrap();
+}
+
+#[test]
+fn les_ecrans_recoivent_la_meme_table_des_reseaux() {
+    let reseaux = serde_json::to_string_pretty(&Reseau::TOUS.map(Reseau::connu)).unwrap();
+    let comptes = serde_json::to_string_pretty(&Modele::TOUS.map(CompteType::de)).unwrap();
+    let texte = format!("// Fabriqué par `cargo test -p regie-formats` d'après crates/formats/src/reseaux.rs. Ne se modifie pas à la main.\nimport type {{ CompteType }} from './CompteType.ts';\nimport type {{ ReseauConnu }} from './ReseauConnu.ts';\n\nexport const RESEAUX: ReseauConnu[] = {reseaux};\n\nexport const COMPTES_TYPES: CompteType[] = {comptes};\n");
+    std::fs::write(Config::from_env().out_dir().join("reseaux.ts"), texte).unwrap();
+}
+
+/// Un compte rempli d'avance doit pouvoir s'enregistrer tel quel.
+#[test]
+fn les_comptes_types_passent_leurs_propres_limites() {
+    for modele in Modele::TOUS {
+        let CompteType { reseaux, son, fige_s, .. } = CompteType::de(modele);
+        let compte = Compte { id: Id::try_from("a".to_owned()).unwrap(), nom: "Mon compte".into(), reseaux, autre: String::new(), son, fige_s };
+        Action::ChangerComptes { comptes: vec![compte] }.verifier().unwrap();
+    }
+}
+
+#[test]
+fn le_controle_refuse_ce_qui_n_a_pas_de_sens() {
+    let compte = |limites: serde_json::Value| json!({ "type": "changer_comptes", "comptes": [{ "id": "a", "nom": "Mon compte", "reseaux": { "tiktok": limites } }] });
+    assert!(!refusee(compte(json!({}))));
+    assert!(!refusee(compte(json!({ "taille": { "largeur": 1080, "hauteur": 1920 }, "duree_min_s": 3, "duree_max_s": 90, "legende_max": 2200 }))));
+    assert!(refusee(compte(json!({ "taille": { "largeur": 0, "hauteur": 1920 } }))));
+    assert!(refusee(compte(json!({ "duree_min_s": 90, "duree_max_s": 3 }))));
+    assert!(refusee(compte(json!({ "legende_max": 0 }))));
+    assert!(refusee(json!({ "type": "changer_comptes", "comptes": [{ "id": "a", "nom": "A", "reseaux": {} }, { "id": "a", "nom": "B", "reseaux": {} }] })));
+    assert!(refusee(json!({ "type": "changer_comptes", "comptes": [{ "id": "a", "nom": "A", "reseaux": {}, "fige_s": 0.4 }] })));
+
+    let juger = |sujet: &str, verdict: &str, raison: Option<&str>| json!({ "type": "juger", "video": "a", "sujet": { "type": sujet }, "verdict": verdict, "raison": raison });
+    assert!(!refusee(juger("zones", "bon", None)));
+    assert!(!refusee(juger("volume", "ecarte", Some("Voulu plus fort"))));
+    assert!(refusee(juger("volume", "bon", None)), "un point mesuré ne se déclare pas bon");
+    assert!(refusee(juger("compte", "ecarte", None)), "sans compte, rien n'est contrôlé");
+    assert!(refusee(juger("zones", "bon", Some("une raison"))));
+
+    let vouloir = |debut: f64, fin: f64| json!({ "type": "vouloir", "video": "a", "passage": { "debut_s": debut, "fin_s": fin }, "voulu": true });
+    assert!(!refusee(vouloir(3.0, 5.0)));
+    assert!(refusee(vouloir(5.0, 3.0)));
+
+    let lecon = |phrase: &str, verification: serde_json::Value| json!({ "type": "ecrire_lecon", "lecon": null, "consigne": { "phrase": phrase, "verification": verification } });
+    assert!(!refusee(lecon("Pas de texte sous les boutons", json!({ "type": "a_regarder" }))));
+    assert!(refusee(lecon("  ", json!({ "type": "a_regarder" }))));
+    assert!(refusee(lecon("Trop figé", json!({ "type": "fige", "max_s": 0.1 }))));
 }
 
 #[test]
@@ -106,5 +164,7 @@ fn une_fiche_ancienne_ou_plus_recente_se_lit() {
         "version": 1, "id": "a", "revision": 3, "titre": "T", "source": "s", "dossier": "", "etape": { "type": "a_trier" },
         "creee_le": "2026-12-25T03:00:00Z", "modifiee_le": "2026-12-25T03:00:00Z", "venu_du_futur": { "x": 1 }
     })).unwrap();
-    assert!(fiche.retours.is_empty() && fiche.pieces.is_empty() && fiche.musique == Musique::default() && fiche.fabriques.is_empty());
+    assert!(fiche.retours.is_empty() && fiche.pieces.is_empty() && fiche.musique == Musique::default() && fiche.fabriques.is_empty() && fiche.controle == ControleNote::default() && fiche.lecons_vues.is_empty());
+    let atelier: FicheAtelier = from_value(json!({ "version": 1, "id": "a", "revision": 1, "listes": [], "cree_le": "2026-12-25T03:00:00Z" })).unwrap();
+    assert!(atelier.comptes.is_empty() && atelier.lecons.is_empty());
 }

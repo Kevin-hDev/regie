@@ -2,6 +2,7 @@
 //! Vérifie aussi ce qui est écrit dans l'atelier, à sa lecture et avant de l'écrire : des plafonds seulement. Un nom de fichier
 //! peut donner un titre vide, et une liste retouchée à la main n'avoir qu'une étape : rien de cela n'encombre la mémoire.
 mod bibliotheque;
+mod controle;
 mod finition;
 
 use crate::{bornes::*, Action, CodeErreur, Erreur, Fiche, FicheAtelier, ListeEtapes, Point};
@@ -107,6 +108,8 @@ impl FicheAtelier {
         let trop = self.listes.len() > LISTES_MAX || self.listes.iter().any(|l| l.etapes.len() > ETAPES_MAX) || self.sources.len() > SOURCES_MAX;
         if trop || self.sources.iter().any(|s| s.ignores.len() > IGNORES_MAX) {
             Err(refus("Il y a trop de listes, d'étapes ou de dossiers de vidéos. Retires-en, puis recommence."))
+        } else if !controle::tiennent(&self.comptes, &self.lecons) {
+            Err(refus("Il y a trop de comptes ou d'erreurs à ne plus refaire, ou l'un d'eux est trop long. Retires-en, puis recommence."))
         } else if noms_courts(noms) && chemins_courts(self.sources.iter().flat_map(|s| &s.ignores)) {
             Ok(())
         } else {
@@ -128,8 +131,8 @@ impl Action {
             Self::AjouterSource { lieu, nom: n, .. } => chemin(lieu).and_then(|()| nom(n, "Le nom de la source")),
             Self::ExaminerDepot { lieux: l } | Self::CopierDansAtelier { lieux: l } => lieux(l),
             Self::ChangerListes { listes: l } => listes(l),
-            Self::Classer { videos, .. } | Self::RetirerVideos { videos } if videos.is_empty() || videos.len() > VIDEOS_MAX => Err(refus("Choisis au moins une vidéo.")),
-            Self::Classer { .. } | Self::RetirerVideos { .. } => Ok(()),
+            Self::Classer { videos, .. } | Self::RetirerVideos { videos } | Self::Destiner { videos, .. } if videos.is_empty() || videos.len() > VIDEOS_MAX => Err(refus("Choisis au moins une vidéo.")),
+            Self::Classer { .. } | Self::RetirerVideos { .. } | Self::Destiner { .. } => Ok(()),
             Self::Renommer { titre, .. } => nom(titre, "Le titre"),
             Self::Designer { chemin: c, .. } => c.as_deref().map_or(Ok(()), chemin),
             Self::AjouterRetour { instant_s, texte, point: p, .. } => {
@@ -160,6 +163,11 @@ impl Action {
             Self::ChangerMusique { pistes, .. } => finition::pistes(pistes),
             Self::FabriquerCouverture { depart, .. } => depart.verifier(),
             Self::EcrireLegende { texte, .. } => finition::legende(texte),
+            Self::ChangerComptes { comptes } => controle::comptes(comptes),
+            Self::Juger { sujet, verdict, raison, .. } => controle::jugement(sujet, *verdict, raison.as_deref()),
+            Self::Vouloir { passage, .. } => controle::passage(passage),
+            Self::EcrireLecon { consigne, .. } => controle::consigne(consigne),
+            Self::Analyser { .. } | Self::Planche { .. } | Self::Lecons {} | Self::RetirerLecon { .. } => Ok(()),
         }
     }
 }

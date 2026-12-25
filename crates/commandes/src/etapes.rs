@@ -1,7 +1,7 @@
 //! Les quatre listes toutes faites, et ce qui manque à une vidéo.
 use regie_formats::{ChoixMusique, Etape, EtapeListe, EtatPose, EtatRetour, Exigence, Fiche, Id, ListeEtapes, Manquant, Modele, Role};
 
-use Exigence::{AucunRetour, Couverture, Legende, Musique, Script, Video};
+use Exigence::{AucunRetour, Controle, Couverture, Legende, Musique, Script, Video};
 
 type Brouillon = &'static [(&'static str, &'static str, &'static [Exigence])];
 
@@ -46,6 +46,8 @@ fn remplie(fiche: &Fiche, exigence: Exigence, pose: EtatPose) -> bool {
             ChoixMusique::AChoisir => false,
         },
         AucunRetour => fiche.retours.iter().all(|r| r.etat != EtatRetour::Ouvert),
+        // ponytail: provisoire, la tâche 16 le calcule.
+        Controle => false,
     }
 }
 

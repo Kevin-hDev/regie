@@ -13,6 +13,8 @@ pub enum GenreTravail {
     Copie,
     PoserMusique,
     Couverture,
+    /// Le volume et les passages figés d'une vidéo.
+    Analyser,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]

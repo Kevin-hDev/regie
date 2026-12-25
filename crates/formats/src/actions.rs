@@ -1,4 +1,4 @@
-use crate::{ChampElement, ChoixMusique, Decoupe, DepartCouverture, EtatRetour, Etape, GesteMusique, Id, ListeEtapes, Modele, Piste, Point, Rayon, Reseau, Role};
+use crate::{ChampElement, ChoixMusique, Compte, Consigne, Decoupe, DepartCouverture, EtatRetour, Etape, GesteMusique, Id, ListeEtapes, Modele, Passage, Piste, Point, Rayon, Reseau, Role, Sujet, Verdict};
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use ts_rs::TS;
@@ -92,6 +92,26 @@ pub enum Action {
     FabriquerCouverture { video: Id, depart: DepartCouverture },
     /// Vide : ce réseau reprend la légende commune.
     EcrireLegende { video: Id, reseau: Reseau, texte: String },
+
+    // Le contrôle avant publication
+    /// Tous les comptes, tels qu'ils doivent être.
+    ChangerComptes { comptes: Vec<Compte> },
+    /// `compte` null : celui de l'atelier s'il n'y en a qu'un. `sans` : les réseaux de ce compte où elles ne sortent pas.
+    Destiner { videos: Vec<Id>, compte: Option<Id>, sans: BTreeSet<Reseau> },
+    /// `verdict` null : le point redevient ce que Régie en trouve.
+    Juger { video: Id, sujet: Sujet, verdict: Option<Verdict>, raison: Option<String> },
+    /// Un passage figé fait exprès : il se marque encore, et ne compte plus.
+    Vouloir { video: Id, passage: Passage, voulu: bool },
+    /// Remesure l'image et le son, après un arrêt ou un échec.
+    Analyser { video: Id },
+    /// `PLANCHE_IMAGES` images de la vidéo, à regarder sous les boutons des réseaux.
+    Planche { video: Id },
+
+    // Les erreurs à ne plus refaire
+    Lecons {},
+    /// `lecon` null : une nouvelle.
+    EcrireLecon { lecon: Option<Id>, consigne: Consigne },
+    RetirerLecon { lecon: Id },
 
     ArreterTravail { travail: Id },
     /// La dernière action pas encore annulée si `action` est null.

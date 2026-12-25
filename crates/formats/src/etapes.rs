@@ -14,6 +14,8 @@ pub enum Exigence {
     /// Posée et à jour, déjà dans la vidéo, ou aucune exprès.
     Musique,
     AucunRetour,
+    /// Aucun point du contrôle ne reste à régler.
+    Controle,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]

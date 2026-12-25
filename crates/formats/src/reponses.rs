@@ -63,6 +63,17 @@ pub enum Reponse {
     FabriquerCouverture(Fait),
     EcrireLegende(Fait),
 
+    ChangerComptes(Fait),
+    Destiner(Fait),
+    Juger(Fait),
+    Vouloir(Fait),
+    Analyser(Travail),
+    Planche(Vec<ImagePlanche>),
+
+    Lecons(Vec<LeconVue>),
+    EcrireLecon(Fait),
+    RetirerLecon(Fait),
+
     ArreterTravail(Fait),
     /// L'action annulée.
     Annuler(ActionPassee),

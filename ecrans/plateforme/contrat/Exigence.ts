@@ -3,4 +3,4 @@
 /**
  * Ce qu'il faut pour sortir d'une étape.
  */
-export type Exigence = "video" | "script" | "couverture" | "legende" | "musique" | "aucun_retour";
+export type Exigence = "video" | "script" | "couverture" | "legende" | "musique" | "aucun_retour" | "controle";

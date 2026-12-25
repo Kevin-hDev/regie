@@ -35,7 +35,8 @@ pub(crate) fn video(regie: &Regie, id: &Id) -> Result<VideoDetail, Erreur> {
     let (vue, pose) = voir(regie, std::slice::from_ref(&fiche), &listes, &mut racines, Lecture::Entiere).pop().ok_or_else(video_introuvable)?;
     let (fichiers, tronque) = racines.de(&fiche.source).map_or_else(Default::default, |racine| lister(regie, racine, &fiche, decoupe, &aux_autres));
     let musique = MusiqueVue { morceaux: morceaux.voir(regie), credits: morceaux.credits(), retires: morceaux.retires, depart: depart(&fiche).map(str::to_owned), pose };
-    Ok(VideoDetail { vue, fiche, fichiers, tronque, musique })
+    // ponytail: provisoire, la tâche 16 le calcule.
+    Ok(VideoDetail { vue, fiche, fichiers, tronque, musique, controle: None })
 }
 
 /// Les fichiers qui ont un rôle, puis les autres dans l'ordre des noms.

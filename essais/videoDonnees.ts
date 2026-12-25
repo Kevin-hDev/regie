@@ -28,14 +28,15 @@ export function detail(forme: Forme = 'vertical', { retours = [] as Retour[], id
 	];
 	return {
 		vue: { id, titre, source: 's', etape: { type: 'en_cours', liste: 'l', etape: 'montage' }, fichier: 'present', mesures: { duree_s: 12, largeur, hauteur, images_par_s: son ? null : 30, codec_video: 'vp9', codec_son: 'opus' }, affiche: null, retours_ouverts: retours.filter(({ etat }) => etat === 'ouvert').length, manque: [{ quoi: 'couverture', etape: 'Montage', maintenant: true }], modifiee_le: '2026-03-04T10:20:00Z' },
-		fiche: { version: 1, id, revision: 1, titre, source: 's', dossier: id, pieces: { regarder: { chemin: nom, repere: { octets: 1, bouts: 'x' }, choisi: false }, script: { chemin: 'script.txt', repere: { octets: 1, bouts: 'x' }, choisi: false } }, ecartes: [], etape: { type: 'en_cours', liste: 'l', etape: 'montage' }, retours, musique: { choix: 'a_choisir', deja: [], pistes: [] }, legendes: {}, fabriques: {}, creee_le: '2026-03-04T10:20:00Z', modifiee_le: '2026-03-04T10:20:00Z' },
+		fiche: { version: 1, id, revision: 1, titre, source: 's', dossier: id, pieces: { regarder: { chemin: nom, repere: { octets: 1, bouts: 'x' }, choisi: false }, script: { chemin: 'script.txt', repere: { octets: 1, bouts: 'x' }, choisi: false } }, ecartes: [], etape: { type: 'en_cours', liste: 'l', etape: 'montage' }, retours, musique: { choix: 'a_choisir', deja: [], pistes: [] }, legendes: {}, controle: { compte: null, sans: [], decisions: [], voulus: [] }, fabriques: {}, lecons_vues: [], creee_le: '2026-03-04T10:20:00Z', modifiee_le: '2026-03-04T10:20:00Z' },
 		fichiers: liste,
 		tronque: false,
 		musique: { morceaux: [], retires: [], credits: [], depart: null, pose: 'jamais' },
+		controle: null,
 	};
 }
 
-export const ATELIER = { fiche: { version: 1, id: 'a', revision: 1, listes: [{ id: 'l', nom: 'Vidéos courtes', etapes: [{ id: 'montage', nom: 'Montage', exigences: [] }, { id: 'relecture', nom: 'Relecture', exigences: [] }] }], sources: [], cree_le: '' }, exemple: false, lieu: 'l', sources: [{ id: 's', nom: 'Vidéos', decoupe: 'dossier' as Decoupe, lieu: 'v', presente: true, videos: 1 }] };
+export const ATELIER = { fiche: { version: 1, id: 'a', revision: 1, listes: [{ id: 'l', nom: 'Vidéos courtes', etapes: [{ id: 'montage', nom: 'Montage', exigences: [] }, { id: 'relecture', nom: 'Relecture', exigences: [] }] }], sources: [], comptes: [], lecons: [], cree_le: '' }, exemple: false, lieu: 'l', sources: [{ id: 's', nom: 'Vidéos', decoupe: 'dossier' as Decoupe, lieu: 'v', presente: true, videos: 1 }] };
 
 export type Banc = { demandes: Action[]; annoncer: (evenement: Evenement) => Promise<void> };
 

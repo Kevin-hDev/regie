@@ -1,8 +1,8 @@
-use super::{chemin, chemins_courts, noms_courts, refus};
+use super::{chemin, controle, chemins_courts, noms_courts, refus};
 use crate::{bornes::*, ChoixMusique, DepartCouverture, Erreur, Fabrique, Fiche, Id, Partie, Piste, Volume};
 use std::collections::{BTreeSet, HashSet};
 
-fn entre(valeur: f64, min: f64, max: f64) -> bool {
+pub(super) fn entre(valeur: f64, min: f64, max: f64) -> bool {
     (min..=max).contains(&valeur)
 }
 
@@ -78,4 +78,6 @@ pub(super) fn tient(fiche: &Fiche) -> bool {
         && fiche.musique.deja.len() <= PARTIES_MAX
         && fiche.legendes.values().all(|l| l.chars().count() <= LEGENDE_CARACTERES)
         && fiche.fabriques.values().all(courte)
+        && controle::tient(&fiche.controle)
+        && fiche.lecons_vues.len() <= LECONS_MAX
 }
