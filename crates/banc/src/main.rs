@@ -1,4 +1,6 @@
-//! `regie-banc --donnees <dossier> --personnel <dossier> [--port n] [--choix <dossier>] [--ecrans <dossier>] [--origine <adresse>]`
+//! `regie-banc --donnees <dossier> --personnel <dossier> [--port n] [--choix <dossier>] [--ecrans <dossier>] [--origine <adresse>] [--ecoute <dossier>]`
+mod ecoute;
+
 use regie_banc::{ecouter_sur, servir, Banc};
 use regie_commandes::{Lieux, Programmes, Regie};
 use std::collections::HashMap;
@@ -7,7 +9,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::{env, process, thread};
 
-const OPTIONS: [&str; 6] = ["--port", "--donnees", "--personnel", "--choix", "--ecrans", "--origine"];
+const OPTIONS: [&str; 7] = ["--port", "--donnees", "--personnel", "--choix", "--ecrans", "--origine", "--ecoute"];
 
 fn lancer() -> Result<(), String> {
     let mut donnes = HashMap::new();
@@ -22,8 +24,16 @@ fn lancer() -> Result<(), String> {
         personnel: dossier("--personnel").ok_or("--personnel manque")?,
     };
     let port = donnes.get("--port").map_or(Ok(0), |p| p.parse::<u16>()).map_err(|_| "--port n'est pas un numéro")?;
-    let programmes = Programmes { ffmpeg: regie_medias::trouver("ffmpeg"), ffprobe: regie_medias::trouver("ffprobe"), whisper: regie_medias::trouver("whisper-cli"), curl: regie_medias::trouver("curl") };
-    let regie = Arc::new(Regie::ouvrir(lieux, programmes, env!("CARGO_PKG_VERSION")).map_err(|e| e.to_string())?);
+    let mut programmes = Programmes { ffmpeg: regie_medias::trouver("ffmpeg"), ffprobe: regie_medias::trouver("ffprobe"), whisper: regie_medias::trouver("whisper-cli"), curl: regie_medias::trouver("curl") };
+    let faux = dossier("--ecoute").map(|d| ecoute::lire(&d)).transpose()?;
+    if let Some(faux) = &faux {
+        (programmes.whisper, programmes.curl) = (faux.whisper.clone(), faux.curl.clone());
+    }
+    let mut regie = Regie::ouvrir(lieux, programmes, env!("CARGO_PKG_VERSION")).map_err(|e| e.to_string())?;
+    if let Some(faux) = faux {
+        regie = regie.avec_modele(faux.modele);
+    }
+    let regie = Arc::new(regie);
     let (ecoute, port) = ecouter_sur(port).map_err(|e| format!("port impossible à ouvrir : {e}"))?;
     let medias = regie.clone();
     let banc = Banc::new(regie.clone(), Box::new(move |a| medias.media(a).ok()), port, donnes.get("--origine").cloned(), dossier("--choix"), dossier("--ecrans"));

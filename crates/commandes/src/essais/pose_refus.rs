@@ -78,8 +78,16 @@ fn un_arret_a_chaque_etape_ne_laisse_ni_fichier_ni_programme() {
         let travaux = &studio.banc.regie.travaux;
         let rendu = std::thread::scope(|fils| {
             fils.spawn(|| {
-                let id = attendre("la part voulue", || travaux.liste().into_iter().find(|t| matches!(t.etat, EtatTravail::EnCours { part: faite } if faite >= part)).map(|t| t.id));
-                travaux.arreter(&id).unwrap();
+                // Le délai vaut pour chaque avancée, pas pour toute la pose : un ordinateur chargé met plus de dix secondes à atteindre la part.
+                let (mut atteinte, mut id) = (-1.0, None);
+                while atteinte < part {
+                    let (travail, faite) = attendre("la pose avance", || travaux.liste().into_iter().find_map(|t| match t.etat {
+                        EtatTravail::EnCours { part: faite } if faite > atteinte => Some((t.id, faite)),
+                        _ => None,
+                    }));
+                    (atteinte, id) = (faite, Some(travail));
+                }
+                travaux.arreter(&id.unwrap()).unwrap();
             });
             studio.poser(&video, &pistes).map(|_| ())
         });

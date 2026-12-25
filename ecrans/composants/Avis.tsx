@@ -14,7 +14,7 @@ const Avis = createContext<Dire>(() => {});
 const DUREE_MS = 4000;
 const DUREE_ANNULER_MS = 10_000;
 
-/** Dit en bas de l'écran ce qui vient de se passer. annuler : le geste se défait d'un bouton. reste : à lire en entier, jusqu'à ce qu'on le ferme. */
+/** Dit en bas de l'écran ce qui vient de se passer. Un texte vide retire l'avis en place. annuler : le geste se défait d'un bouton. reste : à lire en entier, jusqu'à ce qu'on le ferme. */
 export const useAvis = (): Dire => use(Avis);
 
 /** `barre` tient le bas de l'écran, au-dessus de ce que mesure `dessous` : un avis se pose plus haut, sans la cacher. */
@@ -34,7 +34,12 @@ export function FournirAvis({ children }: { children: ReactNode }) {
 	const couche = useRef<HTMLDivElement>(null);
 	/** Ce qui avait le clavier avant qu'il entre dans l'avis. */
 	const venuDe = useRef<HTMLElement | null>(null);
-	const dire = useCallback<Dire>((texte, options = {}) => setMessage({ rang: ++rang.current, texte, ...options }), []);
+	const dire = useCallback<Dire>((texte, options = {}) => {
+		if (texte !== '') { setMessage({ rang: ++rang.current, texte, ...options }); return; }
+		// Retiré sous la souris, il ne la verrait jamais partir, et l'avis suivant resterait affiché.
+		setSurvole(false);
+		setMessage(null);
+	}, []);
 	const devant = useFenetreDevant();
 	const fermer = () => {
 		const rendre = couche.current && garderClavier(couche.current, [venuDe.current, devant]);

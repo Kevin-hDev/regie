@@ -11,18 +11,6 @@ import type { Travail } from '../ecrans/plateforme/contrat/Travail.ts';
 import { OUTIL } from './bancJoue.ts';
 import { banc, detail, type Banc, type Forme } from './videoDonnees.ts';
 
-/** À passer dans `motsDuMoteur.ts` au raccord : le moteur d'ici ne dit pas encore ces phrases, et `npm test` les y cherche. */
-export const REFUS_PAROLES = {
-	sansProgramme: { code: 'programme_absent', message: 'Il manque whisper.cpp, le programme qui écoute les paroles. Installe-le, puis relance Régie.', reessayable: false },
-	sansModele: { code: 'introuvable', message: 'Il manque le modèle qui écoute. Télécharge-le dans Réglages, puis recommence.', reessayable: false },
-	phraseChangee: { code: 'change_ailleurs', message: 'Cette phrase a changé entre-temps. Relis-la, puis recommence.', reessayable: false },
-	autreFichier: { code: 'fichier_illisible', message: "Ce fichier n'est pas le modèle attendu. Choisis ggml-large-v3-turbo.bin, ou télécharge-le.", reessayable: false },
-	coupe: { code: 'interne', message: "Le téléchargement s'est arrêté. Vérifie ta connexion, puis reprends-le : ce qui est déjà là est gardé.", reessayable: false },
-	pasLeBon: { code: 'interne', message: "Le fichier reçu n'est pas le bon, Régie l'a effacé. Relance le téléchargement.", reessayable: false },
-	enTravail: { code: 'occupe', message: 'Une écoute ou un téléchargement est en cours. Arrête-le, puis efface le modèle.', reessayable: true },
-	jamaisEcoutee: { code: 'introuvable', message: "Cette vidéo n'a pas encore de paroles. Écoute-la d'abord.", reessayable: false },
-} satisfies Record<string, Erreur>;
-
 /** Les mots se partagent le temps de leur phrase. */
 export function phrase(id: string, debut_s: number, fin_s: number, texte: string, corrigee = false): Phrase {
 	const mots = texte.split(' ');

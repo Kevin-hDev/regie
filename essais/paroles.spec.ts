@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { retenir } from './bancJoue.ts';
 import { REFUS } from './motsDuMoteur.ts';
-import { PHRASES, REFUS_PAROLES, ecoute, ecoutee, lignes, mot, outil, travail, volet } from './parolesDonnees.ts';
+import { PHRASES, ecoute, ecoutee, lignes, mot, outil, travail, volet } from './parolesDonnees.ts';
 import { capture, auClavier as parTab, sansFauteGrave, suivreErreurs } from './regard.ts';
 import { bouton } from './videoDonnees.ts';
 
@@ -31,7 +31,7 @@ const EMPECHEES: [string, Parameters<typeof ecoutee>[1], string][] = [
 	['fichier introuvable', { paroles: { empeche: { type: 'fichier_absent', etat: 'introuvable' }, ...JAMAIS } }, 'Fichier introuvable.'],
 	['disque absent', { paroles: { empeche: { type: 'fichier_absent', etat: 'source_absente' }, ...JAMAIS } }, 'disque'],
 	['sans son', { paroles: { empeche: { type: 'sans_son' }, ...JAMAIS } }, "Cette vidéo n'a pas de son : il n'y a rien à écouter."],
-	['programme absent', { paroles: JAMAIS, outil: outil({ type: 'pret' }, { programme: false }) }, REFUS_PAROLES.sansProgramme.message],
+	['programme absent', { paroles: JAMAIS, outil: outil({ type: 'pret' }, { programme: false }) }, REFUS.sansProgramme.message],
 ];
 for (const [cas, options, attendu] of EMPECHEES) {
 	test(`rien à écouter : ${cas}`, async ({ page }) => {
@@ -90,11 +90,11 @@ test('écouter : la langue au choix, l’avancement, arrêter, recommencer, et l
 });
 
 test('l’écoute rate : pourquoi, et de quoi recommencer ; un refus se dit au même endroit', async ({ page }) => {
-	const refus: Parameters<typeof ecoutee>[1] = { ecouter: REFUS_PAROLES.sansModele } as never;
+	const refus: Parameters<typeof ecoutee>[1] = { ecouter: REFUS.sansModele } as never;
 	await ecoutee(page, { paroles: JAMAIS, travaux: [travail('ecoute', { type: 'echec', message: REFUS.disquePlein.message })], refus: refus as never });
 	await expect(volet(page).getByRole('alert')).toHaveText(REFUS.disquePlein.message);
 	await bouton(page, 'Écouter la vidéo').click();
-	await expect(volet(page).getByRole('alert')).toHaveText(REFUS_PAROLES.sansModele.message);
+	await expect(volet(page).getByRole('alert')).toHaveText(REFUS.sansModele.message);
 	await expect(bouton(page, 'Écouter la vidéo')).toBeVisible();
 	await sansFauteGrave(page);
 });
@@ -170,7 +170,7 @@ for (const [format, entree] of [['srt', 'Fichier .srt, le plus courant'], ['vtt'
 }
 
 test('exporter : renoncer au dossier n’écrit rien, un refus se dit', async ({ page }) => {
-	const refus = { exporter_sous_titres: REFUS_PAROLES.jamaisEcoutee };
+	const refus = { exporter_sous_titres: REFUS.jamaisEcoutee };
 	const { envois } = await ecoutee(page, { dossier: null, refus });
 	const exporter = async () => { await bouton(page, 'Exporter les sous-titres').click(); await page.getByRole('menuitem', { name: /\.srt/ }).click(); };
 	await exporter();
@@ -178,5 +178,5 @@ test('exporter : renoncer au dossier n’écrit rien, un refus se dit', async ({
 	expect(envois('exporter_sous_titres')).toEqual([]);
 	await page.route('**/choisir', (route) => route.fulfill({ json: '/Films' }));
 	await exporter();
-	await expect(avis(page)).toContainText(REFUS_PAROLES.jamaisEcoutee.message);
+	await expect(avis(page)).toContainText(REFUS.jamaisEcoutee.message);
 });

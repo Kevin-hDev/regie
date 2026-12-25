@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { CodeErreur } from '../ecrans/plateforme/contrat/CodeErreur.ts';
 import { retenir } from './bancJoue.ts';
 import { REFUS } from './motsDuMoteur.ts';
-import { PHRASES, REFUS_PAROLES, ecoute, ecoutee, lignes, longues, phrase } from './parolesDonnees.ts';
+import { PHRASES, ecoute, ecoutee, lignes, longues, phrase } from './parolesDonnees.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 import { bouton, jouer, lecture } from './videoDonnees.ts';
 
@@ -104,10 +104,10 @@ test('changée ailleurs : ce qui est tapé reste, le texte actuel se lit, et l�
 	await bouton(page, 'Corriger la phrase de 0:00').click();
 	await saisie(page).fill('Mon texte à moi.');
 	tenu.paroles = { ...tenu.paroles, ecoute: ecoute([phrase('p1', 0.5, 2.5, 'Écrit par un autre.', true), ...PHRASES.slice(1)]) };
-	refus.corriger_phrase = REFUS_PAROLES.phraseChangee;
+	refus.corriger_phrase = REFUS.phraseChangee;
 	await page.keyboard.press('Enter');
 	const ligne = lignes(page).first();
-	await expect(ligne).toContainText(REFUS_PAROLES.phraseChangee.message);
+	await expect(ligne).toContainText(REFUS.phraseChangee.message);
 	await expect(ligne).toContainText('Maintenant, elle dit : « Écrit par un autre. »');
 	await expect(saisie(page)).toHaveValue('Mon texte à moi.');
 	await expect(saisie(page)).toBeFocused();

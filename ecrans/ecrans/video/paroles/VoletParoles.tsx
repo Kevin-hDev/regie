@@ -2,6 +2,7 @@
 import { useIsFetching } from '@tanstack/react-query';
 import { History } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { useAvis } from '../../../composants/Avis.tsx';
 import { Bouton } from '../../../composants/Bouton.tsx';
 import { useRelais } from '../../../composants/clavier.ts';
 import { Bandeau, Zone } from '../../../composants/Zone.tsx';
@@ -21,6 +22,7 @@ export function VoletParoles({ video, lecteur, lisible, vise }: { video: Id; lec
 	const { donnees: paroles, etat, reessayer } = useLecture({ type: 'paroles', video });
 	const outil = useLecture({ type: 'outil_ecoute' });
 	const suivi = useTravail('ecoute', video);
+	const dire = useAvis();
 	// Finie, mais ses paroles se lisent encore : « Écouter la vidéo » ne reparaît pas entre les deux.
 	const relit = useIsFetching({ queryKey: cleDe({ type: 'paroles', video }) }) > 0 && suivi.etat?.type === 'fini';
 	const travail = { ...suivi, enRoute: suivi.enRoute || relit };
@@ -43,7 +45,12 @@ export function VoletParoles({ video, lecteur, lisible, vise }: { video: Id; lec
 						{!ecoute.d_avant && reecouter}
 					</div>
 				)}
-				{paroles && ouvert && <Ecouter video={video} outil={outil} empeche={paroles.empeche} travail={{ ...travail, lancer: (demande) => { setRefaire(null); travail.lancer(demande); } }} renoncer={ecoute && (() => setRefaire(false))} />}
+				{paroles && ouvert && <Ecouter video={video} outil={outil} empeche={paroles.empeche} travail={{ ...travail, lancer: (demande) => {
+					setRefaire(null);
+					// Réécouter périme l'« Annuler » d'une correction encore à l'écran : ⌘Z le presserait, au lieu de rendre les paroles d'avant.
+					if (ecoute !== null) dire('');
+					travail.lancer(demande);
+				} }} renoncer={ecoute && (() => setRefaire(false))} />}
 				{ecoute !== null && <ListeParoles video={video} phrases={ecoute.phrases} lecteur={lecteur} lisible={lisible} vise={vise} />}
 			</Zone>
 		</div>

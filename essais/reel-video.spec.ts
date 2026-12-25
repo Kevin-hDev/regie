@@ -91,7 +91,7 @@ test('un fichier que le navigateur refuse : la copie se prépare, puis se lit ; 
 	await expect(bouton(page, 'Lire')).toBeVisible();
 	// Exporté à nouveau sous le même nom : la copie de l'ancien film ne reste pas à sa place.
 	const duree = () => page.evaluate(() => document.querySelector('video')?.duration ?? 0);
-	expect(await duree()).toBeCloseTo(2, 0);
+	await expect.poll(duree).toBeCloseTo(2, 0);
 	reel.film('Films/Camera/brut.mov');
 	await reel.agir<'relire_sources'>({ type: 'relire_sources' });
 	await expect.poll(duree).toBeCloseTo(3, 0);
