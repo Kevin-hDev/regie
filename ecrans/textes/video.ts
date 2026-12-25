@@ -3,8 +3,10 @@ import type { Exigence } from '../plateforme/contrat/Exigence.ts';
 import type { Role } from '../plateforme/contrat/Role.ts';
 import { PIECES } from './videos.ts';
 
-export const ONGLETS = { retours: 'Retours', script: 'Script', fichiers: 'Fichiers' } as const;
+export const ONGLETS = { musique: 'Musique', couverture: 'Couverture', retours: 'Retours', legende: 'Légende', script: 'Script', fichiers: 'Fichiers' } as const;
 export const VOLETS = 'Volets';
+export const AUTRES_VOLETS = 'Autres volets';
+export const autreVolet = (nom: string): string => `${AUTRES_VOLETS} : ${nom}`;
 export const INSPECTEUR = 'Détails de la vidéo';
 export const LARGEUR_VOLET = 'Largeur du volet de droite';
 export const AUCUNE_VIDEO = "Cette vidéo n'est plus dans Régie. Elle a peut-être été retirée.";
@@ -29,6 +31,16 @@ export const vitesse = (valeur: number): string => `Vitesse : ${String(valeur).r
 export const SON_SEUL = 'Son seul';
 export const PISTES = 'Pistes';
 export const PISTE_IMAGE = 'Image';
+export const PISTE_VOIX = 'Voix';
+export const PISTE_SON = 'Son';
+export const PISTE_COUVERTURE = 'Couverture';
+export const HAUTEUR_PISTES = 'Hauteur des pistes';
+export const couperVoix = (coupee: boolean): string => (coupee ? 'Remettre la voix' : "Couper la voix, pour l'écoute seulement");
+export const PAS_DE_SON = 'Pas de son';
+export const ONDE_EN_COURS = 'Lecture du son…';
+export const ONDE_ILLISIBLE = 'Onde illisible';
+export const SANS_COUVERTURE = 'Pas de couverture';
+export const OUVRIR_COUVERTURE = 'Ouvrir le volet Couverture';
 export const INSTANT = 'Instant de la vidéo';
 export const SANS_APERCU = "Pas d'aperçu pour ce fichier";
 

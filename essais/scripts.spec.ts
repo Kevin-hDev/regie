@@ -62,7 +62,8 @@ test('quitter l’écran enregistre tout de suite', async ({ page }) => {
 	const { etat } = await ouvrir(page);
 	await finir(page);
 	await page.keyboard.type(' Fin');
-	await page.getByRole('tab', { name: 'Fichiers' }).click();
+	await page.getByRole('button', { name: /^Autres volets/ }).click();
+	await page.getByRole('menuitemradio', { name: 'Fichiers' }).click();
 	await expect.poll(() => etat.contenu).toBe(`${SCRIPT} Fin`);
 });
 

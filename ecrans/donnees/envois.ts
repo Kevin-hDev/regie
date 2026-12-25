@@ -1,0 +1,12 @@
+// Ce qui part vers le moteur pour une vidéo : une chose à la fois, dans l'ordre des gestes. Hors des écrans : quitter la
+// vidéo n'abandonne rien, et ⌘Z attend que le geste d'avant soit enregistré pour défaire le bon.
+import type { Id } from '../plateforme/contrat/Id.ts';
+
+const files = new Map<Id, Promise<unknown>>();
+
+export function aSonTour<T>(video: Id, faire: () => Promise<T>): Promise<T> {
+	const tour = (files.get(video) ?? Promise.resolve()).then(faire);
+	const fini = tour.catch(() => undefined).then(() => { if (files.get(video) === fini) files.delete(video); });
+	files.set(video, fini);
+	return tour;
+}

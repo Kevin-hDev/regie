@@ -1,4 +1,6 @@
 // La typographie française, posée sur tout texte affiché : ceux de Régie comme les titres venus des fiches.
+import type { Reseau } from '../plateforme/contrat/Reseau.ts';
+
 const INSECABLE = '\u00a0';
 const UNITES = '%|°|s|min|h|ms|Ko|Mo|Go|dB|px|vues?|janv\\.|févr\\.|mars|avr\\.|mai|juin|juil\\.|août|sept\\.|oct\\.|nov\\.|déc\\.';
 const APRES_NOMBRE = new RegExp(`(\\d) (?=(?:${UNITES})(?![\\p{L}]))`, 'gu');
@@ -28,6 +30,4 @@ export function contient(texte: string, recherche: string): boolean {
 	return pourChercher(recherche).split(' ').every((mot) => foin.includes(mot));
 }
 
-const RESEAUX: Record<string, string> = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube' };
-export const nomReseau = (reseau: string): string => RESEAUX[reseau] ?? reseau;
-export const nomsReseaux = (reseaux: string[]): string => reseaux.map(nomReseau).join(', ');
+export const RESEAUX: Record<Reseau, string> = { tiktok: 'TikTok', instagram: 'Instagram', youtube: 'YouTube', facebook: 'Facebook', linkedin: 'LinkedIn', x: 'X', autre: 'Autre réseau' };

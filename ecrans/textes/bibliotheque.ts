@@ -4,9 +4,8 @@ import type { ContentId } from '../plateforme/contrat/ContentId.ts';
 import type { Rayon } from '../plateforme/contrat/Rayon.ts';
 import type { Refuse } from '../plateforme/contrat/Refuse.ts';
 import type { Reglee } from '../plateforme/contrat/Reglee.ts';
-import type { Reseau } from '../plateforme/contrat/Reseau.ts';
 import { TITRES } from './ecrans.ts';
-import { combien, nomReseau } from './francais.ts';
+import { combien } from './francais.ts';
 import { jour } from './temps.ts';
 
 type MotsRayon = { titre: string; nombre: (nombre: number) => string; rechercher: string; vide: string; choisi: string };
@@ -133,7 +132,6 @@ export const ROUVRIR = 'Rouvrir';
 export const changee = (oui: boolean): string => (oui ? 'Réclamation réglée.' : 'Réclamation rouverte.');
 export const RETIRER_RECLAMATION = 'Retirer';
 export const NOTER = 'Noter';
-export const RESEAUX: Record<Reseau, string> = { tiktok: nomReseau('tiktok'), instagram: nomReseau('instagram'), youtube: nomReseau('youtube'), facebook: 'Facebook', linkedin: 'LinkedIn', x: 'X', autre: 'Autre' };
 
 // La licence
 export const LICENCE = 'Licence';

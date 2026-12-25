@@ -45,7 +45,7 @@ test('la correction commencée d’un retour qu’on retire devient un nouveau r
 	await reel.preparer('Films', 'dossier');
 	const video = await reel.id('Pain');
 	await reel.agir<'ajouter_retour'>({ type: 'ajouter_retour', video, instant_s: 1, texte: 'Premier.', point: null });
-	await page.goto(`${reel.adresse}/#/video/${video}`);
+	await page.goto(`${reel.adresse}/#/video/${video}?onglet=retours`);
 	await jouer(page);
 	const choisir = async (nom: string) => {
 		await page.getByRole('button', { name: 'Actions sur ce retour' }).click();

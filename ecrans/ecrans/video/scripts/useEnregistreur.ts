@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { usePlateforme } from '../../../plateforme/contexte.tsx';
-import type { TexteLu } from '../../../plateforme/contrat/TexteLu.ts';
+import type { TexteEcrit } from '../../../plateforme/contrat/TexteEcrit.ts';
 import { creerEnregistreur, type Enregistreur } from './enregistreur.ts';
 import { lireGarde, noterGarde } from './garde.ts';
 
@@ -27,7 +27,10 @@ export function emporter(video: string, de: string, vers: string): 'suit' | 'cha
 	return 'suit';
 }
 
-export function useEnregistreur(video: string, chemin: string, lu: TexteLu) {
+type Ecrire = (contenu: string, empreinte: string) => Promise<TexteEcrit>;
+
+/** `ecrire` : pour un texte qui n'est pas un fichier ; `chemin` ne fait alors que le nommer. */
+export function useEnregistreur(video: string, chemin: string, lu: { contenu: string; empreinte: string }, ecrire?: Ecrire) {
 	const plateforme = usePlateforme();
 	const [enregistreur] = useState(() => {
 		const cle = cleDe(video, chemin);
@@ -36,7 +39,7 @@ export function useEnregistreur(video: string, chemin: string, lu: TexteLu) {
 		if (deja !== undefined) return deja.enregistreur;
 		const fichier = { chemin };
 		const neuf = creerEnregistreur({
-			ecrire: (contenu, empreinte) => plateforme.agir({ type: 'ecrire_texte', video, chemin: fichier.chemin, contenu, empreinte }),
+			ecrire: ecrire ?? ((contenu, empreinte) => plateforme.agir({ type: 'ecrire_texte', video, chemin: fichier.chemin, contenu, empreinte })),
 			lu, garde: lireGarde(video, chemin), garder: (garde) => noterGarde(video, fichier.chemin, garde),
 		});
 		ouverts.set(cle, { enregistreur: neuf, fichier });

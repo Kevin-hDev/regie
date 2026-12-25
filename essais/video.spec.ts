@@ -281,7 +281,7 @@ test('une vidéo de douze heures garde des temps lisibles', async ({ page }) => 
 	video.vue.fichier = 'aucun';
 	video.vue.mesures!.duree_s = 43_200;
 	await banc(page, { video: { ...video, fiche: { ...video.fiche, retours: [retour('r', 3723, 'Tard.')] } } });
-	await page.goto('/#/video/v1');
+	await page.goto('/#/video/v1?onglet=retours');
 	await expect(page.getByRole('button', { name: /1:02:03,0/ })).toBeVisible();
 });
 
@@ -312,4 +312,15 @@ test('une vidéo d’un seul fichier : rien à laisser choisir', async ({ page }
 	await page.goto('/#/video/v1?onglet=fichiers');
 	await expect(page.getByText('Fichier choisi par toi')).toBeVisible();
 	await expect(bouton(page, 'Laisser Régie choisir')).toHaveCount(0);
+});
+
+test('un fichier illisible dont le dossier s’en va : l’écran dit que le dossier manque, sans proposer de copie', async ({ page }) => {
+	const video = detail('illisible');
+	const joue = await banc(page, { video });
+	await page.goto('/#/video/v1');
+	await expect(page.getByText('Ce fichier ne se lit pas ici.')).toBeVisible();
+	video.vue.fichier = 'source_absente';
+	await joue.annoncer({ type: 'videos', videos: ['v1'] });
+	await expect(page.getByText("Son dossier n'est pas accessible.")).toBeVisible();
+	await expect(page.getByText('Ce fichier ne se lit pas ici.')).toHaveCount(0);
 });

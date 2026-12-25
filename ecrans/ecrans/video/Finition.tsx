@@ -1,25 +1,34 @@
 // La vidéo au centre, les volets à droite, la bande du temps en bas.
-import { useEffect, useId, useState, type CSSProperties } from 'react';
-import { Capsule } from '../../composants/Capsule.tsx';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { Poignee } from '../../composants/Poignee.tsx';
 import { Bandeau, Message, Zone } from '../../composants/Zone.tsx';
 import { noterParametres } from '../../coquille/route.ts';
 import type { EtatLecture } from '../../donnees/useLecture.ts';
-import { IMAGES, useBande } from '../../lecteur/bande.ts';
+import { useBande } from '../../lecteur/bande.ts';
 import { Lecteur } from '../../lecteur/Lecteur.tsx';
-import { Piste, Pistes, balayer } from '../../lecteur/Pistes.tsx';
 import { useLecteur } from '../../lecteur/useLecteur.ts';
 import { useTouches } from '../../lecteur/useTouches.ts';
 import { usePlateforme } from '../../plateforme/contexte.tsx';
+import type { Id } from '../../plateforme/contrat/Id.ts';
 import type { VideoDetail } from '../../plateforme/contrat/VideoDetail.ts';
+import { useMelange } from '../../son/useMelange.ts';
 import { retourA } from '../../textes/retours.ts';
 import { horloge } from '../../textes/temps.ts';
 import * as T from '../../textes/video.ts';
 import { FICHIERS } from '../../textes/videos.ts';
+import { VoletCouverture } from './couverture/VoletCouverture.tsx';
 import { EcranVideo } from './EcranVideo.tsx';
 import { VoletFichiers } from './fichiers/VoletFichiers.tsx';
+import { Historique } from './historique/Historique.tsx';
 import { Illisible } from './Illisible.tsx';
-import { fichierRegarde } from './regarde.ts';
+import { VoletLegende } from './legende/VoletLegende.tsx';
+import { useMusique } from './musique/useMusique.ts';
+import { usePose } from './musique/usePose.ts';
+import { VoletMusique } from './musique/VoletMusique.tsx';
+import { Onglets, estOnglet, premierOnglet, type Onglet } from './Onglets.tsx';
+import { Bande } from './pistes/Bande.tsx';
+import { useGestes } from './pistes/useGestes.ts';
+import { couverturePosee, fichierDepart, fichierRegarde } from './regarde.ts';
 import { PointImage } from './retours/PointImage.tsx';
 import { useRetours } from './retours/useRetours.ts';
 import { VoletRetours } from './retours/VoletRetours.tsx';
@@ -28,8 +37,6 @@ import { useCopie } from './useCopie.ts';
 import './video.css';
 import './volets.css';
 
-type Onglet = keyof typeof T.ONGLETS;
-const estOnglet = (nom: string | null): nom is Onglet => nom !== null && Object.hasOwn(T.ONGLETS, nom);
 type Props = { detail: VideoDetail; etat: EtatLecture; reessayer: () => void; parametres: URLSearchParams };
 
 export function Finition({ detail, etat, reessayer, parametres }: Props) {
@@ -37,10 +44,17 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 	const plateforme = usePlateforme();
 	const volet = useId();
 	const demande = parametres.get('onglet');
-	const onglet: Onglet = estOnglet(demande) ? demande : 'retours';
+	// Décidé en ouvrant la vidéo : ce qui se règle ensuite ne change pas de volet sous les doigts.
+	const [premier] = useState(() => premierOnglet(vue));
+	const onglet: Onglet = estOnglet(demande) ? demande : premier;
 	const choisirOnglet = (nom: Onglet) => noterParametres({ onglet: nom });
+	const [historique, setHistorique] = useState(false);
 
-	const fichier = fichierRegarde(detail);
+	const musique = useMusique(detail, onglet === 'musique');
+	const pose = usePose(fiche.id);
+	// Des pistes jouent par-dessus la version sans musique ; sans elle, on regarde ce qui est déjà posé.
+	const depart = musique.choix === 'ici' && musique.pistes.length > 0 ? fichierDepart(detail) : null;
+	const fichier = depart ?? fichierRegarde(detail);
 	const enPlace = vue.fichier === 'present';
 	const copie = useCopie(fiche.id, fichier?.chemin ?? null);
 	const brute = copie.adresse ?? fichier?.adresse ?? null;
@@ -48,12 +62,24 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 	const son = fichier?.genre === 'son';
 	const { mesures } = vue;
 	// Sans mesures, un fichier vidéo est supposé avoir une image.
-	const lecteur = useLecteur({ dureeConnue: mesures?.duree_s ?? null, imagesParS: mesures?.images_par_s, avecImage: !son && mesures?.largeur !== null });
+	const avecImage = !son && mesures?.largeur !== null;
+	const lecteur = useLecteur({ dureeConnue: mesures?.duree_s ?? null, imagesParS: mesures?.images_par_s, avecImage });
 	const lisible = adresse !== null && !lecteur.panne;
 	const images = useBande(lisible && !son ? adresse : null);
 	const retours = useRetours(fiche.id, fiche.retours, lecteur);
 	const ecrire = () => { choisirOnglet('retours'); retours.ecrire(); };
-	useTouches(lecteur, lisible ? { r: ecrire } : {});
+
+	const { morceaux } = musique;
+	const adresses = useMemo((): ReadonlyMap<Id, string> => new Map([...morceaux.values()].flatMap(({ id, adresse: lue }) => (lue === null ? [] : [[id, plateforme.media(lue)]]))), [morceaux, plateforme]);
+	const melange = useMelange(lecteur, depart !== null && lisible ? { adresses, pistes: musique.pistes } : null);
+	const cadre = { dureeS: lecteur.dureeS, dureeDe: musique.dureeDe };
+	const gestes = useGestes(musique, cadre, lecteur.instant);
+	useTouches(lecteur, lisible ? { r: ecrire, ...(musique.pistes.length > 0 && { c: gestes.couper, Delete: gestes.supprimer, Backspace: gestes.supprimer }), ...(musique.choisi !== null && { Escape: musique.reculer }) } : {});
+
+	// Le volume, pas le silence du lecteur : lui coupe aussi la musique.
+	const [voixCoupee, setVoixCoupee] = useState(false);
+	const element = lecteur.element();
+	useEffect(() => { if (element !== null) element.volume = voixCoupee ? 0 : 1; }, [element, voixCoupee]);
 
 	// Venu de l'écran Retours : la vidéo se place sur le retour demandé, une fois prête.
 	const [voulu, setVoulu] = useState(() => parametres.get('retour'));
@@ -81,24 +107,25 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 				{lisible && !son && point && <PointImage point={point} deplacer={saisi ? (ou) => retours.changer({ ...brouillon, point: ou }) : undefined} rendre={rendre} />}
 			</Lecteur>
 			<aside className="inspecteur" aria-label={T.INSPECTEUR}>
-				<Capsule pleine nom={T.VOLETS} onglets={volet} valeur={onglet} quand={choisirOnglet} choix={(Object.keys(T.ONGLETS) as Onglet[]).map((valeur) => ({ valeur, texte: T.ONGLETS[valeur], compte: valeur === 'retours' ? vue.retours_ouverts : undefined }))} />
+				<Onglets volet={volet} onglet={onglet} retours={vue.retours_ouverts} choisir={(nom) => { if (nom === 'musique') musique.choisir(null); choisirOnglet(nom); }} />
 				<div id={volet} className="volet defile" role="tabpanel" aria-label={T.ONGLETS[onglet]}>
+					{onglet === 'musique' && <VoletMusique musique={musique} pose={pose} cadre={cadre} lecteur={lecteur} supprimer={gestes.supprimer} etatMelange={melange.etat} reessayer={melange.reessayer} />}
+					{onglet === 'couverture' && <VoletCouverture video={fiche.id} lecteur={lecteur} avecImage={lisible && avecImage && lecteur.pret} format={avecImage ? (mesures?.largeur && mesures.hauteur ? mesures.largeur / mesures.hauteur : lecteur.format) : null} posee={couverturePosee(detail)} />}
+					{onglet === 'legende' && <VoletLegende detail={detail} />}
 					{onglet === 'retours' && <VoletRetours retours={retours} lisible={lisible} image={lisible && !son} />}
 					{onglet === 'script' && <VoletScript detail={detail} demande={parametres.get('fichier')} />}
 					{onglet === 'fichiers' && (fichiers.length === 0 && !enPlace ? <Bandeau texte={FICHIERS[vue.fichier === 'present' ? 'aucun' : vue.fichier].quoiFaire} /> : <VoletFichiers detail={detail} regarde={fichier?.chemin ?? null} />)}
 				</div>
 			</aside>
 			<Poignee nom={T.LARGEUR_VOLET} garde="inspecteur" variable="--inspecteur" zone=".inspecteur" vers="gauche" min={260} max={520} />
-			{lisible && (
-				<Pistes lecteur={lecteur} reperes={reperes}>
-					{!son && (
-						<Piste nom={T.PISTE_IMAGE} className="image" style={{ '--images': IMAGES } as CSSProperties}>
-							{images === null ? <p className="dans-rail">{T.SANS_APERCU}</p> : images.map((image, rang) => <img key={rang} src={image} alt="" />)}
-							<div className="balayage" {...balayer(lecteur)} />
-						</Piste>
-					)}
-				</Pistes>
+			{lisible && fichier !== null && (
+				<>
+					<Bande detail={detail} lecteur={lecteur} reperes={reperes} musique={musique} adresses={adresses} cadre={cadre} gestes={gestes} fichier={fichier} images={images}
+						voix={{ coupee: voixCoupee, couper: () => setVoixCoupee(!voixCoupee) }} montrerPartie={(id) => { musique.choisir(id); choisirOnglet('musique'); }} ouvrirVolet={choisirOnglet} ouvrirHistorique={() => setHistorique(true)} />
+					<Poignee nom={T.HAUTEUR_PISTES} garde="pistes" variable="--pistes-haut" zone=".pistes" vers="haut" min={120} max={560} />
+				</>
 			)}
+			{historique && <Historique video={fiche.id} fermer={() => setHistorique(false)} />}
 		</EcranVideo>
 	);
 }

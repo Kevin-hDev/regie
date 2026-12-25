@@ -14,6 +14,8 @@ pub enum ChoixMusique {
     Ici,
     /// La vidéo est arrivée avec la sienne : Régie refuse d'en poser une seconde.
     DejaDedans,
+    /// Elle s'ajoute au moment de publier, dans l'application du réseau et avec son catalogue : Régie n'y touche pas.
+    DansLeReseau,
     Sans,
 }
 
@@ -80,7 +82,7 @@ impl Musique {
         match self.choix {
             ChoixMusique::Ici => self.pistes.iter().flat_map(|p| &p.parties).map(|p| &p.morceau).collect(),
             ChoixMusique::DejaDedans => self.deja.iter().collect(),
-            ChoixMusique::AChoisir | ChoixMusique::Sans => BTreeSet::new(),
+            ChoixMusique::AChoisir | ChoixMusique::DansLeReseau | ChoixMusique::Sans => BTreeSet::new(),
         }
     }
 }

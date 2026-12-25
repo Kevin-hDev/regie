@@ -16,15 +16,19 @@ type Outils = {
 	lu: { contenu: string; empreinte: string };
 	/** Ce qui n'est pas encore sur le disque, pour le retrouver après une fermeture. */
 	garde: Garde | null; garder: (garde: Garde | null) => void;
-	delaiMs?: number;
+	delaiMs?: number; retardMs?: number;
 };
 /** Une lecture partie avant notre écriture peut arriver après : ces empreintes-là sont dépassées. */
 const DEPASSEES_MAX = 5;
+/** Passé ce délai sans lecture plus récente, ce n'est plus un retard : une annulation a rendu le texte d'avant. */
+const RETARD_MS = 2000;
 
-export function creerEnregistreur({ ecrire, lu, garde, garder, delaiMs = 1000 }: Outils) {
+export function creerEnregistreur({ ecrire, lu, garde, garder, delaiMs = 1000, retardMs = RETARD_MS }: Outils) {
 	let surDisque = lu.contenu;
 	let empreinte = garde?.contenu != null ? garde.empreinte : lu.empreinte;
 	const depassees = new Set<string>();
+	let ecritA = -Infinity;
+	let rappel: ReturnType<typeof setTimeout> | undefined;
 	const abonnes = new Set<() => void>();
 	let minuteur: ReturnType<typeof setTimeout> | undefined;
 	let enVol: Promise<void> | null = null;
@@ -56,6 +60,7 @@ export function creerEnregistreur({ ecrire, lu, garde, garder, delaiMs = 1000 }:
 			if (rendu.type === 'change_ailleurs') return poser({ statut: 'conflit', disque: { contenu: rendu.sur_le_disque, empreinte: rendu.empreinte } });
 			noterEmpreinte(rendu.empreinte);
 			surDisque = envoye;
+			ecritA = performance.now();
 			poser({ statut: etat.contenu === envoye ? 'enregistre' : 'attente' });
 		}, (cause: unknown) => {
 			enVol = null;
@@ -70,6 +75,17 @@ export function creerEnregistreur({ ecrire, lu, garde, garder, delaiMs = 1000 }:
 		attendre();
 	};
 
+	/** Le disque relu : repris tel quel si rien n'attend ici. */
+	function relu(contenu: string, nouvelle: string): void {
+		clearTimeout(rappel);
+		if (nouvelle === empreinte || enVol !== null || etat.contenu !== surDisque) return;
+		const reste = ecritA + retardMs - performance.now();
+		if (depassees.has(nouvelle) && reste > 0) { rappel = setTimeout(() => relu(contenu, nouvelle), reste); return; }
+		noterEmpreinte(nouvelle);
+		surDisque = contenu;
+		poser({ contenu, statut: 'enregistre', erreur: null });
+	}
+
 	// Un texte retrouvé qui n'a jamais été écrit part comme une frappe.
 	if (etat.contenu !== surDisque) { etat = { ...etat, statut: 'attente' }; attendre(); }
 
@@ -79,13 +95,7 @@ export function creerEnregistreur({ ecrire, lu, garde, garder, delaiMs = 1000 }:
 		inutile: () => abonnes.size === 0 && enVol === null && etat.statut === 'enregistre',
 		taper,
 		vider,
-		/** Le disque relu : repris tel quel si rien n'attend ici. */
-		relu(contenu: string, nouvelle: string) {
-			if (nouvelle === empreinte || depassees.has(nouvelle) || enVol !== null || etat.contenu !== surDisque) return;
-			noterEmpreinte(nouvelle);
-			surDisque = contenu;
-			poser({ contenu, statut: 'enregistre', erreur: null });
-		},
+		relu,
 		garderLaMienne() {
 			if (etat.disque === null) return;
 			noterEmpreinte(etat.disque.empreinte);

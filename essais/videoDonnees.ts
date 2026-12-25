@@ -43,7 +43,7 @@ export type Banc = { demandes: Action[]; annoncer: (evenement: Evenement) => Pro
 export async function banc(page: Page, reponses: Parameters<typeof bancJoue>[1], refus: { [T in Action['type']]?: Erreur } = {}): Promise<Banc> {
 	fabriquer();
 	const vues = typeof reponses.video === 'object' && reponses.video !== null ? [(reponses.video as VideoDetail).vue] : [];
-	const demandes = await bancJoue(page, { demarrage: demarrage(ATELIER), videos: vues, travaux: [], ...reponses }, refus);
+	const demandes = await bancJoue(page, { demarrage: demarrage(ATELIER), videos: vues, travaux: [], onde: [], bibliotheque: [], historique: [], ...reponses }, refus);
 	await page.route('**/m/**', (route) => {
 		const nom = new URL(route.request().url()).pathname.split('/').at(-1)!;
 		const corps = nom === 'illisible.mp4' ? Buffer.from('pas une video') : readFileSync(`${DOSSIER}/${nom}`);
@@ -73,6 +73,6 @@ export const bouton = (page: Page, name: string) => page.getByRole('button', { n
 /** L'écran d'une vidéo, où chaque geste réussit. */
 export async function ouvrir(page: Page, forme: Forme = 'vertical', options: Parameters<typeof detail>[1] = {}): Promise<Banc> {
 	const joue = await banc(page, { video: detail(forme, options), ajouter_retour: FAIT, modifier_retour: FAIT, retirer_retour: FAIT, designer: FAIT, renommer: FAIT, classer: FAIT });
-	await page.goto('/#/video/v1');
+	await page.goto('/#/video/v1?onglet=retours');
 	return joue;
 }

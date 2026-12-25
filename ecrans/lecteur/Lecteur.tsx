@@ -56,7 +56,7 @@ export function Lecteur({ lecteur, adresse, affiche, absence, illisible, son = f
 					)}
 					{son && lisible && <OndeSeule adresse={adresse} />}
 					{!lisible && affiche !== null && <img src={affiche} alt="" />}
-					{!lisible && <div className="sans-copie">{panne ? illisible : absence}</div>}
+					{!lisible && <div className="sans-copie">{adresse === null ? absence : illisible}</div>}
 					{lisible && <div className="toucher" data-vise={quandTouche ? true : undefined} onPointerUp={toucher} />}
 					{children}
 				</div>

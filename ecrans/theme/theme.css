@@ -188,5 +188,5 @@
 }
 
 @media (max-width: 600px) {
-	:root { --onglets-bas: calc(56px * var(--zoom)); --piste-nom: calc(48px * var(--zoom)); }
+	:root { --onglets-bas: calc(56px * var(--zoom)); --piste-nom: calc(72px * var(--zoom)); }
 }

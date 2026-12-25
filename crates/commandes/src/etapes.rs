@@ -40,7 +40,7 @@ fn remplie(fiche: &Fiche, exigence: Exigence) -> bool {
         Script => a(Role::Script),
         Couverture => a(Role::Couverture),
         Legende => a(Role::Legende) || !fiche.legendes.is_empty(),
-        Musique => matches!(fiche.musique.choix, ChoixMusique::Sans | ChoixMusique::DejaDedans),
+        Musique => matches!(fiche.musique.choix, ChoixMusique::Sans | ChoixMusique::DejaDedans | ChoixMusique::DansLeReseau),
         AucunRetour => fiche.retours.iter().all(|r| r.etat != EtatRetour::Ouvert),
     }
 }

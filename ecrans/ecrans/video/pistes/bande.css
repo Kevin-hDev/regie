@@ -1,0 +1,64 @@
+/* La musique prend la teinte de l'accent, comme la voix a la sienne ; le bord, l'onde et le titre la distinguent sans la couleur. */
+.pistes { --fond-musique: color-mix(in srgb, var(--accent) 26%, var(--pistes)); --onde-musique: color-mix(in srgb, var(--accent) 72%, var(--encre-forte)); }
+.piste.musique .rail { overflow: visible; }
+.piste.musique .onde path { stroke: var(--onde-musique); }
+.outils-pistes { display: flex; align-items: center; gap: var(--e1); padding-inline-end: var(--e7); }
+.outils-pistes .rond[aria-disabled='true'] { opacity: .45; }
+.outils-pistes .separe { width: var(--trait); height: var(--e8); margin: 0 var(--e3); background: var(--filet); }
+.outils-pistes .loupe { display: flex; margin-inline-start: auto; }
+.piste-nom .rond { width: var(--e9); height: var(--e9); flex: none; }
+.piste-nom .rond .icone { width: var(--e7); height: var(--e7); }
+.piste[data-coupee] .rail { opacity: .35; }
+button.dans-rail { width: 100%; border-radius: inherit; }
+button.dans-rail:not(.a-poser):hover { color: var(--encre); }
+p.dans-rail:has(button) { pointer-events: none; }
+p.dans-rail button { pointer-events: auto; }
+.couverture-posee { position: absolute; inset: 0; width: 100%; }
+.couverture-posee img { width: 100%; height: 100%; object-fit: contain; object-position: left; }
+/* La zone de dépôt, et la piste qu'elle annonce, couvrent ce qui suit : au-dessus, aucune rangée ne bouge sous le pointeur. */
+.pistes-musique { position: relative; display: flex; flex-direction: column; flex: var(--rangees) 0 auto; gap: var(--e2); }
+.piste.nouvelle { position: absolute; top: calc(100% + var(--e2)); left: 0; right: 0; z-index: 5; background: var(--pistes); }
+.depot { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border: var(--trait) dashed var(--accent); border-radius: inherit; font-size: var(--texte-petit); }
+[data-glisse], [data-glisse] .morceau-corps { cursor: grabbing; }
+/* Un morceau de quelques images reste assez large pour s'attraper. */
+.morceau { position: absolute; top: 0; bottom: 0; min-width: var(--e5); container-type: inline-size; }
+.morceau-corps { position: absolute; inset: 0; width: 100%; overflow: hidden; border-radius: var(--rayon); background: var(--fond-musique); box-shadow: inset 0 0 0 var(--trait) color-mix(in srgb, var(--accent) 60%, transparent); cursor: grab; }
+.morceau[data-choisi] { z-index: 1; }
+.morceau[data-choisi] .morceau-corps { box-shadow: inset 0 0 0 var(--e1) var(--accent); }
+.morceau[data-choisi] .morceau-corps, .bout, .coin { touch-action: none; }
+.morceau[data-absent] .morceau-corps { background: var(--rayure); outline: var(--trait) dashed var(--manque-trait); outline-offset: calc(-1 * var(--trait)); }
+.morceau[data-absent] .morceau-nom { color: var(--manque); }
+.morceau-onde { position: absolute; top: 0; bottom: 0; }
+.morceau-nom { position: absolute; inset: auto var(--e5) var(--e1); font-size: var(--texte-mini); text-align: start; color: var(--encre); pointer-events: none; }
+.fondus { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.fondus polygon { fill: var(--pistes); opacity: .75; }
+.bout { position: absolute; top: 0; bottom: 0; width: var(--e6); cursor: ew-resize; }
+.bout[data-bout='debut'] { left: 0; border-radius: var(--rayon) 0 0 var(--rayon); }
+.bout[data-bout='fin'] { right: 0; border-radius: 0 var(--rayon) var(--rayon) 0; }
+.bout::after { content: ''; position: absolute; inset: 30% auto; left: calc(50% - var(--e1) / 2); width: var(--e1); border-radius: var(--rond); background: var(--encre-forte); }
+.coin { position: absolute; top: calc(-1 * var(--e3)); width: var(--e9); height: var(--e9); display: grid; place-items: center; cursor: ew-resize; }
+.coin i { width: var(--e4); height: var(--e4); border-radius: var(--rond); background: var(--accent); box-shadow: 0 0 0 var(--trait) var(--encre-forte); }
+/* Au doigt, chaque poignée prend plus large qu'on ne la voit : le coin le haut, le bout le reste et le dehors du morceau. */
+@media (pointer: coarse) {
+	:is(.bout, .coin)::before { content: ''; position: absolute; }
+	.bout::before { inset: 0 calc(-1 * var(--e8)); }
+	.coin::before { inset: calc(-1 * var(--e7)) calc(-1 * var(--e6)) calc(-1 * var(--e5)); }
+}
+/* Trop court pour tout porter : il reste de quoi le déplacer, le volet fait le reste. */
+@container (max-width: 5em) { .coin { display: none; } .bout { width: 25%; } }
+.ligne-volume { position: absolute; inset: 0; pointer-events: none; }
+.ligne-volume svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ligne-volume polyline { fill: none; stroke: var(--encre-forte); stroke-width: 1.5; }
+.point-volume { position: absolute; width: var(--prise); height: var(--prise); margin: calc(var(--prise) / -2); display: grid; place-items: center; touch-action: none; border-radius: var(--rond); pointer-events: auto; }
+.point-volume i { width: var(--e5); height: var(--e5); border-radius: var(--rond); background: var(--encre-forte); box-shadow: var(--ombre-poignee); }
+@media (max-width: 600px) {
+	/* Tout descend sous les pistes : rien ne bouge au-dessus. */
+	.piste.nouvelle { position: static; }
+	/* Le bouton prend toute la place du nom, qui passe dessous en petit : à côté, il n'en resterait qu'une lettre. */
+	.piste-nom { align-items: end; padding: 0; font-size: var(--texte-mini); }
+	.piste-nom:not(:has(.rond)) { align-items: center; }
+	.piste-nom .rond { position: absolute; inset: 0; width: auto; height: auto; place-items: start center; padding-top: var(--e2); border-radius: var(--rayon); }
+	.piste-nom .coupe { position: relative; pointer-events: none; text-overflow: clip; }
+	.outils-pistes .separe { flex: none; margin: 0; }
+	.outils-pistes .loupe, .outils-pistes .rond { flex-shrink: 1; min-width: 0; }
+}

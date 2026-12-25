@@ -1,14 +1,12 @@
 // Les pistes de musique, et ce qu'on entend d'une partie à un instant de la vidéo : volume, fondus, bords et croisement
 // avec les autres parties de sa piste. Le fichier final se calcule de la même façon.
 
-/** t en secondes depuis le début de la partie. */
-type Point = { t: number; db: number };
-type Volume = number | Point[];
-/** debutS, dureeS et les points de volume se comptent en secondes de la vidéo ; departS dans le morceau d'origine.
- *  dureeS null : jusqu'au bout du morceau ou de la vidéo. */
-export type Partie = { morceau: string; debutS: number; departS: number; dureeS: number | null; vitesse: number; garderHauteur: boolean; volume: Volume; fonduDebutS: number; fonduFinS: number };
-export type Piste = { coupee: boolean; parties: Partie[] };
-export type PartieBornee = Pick<Partie, 'debutS' | 'volume' | 'fonduDebutS' | 'fonduFinS'> & { finS: number };
+import type { Partie } from '../plateforme/contrat/Partie.ts';
+import type { Piste } from '../plateforme/contrat/Piste.ts';
+import type { Volume } from '../plateforme/contrat/Volume.ts';
+
+/** fin_s : l'instant de la vidéo où elle s'arrête vraiment, d'après `finDe`. */
+export type PartieBornee = Pick<Partie, 'debut_s' | 'volume' | 'fondu_debut_s' | 'fondu_fin_s'> & { fin_s: number };
 
 /** Ce qu'on entend. */
 export const pistesEntendues = (pistes: Piste[]): Piste[] => pistes.filter(({ coupee, parties }) => !coupee && parties.length > 0);
@@ -18,7 +16,7 @@ export const pistesEntendues = (pistes: Piste[]): Piste[] => pistes.filter(({ co
 export const BORD_S = 0.01;
 
 /** Droit entre deux points, constant avant le premier et après le dernier. */
-function volumeA(volume: Volume, t: number): number {
+export function volumeA(volume: Volume, t: number): number {
 	if (typeof volume === 'number') return volume;
 	const suivant = volume.findIndex((point) => point.t >= t);
 	if (suivant === 0) return volume[0].db;
@@ -29,9 +27,9 @@ function volumeA(volume: Volume, t: number): number {
 }
 
 /** L'instant de la vidéo où la partie s'arrête : sa durée, la fin du morceau, ou celle de la vidéo. */
-export function finDe({ debutS, departS, dureeS, vitesse }: Pick<Partie, 'debutS' | 'departS' | 'dureeS' | 'vitesse'>, dureeMorceauS: number, dureeVideoS: number): number {
-	const reste = Math.max(0, (dureeMorceauS - departS) / vitesse);
-	return Math.max(debutS, Math.min(dureeVideoS, debutS + Math.min(dureeS ?? Infinity, reste)));
+export function finDe({ debut_s, depart_s, duree_s, vitesse }: Pick<Partie, 'debut_s' | 'depart_s' | 'duree_s' | 'vitesse'>, dureeMorceauS: number, dureeVideoS: number): number {
+	const reste = Math.max(0, (dureeMorceauS - depart_s) / vitesse);
+	return Math.max(debut_s, Math.min(dureeVideoS, debut_s + Math.min(duree_s ?? Infinity, reste)));
 }
 
 const entre0et1 = (valeur: number) => Math.max(0, Math.min(1, valeur));
@@ -39,13 +37,13 @@ const entre0et1 = (valeur: number) => Math.max(0, Math.min(1, valeur));
 function croisement(parties: PartieBornee[], rang: number, t: number): number {
 	const ici = parties[rang];
 	let gain = 1;
-	for (const [autre, { debutS, finS }] of parties.entries()) {
-		const a = Math.max(debutS, ici.debutS);
-		const b = Math.min(finS, ici.finS);
+	for (const [autre, { debut_s, fin_s }] of parties.entries()) {
+		const a = Math.max(debut_s, ici.debut_s);
+		const b = Math.min(fin_s, ici.fin_s);
 		// L'une contient l'autre : croisées, la plus longue descendrait sans jamais remonter. Elles s'ajoutent.
-		if (autre === rang || b - a <= BORD_S || b - a >= Math.min(finS - debutS, ici.finS - ici.debutS)) continue;
+		if (autre === rang || b - a <= BORD_S || b - a >= Math.min(fin_s - debut_s, ici.fin_s - ici.debut_s)) continue;
 		const angle = (entre0et1((t - a) / (b - a)) * Math.PI) / 2;
-		const monte = debutS < ici.debutS || (debutS === ici.debutS && autre < rang);
+		const monte = debut_s < ici.debut_s || (debut_s === ici.debut_s && autre < rang);
 		gain *= monte ? Math.sin(angle) : Math.cos(angle);
 	}
 	return gain;
@@ -53,12 +51,12 @@ function croisement(parties: PartieBornee[], rang: number, t: number): number {
 
 /** Le gain, à l'instant t de la vidéo, de la partie `rang` d'une piste. */
 export function gainA(parties: PartieBornee[], rang: number, t: number): number {
-	const { debutS, finS, volume, fonduDebutS, fonduFinS } = parties[rang];
-	const depuis = t - debutS;
-	const duree = finS - debutS;
-	if (duree <= 0 || depuis <= 0 || t >= finS + BORD_S) return 0;
-	const bords = entre0et1(depuis / BORD_S) * entre0et1((finS + BORD_S - t) / BORD_S);
-	const montee = fonduDebutS > 0 ? entre0et1(depuis / Math.min(fonduDebutS, duree)) : 1;
-	const descente = fonduFinS > 0 ? entre0et1((finS - t) / Math.min(fonduFinS, duree)) : 1;
+	const { debut_s, fin_s, volume, fondu_debut_s, fondu_fin_s } = parties[rang];
+	const depuis = t - debut_s;
+	const duree = fin_s - debut_s;
+	if (duree <= 0 || depuis <= 0 || t >= fin_s + BORD_S) return 0;
+	const bords = entre0et1(depuis / BORD_S) * entre0et1((fin_s + BORD_S - t) / BORD_S);
+	const montee = fondu_debut_s > 0 ? entre0et1(depuis / Math.min(fondu_debut_s, duree)) : 1;
+	const descente = fondu_fin_s > 0 ? entre0et1((fin_s - t) / Math.min(fondu_fin_s, duree)) : 1;
 	return 10 ** (volumeA(volume, depuis) / 20) * bords * montee * descente * croisement(parties, rang, t);
 }

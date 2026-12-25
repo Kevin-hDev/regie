@@ -17,6 +17,7 @@ import { AILLEURS, AJOUTER_DOSSIER, AJOUTER_SON_DOSSIER, COPIER, DEJA_SUIVI, DEP
 import { useAjouter } from '../bibliotheque/ajout.ts';
 import { FichiersRefuses } from '../bibliotheque/Ajouter.tsx';
 import { rayonDe } from '../bibliotheque/rayons.ts';
+import { pourLaCouverture } from '../video/couverture/depot.ts';
 import { ajouterSource, oublierAjout, useAjout } from '../lancement/attente.ts';
 import { ExamenSource, useExamen } from '../lancement/ExamenSource.tsx';
 
@@ -82,9 +83,10 @@ export function Depot() {
 	const examen = useRef(0);
 
 	useEffect(() => plateforme.quandDepot((lieux) => {
-		// Le seul endroit qui décide : la bibliothèque quand on la regarde, les vidéos partout ailleurs.
+		// Le seul endroit qui décide : la bibliothèque quand on la regarde, la couverture quand son volet est ouvert, les vidéos partout ailleurs.
 		const rayon = rayonDe(lireRoute(location.hash).chemin);
 		if (rayon !== undefined) return void ajouterElements(rayon, lieux);
+		if (pourLaCouverture(lieux)) return;
 		const celui = ++examen.current;
 		setTombes('examen');
 		plateforme.agir({ type: 'examiner_depot', lieux }).then((trouves) => {

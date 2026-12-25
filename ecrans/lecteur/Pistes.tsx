@@ -1,5 +1,5 @@
 // Les pistes sous la vidéo : une règle en secondes, une tête de lecture, et un rail par piste.
-import { useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { memo, useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { useBasOccupe } from '../composants/Avis.tsx';
 import { fr } from '../textes/francais.ts';
 import { duree, horloge } from '../textes/temps.ts';
@@ -85,14 +85,14 @@ export function Piste({ nom, commande, className = '', children, ...reste }: Pro
 	return <div className={`piste ${className}`} {...reste}><span className="piste-nom">{commande}<span className="coupe">{fr(nom)}</span></span><div className="rail">{children}</div></div>;
 }
 
-type PropsPistes = { lecteur: Lecteur; reperes: Repere[]; /** 1 : toute la vidéo tient dans la largeur. */ zoom?: number; outils?: ReactNode; children: ReactNode };
-export function Pistes({ lecteur, reperes, zoom = 1, outils, children }: PropsPistes) {
+type PropsPistes = { lecteur: Lecteur; reperes: Repere[]; /** 1 : toute la vidéo tient dans la largeur. */ zoom?: number; outils?: ReactNode; surTouche?: (evenement: KeyboardEvent) => void; children: ReactNode };
+export function Pistes({ lecteur, reperes, zoom = 1, outils, surTouche, children }: PropsPistes) {
 	const bande = useRef<HTMLElement>(null);
 	const cadre = useRef<HTMLDivElement>(null);
 	// Les commandes du lecteur sont juste au-dessus de la bande : un avis les laisse libres aussi.
 	useBasOccupe(bande, 'var(--outils)');
 	return (
-		<section ref={bande} className="pistes" aria-label={PISTES}>
+		<section ref={bande} className="pistes" aria-label={PISTES} onKeyDown={surTouche}>
 			{outils}
 			<div ref={cadre} className="pistes-defile">
 				<div className="pistes-large" data-agrandi={zoom > 1 || undefined} style={{ '--zoom-pistes': zoom } as CSSProperties}>
@@ -105,11 +105,11 @@ export function Pistes({ lecteur, reperes, zoom = 1, outils, children }: PropsPi
 	);
 }
 
-/** Une forme d'onde, étirée à la largeur de son conteneur. */
-export function Onde({ pics }: { pics: number[] }) {
+/** Une forme d'onde, étirée à la largeur de son conteneur. Gardée telle quelle pendant un glissement : la redessiner coûte des millisecondes à chaque image. */
+export const Onde = memo(function Onde({ pics }: { pics: number[] }) {
 	return (
 		<svg className="onde" viewBox={`0 0 ${pics.length} 100`} preserveAspectRatio="none" aria-hidden>
 			<path vectorEffect="non-scaling-stroke" d={pics.map((pic, rang) => { const haut = Math.max(3, pic * 92); return `M${rang + 0.5} ${50 - haut / 2}v${haut}`; }).join('')} />
 		</svg>
 	);
-}
+});

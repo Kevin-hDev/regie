@@ -11,6 +11,7 @@ export const ONDE_BARRES = 1000;
 export const PARTIES_MAX = 60;
 export const PISTES_MAX = 8;
 export const POINTS_VOLUME_MAX = 20;
+export const POINTS_VOLUME_MIN = 2;
 export const PREUVES_MAX = 20;
 export const RECHERCHE_CARACTERES = 200;
 export const RETOUR_CARACTERES = 2000;

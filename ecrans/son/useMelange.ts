@@ -1,9 +1,11 @@
 // Joue les musiques choisies en même temps que la vidéo, et les garde calées sur elle.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { pistesEntendues, type Partie, type Piste } from './mixage.ts';
 import type { Lecteur } from '../lecteur/useLecteur.ts';
+import type { Partie } from '../plateforme/contrat/Partie.ts';
+import type { Piste } from '../plateforme/contrat/Piste.ts';
 import { sortieDuSon } from './contexte.ts';
 import { cleEtire, lacherEtires, lireEtire, lireMorceau } from './ondes.ts';
+import { pistesEntendues } from './mixage.ts';
 import { monterMelange, type Melange, type SonDePartie } from './monterMelange.ts';
 
 // Au-delà, on entendrait la musique partir de côté.
@@ -16,7 +18,7 @@ const POSE_MS = 250;
 type Voulu = { adresses: ReadonlyMap<string, string>; pistes: Piste[] } | null;
 export type EtatMelange = 'rien' | 'lit' | 'pret' | 'panne';
 
-const seEtire = ({ garderHauteur, vitesse }: Partie) => garderHauteur && vitesse !== 1;
+const seEtire = ({ garder_hauteur, vitesse }: Partie) => garder_hauteur && vitesse !== 1;
 
 export function useMelange(lecteur: Lecteur, voulu: Voulu): { etat: EtatMelange; reessayer: () => void } {
 	const { element, muet, dureeS } = lecteur;

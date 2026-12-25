@@ -11,7 +11,7 @@ function disque(contenu = 'a') {
 		etat.contenu = etat.empreinte = nouveau;
 		return { type: 'ecrit', empreinte: nouveau };
 	};
-	const ouvrir = (garde: Garde | null = etat.garde) => creerEnregistreur({ ecrire, lu: { contenu: etat.contenu, empreinte: etat.empreinte }, garde, garder: (suite) => { etat.garde = suite; }, delaiMs: 5 });
+	const ouvrir = (garde: Garde | null = etat.garde) => creerEnregistreur({ ecrire, lu: { contenu: etat.contenu, empreinte: etat.empreinte }, garde, garder: (suite) => { etat.garde = suite; }, delaiMs: 5, retardMs: 10 });
 	return { etat, ouvrir, changer: (autre: string) => { etat.contenu = etat.empreinte = autre; } };
 }
 const attendre = () => new Promise((suite) => setTimeout(suite, 20));
@@ -79,4 +79,17 @@ test('une relecture reprend le disque au repos, jamais pendant la frappe ni en r
 	assert.equal(texte.lire().contenu, 'ab');
 	texte.relu('neuf', 'neuf');
 	assert.equal(texte.lire().contenu, 'neuf');
+	await attendre();
+	assert.equal(texte.lire().contenu, 'neuf');
+});
+
+test("une annulation rend le texte d'avant à l'éditeur ouvert", async () => {
+	const { ouvrir } = disque();
+	const texte = ouvrir();
+	texte.taper('ab');
+	await texte.vider();
+	texte.relu('a', 'a');
+	await attendre();
+	assert.equal(texte.lire().contenu, 'a');
+	assert.equal(texte.lire().statut, 'enregistre');
 });

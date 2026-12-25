@@ -4,7 +4,18 @@
 .finition > .inspecteur { grid-area: inspecteur; display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; border-left: var(--trait) solid var(--filet); background: var(--volet); }
 .finition > .poignee[data-vers='gauche'] { grid-area: inspecteur; justify-self: start; }
 .finition > .pistes { grid-area: pistes; }
-.inspecteur > .capsule.pleine { width: auto; margin: var(--e4) var(--e6) 0; }
+.finition > .poignee[data-vers='haut'] { grid-area: pistes; }
+/* La hauteur choisie laisse au lecteur sa place minimale, et sa part d'une petite fenêtre. */
+.finition[data-regle-pistes-haut] > .pistes { height: var(--pistes-haut); max-height: min(100dvh - var(--outils) - var(--lecteur-h-min), 55dvh); }
+.onglets { display: flex; align-items: center; gap: var(--e2); margin: var(--e4) var(--e5) 0; container-type: inline-size; }
+.onglets > .capsule { flex: 1; min-width: 0; }
+/* Les quatre noms et le compte des retours prennent toute la largeur : les marges cèdent, puis la taille, jamais les mots. */
+@container (max-width: 24em) {
+	.onglets:has(.compte) > .capsule { margin-inline-start: calc(-1 * var(--e2)); }
+	.onglets:has(.compte) > .capsule button { gap: var(--e1); padding: 0; }
+	.onglets:has(.compte) > .bouton-menu { width: var(--e9); margin-inline: calc(-1 * var(--e2)); }
+}
+@container (max-width: 20em) { .onglets > .capsule button { padding: 0; font-size: var(--texte-mini); } }
 .inspecteur > .volet { padding: var(--e6); }
 .titre-ligne { display: flex; align-items: center; gap: var(--e2); }
 .titre-saisi { width: 100%; border: var(--trait) solid var(--filet-fort); border-radius: var(--rayon); background: var(--vide-image); padding: var(--e2) var(--e4); }

@@ -1,6 +1,8 @@
 // Les musiques posées sous la voix, telles que le fichier final les fabrique : mêmes places, mêmes vitesses,
 // mêmes volumes, mêmes fondus. Sert à l'écoute.
-import { BORD_S, finDe, gainA, pistesEntendues, type Partie, type Piste } from './mixage.ts';
+import type { Partie } from '../plateforme/contrat/Partie.ts';
+import type { Piste } from '../plateforme/contrat/Piste.ts';
+import { BORD_S, finDe, gainA, pistesEntendues } from './mixage.ts';
 
 /** etire : le son est déjà à la vitesse de la partie, sa hauteur gardée. */
 export type SonDePartie = { tampon: AudioBuffer; etire: boolean };
@@ -51,12 +53,12 @@ export function monterMelange(contexte: BaseAudioContext, { voix, pistes: depart
 			const posees = parties.map((partie) => {
 				const son = sonDe(partie);
 				const dureeMorceauS = son === null ? Infinity : son.tampon.duration * (son.etire ? partie.vitesse : 1);
-				return { ...partie, son, finS: finDe(partie, dureeMorceauS, dureeS) };
+				return { ...partie, son, fin_s: finDe(partie, dureeMorceauS, dureeS) };
 			});
-			for (const [rang, { son, debutS, finS, departS, vitesse }] of posees.entries()) {
-				if (son === null || finS <= debutS || finS + BORD_S <= ici) continue;
-				const de = Math.max(0, Math.floor((debutS - ici) / GRILLE_S));
-				const pas = Math.max(1, Math.ceil((finS + BORD_S - ici) / GRILLE_S) - de);
+			for (const [rang, { son, debut_s, fin_s, depart_s, vitesse }] of posees.entries()) {
+				if (son === null || fin_s <= debut_s || fin_s + BORD_S <= ici) continue;
+				const de = Math.max(0, Math.floor((debut_s - ici) / GRILLE_S));
+				const pas = Math.max(1, Math.ceil((fin_s + BORD_S - ici) / GRILLE_S) - de);
 				const courbe = Float32Array.from({ length: pas + 1 }, (_, i) => gainA(posees, rang, ici + (de + i) * GRILLE_S));
 				const volume = contexte.createGain();
 				volume.gain.value = 0;
@@ -68,8 +70,8 @@ export function monterMelange(contexte: BaseAudioContext, { voix, pistes: depart
 				noeud.buffer = son.tampon;
 				noeud.playbackRate.value = allure * rythme;
 				noeud.connect(volume);
-				noeud.start(maintenant + Math.max(0, debutS - ici) / rythme, (son.etire ? departS / vitesse : departS) + Math.max(0, ici - debutS) * allure);
-				noeud.stop(maintenant + (finS + BORD_S - ici) / rythme);
+				noeud.start(maintenant + Math.max(0, debut_s - ici) / rythme, (son.etire ? depart_s / vitesse : depart_s) + Math.max(0, ici - debut_s) * allure);
+				noeud.stop(maintenant + (fin_s + BORD_S - ici) / rythme);
 				groupe.noeuds.push(noeud);
 			}
 		}

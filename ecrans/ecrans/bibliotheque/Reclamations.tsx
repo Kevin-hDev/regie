@@ -15,7 +15,7 @@ import type { Reclamation } from '../../plateforme/contrat/Reclamation.ts';
 import type { Reseau } from '../../plateforme/contrat/Reseau.ts';
 import type { VideoLiee } from '../../plateforme/contrat/VideoLiee.ts';
 import * as T from '../../textes/bibliotheque.ts';
-import { fr } from '../../textes/francais.ts';
+import { RESEAUX, fr } from '../../textes/francais.ts';
 import { jour } from '../../textes/temps.ts';
 import { useGeste } from './geste.ts';
 
@@ -35,7 +35,7 @@ function NouvelleReclamation({ element, videos, quandFerme }: { element: Id; vid
 			<Champ nom={T.RECLAMATION_TEXTE} valeur={texte} quand={(ecrit) => { setTexte(ecrit); setVide(false); }} lignes={4} max={RETOUR_CARACTERES} exemple={T.RECLAMATION_EXEMPLE} erreur={vide ? T.RECLAMATION_VIDE : null} fige={enCours} />
 			<dl className="fiche-lue">
 				<dt>{T.RECLAMATION_RESEAU}</dt>
-				<dd><Menu nom={T.RECLAMATION_RESEAU} texte={reseau === null ? T.PAS_PRECISE : T.RESEAUX[reseau]} sections={[{ unSeul: true, entrees: [aucun(reseau, () => setReseau(null)), ...(Object.keys(T.RESEAUX) as Reseau[]).map((cle) => ({ cle, texte: T.RESEAUX[cle], coche: cle === reseau, faire: () => setReseau(cle) }))] }]} /></dd>
+				<dd><Menu nom={T.RECLAMATION_RESEAU} texte={reseau === null ? T.PAS_PRECISE : RESEAUX[reseau]} sections={[{ unSeul: true, entrees: [aucun(reseau, () => setReseau(null)), ...(Object.keys(RESEAUX) as Reseau[]).map((cle) => ({ cle, texte: RESEAUX[cle], coche: cle === reseau, faire: () => setReseau(cle) }))] }]} /></dd>
 				{videos.length > 0 && (
 					<>
 						<dt>{T.RECLAMATION_VIDEO}</dt>
@@ -59,7 +59,7 @@ function Ligne({ element, reclamation: { id, texte, video, reseau, reglee, cree_
 			<div>
 				<Etat genre={reglee ? 'fait' : 'manque'} texte={T.reglee(reglee)} />
 				<p className="texte-libre">{texte}</p>
-				<p className="discret petit">{fr([reseau && T.RESEAUX[reseau], jour(cree_le)].filter(Boolean).join(', '))}</p>
+				<p className="discret petit">{fr([reseau && RESEAUX[reseau], jour(cree_le)].filter(Boolean).join(', '))}</p>
 				{concernee && <a className="petit" href={lienVideo(concernee.id)}>{fr(concernee.titre)}</a>}
 			</div>
 			<BoutonIcone icone={reglee ? RotateCcw : CircleCheck} nom={reglee ? T.ROUVRIR : T.REGLER} aria-busy={enCours || undefined} onClick={() => void faire(() => agir({ type: 'regler_reclamation', element, reclamation: id, reglee: !reglee }), T.changee(!reglee))} />

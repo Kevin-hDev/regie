@@ -1,0 +1,7 @@
+.historique-video { display: grid; gap: var(--e6); }
+.moments { display: grid; gap: var(--e1); }
+.moment { position: relative; display: grid; gap: var(--e1); width: 100%; padding: var(--e4); border-radius: var(--rayon); text-align: left; overflow-wrap: anywhere; }
+.moment[aria-current] { background: var(--choisi); }
+[data-annulees] .moment > span:not(.petit, .lu-seulement) { text-decoration: line-through; }
+.moments button.moment:hover { background: var(--survol); }
+.moments button.moment[aria-disabled] { opacity: .45; }

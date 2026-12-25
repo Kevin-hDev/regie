@@ -51,7 +51,7 @@ fn les_pistes_ne_sont_ni_vides_ni_trop_nombreuses_ni_en_double() {
 #[test]
 fn les_morceaux_deja_dedans_ne_se_notent_que_la() {
     let choisir = |choix: &str, deja: Value| from_value::<Action>(json!({ "type": "choisir_musique", "video": "v", "choix": choix, "deja": deja })).unwrap().verifier().is_ok();
-    assert!(choisir("sans", json!([])) && choisir("deja_dedans", json!([])) && choisir("deja_dedans", json!(["m"])) && !choisir("sans", json!(["m"])));
+    assert!(choisir("sans", json!([])) && choisir("dans_le_reseau", json!([])) && !choisir("dans_le_reseau", json!(["m"])) && choisir("deja_dedans", json!([])) && choisir("deja_dedans", json!(["m"])) && !choisir("sans", json!(["m"])));
 }
 
 #[test]

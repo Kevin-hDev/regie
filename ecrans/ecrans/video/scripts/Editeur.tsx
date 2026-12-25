@@ -1,6 +1,6 @@
 // Le texte ouvert : saisie simple, état d'enregistrement toujours dit, conflit et versions gardées.
 import { History } from 'lucide-react';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useState, type ReactNode } from 'react';
 import { Bouton } from '../../../composants/Bouton.tsx';
 import { Menu } from '../../../composants/Menu.tsx';
 import { Bandeau } from '../../../composants/Zone.tsx';
@@ -15,9 +15,11 @@ import type { Statut } from './enregistreur.ts';
 import { useEnregistreur } from './useEnregistreur.ts';
 import { VersionGardee } from './Versions.tsx';
 
-const DIT: Record<Statut, string> = { enregistre: T.ENREGISTRE, attente: T.PAS_ENCORE, ecriture: T.ENREGISTREMENT, conflit: T.PAS_ENCORE, erreur: T.PAS_ENCORE };
+export const DIT: Record<Statut, string> = { enregistre: T.ENREGISTRE, attente: T.PAS_ENCORE, ecriture: T.ENREGISTREMENT, conflit: T.PAS_ENCORE, erreur: T.PAS_ENCORE };
 
-export function Editeur({ video, chemin, nom, lu }: { video: string; chemin: string; nom: string; lu: TexteLu }) {
+type Props = { video: string; chemin: string; nom: string; lu: TexteLu; /** À la place de la mesure d'un script. taper est null si le texte ne se modifie pas. */ pied?: (contenu: string, taper: ((contenu: string) => void) | null) => ReactNode };
+
+export function Editeur({ video, chemin, nom, lu, pied }: Props) {
 	const { enregistreur, etat } = useEnregistreur(video, chemin, lu);
 	const [version, setVersion] = useState<VersionTexte | null>(null);
 	const dire = useAvis();
@@ -51,7 +53,7 @@ export function Editeur({ video, chemin, nom, lu }: { video: string; chemin: str
 			{etat.disque === null && (
 				<textarea className="defile" aria-label={fr(T.contenuDe(nom))} value={etat.contenu} readOnly={!lu.modifiable} spellCheck lang="fr" onChange={({ target }) => enregistreur.taper(target.value)} />
 			)}
-			<p className="discret petit">{T.mesure(compte)}</p>
+			{pied ? pied(etat.contenu, lu.modifiable && etat.disque === null ? enregistreur.taper : null) : <p className="discret petit">{T.mesure(compte)}</p>}
 		</div>
 	);
 }

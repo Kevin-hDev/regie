@@ -53,7 +53,7 @@ test('une réponse refusée reste à l’écran avec ce qu’on a écrit, dit po
 	const refus: Parameters<typeof banc>[2] = { modifier_retour: DISQUE_PLEIN };
 	const { demandes } = await banc(page, { video: detail('vertical', { retours: RETOURS }), modifier_retour: FAIT }, refus);
 	const repondre = await retenir(page, 'modifier_retour');
-	await page.goto('/#/video/v1');
+	await page.goto('/#/video/v1?onglet=retours');
 	await page.getByRole('button', { name: 'Actions sur ce retour' }).first().click();
 	await page.getByRole('menuitem', { name: 'Fait, avec une réponse…' }).click();
 	const reponse = page.getByRole('textbox', { name: 'Réponse' });
@@ -78,9 +78,9 @@ test('une réponse refusée reste à l’écran avec ce qu’on a écrit, dit po
 });
 
 test('tant qu’un avis propose « Annuler », Ctrl+Z annule ce qu’il dit, et rien d’autre', async ({ page }) => {
-	const joue = await banc(page, { video: detail('vertical', { retours: RETOURS }), modifier_retour: FAIT, annuler: { quoi: 'Vidéo classée « Publiée »' } });
+	const joue = await banc(page, { video: detail('vertical', { retours: RETOURS }), modifier_retour: FAIT, annuler: { quoi: 'Vidéo classée « Publiée »' }, historique: [{ id: 'a0', le: '2026-03-04T10:20:00Z', quoi: 'Vidéo classée « Publiée »', video: 'v1', par: 'utilisateur', annulable: true, annulee: false }] });
 	const annulees = () => joue.demandes.filter(({ type }) => type === 'annuler');
-	await page.goto('/#/video/v1');
+	await page.goto('/#/video/v1?onglet=retours');
 	await jouer(page);
 	await page.keyboard.press('r');
 	await page.keyboard.type('Mon texte');
@@ -95,16 +95,16 @@ test('tant qu’un avis propose « Annuler », Ctrl+Z annule ce qu’il dit, et 
 	await expect(avis(page)).toContainText('Retour marqué comme fait');
 	await page.keyboard.press('ControlOrMeta+z');
 	await expect.poll(annulees).toEqual([{ type: 'annuler', action: 'a1' }]);
-	// L'avis suivant n'a rien à annuler : la touche reprend la dernière action de Régie.
+	// L'avis suivant n'a rien à annuler : la touche reprend la dernière action de cette vidéo.
 	await expect(avis(page)).toContainText('Vidéo classée');
 	await page.keyboard.press('ControlOrMeta+z');
-	await expect.poll(annulees).toEqual([{ type: 'annuler', action: 'a1' }, { type: 'annuler', action: null }]);
+	await expect.poll(annulees).toEqual([{ type: 'annuler', action: 'a1' }, { type: 'annuler', action: 'a0' }]);
 });
 
 for (const nom of ['Annuler', 'Fermer']) {
 	test(`« ${nom} » d’un avis au clavier rend le clavier à qui l’avait, sinon à l’écran`, async ({ page }) => {
 		await banc(page, { video: detail('vertical', { retours: RETOURS }), modifier_retour: FAIT, annuler: { quoi: 'Retour marqué comme fait' } });
-		await page.goto('/#/video/v1');
+		await page.goto('/#/video/v1?onglet=retours');
 		const menu = page.getByRole('button', { name: 'Actions sur ce retour' }).first();
 		for (const [avant, apres] of [[() => menu.focus(), menu], [() => menu.blur(), page.getByRole('main')]] as const) {
 			await bouton(page, 'Marquer comme fait').first().click();
@@ -121,7 +121,7 @@ for (const nom of ['Annuler', 'Fermer']) {
 test('un avis qui s’efface tout seul avec le clavier dedans le rend aussi', async ({ page }) => {
 	await page.clock.install();
 	await banc(page, { video: detail('vertical', { retours: RETOURS }), modifier_retour: FAIT });
-	await page.goto('/#/video/v1');
+	await page.goto('/#/video/v1?onglet=retours');
 	const menu = page.getByRole('button', { name: 'Actions sur ce retour' }).first();
 	await bouton(page, 'Marquer comme fait').first().click();
 	await menu.focus();
@@ -206,7 +206,7 @@ test('sans vidéo à lire, le volet dit quand écrire, garde les retours, et R n
 	const video = detail('vertical', { retours: RETOURS });
 	video.vue.fichier = 'introuvable';
 	await banc(page, { video, modifier_retour: FAIT });
-	await page.goto('/#/video/v1');
+	await page.goto('/#/video/v1?onglet=retours');
 	const volet = page.getByRole('tabpanel', { name: 'Retours' });
 	await expect(volet).toContainText('dès que la vidéo pourra se lire');
 	await expect(volet).toContainText('Couper ici.');

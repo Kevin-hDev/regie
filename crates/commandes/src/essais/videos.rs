@@ -58,6 +58,22 @@ fn ce_qui_manque_suit_l_etape() {
     assert_eq!(manque(en_cours("finition")), [(Couverture, true), (Legende, true), (AucunRetour, true)]);
 }
 
+/// Ajoutée dans l'application du réseau, la musique ne se pose pas ici : l'attendre bloquerait la vidéo pour toujours.
+#[test]
+fn une_musique_de_l_application_du_reseau_ne_manque_plus() {
+    use regie_formats::ChoixMusique;
+    let banc = Banc::pret();
+    let id = banc.poser_fiches(1).remove(0);
+    let mut listes = crate::etapes::listes(regie_formats::Modele::VideoCourte);
+    listes[0].etapes.iter_mut().find(|e| e.id.to_string() == "finition").unwrap().exigences = vec![Exigence::Musique];
+    let mut fiche = banc.fiche(&id);
+    fiche.etape = serde_json::from_value(en_cours("finition")).unwrap();
+    for (choix, attendue) in [(ChoixMusique::AChoisir, 1), (ChoixMusique::DansLeReseau, 0), (ChoixMusique::DejaDedans, 0), (ChoixMusique::Sans, 0)] {
+        fiche.musique.choix = choix;
+        assert_eq!(crate::etapes::manquants(&fiche, &listes).len(), attendue, "{choix:?}");
+    }
+}
+
 #[test]
 fn designer_un_fichier_puis_le_retirer() {
     let banc = Banc::pret();

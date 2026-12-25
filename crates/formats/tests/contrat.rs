@@ -32,6 +32,7 @@ fn les_ecrans_recoivent_les_memes_limites() {
         ("PARTIES_MAX", bornes::PARTIES_MAX),
         ("PISTES_MAX", bornes::PISTES_MAX),
         ("POINTS_VOLUME_MAX", bornes::POINTS_VOLUME_MAX),
+        ("POINTS_VOLUME_MIN", bornes::POINTS_VOLUME_MIN),
         ("PREUVES_MAX", bornes::PREUVES_MAX),
         ("RECHERCHE_CARACTERES", bornes::RECHERCHE_CARACTERES),
         ("RETOUR_CARACTERES", bornes::RETOUR_CARACTERES),
