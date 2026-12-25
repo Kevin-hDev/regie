@@ -27,7 +27,10 @@ pub(crate) fn examiner(regie: &Regie, lieu: String, decoupe: Option<Decoupe>) ->
 
 pub(crate) fn ajouter(regie: &Regie, lieu: &str, nom: String, decoupe: Decoupe) -> Result<Bilan, Erreur> {
     let donnees = &regie.lieux.donnees;
-    let racine = lieux::verifier(&mut *regie.etat()?, donnees, lieu, None)?;
+    let (racine, vise) = {
+        let mut etat = regie.etat()?;
+        (lieux::verifier(&mut etat, donnees, lieu, None)?, etat.atelier(donnees)?.racine.clone())
+    };
     let releve = relever_source(&racine)?;
     let source = Source { id: nouvel_id(), nom, decoupe, ignores: Vec::new() };
     let trouve = rapprocher(&source, &[], &Terrain::new(&racine, &releve), &mut Reperes::new(racine.clone()), VIDEOS_MAX);
@@ -37,6 +40,9 @@ pub(crate) fn ajouter(regie: &Regie, lieu: &str, nom: String, decoupe: Decoupe) 
     // Pendant le relevé, une autre action a pu ajouter le même dossier.
     lieux::verifier(&mut etat, donnees, lieu, None)?;
     let atelier = etat.atelier(donnees)?;
+    if atelier.racine != vise {
+        return Err(refus(CodeErreur::ChangeAilleurs, "Tu as changé d'atelier pendant la lecture de ce dossier. Ajoute-le à nouveau."));
+    }
     lieux::place_pour_une_source(atelier)?;
     if trouve.en_trop > 0 || atelier.fiches.par_id.len() + ajoutees > VIDEOS_MAX {
         return Err(trop_de_videos());

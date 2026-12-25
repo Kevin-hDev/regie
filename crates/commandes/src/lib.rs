@@ -10,6 +10,7 @@ mod ecriture;
 mod erreurs;
 mod etapes;
 mod etat;
+mod exemple;
 mod fiches;
 mod fusion;
 mod historique;
@@ -62,6 +63,8 @@ pub struct Regie {
     journal: Arc<Journal>,
     // ponytail: un seul verrou, les actions courtes passent une par une ; relevés, programmes et copies vivent hors de lui.
     etat: Mutex<Etat>,
+    /// Entrer dans l'exemple ou en sortir, un seul à la fois. Pris avant `etat`, qui reste libre pendant que les fichiers s'écrivent.
+    exemple: Mutex<()>,
     annonces: Arc<Annonces>,
     travaux: Arc<Travaux>,
     medias: Arc<Medias>,
@@ -71,16 +74,17 @@ impl Regie {
     /// L'atelier noté n'est ouvert qu'à la première demande : `demarrage` peut ainsi dire qu'il est occupé.
     pub fn ouvrir(lieux: Lieux, programmes: Programmes, version_appli: &str) -> Result<Self, Erreur> {
         std::fs::create_dir_all(&lieux.donnees).map_err(erreurs::disque)?;
-        let (reglages, mis_de_cote) = reglages::lire(&lieux.donnees)?;
+        let (mut reglages, mis_de_cote) = reglages::lire(&lieux.donnees)?;
         let journal = Arc::new(Journal::new(&lieux.donnees));
         if mis_de_cote {
             journal.noter(Ligne { op: &horloge::nouvel_id(), evenement: "reglages_illisibles", action: None, detail: None });
         }
+        exemple::reprendre(&lieux.donnees, &mut reglages, &journal);
         let etat = Etat { ferme: false, autorisations: Default::default(), reglages, atelier: None, annonces: Vec::new() };
         let annonces = Arc::new(Annonces::default());
         let travaux = Arc::new(Travaux::new(Arc::clone(&annonces), Arc::clone(&journal)));
         let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces)));
-        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Mutex::new(etat), annonces, travaux, medias })
+        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Mutex::new(etat), exemple: Mutex::default(), annonces, travaux, medias })
     }
 
     fn etat(&self) -> Result<MutexGuard<'_, Etat>, Erreur> {

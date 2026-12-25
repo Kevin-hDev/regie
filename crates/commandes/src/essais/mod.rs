@@ -7,6 +7,8 @@ mod conflits;
 mod copie;
 mod coupures;
 mod detail;
+mod exemple;
+mod exemple_efface;
 mod fabrique;
 mod medias;
 mod parcours;
