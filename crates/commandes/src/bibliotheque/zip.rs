@@ -69,7 +69,7 @@ impl<S: Write> Zip<S> {
 fn date(le: &str) -> [u8; 4] {
     let nombre = |de: usize, a: usize| le.get(de..a).and_then(|t| t.parse::<u16>().ok());
     let lue = || Some((nombre(0, 4)?.checked_sub(1980).filter(|a| *a < 128)?, nombre(5, 7)?, nombre(8, 10)?, nombre(11, 13)?, nombre(14, 16)?, nombre(17, 19)?));
-    let (annee, mois, jour, heure, minute, seconde) = lue().filter(|l| l.1 < 16 && l.2 < 32 && l.3 < 24 && l.4 < 60 && l.5 < 60).unwrap_or((0, 1, 1, 0, 0, 0));
+    let (annee, mois, jour, heure, minute, seconde) = lue().filter(|l| (1..=12).contains(&l.1) && (1..=31).contains(&l.2) && l.3 < 24 && l.4 < 60 && l.5 < 60).unwrap_or((0, 1, 1, 0, 0, 0));
     let ([a, b], [c, d]) = (((heure << 11) | (minute << 5) | (seconde / 2)).to_le_bytes(), ((annee << 9) | (mois << 5) | jour).to_le_bytes());
     [a, b, c, d]
 }

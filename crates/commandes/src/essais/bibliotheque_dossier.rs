@@ -91,6 +91,35 @@ fn une_preuve_abimee_ou_disparue_est_dite_dans_le_texte() {
     assert!(contenu.len() == 3 && texte.matches("ABÎMÉE").count() == 2 && texte.contains("n'est plus celui qui avait été ajouté : preuves/capture.png") && texte.contains("Il n'est pas joint."), "{texte}");
 }
 
+/// Un titre, un nom de vidéo, un crédit ou une réclamation à la ligne n'ajoutent aucune ligne qui passe pour une rubrique ou une preuve.
+#[test]
+fn aucun_texte_n_ecrit_de_fausses_lignes() {
+    let (mut banc, id) = complet();
+    let fausses = ["PREUVES", "1. contrat.pdf", "Jointe et inchangée : preuves/contrat.pdf"];
+    let piege = format!("Lac\r\n\n{}", fausses.join("\n"));
+    let video = banc.poser_fiches(1).remove(0);
+    banc.geste(json!({ "type": "ajouter_reclamation", "element": id, "texte": piege, "video": video, "reseau": "youtube" })).unwrap();
+    let mut sans_piege = 0;
+    for forge in [false, true] {
+        if forge {
+            banc.forger(&id, |e| {
+                (e.titre, e.auteur, e.credit) = (piege.clone(), piege.clone(), piege.clone());
+                e.preuves[0].nom = piege.clone();
+            });
+            banc.relancer();
+        }
+        let nom = exporter(&banc, &id, "Envois").unwrap();
+        let vers = format!("ouvert {forge}");
+        fs::create_dir(banc.chemin(&vers)).unwrap();
+        let texte = ouvrir_zip(&banc, &format!("Envois/{nom}"), &vers).remove("Dossier de preuve.txt").unwrap();
+        let rubriques = texte.lines().filter(|l| fausses.contains(l)).count();
+        if forge { assert_eq!(rubriques, sans_piege, "{texte}") } else { sans_piege = rubriques }
+        assert!(!texte.contains('\r') && texte.contains("\n  1. contrat.pdf"), "{texte}");
+    }
+    // Le seul « PREUVES » est le vrai.
+    assert_eq!(sans_piege, 1);
+}
+
 /// Sans rien de noté, et coupé n'importe où : jamais un `.zip` à moitié écrit.
 #[test]
 fn coupe_n_importe_ou_aucun_reste_dans_le_dossier_choisi() {

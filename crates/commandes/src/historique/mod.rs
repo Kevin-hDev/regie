@@ -108,6 +108,11 @@ pub(crate) fn inscrire(atelier: &mut Atelier, entree: Entree, changements: Vec<C
     appliquer(atelier, changements, Inscription::Nouvelle(entree))
 }
 
+/// La suite d'une action qui n'a changé qu'une fiche : elle garde l'état d'avant. Rien, et l'action s'oublie, si la fiche y est revenue.
+pub(crate) fn prolonger(atelier: &mut Atelier, entree: Entree, changements: Vec<Changement>) -> Result<Option<Id>, Erreur> {
+    appliquer(atelier, changements, Inscription::Suite(entree))
+}
+
 /// Un repère relu n'est pas un geste de l'utilisateur : écrit par la même porte, sans rien à annuler.
 pub(crate) fn noter_reperes(atelier: &mut Atelier, changements: Vec<Changement>) -> Result<(), Erreur> {
     appliquer(atelier, changements, Inscription::Aucune).map(drop)

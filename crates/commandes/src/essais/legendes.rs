@@ -105,11 +105,9 @@ fn passe_une_minute_ou_changee_ailleurs_la_suite_est_une_autre_action() {
     assert_eq!((banc.fiche(&id).titre.as_str(), legende(&banc, &id, Reseau::Instagram).as_deref()), ("D'ailleurs", Some("abc")));
 }
 
-/// Coupée à chaque pas : la légende est l'ancienne ou la nouvelle, jamais une autre, et l'écriture suivante passe.
-/// Entre l'action et la fiche, comme pour un texte, une coupure laisse une action qui ne s'annule plus, sans rien perdre d'autre.
+/// Coupée à chaque pas : la légende est l'ancienne ou la nouvelle, jamais une autre, l'action s'annule toujours, et la suite passe.
 #[test]
 fn une_frappe_coupee_ou_ratee_ne_perd_rien() {
-    let mut figees = 0;
     for pas in 0..12 {
         let mut banc = Banc::pret();
         let id = banc.poser_fiches(1).remove(0);
@@ -120,16 +118,30 @@ fn une_frappe_coupee_ou_ratee_ne_perd_rien() {
         banc.relancer();
         let lue = legende(&banc, &id, Reseau::Tiktok).unwrap();
         assert!(lue == "ab" || (rate && lue == "a"), "pas {pas} : {lue}");
-        let figee = !actions(&banc)[0].annulable;
-        assert!(!figee || lue == "a", "pas {pas}");
-        figees += usize::from(figee);
+        assert!(actions(&banc)[0].annulable, "pas {pas}");
         ecrire(&banc, &id, "tiktok", "abc").unwrap();
-        assert_eq!((legende(&banc, &id, Reseau::Tiktok).as_deref(), actions(&banc).len()), (Some("abc"), 1 + usize::from(figee)), "pas {pas}");
+        assert_eq!((legende(&banc, &id, Reseau::Tiktok).as_deref(), actions(&banc).len()), (Some("abc"), 1), "pas {pas}");
         annuler(&banc);
-        assert_eq!(legende(&banc, &id, Reseau::Tiktok), figee.then_some(lue), "pas {pas}");
+        assert_eq!(legende(&banc, &id, Reseau::Tiktok), None, "pas {pas}");
     }
-    // Les trois pas d'une seule écriture : celle qui note la fiche, juste après l'action.
-    assert!(figees <= 3, "{figees}");
+}
+
+/// Tapée puis effacée, ou retapée comme avant : rien n'a changé, donc rien à annuler. Annuler prend le vrai changement d'avant.
+#[test]
+fn revenue_a_son_etat_d_avant_elle_ne_laisse_pas_d_action() {
+    let banc = Banc::pret();
+    let id = banc.poser_fiches(1).remove(0);
+    let titre = banc.fiche(&id).titre;
+    banc.ok(json!({ "type": "renommer", "video": id, "titre": "Le vrai titre" }));
+    assert!(ecrire(&banc, &id, "tiktok", "a").unwrap().action.is_some());
+    assert_eq!(ecrire(&banc, &id, "tiktok", "").unwrap(), Fait { action: None });
+    assert_eq!((legende(&banc, &id, Reseau::Tiktok), actions(&banc).len()), (None, 0));
+    // La frappe suivante est une nouvelle action, qui s'annule et se rétablit.
+    ecrire(&banc, &id, "tiktok", "b").unwrap();
+    annuler(&banc);
+    assert_eq!((legende(&banc, &id, Reseau::Tiktok), banc.fiche(&id).titre.as_str()), (None, "Le vrai titre"));
+    annuler(&banc);
+    assert_eq!(banc.fiche(&id).titre, titre);
 }
 
 /// Un refus n'est pas une coupure : l'action d'avant décrit toujours la légende restée là.

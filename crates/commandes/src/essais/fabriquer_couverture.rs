@@ -143,6 +143,26 @@ fn choisie_depuis_elle_ne_s_efface_pas_sous_l_utilisateur() {
     assert_eq!((banc.couverture(&id), banc.images()), (choisie, vec!["film-couverture.jpg".to_owned()]));
 }
 
+/// Annulée, son fichier est parti : le nom n'est plus à Régie, et l'image que l'utilisateur y pose est la sienne.
+#[test]
+fn annulee_elle_rend_son_nom_a_l_utilisateur() {
+    let (banc, id) = banc();
+    banc.couvrir(&id, instant(0.5)).unwrap();
+    basculer(&banc, "annuler");
+    assert_eq!((banc.couverture(&id), banc.images()), (None, Vec::<String>::new()));
+    banc.poser("videos/film/film-couverture.jpg", media("couverture.jpg"), 1);
+    banc.relire();
+    let sienne = Some(("film/film-couverture.jpg".to_owned(), media("couverture.jpg"), false));
+    assert_eq!(banc.couverture(&id), sienne);
+    // Rétablir ne l'écrase pas, et la suivante se range à côté.
+    assert!(banc.agir(json!({ "type": "retablir", "action": null })).is_err());
+    assert_eq!(banc.couverture(&id), sienne);
+    banc.couvrir(&id, instant(0.5)).unwrap();
+    assert_eq!(banc.images(), ["film-couverture-2.jpg", "film-couverture.jpg"]);
+    basculer(&banc, "annuler");
+    assert_eq!((banc.couverture(&id), banc.images()), (sienne, vec!["film-couverture.jpg".to_owned()]));
+}
+
 #[test]
 fn celle_de_l_utilisateur_cede_le_role_et_revient() {
     let (banc, id) = banc();

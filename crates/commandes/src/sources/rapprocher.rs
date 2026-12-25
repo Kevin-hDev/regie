@@ -27,9 +27,11 @@ pub(crate) struct Rapproche {
     pub presents: u32,
 }
 
-/// Les rôles reconnus sans ce que Régie a fabriqué : sa version finale, plus récente, passerait pour la vidéo à regarder.
+/// Les rôles reconnus sans la version finale de Régie, qui, plus récente, passerait pour la vidéo à regarder.
+/// Sa couverture n'est pas écartée : tant que la fiche la montre, elle garde sa place (`redeviner`), et une fois annulée,
+/// une image posée sous le même nom est celle de l'utilisateur.
 fn reconnus<'f>(fichiers: &[&'f Fichier], fabriques: &BTreeMap<Role, Fabrique>) -> BTreeMap<Role, &'f Fichier> {
-    let siens: HashSet<_> = fabriques.values().map(|f| compose(&f.chemin)).collect();
+    let siens: HashSet<_> = fabriques.iter().filter(|(role, _)| **role != Role::Couverture).map(|(_, f)| compose(&f.chemin)).collect();
     roles(&fichiers.iter().copied().filter(|f| !siens.contains(&compose(&f.chemin))).collect::<Vec<_>>())
 }
 

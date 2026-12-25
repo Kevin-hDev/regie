@@ -8,6 +8,7 @@ use crate::chemins::poids;
 use crate::erreurs::{change_ailleurs, disque, refus, trop_recent};
 use crate::fiches::{self, Rangee};
 use crate::fusion::fusionner;
+use crate::horloge::maintenant;
 use regie_formats::{CodeErreur, Element, Erreur, Fiche, FicheAtelier, Id, VERSION_ATELIER};
 
 /// Ce que ce changement laisse dans l'historique.
@@ -15,6 +16,8 @@ pub(super) enum Inscription {
     Aucune,
     /// Ce que l'action défait se complète ici. Elle fait oublier les annulées du même endroit.
     Nouvelle(Entree),
+    /// La dernière action continue : son état d'avant reste, celui d'après se met à jour.
+    Suite(Entree),
     /// Annulée ou rétablie : elle se réécrit à sa place, avec son inverse.
     Bascule { lieu: Lieu, entree: Entree, dehors: Vec<Dehors> },
 }
@@ -144,6 +147,17 @@ fn inscrire_au_lot(atelier: &Atelier, lot: &mut Lot, inscription: Inscription) -
                 lot.ecritures.push(Ecriture::d_historique(&oubliee, None));
             }
             (lieu, entree, Vec::new())
+        }
+        Inscription::Suite(mut entree) => {
+            let ([Defaire::Fiche { avant: Some(avant), apres, .. }], [Defaire::Fiche { apres: neuf, .. }]) = (&mut entree.defaire[..], &lot.defaire[..]) else {
+                return Err(change_ailleurs());
+            };
+            neuf.clone_into(apres);
+            let revenue = Some(fiches::trace(&**avant)?) == *apres;
+            entree.le = maintenant();
+            let lieu = Lieu::de(&entree);
+            lot.ecritures.push(Ecriture::d_historique(&lieu, if revenue { None } else { Some(json(&entree)?) }));
+            return Ok((!revenue).then_some((entree.id, Vec::new())));
         }
         Inscription::Bascule { lieu, mut entree, dehors } => {
             completer(&mut entree);

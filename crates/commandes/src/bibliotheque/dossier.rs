@@ -70,7 +70,7 @@ impl Dossier<'_> {
             lignes.extend(contenu);
         };
         section("LICENCE", element.licence.as_ref().map_or_else(|| vec!["Pas encore notée.".into()], licence));
-        section("CRÉDIT", vec![credit(element, false).unwrap_or_else(|| "Aucune phrase d'attribution n'est notée.".into())]);
+        section("CRÉDIT", credit(element, false).map_or_else(|| vec!["Aucune phrase d'attribution n'est notée.".into()], |c| en_retrait("", &c)));
         section(
             "FICHIER",
             vec![
@@ -82,11 +82,21 @@ impl Dossier<'_> {
             ],
         );
         section("PREUVES", ou_rien("Aucune.", self.pieces.iter().enumerate().flat_map(|(rang, p)| piece(rang + 1, p)).collect()));
-        section("RÉCLAMATIONS", ou_rien("Aucune.", self.reclamations.iter().map(|(r, titre)| reclamation(r, titre.as_deref())).collect()));
+        section("RÉCLAMATIONS", ou_rien("Aucune.", self.reclamations.iter().flat_map(|(r, titre)| reclamation(r, titre.as_deref())).collect()));
         section("VIDÉOS OÙ IL SERT", ou_rien("Aucune.", self.videos.iter().map(|v| format!("- {}", v.titre)).collect()));
         lignes.push(String::new());
-        lignes.join("\n")
+        lignes.iter().map(|l| une_ligne(l)).collect::<Vec<_>>().join("\n")
     }
+}
+
+/// Un titre peut venir d'un nom de dossier, ou d'un atelier écrit par quelqu'un d'autre : à la ligne, il ajouterait de fausses preuves.
+fn une_ligne(texte: &str) -> String {
+    texte.chars().map(|c| if c.is_control() { ' ' } else { c }).collect()
+}
+
+/// Un texte libre garde ses retours à la ligne, en retrait pour ne pas passer pour une rubrique.
+fn en_retrait(tete: &str, texte: &str) -> Vec<String> {
+    texte.lines().enumerate().map(|(rang, ligne)| if rang == 0 { format!("{tete}{ligne}") } else { format!("  {ligne}") }).collect()
 }
 
 fn ou_rien(rien: &str, lignes: Vec<String>) -> Vec<String> {
@@ -133,10 +143,10 @@ fn piece(numero: usize, piece: &Piece<'_>) -> Vec<String> {
     lignes
 }
 
-fn reclamation(reclamation: &Reclamation, video: Option<&str>) -> String {
+fn reclamation(reclamation: &Reclamation, video: Option<&str>) -> Vec<String> {
     let mut tete = vec![jour(&reclamation.cree_le)];
     tete.extend(reclamation.reseau.map(|r| reseau(r).to_owned()));
     tete.extend(video.map(|titre| format!("vidéo « {titre} »")));
     tete.push(if reclamation.reglee { "réglée" } else { "ouverte" }.into());
-    format!("- {} : {}", tete.join(", "), reclamation.texte.replace('\n', "\n  "))
+    en_retrait(&format!("- {} : ", tete.join(", ")), &reclamation.texte)
 }

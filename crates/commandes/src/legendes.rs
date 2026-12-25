@@ -1,9 +1,8 @@
 //! La légende propre à un réseau. Sans elle, il reprend la légende commune, le texte `legende` de la vidéo.
 use crate::atelier::Atelier;
-use crate::erreurs::ranger_plus_tard;
 use crate::fiches;
 use crate::historique::{self, Changement, Defaire, Entree};
-use crate::horloge::{maintenant, millis, millis_de};
+use crate::horloge::{millis, millis_de};
 use crate::textes::REGROUPEES_MS;
 use regie_formats::{Erreur, Fait, Fiche, Id, Reseau};
 
@@ -31,9 +30,11 @@ pub(crate) fn ecrire(atelier: &mut Atelier, video: &Id, reseau: Reseau, texte: S
         return Ok(Fait { action: None });
     }
     let quoi = format!("Légende {} changée", nom(reseau));
+    let changements = vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))];
+    // Les frappes d'une même minute n'en font qu'une, sinon elles chasseraient les autres actions de l'historique.
     let action = match en_cours(atelier, video, &quoi)? {
-        Some(entree) => Some(continuer(atelier, entree, fiche)?),
-        None => historique::inscrire(atelier, Entree::nouvelle(quoi, Some(video.clone()), Vec::new()), vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))])?,
+        Some(entree) => historique::prolonger(atelier, entree, changements)?,
+        None => historique::inscrire(atelier, Entree::nouvelle(quoi, Some(video.clone()), Vec::new()), changements)?,
     };
     Ok(Fait { action })
 }
@@ -49,24 +50,4 @@ fn en_cours(atelier: &Atelier, video: &Id, quoi: &str) -> Result<Option<Entree>,
     let intacte = |fiche: &Fiche| fiches::trace(fiche).map(|trace| trace == *apres);
     let suite = id == video && intacte(en_memoire)? && sur_disque.as_ref().map_or(Ok(false), intacte)?;
     Ok(suite.then_some(entree))
-}
-
-/// Les frappes d'une même minute n'en font qu'une, sinon elles chasseraient les autres actions de l'historique.
-fn continuer(atelier: &mut Atelier, ancienne: Entree, fiche: Fiche) -> Result<Id, Erreur> {
-    let mut entree = ancienne.clone();
-    entree.le = maintenant();
-    for morceau in &mut entree.defaire {
-        if let Defaire::Fiche { apres, .. } = morceau {
-            *apres = Some(fiches::trace(&fiche)?);
-        }
-    }
-    historique::reecrire(atelier, &entree)?;
-    if let Err(panne) = historique::noter_reperes(atelier, vec![Changement::Fiche(fiche.id.clone(), Some(Box::new(fiche)))]) {
-        // Rien ne s'est écrit : l'action décrit de nouveau la légende restée là. Notée mais coupée, l'écriture se finira seule.
-        if !historique::en_suspens(atelier) {
-            ranger_plus_tard(historique::reecrire(atelier, &ancienne));
-        }
-        return Err(panne);
-    }
-    Ok(entree.id)
 }
