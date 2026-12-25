@@ -1,7 +1,7 @@
 //! Ce qu'on va écrire, noté avant de l'écrire : une coupure au milieu se termine à la réouverture.
 //! L'intention reste sur cet ordinateur, pour qu'un autre ne la rejoue pas pendant qu'elle s'exécute.
 use super::{chemin, json, Entree};
-use crate::atelier::Atelier;
+use crate::atelier::{lire_fiche_atelier, Atelier};
 use crate::chemins::{lire_borne, lire_morceau, morceau, Sorte};
 use crate::ecriture::{ecrire, ecrire_du_lot, effacer};
 use crate::erreurs::{disque, ranger_plus_tard, refus};
@@ -100,23 +100,27 @@ fn derouler(atelier: &Atelier, intention: &Intention, reprise: bool) -> Result<(
     dernier.map_or(Ok(()), |fichier| fichier.sync_all().map_err(disque))
 }
 
-pub(crate) fn terminer(atelier: &mut Atelier) -> Result<(), Erreur> {
+/// Vrai si une action coupée vient de se finir : la mémoire a changé.
+pub(crate) fn terminer(atelier: &mut Atelier) -> Result<bool, Erreur> {
     let octets = match lire_borne(&fichier_intention(atelier), ACTION_OCTETS) {
         Ok(octets) => octets,
-        Err(panne) if panne.kind() == ErrorKind::NotFound => return Ok(()),
+        Err(panne) if panne.kind() == ErrorKind::NotFound => return Ok(false),
         Err(panne) => return Err(disque(panne)),
     };
     // Écrite d'un seul geste : illisible, elle ne vient pas de cette version, et rien n'a été commencé par elle.
     match serde_json::from_slice::<Intention>(&octets) {
         Ok(intention) if intention.version == 1 => {
+            // Dossier débranché : ses fiches absentes passeraient pour changées par quelqu'un d'autre, et l'intention partirait sans elles.
+            lire_fiche_atelier(&atelier.racine)?;
             derouler(atelier, &intention, true)?;
+            // La mémoire d'abord : l'intention partie, plus rien ne dirait qu'elle est en retard.
+            atelier.fiche = lire_fiche_atelier(&atelier.racine)?;
+            atelier.fiches = crate::fiches::charger(&atelier.racine)?;
             effacer(&fichier_intention(atelier)).map_err(disque)?;
             ranger_plus_tard(borner(atelier));
-            atelier.fiches = crate::fiches::charger(&atelier.racine)?;
-            atelier.fiche = crate::atelier::lire_fiche_atelier(&atelier.racine)?;
-            Ok(())
+            Ok(true)
         }
-        _ => effacer(&fichier_intention(atelier)).map_err(disque),
+        _ => effacer(&fichier_intention(atelier)).map_err(disque).map(|()| false),
     }
 }
 

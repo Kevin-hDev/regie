@@ -1,4 +1,5 @@
 use super::*;
+use crate::sources::PENDANT;
 use regie_formats::{CodeErreur, Exigence, Role};
 use std::sync::{Arc, Mutex};
 
@@ -72,6 +73,27 @@ fn designer_un_fichier_puis_le_retirer() {
     assert!(fiche.pieces.is_empty() && fiche.ecartes.contains(&Role::Finale));
     banc.ok(json!({ "type": "designer", "video": id, "role": "finale", "chemin": "v0/final.mp4" }));
     assert!(banc.fiche(&id).ecartes.is_empty());
+}
+
+/// Le sous-dossier peut être énorme : son relevé ne retient personne, et ce qui change pendant ce temps n'est pas écrasé.
+#[test]
+fn rendre_le_choix_a_regie_laisse_l_appli_libre_pendant_le_releve() {
+    let banc = Arc::new(Banc::pret());
+    let id = banc.poser_fiches(1).remove(0);
+    banc.poser("videos/v0/film.mp4", "film", 1);
+    let rendre = || banc.agir(json!({ "type": "designer", "video": id, "role": "regarder", "chemin": null }));
+    let (dehors, la) = (Arc::clone(&banc), id.clone());
+    PENDANT.set(Some(Box::new(move || {
+        assert!(dehors.regie.etat.try_lock().is_ok(), "le relevé tient l'état");
+        dehors.ok(json!({ "type": "renommer", "video": la, "titre": "Neuf" }));
+    })));
+    assert_eq!(code(rendre()), CodeErreur::ChangeAilleurs);
+    assert!(banc.fiche(&id).titre == "Neuf" && banc.fiche(&id).pieces.is_empty());
+    let annonces = banc.ecouter();
+    rendre().unwrap();
+    let piece = &banc.fiche(&id).pieces[&Role::Regarder];
+    assert!(piece.chemin == "v0/film.mp4" && !piece.choisi);
+    assert_eq!(annonces.try_recv(), Ok(regie_formats::Evenement::Videos { videos: None }));
 }
 
 #[test]

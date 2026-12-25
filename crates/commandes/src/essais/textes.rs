@@ -61,6 +61,37 @@ fn un_texte_change_ailleurs_montre_les_deux_versions() {
     ecrire(&banc, &id, "le mien", &empreinte).unwrap();
 }
 
+#[cfg(target_os = "macos")]
+#[test]
+fn enregistrer_un_texte_ne_change_que_son_contenu() {
+    use rustix::fs::{getxattr, setxattr, XattrFlags};
+    use std::os::unix::fs::PermissionsExt;
+    const ETIQUETTE: &str = "com.apple.metadata:_kMDItemUserTags";
+    let (banc, id) = pret(b"avant");
+    let fichier = banc.chemin("videos/v0/s.txt");
+    setxattr(&fichier, ETIQUETTE, b"Rouge", XattrFlags::empty()).unwrap();
+    fs::set_permissions(&fichier, fs::Permissions::from_mode(0o400)).unwrap();
+    let cree = fichier.metadata().unwrap().created().unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    let mut empreinte = lire(&banc, &id, "v0/s.txt").empreinte;
+    let mut taper = |contenu: &str| {
+        let TexteEcrit::Ecrit { empreinte: e } = ecrire(&banc, &id, contenu, &empreinte).unwrap() else { unreachable!() };
+        empreinte = e;
+        let infos = fichier.metadata().unwrap();
+        let mut etiquette = [0; 16];
+        let longueur = getxattr(&fichier, ETIQUETTE, &mut etiquette).unwrap_or(0);
+        assert_eq!((&etiquette[..longueur], infos.permissions().mode() & 0o777, infos.created().unwrap()), (&b"Rouge"[..], 0o400, cree));
+        let journal = fs::read_to_string(banc.chemin("ordi/journal.jsonl")).unwrap();
+        journal.lines().last().unwrap().contains("rangement remis")
+    };
+    assert!(!taper("après"), "rien n'a manqué, et le journal dit le contraire");
+    // Un attribut qui ne suit pas n'empêche pas d'enregistrer : il se lit dans le journal.
+    fs::set_permissions(&fichier, fs::Permissions::from_mode(0o600)).unwrap();
+    setxattr(&fichier, "com.apple.ResourceFork", &vec![1; 2 * 1024 * 1024], XattrFlags::empty()).unwrap();
+    fs::set_permissions(&fichier, fs::Permissions::from_mode(0o400)).unwrap();
+    assert!(taper("encore après"), "un attribut perdu sans trace");
+}
+
 #[test]
 fn vingt_versions_au_plus_et_une_seule_par_minute() {
     let (banc, id) = pret(b"v0");

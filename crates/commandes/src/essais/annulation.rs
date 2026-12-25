@@ -192,3 +192,21 @@ fn cent_actions_sur_les_dossiers_ne_lisent_l_atelier_qu_une_fois() {
     assert_eq!(nombre, 100);
     assert!(cent < une * 20, "une action : {une:?}, cent : {cent:?}");
 }
+
+#[test]
+fn annuler_un_retrait_ne_depasse_pas_le_nombre_de_videos() {
+    let mut banc = Banc::pret();
+    let ids = banc.poser_fiches(regie_formats::bornes::VIDEOS_MAX);
+    banc.ok(json!({ "type": "retirer_videos", "videos": [ids[0]] }));
+    let retrait = historique(&banc)[0].id.clone();
+    banc.poser("videos/neuf/film.mp4", "film", 1);
+    assert_eq!(banc.relire().ajoutees, 1);
+    let refus = banc.agir(json!({ "type": "annuler", "action": retrait })).unwrap_err();
+    assert_eq!(refus.code, CodeErreur::Plein);
+    // Ce que la phrase conseille marche.
+    assert!(refus.message.contains("Annule d'abord"), "{}", refus.message);
+    banc.ok(json!({ "type": "annuler", "action": null }));
+    banc.ok(json!({ "type": "annuler", "action": retrait }));
+    banc.relancer();
+    assert!(banc.demarrage().illisibles.is_empty() && banc.fichier_fiche(&ids[0]).is_file());
+}

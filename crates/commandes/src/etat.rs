@@ -4,6 +4,7 @@ use crate::autorisations::Autorisations;
 use crate::chemins::resoudre;
 use crate::erreurs::refus;
 use crate::exemple::Place;
+use crate::historique;
 use regie_formats::{CodeErreur, Erreur, Evenement, Fiche, Id, ReglagesOrdinateur};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -53,7 +54,8 @@ impl Etat {
         Sources(self.reglages.emplacements().clone())
     }
 
-    /// L'atelier ouvert ; l'ouvre à la première demande, à l'emplacement noté, ou dans l'exemple si on y est.
+    /// L'atelier ouvert, sans rien en suspens : toutes les actions passent par ici. L'ouvre à la première demande, à l'emplacement
+    /// noté, ou dans l'exemple si on y est.
     pub(crate) fn atelier(&mut self, donnees: &Path) -> Result<&mut Atelier, Erreur> {
         if self.atelier.is_none() {
             let (racine, donnees) = match self.reglages.exemple {
@@ -66,7 +68,12 @@ impl Etat {
             let racine = racine.filter(|r| r.join("atelier.json").is_file()).ok_or_else(pas_d_atelier)?;
             self.atelier = Some(atelier::ouvrir(&racine, &donnees)?);
         }
-        self.atelier.as_mut().ok_or_else(pas_d_atelier)
+        let atelier = self.atelier.as_mut().ok_or_else(pas_d_atelier)?;
+        // Une action coupée se finit avant que la suivante lise quoi que ce soit : la mémoire ne la connaît pas encore.
+        if historique::terminer(atelier)? {
+            self.annonces.push(Evenement::Videos { videos: None });
+        }
+        Ok(atelier)
     }
 }
 

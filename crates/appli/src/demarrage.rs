@@ -21,7 +21,7 @@ pub(crate) fn dire(appli: &AppHandle, message: &str, suite: impl FnOnce() + Send
 pub(crate) fn ramener(appli: &AppHandle) {
     let Some(fenetre) = appli.get_webview_window("main") else { return };
     // Pendant la fermeture, on ne fait pas réapparaître la fenêtre.
-    if appli.try_state::<Arc<Regie>>().is_none() {
+    if appli.try_state::<Fermeture>().is_none_or(|fermeture| fermeture.lancee()) {
         return;
     }
     if let Err(cause) = fenetre.unminimize().and_then(|()| fenetre.show()).and_then(|()| fenetre.set_focus()) {

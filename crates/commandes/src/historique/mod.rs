@@ -13,7 +13,7 @@ use crate::fusion::fusionner;
 use crate::horloge::{id_date, maintenant};
 use crate::reperes::empreinte;
 use intention::{Ecriture, Intention};
-use regie_formats::bornes::FICHES_OCTETS;
+use regie_formats::bornes::{FICHES_OCTETS, VIDEOS_MAX};
 use regie_formats::{Auteur, CodeErreur, Erreur, Fiche, FicheAtelier, Id, VERSION_ATELIER, VERSION_FICHE};
 use serde::{Deserialize, Serialize};
 
@@ -71,7 +71,6 @@ pub(crate) fn trace_atelier(fiche: &FicheAtelier) -> Result<String, Erreur> {
 /// Relit ce qui est sur le disque, repose le changement dessus, puis écrit le tout ou rien.
 /// `deja` : des choses à défaire en plus (fichiers créés). `retirer` : l'entrée qu'on est en train d'annuler.
 fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, mut entree: Option<Entree>, retirer: Option<Id>) -> Result<(), Erreur> {
-    terminer(atelier)?;
     if atelier.fiche.version > VERSION_ATELIER {
         return Err(trop_recent());
     }
@@ -79,7 +78,7 @@ fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, mut entree: Op
     let mut fiches_apres = Vec::new();
     let mut atelier_apres = None;
     let mut defaire = Vec::new();
-    let mut octets = atelier.fiches.octets;
+    let (mut octets, mut videos) = (atelier.fiches.octets, atelier.fiches.par_id.len());
     for changement in changements {
         match changement {
             Changement::Fiche(id, voulue) => {
@@ -88,6 +87,7 @@ fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, mut entree: Op
                     return Err(trop_recent());
                 }
                 let base = atelier.fiches.par_id.get(&id);
+                let connue = base.is_some();
                 let apres = match &voulue {
                     Some(voulue) => Some(fiches::reposer(base, voulue, sur_disque.as_ref()).inspect_err(|_| rafraichir(&mut atelier.fiches, &id, sur_disque.clone()))?),
                     // On ne retire pas une fiche qu'on n'a pas vue dans son état actuel.
@@ -101,6 +101,7 @@ fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, mut entree: Op
                 let (fichier, texte) = (fiches::chemin(&id), apres.as_ref().map(json).transpose()?);
                 octets += texte.as_ref().map_or(0, |t| t.len() as u64);
                 octets = octets.saturating_sub(poids(&atelier.racine, &fichier).unwrap_or(0));
+                videos = (videos + usize::from(apres.is_some())).saturating_sub(usize::from(connue));
                 ecritures.push(Ecriture::new(&atelier.racine, fichier, texte)?);
                 defaire.push(Defaire::Fiche { id: id.clone(), avant: sur_disque.map(Box::new), apres: trace });
                 fiches_apres.push((id, apres));
@@ -120,6 +121,10 @@ fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, mut entree: Op
     // Au-delà, elles ne se rechargeraient plus toutes.
     if octets > FICHES_OCTETS {
         return Err(refus(CodeErreur::Plein, "Tes vidéos ont trop de retours en tout. Supprime ceux qui sont clos, puis recommence."));
+    }
+    // Seulement si l'action en ajoute : un atelier déjà trop plein doit pouvoir se vider.
+    if videos > VIDEOS_MAX && videos > atelier.fiches.par_id.len() {
+        return Err(refus(CodeErreur::Plein, &format!("Régie suit {VIDEOS_MAX} vidéos au plus, et il y en aurait davantage. Annule d'abord ce qui en a ajouté depuis, puis recommence.")));
     }
     if let Some(entree) = &mut entree {
         defaire.append(&mut entree.defaire);

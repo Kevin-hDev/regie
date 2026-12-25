@@ -100,6 +100,72 @@ fn une_reprise_ne_recouvre_pas_ce_qu_un_autre_a_change() {
     assert_eq!(banc.fiche(&id).titre, "Là-bas");
 }
 
+fn intentions(banc: &Banc) -> Vec<PathBuf> {
+    fs::read_dir(banc.chemin("ordi")).unwrap().map(|e| e.unwrap().path()).filter(|p| crate::historique::est_une_intention(&p.file_name().unwrap().to_string_lossy())).collect()
+}
+
+/// Le disque refuse un instant, puis répond de nouveau : Régie n'a pas été relancée entre-temps.
+#[test]
+fn une_action_coupee_se_finit_avant_que_la_suivante_compte_dessus() {
+    let mut finies_apres = 0;
+    for pas in 0..30 {
+        let banc = Banc::pret();
+        let ids = banc.poser_fiches(2);
+        coupure::apres(Some(pas));
+        let premiere = banc.agir(json!({ "type": "classer", "videos": ids, "etape": { "type": "publiee" } }));
+        coupure::apres(None);
+        let en_suspens = !intentions(&banc).is_empty();
+        finies_apres += u32::from(en_suspens);
+        banc.ok(json!({ "type": "renommer", "video": ids[0], "titre": "Neuf" }));
+        let (a, b) = (banc.fiche(&ids[0]), banc.fiche(&ids[1]));
+        let voulue = if premiere.is_ok() || en_suspens { Etape::Publiee } else { Etape::ATrier };
+        assert_eq!((&a.etape, &b.etape, a.titre.as_str()), (&voulue, &voulue, "Neuf"), "coupée au pas {pas}");
+        assert!(intentions(&banc).is_empty());
+    }
+    assert!(finies_apres > 5, "trop peu de coupures en route : {finies_apres}");
+}
+
+#[test]
+fn un_dossier_debranche_ne_perd_pas_l_action_en_suspens() {
+    let banc = Banc::pret();
+    let ids = banc.poser_fiches(2);
+    // Coupée juste après l'intention, avant les fiches.
+    coupure::apres(Some(2));
+    assert!(banc.agir(json!({ "type": "classer", "videos": ids, "etape": { "type": "publiee" } })).is_err());
+    coupure::apres(None);
+    fs::rename(banc.chemin("Regie"), banc.chemin("debranche")).unwrap();
+    for demande in [json!({ "type": "renommer", "video": ids[0], "titre": "Neuf" }), json!({ "type": "videos" })] {
+        assert_eq!(code(banc.agir(demande)), regie_formats::CodeErreur::Disque);
+    }
+    assert!(!banc.chemin("Regie").exists(), "un dossier de Régie fantôme");
+    fs::rename(banc.chemin("debranche"), banc.chemin("Regie")).unwrap();
+    let annonces = banc.ecouter();
+    let etapes: Vec<Etape> = banc.videos().into_iter().map(|v| v.etape).collect();
+    assert_eq!(etapes, [Etape::Publiee, Etape::Publiee]);
+    // Personne n'a rien demandé à cet instant : sans annonce, les autres écrans garderaient l'ancienne étape.
+    assert_eq!(annonces.try_recv(), Ok(regie_formats::Evenement::Videos { videos: None }));
+}
+
+/// L'intention d'une action déjà faite, restée là parce que son effacement a raté, ne doit pas ramener l'ancienne entrée.
+#[test]
+fn une_suite_de_frappes_reste_annulable_quand_un_menage_a_rate() {
+    let mut banc = Banc::pret();
+    let id = banc.poser_fiches(1).remove(0);
+    fs::write(banc.chemin("videos/v0/s.txt"), "avant").unwrap();
+    let ecrire = |banc: &Banc, ancien: &[u8], contenu: &str| banc.ok(json!({ "type": "ecrire_texte", "video": id, "chemin": "v0/s.txt", "contenu": contenu, "empreinte": crate::reperes::empreinte(ancien) }));
+    ecrire(&banc, b"avant", "a");
+    let entree = fs::read_dir(banc.chemin("Regie/historique")).unwrap().map(|e| e.unwrap().path()).max().unwrap();
+    let atelier: Value = serde_json::from_slice(&fs::read(banc.chemin("Regie/atelier.json")).unwrap()).unwrap();
+    let relatif = format!("historique/{}", entree.file_name().unwrap().to_str().unwrap());
+    let intention = json!({ "version": 1, "ecritures": [{ "fichier": relatif, "avant": null, "apres": fs::read_to_string(&entree).unwrap() }] });
+    fs::write(banc.chemin(&format!("ordi/intention-{}.json", atelier["id"].as_str().unwrap())), intention.to_string()).unwrap();
+    assert_eq!(intentions(&banc).len(), 1);
+    ecrire(&banc, b"a", "ab");
+    banc.relancer();
+    banc.ok(json!({ "type": "annuler", "action": null }));
+    assert_eq!(fs::read_to_string(banc.chemin("videos/v0/s.txt")).unwrap(), "avant");
+}
+
 #[test]
 fn annuler_un_texte_ne_perd_aucune_des_deux_versions() {
     let versions = |banc: &Banc, id: &Id| banc.chemin(&format!("Regie/textes/{id}/{}", &crate::reperes::empreinte(b"v0/s.txt")[..32]));

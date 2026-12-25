@@ -144,17 +144,16 @@ pub(crate) fn relever(racine: &Path, depart: &Path, niveaux: usize, entrees_max:
         releve.fichiers.push(Fichier::new(chemin, &infos));
     }
     releve.fichiers.sort_by(|a, b| a.chemin.cmp(&b.chemin));
+    #[cfg(test)]
+    if let Some(geste) = PENDANT.take() {
+        geste();
+    }
     Ok(releve)
 }
 
 /// Une source entière.
 pub(crate) fn relever_source(racine: &Path) -> Result<Releve, Erreur> {
-    let releve = relever(racine, racine, NIVEAUX_MAX, ENTREES_MAX);
-    #[cfg(test)]
-    if let Some(geste) = PENDANT.take() {
-        geste();
-    }
-    releve
+    relever(racine, racine, NIVEAUX_MAX, ENTREES_MAX)
 }
 
 #[cfg(test)]

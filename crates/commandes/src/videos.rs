@@ -1,13 +1,14 @@
 //! Classer, renommer, désigner un fichier, retirer : ce qui touche aux fiches et aux listes.
 use crate::atelier::Atelier;
-use crate::erreurs::{disque, fichier_introuvable, refus};
+use crate::erreurs::{change_ailleurs, disque, fichier_introuvable, refus};
 use crate::etapes::place;
-use crate::etat::Sources;
+use crate::etat::{Etat, Sources};
 use crate::historique::{inscrire, Changement, Entree};
 use crate::reperes::{inconnu, repere};
 use crate::sources::{a_regarder, dans_le_nuage};
+use crate::Regie;
 use regie_formats::bornes::IGNORES_MAX;
-use regie_formats::{CodeErreur, Decoupe, Erreur, Etape, Fait, Fiche, FicheAtelier, Id, ListeEtapes, Piece, Role, Source};
+use regie_formats::{CodeErreur, Decoupe, Erreur, Etape, Evenement, Fait, Fiche, FicheAtelier, Id, ListeEtapes, Piece, Role, Source};
 use std::collections::BTreeSet;
 
 fn fait(atelier: &mut Atelier, quoi: String, video: Option<Id>, changements: Vec<Changement>) -> Result<Fait, Erreur> {
@@ -69,12 +70,6 @@ pub(crate) fn designer(atelier: &mut Atelier, sources: &Sources, video: Id, role
             fiche.pieces.insert(role, Piece { chemin, repere, choisi: true });
             fiche.ecartes.remove(&role);
         }
-        // Le choix est rendu à Régie : elle regarde le dossier maintenant, et le suivra aux relectures.
-        None if role == Role::Regarder && atelier.fiche.sources.iter().any(|s| s.id == fiche.source && est_un_dossier(&fiche, s)) => {
-            fiche.pieces.remove(&role);
-            fiche.ecartes.remove(&role);
-            fiche.pieces.extend(a_regarder(&sources.racine(&fiche.source)?, &fiche.dossier)?.map(|piece| (role, piece)));
-        }
         None => {
             fiche.pieces.remove(&role);
             fiche.ecartes.insert(role);
@@ -100,6 +95,43 @@ pub(crate) fn designer(atelier: &mut Atelier, sources: &Sources, video: Id, role
     }
     changements.push(Changement::Fiche(video.clone(), Some(Box::new(fiche))));
     fait(atelier, "Fichier désigné".into(), Some(video), changements)
+}
+
+/// L'utilisateur ne choisit plus ce qui se regarde : Régie relève le dossier maintenant, et le suivra aux relectures.
+/// Ce relevé peut être long : il se fait sans tenir l'état, et ne sert que si la vidéo est restée la même pendant ce temps.
+pub(crate) fn rendre_le_choix(regie: &Regie, video: Id) -> Result<Fait, Erreur> {
+    let regarder = |etat: &mut Etat| -> Result<_, Erreur> {
+        let sources = etat.sources();
+        let atelier = etat.atelier(&regie.lieux.donnees)?;
+        let fiche = atelier.video(&video)?.clone();
+        let entier = atelier.fiche.sources.iter().any(|s| s.id == fiche.source && est_un_dossier(&fiche, s));
+        let racine = if entier { Some(sources.racine(&fiche.source)?) } else { None };
+        Ok((fiche, racine))
+    };
+    let vue = regarder(&mut *regie.etat()?)?;
+    let reconnue = vue.1.as_ref().map(|racine| a_regarder(racine, &vue.0.dossier)).transpose()?;
+    let mut etat = regie.etat()?;
+    if regarder(&mut etat)? != vue {
+        return Err(change_ailleurs());
+    }
+    let sources = etat.sources();
+    let atelier = etat.atelier(&regie.lieux.donnees)?;
+    let fait = match reconnue {
+        // Un seul fichier, en vrac : rien d'autre à regarder.
+        None => designer(atelier, &sources, video, Role::Regarder, None)?,
+        Some(piece) => {
+            let mut fiche = vue.0.clone();
+            fiche.pieces.remove(&Role::Regarder);
+            fiche.ecartes.remove(&Role::Regarder);
+            fiche.pieces.extend(piece.map(|piece| (Role::Regarder, piece)));
+            let changements = if fiche == vue.0 { Vec::new() } else { vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))] };
+            fait(atelier, "Fichier désigné".into(), Some(video), changements)?
+        }
+    };
+    if fait.action.is_some() {
+        etat.annonces.push(Evenement::Videos { videos: None });
+    }
+    Ok(fait)
 }
 
 /// Ce qui ramènerait la vidéo à la prochaine relecture de sa source.

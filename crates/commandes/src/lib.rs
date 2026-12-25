@@ -15,6 +15,7 @@ mod fiches;
 mod fusion;
 mod historique;
 mod horloge;
+mod identite;
 mod journal;
 mod medias;
 mod programmes;

@@ -113,7 +113,6 @@ pub(crate) fn liste(atelier: &Atelier, sources: &Sources) -> Result<Vec<ActionPa
 }
 
 pub(crate) fn annuler(atelier: &mut Atelier, sources: &Sources, action: Option<Id>) -> Result<ActionPassee, Erreur> {
-    super::terminer(atelier)?;
     let entree = entrees(atelier, HISTORIQUE_OCTETS)?.find(|e| action.as_ref().is_none_or(|a| *a == e.id));
     let entree = entree.ok_or_else(|| refus(CodeErreur::Introuvable, "Il n'y a plus rien à annuler."))?;
     if !annulable(atelier, sources, &entree, &mut Relu::rien()) {

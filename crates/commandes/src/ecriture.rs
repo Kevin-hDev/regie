@@ -1,6 +1,7 @@
 //! La seule façon d'écrire : à côté, `sync_all`, renommage. À tout instant le fichier est entier.
 #[cfg(unix)]
 use crate::erreurs::{pas_sur_ce_disque, remettre};
+use crate::identite;
 use crate::reconnaitre::compose;
 use std::fs::{self, File};
 use std::io::{self, Write};
@@ -76,9 +77,7 @@ fn poser(chemin: &Path, contenu: &[u8], synchroniser: fn(&File) -> io::Result<()
             return Err(panne);
         }
         fichier.write_all(contenu)?;
-        if let Ok(ancien) = fs::metadata(chemin) {
-            fichier.set_permissions(ancien.permissions())?;
-        }
+        identite::recopier(chemin, &fichier)?;
         synchroniser(&fichier)?;
         pas()?;
         fs::rename(&a_cote, chemin)?;

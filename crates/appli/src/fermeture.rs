@@ -12,6 +12,7 @@ pub(crate) struct Fermeture {
     travail: Sender<()>,
     filet: Sender<()>,
     finie: Mutex<Receiver<()>>,
+    lancee: AtomicBool,
     faite: Arc<AtomicBool>,
     delai: Duration,
 }
@@ -39,15 +40,20 @@ impl Fermeture {
                 forcer();
             }
         })?;
-        Ok(Self { travail, filet, finie: Mutex::new(finie), faite, delai })
+        Ok(Self { travail, filet, finie: Mutex::new(finie), lancee: AtomicBool::new(false), faite, delai })
     }
 
     pub(crate) fn faite(&self) -> bool {
         self.faite.load(Ordering::SeqCst)
     }
 
+    pub(crate) fn lancee(&self) -> bool {
+        self.lancee.load(Ordering::SeqCst)
+    }
+
     /// Sans effet la seconde fois : chaque fil ne lit qu'un ordre.
     pub(crate) fn lancer(&self) {
+        self.lancee.store(true, Ordering::SeqCst);
         // Un envoi refusé veut dire que le fil a déjà fini.
         let _ = self.filet.send(());
         let _ = self.travail.send(());
@@ -80,6 +86,16 @@ mod essais {
         fermeture.attendre();
         assert!(fermeture.faite());
         assert_eq!(entendu.recv_timeout(Duration::from_secs(2)), Ok("sorti"));
+    }
+
+    /// Une seconde ouverture pendant ce temps ne doit pas ramener la fenêtre.
+    #[test]
+    fn la_fermeture_se_sait_des_la_demande_et_pas_seulement_une_fois_faite() {
+        let (_retenir, bloque) = channel::<()>();
+        let (fermeture, _entendu) = preparer(move || { let _ = bloque.recv(); });
+        assert!(!fermeture.lancee());
+        fermeture.lancer();
+        assert!(fermeture.lancee() && !fermeture.faite());
     }
 
     #[test]

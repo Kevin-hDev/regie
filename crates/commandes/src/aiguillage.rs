@@ -2,7 +2,7 @@
 use crate::etat::Etat;
 use crate::erreurs::refus;
 use crate::{demarrage, exemple, historique, medias, recherche, retours, sources, textes, videos, vues, Regie};
-use regie_formats::{Action, CodeErreur, Erreur, Evenement, Fait, Reponse};
+use regie_formats::{Action, CodeErreur, Erreur, Evenement, Fait, Reponse, Role};
 
 /// Les actions qui lisent des dossiers ou attendent un travail prennent elles-mêmes le verrou, le temps qu'il faut.
 /// Les autres le tiennent d'un bout à l'autre.
@@ -22,6 +22,7 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::AjouterSource { lieu, nom, decoupe } => Reponse::AjouterSource(sources::ajouter(regie, &lieu, nom, decoupe)?),
         Action::RetrouverSource { source, lieu } => Reponse::RetrouverSource(sources::retrouver(regie, &source, &lieu)?),
         Action::RelireSources {} => Reponse::RelireSources(sources::relire(regie)?),
+        Action::Designer { video, role: Role::Regarder, chemin: None } => Reponse::Designer(videos::rendre_le_choix(regie, video)?),
         Action::ExaminerDepot { lieux } => Reponse::ExaminerDepot(sources::examiner_depot(regie, &lieux)?),
         Action::EssayerExemple {} => Reponse::EssayerExemple(exemple::essayer(regie)?),
         Action::QuitterExemple {} => Reponse::QuitterExemple(exemple::quitter(regie)?),

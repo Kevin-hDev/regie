@@ -46,7 +46,7 @@ pub(crate) fn ranger_plus_tard(rangement: Result<(), Erreur>) {
     }
 }
 
-/// Pour le journal : une action réussie qui laisse quelque chose à finir.
+/// Pour le journal : une action réussie à qui il manque quelque chose, un rangement à refaire ou une étiquette qui n'a pas suivi.
 pub(crate) fn remettre(panne: ErrorKind) {
     REMIS.set(Some(panne));
 }
