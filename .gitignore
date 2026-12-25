@@ -11,3 +11,6 @@ dist/
 
 # Relevé à la construction par verifs/licences.mjs.
 ecrans/public/licences.txt
+
+# Fabriqués par outils/programmes/fabriquer.sh.
+crates/appli/programmes/
