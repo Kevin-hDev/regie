@@ -11,10 +11,24 @@ pub struct ReglagesOrdinateur {
     pub version: u32,
     pub atelier: Option<String>,
     pub sources: BTreeMap<Id, String>,
+    /// Rempli tant qu'on est dans l'exemple : où sont ses sources à lui. `atelier` et `sources` restent ceux de l'utilisateur.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub exemple: Option<BTreeMap<Id, String>>,
+}
+
+impl ReglagesOrdinateur {
+    /// Où sont les sources de l'atelier ouvert.
+    pub fn emplacements(&self) -> &BTreeMap<Id, String> {
+        self.exemple.as_ref().unwrap_or(&self.sources)
+    }
+
+    pub fn emplacements_mut(&mut self) -> &mut BTreeMap<Id, String> {
+        self.exemple.as_mut().unwrap_or(&mut self.sources)
+    }
 }
 
 impl Default for ReglagesOrdinateur {
     fn default() -> Self {
-        Self { version: VERSION_REGLAGES, atelier: None, sources: BTreeMap::new() }
+        Self { version: VERSION_REGLAGES, atelier: None, sources: BTreeMap::new(), exemple: None }
     }
 }

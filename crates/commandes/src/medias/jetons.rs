@@ -65,6 +65,10 @@ impl Jetons {
         format!("{TETE}{jeton}")
     }
 
+    pub(crate) fn vider(&self) {
+        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Registre::default();
+    }
+
     pub(crate) fn chemin(&self, adresse: &str) -> Option<PathBuf> {
         let registre = self.0.lock().unwrap_or_else(|e| e.into_inner());
         registre.par_jeton.get(adresse.strip_prefix(TETE)?).map(|p| p.chemin.clone())

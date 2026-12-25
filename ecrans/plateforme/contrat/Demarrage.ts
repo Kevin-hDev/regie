@@ -26,4 +26,8 @@ illisibles: Array<string>,
 /**
  * Copies « en conflit » laissées par iCloud, OneDrive ou Dropbox : montrées, jamais fusionnées toutes seules.
  */
-conflits: Array<string>, };
+conflits: Array<string>, 
+/**
+ * Où sont les fichiers que l'utilisateur avait mis dans l'exemple avant de le quitter. null s'il n'y en a jamais eu.
+ */
+exemple_garde: string | null, };

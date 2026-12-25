@@ -1,7 +1,8 @@
 // Ce qui attend un geste, puis les vidéos à finir, puis les dernières modifiées.
+import { Sprout } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 import { Groupe } from '../../composants/Groupe.tsx';
-import { Zone } from '../../composants/Zone.tsx';
+import { Bandeau, Zone } from '../../composants/Zone.tsx';
 import { Ecran } from '../../coquille/Ecran.tsx';
 import { RechercheGlobale } from '../../coquille/RechercheGlobale.tsx';
 import { lien, lienVideo } from '../../coquille/route.ts';
@@ -9,7 +10,9 @@ import { useLecture } from '../../donnees/useLecture.ts';
 import { RECENTES, TOUT_VOIR, aujourdhui } from '../../textes/accueil.ts';
 import { TITRES } from '../../textes/ecrans.ts';
 import { fr } from '../../textes/francais.ts';
+import { DANS_L_EXEMPLE } from '../../textes/lancement.ts';
 import { VIDE } from '../../textes/videos.ts';
+import { QuitterExemple } from '../lancement/QuitterExemple.tsx';
 import { LigneVideo } from '../videos/LigneVideo.tsx';
 import { ARegarder } from './ARegarder.tsx';
 import { Bande } from './Bande.tsx';
@@ -36,6 +39,7 @@ export function Accueil() {
 	const dernieres = recentes(videos).slice(0, LIGNES);
 	return (
 		<Ecran titre={TITRES.accueil} sousTitre={date} outils={<RechercheGlobale />}>
+			{demarrage?.atelier?.exemple && <Bandeau icone={Sprout} texte={DANS_L_EXEMPLE} action={<QuitterExemple />} />}
 			<div className="accueil">
 				{/* Un dossier absent se dit même quand les vidéos ne se lisent pas, mais jamais avant elles : la page sauterait. */}
 				{demarrage && (etat.confirme || etat.erreur) && <ARegarder demarrage={demarrage} videos={videos} />}

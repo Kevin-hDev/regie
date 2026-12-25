@@ -119,14 +119,6 @@ fn les_changements_sont_annonces_et_l_oreille_peut_rappeler() {
 }
 
 #[test]
-fn l_atelier_d_exemple_dit_qu_il_n_est_pas_encore_la() {
-    let banc = Banc::pret();
-    for demande in ["essayer_exemple", "quitter_exemple"] {
-        assert_eq!(code(banc.agir(json!({ "type": demande }))), CodeErreur::Interne);
-    }
-}
-
-#[test]
 fn une_video_retiree_est_ignoree_a_la_relecture_et_l_annulation_l_oublie() {
     let banc = Banc::pret();
     let ids = banc.poser_fiches(2);

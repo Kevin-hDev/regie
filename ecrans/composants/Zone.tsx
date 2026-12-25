@@ -13,8 +13,8 @@ export function Message({ icone: Icone = Inbox, texte, action, tourne = false }:
 }
 
 /** Une phrase courte au-dessus d'un contenu qui reste utilisable. */
-export function Bandeau({ texte, action }: { texte: string; action?: ReactNode }) {
-	return <div className="bandeau"><TriangleAlert className="icone petite" aria-hidden /><p>{fr(texte)}</p>{action}</div>;
+export function Bandeau({ icone: Icone = TriangleAlert, texte, action }: { icone?: LucideIcon; texte: string; action?: ReactNode }) {
+	return <div className="bandeau"><Icone className="icone petite" aria-hidden /><p>{fr(texte)}</p>{action}</div>;
 }
 
 type Props = { etat: EtatLecture; vide: boolean; siVide: ReactNode; reessayer?: () => void; children: ReactNode };

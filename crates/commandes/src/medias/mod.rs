@@ -82,6 +82,11 @@ impl Medias {
         self.jetons.adresse(chemin)
     }
 
+    /// Toutes : les écrans en redemandent de neuves avec leurs vidéos.
+    pub(crate) fn oublier_les_adresses(&self) {
+        self.jetons.vider();
+    }
+
     /// Le fichier derrière une adresse, s'il est encore là et si c'est toujours lui.
     pub(crate) fn fichier(&self, adresse: &str) -> Option<PathBuf> {
         let chemin = self.jetons.chemin(adresse)?;

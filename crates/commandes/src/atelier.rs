@@ -23,7 +23,7 @@ pub(crate) struct Atelier {
 /// Le dossier où Régie copie ce qu'on lui dépose, dans l'atelier.
 pub(crate) const VIDEOS: &str = "Videos";
 const PRINCIPAL: &str = "atelier.json";
-const SANS_IMPORTANCE: [&str; 4] = [".DS_Store", "desktop.ini", "Thumbs.db", ".verrou"];
+pub(crate) const SANS_IMPORTANCE: [&str; 4] = [".DS_Store", "desktop.ini", "Thumbs.db", ".verrou"];
 
 pub(crate) fn lire_fiche_atelier(racine: &Path) -> Result<FicheAtelier, Erreur> {
     let illisible = || refus(CodeErreur::FichierIllisible, "Le fichier principal de l'atelier est illisible. Récupère une copie de sauvegarde, ou choisis un autre dossier.");
@@ -33,7 +33,7 @@ pub(crate) fn lire_fiche_atelier(racine: &Path) -> Result<FicheAtelier, Erreur> 
     serde_json::from_value(valeur).map_err(|_| if recent { trop_recent() } else { illisible() })
 }
 
-fn vide(racine: &Path) -> Result<bool, Erreur> {
+pub(crate) fn vide(racine: &Path) -> Result<bool, Erreur> {
     let entrees = match fs::read_dir(racine) {
         Ok(e) => e,
         Err(panne) if panne.kind() == ErrorKind::NotFound => return Ok(true),

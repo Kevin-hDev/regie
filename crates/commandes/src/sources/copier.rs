@@ -55,7 +55,7 @@ fn verifier_la_place(suivies: usize, nouvelles: usize) -> Result<(), Erreur> {
 
 /// La source `Videos` de l'atelier ; `false` si elle n'existe pas encore.
 fn source_des_copies(etat: &mut Etat, donnees: &Path, dossier: &Path) -> Result<(Source, bool), Erreur> {
-    let emplacements = etat.reglages.sources.clone();
+    let emplacements = etat.reglages.emplacements().clone();
     let atelier = etat.atelier(donnees)?;
     let ici = |s: &&Source| emplacements.get(&s.id).and_then(|l| Path::new(l).canonicalize().ok()).is_some_and(|l| l == dossier);
     // Créée par un autre ordinateur, elle n'a pas encore d'emplacement sur celui-ci : ses fichiers la font reconnaître.

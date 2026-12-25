@@ -1,12 +1,9 @@
 // Le dossier de Régie, l'exemple, la version, et les fiches mises de côté.
-import { useAvis } from '../../composants/Avis.tsx';
-import { Bouton } from '../../composants/Bouton.tsx';
-import { useAction } from '../../donnees/useAction.ts';
-import { aller } from '../../coquille/route.ts';
 import type { Demarrage } from '../../plateforme/contrat/Demarrage.ts';
-import { enErreur } from '../../plateforme/plateforme.ts';
 import { fr } from '../../textes/francais.ts';
-import { CONFLITS, DOSSIER_REGIE, EXEMPLE, ILLISIBLES, QUITTER_EXEMPLE, version } from '../../textes/reglages.ts';
+import { DANS_L_EXEMPLE, fichiersGardes } from '../../textes/lancement.ts';
+import { CONFLITS, DOSSIER_REGIE, ILLISIBLES, version } from '../../textes/reglages.ts';
+import { QuitterExemple } from '../lancement/QuitterExemple.tsx';
 
 function Fiches({ texte, fiches }: { texte: string; fiches: string[] }) {
 	if (fiches.length === 0) return null;
@@ -18,15 +15,13 @@ function Fiches({ texte, fiches }: { texte: string; fiches: string[] }) {
 	);
 }
 
-export function DossierRegie({ demarrage: { atelier, version_appli, illisibles, conflits } }: { demarrage: Demarrage }) {
-	const { agir, enCours } = useAction();
-	const dire = useAvis();
-	const quitter = () => agir({ type: 'quitter_exemple' }).then(() => aller(''), (cause: unknown) => dire(enErreur(cause).message, { erreur: true }));
+export function DossierRegie({ demarrage: { atelier, version_appli, illisibles, conflits, exemple_garde } }: { demarrage: Demarrage }) {
 	return (
 		<section aria-label={DOSSIER_REGIE}>
 			<h2>{fr(DOSSIER_REGIE)}</h2>
 			<p className="chemin">{atelier?.lieu}</p>
-			{atelier?.exemple && <div className="boutons"><p>{fr(EXEMPLE)}</p><Bouton enCours={enCours} onClick={quitter}>{QUITTER_EXEMPLE}</Bouton></div>}
+			{atelier?.exemple && <div className="boutons"><p>{fr(DANS_L_EXEMPLE)}</p><QuitterExemple /></div>}
+			{exemple_garde && <p className="petit chemin">{fr(fichiersGardes(exemple_garde))}</p>}
 			<Fiches texte={ILLISIBLES} fiches={illisibles} />
 			<Fiches texte={CONFLITS} fiches={conflits} />
 			<p className="discret petit">{version(version_appli)}</p>

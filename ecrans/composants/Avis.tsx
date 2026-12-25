@@ -7,13 +7,13 @@ import { BoutonIcone } from './Bouton.tsx';
 import { useFenetreDevant } from './fenetres.ts';
 import './avis.css';
 
-type Message = { rang: number; texte: string; annuler?: () => void; erreur?: boolean };
+type Message = { rang: number; texte: string; annuler?: () => void; erreur?: boolean; reste?: boolean };
 type Dire = (texte: string, options?: Omit<Message, 'rang' | 'texte'>) => void;
 const Avis = createContext<Dire>(() => {});
 const DUREE_MS = 4000;
 const DUREE_ANNULER_MS = 10_000;
 
-/** Dit en bas de l'écran ce qui vient de se passer. annuler : le geste se défait d'un bouton. */
+/** Dit en bas de l'écran ce qui vient de se passer. annuler : le geste se défait d'un bouton. reste : à lire en entier, jusqu'à ce qu'on le ferme. */
 export const useAvis = (): Dire => use(Avis);
 
 export function FournirAvis({ children }: { children: ReactNode }) {
@@ -31,7 +31,7 @@ export function FournirAvis({ children }: { children: ReactNode }) {
 		if (!couche.current.matches(':popover-open')) couche.current.showPopover();
 	}, [message, devant]);
 	useEffect(() => {
-		if (message === null || survole || message.erreur) return;
+		if (message === null || survole || message.erreur || message.reste) return;
 		const minuteur = setTimeout(() => setMessage(null), message.annuler ? DUREE_ANNULER_MS : DUREE_MS);
 		return () => clearTimeout(minuteur);
 	}, [message, survole]);
