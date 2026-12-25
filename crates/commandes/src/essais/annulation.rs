@@ -49,7 +49,7 @@ fn chaque_action_s_annule() {
         let nombre = historique(&banc).len();
         banc.ok(json!({ "type": "annuler", "action": null }));
         assert_eq!(photo(&banc, &id), avant, "mal défait : {demande}");
-        assert_eq!(historique(&banc).len(), nombre - 1);
+        assert_eq!((historique(&banc).len(), historique(&banc)[0].annulee), (nombre, true));
         // La suivante part de l'état qu'elle laisse.
         banc.ok(demande);
         banc.ok(json!({ "type": "annuler", "action": null }));
@@ -94,8 +94,15 @@ fn forger(cible: &str, contenu: &[u8], sorte: &str) -> Banc {
     fs::write(versions.join("aaaa.txt"), "d'un autre").unwrap();
     let defaire = json!({ "type": sorte, "video": id, "chemin": cible, "version": "aaaa", "apres": empreinte(contenu) });
     let entree = json!({ "version": 1, "id": "zzzz", "le": "2026-12-25T10:00:00Z", "quoi": "Titre changé", "video": id, "defaire": [defaire] });
-    fs::write(banc.chemin("Regie/historique/zzzz.json"), entree.to_string()).unwrap();
+    let lieu = forgees(&banc);
+    fs::create_dir_all(&lieu).unwrap();
+    fs::write(lieu.join("zzzz.json"), entree.to_string()).unwrap();
     banc
+}
+
+/// Où cette action se range : elle ne vise qu'une vidéo.
+fn forgees(banc: &Banc) -> PathBuf {
+    banc.chemin(&format!("Regie/historique/{}", banc.fiches()["Vidéo 0"].id))
 }
 
 #[test]
@@ -114,7 +121,7 @@ fn annuler_ne_touche_qu_a_des_textes_et_n_efface_qu_un_texte_vide() {
 fn une_action_qui_vise_plusieurs_textes_ne_vient_pas_de_regie() {
     let banc = forger("v0/script.txt", b"x", "texte");
     assert!(historique(&banc)[0].annulable);
-    let lieu = banc.chemin("Regie/historique/zzzz.json");
+    let lieu = forgees(&banc).join("zzzz.json");
     let mut entree: Value = serde_json::from_slice(&fs::read(&lieu).unwrap()).unwrap();
     entree["defaire"] = json!([entree["defaire"][0], entree["defaire"][0]]);
     fs::write(&lieu, entree.to_string()).unwrap();
@@ -125,8 +132,9 @@ fn une_action_qui_vise_plusieurs_textes_ne_vient_pas_de_regie() {
 #[test]
 fn cent_actions_au_plus_sont_lues() {
     let banc = forger("v0/script.txt", b"x", "texte");
+    let texte = fs::read_to_string(forgees(&banc).join("zzzz.json")).unwrap();
     for i in 0..150 {
-        fs::copy(banc.chemin("Regie/historique/zzzz.json"), banc.chemin(&format!("Regie/historique/z{i}.json"))).unwrap();
+        fs::write(forgees(&banc).join(format!("z{i}.json")), texte.replace("zzzz", &format!("z{i}"))).unwrap();
     }
     assert_eq!(historique(&banc).len(), 100);
 }

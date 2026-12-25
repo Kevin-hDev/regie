@@ -11,9 +11,10 @@ fn ecrire(banc: &Banc, id: &Id, reseau: &str, texte: &str) -> Result<Fait, Erreu
     })
 }
 
+/// Celles qui ne sont pas annulées.
 fn actions(banc: &Banc) -> Vec<regie_formats::ActionPassee> {
     let Reponse::Historique(liste) = banc.ok(json!({ "type": "historique" })) else { unreachable!() };
-    liste.into_iter().filter(|a| a.quoi.starts_with("Légende")).collect()
+    liste.into_iter().filter(|a| !a.annulee && a.quoi.starts_with("Légende")).collect()
 }
 
 fn legende(banc: &Banc, id: &Id, reseau: Reseau) -> Option<String> {

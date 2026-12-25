@@ -32,10 +32,10 @@ pub(crate) fn ecrire(atelier: &mut Atelier, video: &Id, reseau: Reseau, texte: S
     }
     let quoi = format!("Légende {} changée", nom(reseau));
     let action = match en_cours(atelier, video, &quoi)? {
-        Some(entree) => continuer(atelier, entree, fiche)?,
+        Some(entree) => Some(continuer(atelier, entree, fiche)?),
         None => historique::inscrire(atelier, Entree::nouvelle(quoi, Some(video.clone()), Vec::new()), vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))])?,
     };
-    Ok(Fait { action: Some(action) })
+    Ok(Fait { action })
 }
 
 /// La dernière action, si c'est cette légende, il y a moins d'une minute, et que rien n'a bougé depuis.

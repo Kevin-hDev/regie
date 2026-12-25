@@ -1,13 +1,15 @@
 //! Ce qu'on va écrire, noté avant de l'écrire : une coupure au milieu se termine à la réouverture.
 //! L'intention reste sur cet ordinateur, pour qu'un autre ne la rejoue pas pendant qu'elle s'exécute.
-use super::{chemin, json, Entree};
+use super::dehors::Dehors;
+use super::dossiers::{borner, Lieu, RACINE};
+use super::json;
 use crate::atelier::{lire_fiche_atelier, Atelier};
 use crate::chemins::{lire_borne, lire_morceau, morceau, Sorte};
-use crate::ecriture::{ecrire, ecrire_du_lot, effacer};
-use crate::erreurs::{disque, ranger_plus_tard, refus};
-use crate::fiches::ids;
+use crate::ecriture::{ecrire, ecrire_du_lot, effacer, jusqu_au_disque};
+use crate::erreurs::{change_ailleurs, disque, ranger_plus_tard, refus};
+use crate::fiches::charger;
 use crate::reperes::empreinte;
-use regie_formats::bornes::{ACTIONS_ANNULABLES, ACTION_OCTETS};
+use regie_formats::bornes::ACTION_OCTETS;
 use regie_formats::{CodeErreur, Erreur, Id};
 use serde::{Deserialize, Serialize};
 use std::io::ErrorKind;
@@ -25,6 +27,15 @@ impl Ecriture {
         let avant = trace_fichier(racine, &fichier)?;
         Ok(Self { fichier, avant, apres })
     }
+
+    /// Personne d'autre n'écrit cette action : en reprise, elle se refait quoi qu'il y ait à sa place.
+    pub(super) fn d_historique(lieu: &Lieu, apres: Option<String>) -> Self {
+        Self { fichier: lieu.chemin(), avant: None, apres }
+    }
+
+    fn de_l_historique(&self) -> bool {
+        self.fichier.strip_prefix(RACINE).is_some_and(|reste| reste.starts_with('/'))
+    }
 }
 
 fn trace_fichier(racine: &Path, fichier: &str) -> Result<Option<String>, Erreur> {
@@ -35,18 +46,13 @@ fn trace_fichier(racine: &Path, fichier: &str) -> Result<Option<String>, Erreur>
 pub(super) struct Intention {
     version: u32,
     ecritures: Vec<Ecriture>,
+    #[serde(default)]
+    dehors: Vec<Dehors>,
 }
 
 impl Intention {
-    /// L'historique s'écrit comme le reste : la nouvelle entrée en dernier.
-    pub(super) fn new(mut ecritures: Vec<Ecriture>, entree: Option<Entree>, retirer: Option<Id>) -> Result<Self, Erreur> {
-        if let Some(id) = retirer {
-            ecritures.push(Ecriture { fichier: chemin(&id), avant: None, apres: None });
-        }
-        if let Some(entree) = entree {
-            ecritures.push(Ecriture { fichier: chemin(&entree.id), avant: None, apres: Some(json(&entree)?) });
-        }
-        Ok(Self { version: 1, ecritures })
+    pub(super) fn new(ecritures: Vec<Ecriture>, dehors: Vec<Dehors>) -> Self {
+        Self { version: 1, ecritures, dehors }
     }
 }
 
@@ -68,10 +74,41 @@ pub(crate) fn en_suspens(atelier: &Atelier) -> bool {
 pub(super) fn executer(atelier: &Atelier, intention: Intention) -> Result<(), Erreur> {
     let fichier = fichier_intention(atelier);
     noter(&fichier, &intention, ACTION_OCTETS)?;
+    // En premier : un fichier de l'utilisateur protégé, changé à l'instant, ou un disque plein, et l'action n'a pas commencé.
+    let refus = match rendre(atelier, &intention) {
+        Ok(true) => None,
+        Ok(false) => Some(change_ailleurs()),
+        Err(panne) => Some(disque(panne)),
+    };
+    if let Some(refus) = refus {
+        effacer(&fichier).map_err(disque)?;
+        return Err(refus);
+    }
     derouler(atelier, &intention, false)?;
+    retirer(&intention, atelier).map_err(disque)?;
     // Restée là, l'intention se rejoue sans rien changer : tout ce qu'elle dit est déjà fait.
-    ranger_plus_tard(effacer(&fichier).map_err(disque).and_then(|()| borner(atelier)));
+    ranger_plus_tard(effacer(&fichier).map_err(disque).and_then(|()| borner(&atelier.racine)));
     Ok(())
+}
+
+/// Faux si l'un d'eux n'était plus celui qu'on croyait. Il n'y en a jamais plus d'un par action (`verifier::annulable`).
+fn rendre(atelier: &Atelier, intention: &Intention) -> std::io::Result<bool> {
+    intention.dehors.iter().filter(|d| !d.efface()).try_fold(true, |tous, d| Ok(d.faire(&atelier.racine)? && tous))
+}
+
+/// Une de ses écritures est déjà en place : il faut la finir. Sinon on peut encore y renoncer.
+fn commencee(atelier: &Atelier, intention: &Intention) -> Result<bool, Erreur> {
+    for ecriture in &intention.ecritures {
+        if trace_fichier(&atelier.racine, &ecriture.fichier)? == ecriture.apres.as_ref().map(|texte| empreinte(texte.as_bytes())) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// Après les fiches : un autre ordinateur ne voit jamais une fiche qui désigne un fichier disparu.
+fn retirer(intention: &Intention, atelier: &Atelier) -> std::io::Result<()> {
+    intention.dehors.iter().filter(|d| d.efface()).try_for_each(|d| d.faire(&atelier.racine).map(drop))
 }
 
 /// Ce qui ne pourrait pas se relire ne s'écrit pas : rien n'est encore commencé.
@@ -87,7 +124,7 @@ fn noter(fichier: &Path, intention: &Intention, max: u64) -> Result<(), Erreur> 
 fn derouler(atelier: &Atelier, intention: &Intention, reprise: bool) -> Result<(), Erreur> {
     let mut dernier = None;
     for ecriture in &intention.ecritures {
-        if reprise && !ecriture.fichier.starts_with("historique/") && trace_fichier(&atelier.racine, &ecriture.fichier)? != ecriture.avant {
+        if reprise && !ecriture.de_l_historique() && trace_fichier(&atelier.racine, &ecriture.fichier)? != ecriture.avant {
             continue;
         }
         let cible = morceau(&atelier.racine, &ecriture.fichier, Sorte::Fichier)?;
@@ -97,7 +134,7 @@ fn derouler(atelier: &Atelier, intention: &Intention, reprise: bool) -> Result<(
         }
     }
     // L'intention ne partira qu'une fois tout le lot sur le disque.
-    dernier.map_or(Ok(()), |fichier| fichier.sync_all().map_err(disque))
+    dernier.map_or(Ok(()), |fichier| jusqu_au_disque(&fichier).map_err(disque))
 }
 
 /// Vrai si une action coupée vient de se finir : la mémoire a changé.
@@ -112,25 +149,25 @@ pub(crate) fn terminer(atelier: &mut Atelier) -> Result<bool, Erreur> {
         Ok(intention) if intention.version == 1 => {
             // Dossier débranché : ses fiches absentes passeraient pour changées par quelqu'un d'autre, et l'intention partirait sans elles.
             lire_fiche_atelier(&atelier.racine)?;
+            // Un dossier de vidéos débranché ou protégé ne doit pas empêcher d'ouvrir l'atelier.
+            let rendus = rendre(atelier, &intention);
+            let renoncer = !matches!(rendus, Ok(true)) && !commencee(atelier, &intention)?;
+            ranger_plus_tard(rendus.map(drop).map_err(disque));
+            if renoncer {
+                return effacer(&fichier_intention(atelier)).map_err(disque).map(|()| false);
+            }
             derouler(atelier, &intention, true)?;
+            ranger_plus_tard(retirer(&intention, atelier).map_err(disque));
             // La mémoire d'abord : l'intention partie, plus rien ne dirait qu'elle est en retard.
             atelier.fiche = lire_fiche_atelier(&atelier.racine)?;
-            atelier.fiches = crate::fiches::charger(&atelier.racine)?;
+            atelier.fiches = charger(&atelier.racine)?;
+            atelier.elements = charger(&atelier.racine)?;
             effacer(&fichier_intention(atelier)).map_err(disque)?;
-            ranger_plus_tard(borner(atelier));
+            ranger_plus_tard(borner(&atelier.racine));
             Ok(true)
         }
         _ => effacer(&fichier_intention(atelier)).map_err(disque).map(|()| false),
     }
-}
-
-/// 100 actions au plus, les plus anciennes retirées. Leur nom les range dans le temps.
-pub(super) fn borner(atelier: &Atelier) -> Result<(), Erreur> {
-    let entrees = ids(&atelier.racine, "historique", ".json")?;
-    for id in entrees.iter().take(entrees.len().saturating_sub(ACTIONS_ANNULABLES)) {
-        effacer(&morceau(&atelier.racine, &chemin(id), Sorte::Fichier)?).map_err(disque)?;
-    }
-    Ok(())
 }
 
 #[cfg(test)]
@@ -140,7 +177,7 @@ mod essais {
     #[test]
     fn une_action_trop_grosse_pour_se_relire_ne_s_ecrit_pas() {
         let dossier = tempfile::tempdir().unwrap();
-        let (fichier, intention) = (dossier.path().join("i.json"), Intention { version: 1, ecritures: Vec::new() });
+        let (fichier, intention) = (dossier.path().join("i.json"), Intention::new(Vec::new(), Vec::new()));
         let juste = json(&intention).unwrap().len() as u64;
         assert_eq!(noter(&fichier, &intention, juste - 1).unwrap_err().code, CodeErreur::DemandeInvalide);
         assert!(!fichier.exists());

@@ -66,7 +66,7 @@ fn en_vrac_le_fichier_qu_on_quitte_ne_revient_pas_comme_une_video_de_plus() {
     assert_eq!((banc.relire(), banc.videos().len()), (regie_formats::Bilan { ajoutees: 0, retrouvees: 0, introuvables: 0, sources_absentes: 0 }, 1));
     assert_eq!((banc.fiche(&id), banc.historique().len()), (avant, 2));
     banc.ok(json!({ "type": "annuler", "action": null }));
-    assert_eq!((banc.historique().len(), &banc.sources()[0].ignores), (1, &vec![]));
+    assert_eq!((banc.historique().len(), &banc.sources()[0].ignores), (2, &vec![]));
     designer(json!(null));
     banc.relire();
     assert!(banc.videos().iter().all(|v| v.id == id || v.titre != "film"));

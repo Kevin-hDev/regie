@@ -1,10 +1,8 @@
 //! Où en est chaque vidéo quand on arrive dans l'exemple. Les instants et le point montrent ce qu'on voit vraiment dans ces vidéos.
 use super::contenu::{ARROSAGE, BASILIC, MENTHE, RADIS, SCRIPT, SEMIS, TOMATES, VACANCES};
 use crate::atelier::Atelier;
-use crate::ecriture::effacer;
 use crate::erreurs::{disque, video_introuvable};
-use crate::fiches::ids;
-use crate::historique::{self, inscrire, Changement, Entree};
+use crate::historique::{inscrire, tout_oublier, Changement, Entree};
 use crate::horloge::{maintenant, nouvel_id};
 use crate::reconnaitre::compose;
 use crate::reperes::repere;
@@ -66,8 +64,7 @@ pub(super) fn remplir(regie: &Regie, videos: &Path) -> Result<(), Erreur> {
 
     // La première annulation de l'utilisateur ne doit pas défaire l'exemple lui-même.
     let mut etat = regie.etat()?;
-    let racine = &etat.atelier(donnees)?.racine;
-    ids(racine, "historique", ".json")?.iter().try_for_each(|id| effacer(&racine.join(historique::chemin(id)))).map_err(disque)
+    tout_oublier(&etat.atelier(donnees)?.racine)
 }
 
 #[cfg(test)]

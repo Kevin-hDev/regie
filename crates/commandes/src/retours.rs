@@ -15,7 +15,7 @@ fn changer(atelier: &mut Atelier, video: &Id, quoi: &str, changement: impl FnOnc
     }
     let entree = Entree::nouvelle(quoi, Some(video.clone()), Vec::new());
     let action = inscrire(atelier, entree, vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))])?;
-    Ok(Fait { action: Some(action) })
+    Ok(Fait { action })
 }
 
 fn rang(fiche: &Fiche, retour: &Id) -> Result<usize, Erreur> {

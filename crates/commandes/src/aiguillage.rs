@@ -53,14 +53,20 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::EcrireTexte { video, chemin, contenu, empreinte } => Reponse::EcrireTexte(textes::ecrire_texte(etat.atelier(donnees)?, &sources, &video, &chemin, &contenu, &empreinte)?),
         Action::CreerTexte { video, nom, role } => Reponse::CreerTexte(textes::creer(etat.atelier(donnees)?, &sources, &video, &nom, role)?),
         Action::EcrireLegende { video, reseau, texte } => Reponse::EcrireLegende(legendes::ecrire(etat.atelier(donnees)?, &video, reseau, texte)?),
-        Action::Historique { .. } => Reponse::Historique(historique::liste(etat.atelier(donnees)?, &sources)?),
+        Action::Historique { video } => Reponse::Historique(historique::liste(etat.atelier(donnees)?, &sources, video.as_ref())?),
         Action::Annuler { action } => Reponse::Annuler(historique::annuler(etat.atelier(donnees)?, &sources, action)?),
+        Action::Retablir { action } => Reponse::Retablir(historique::retablir(etat.atelier(donnees)?, &sources, action)?),
+        Action::RevenirA { video, action } => {
+            let revenue = historique::revenir_a(etat.atelier(donnees)?, &sources, &video, action.as_ref());
+            // Arrêtée en route, elle a pu changer des choses avant.
+            etat.annonces.extend([Evenement::Atelier, Evenement::Videos { videos: Some(vec![video]) }]);
+            revenue?;
+            Reponse::RevenirA(Fait { action: None })
+        }
         // Provisoire, jusqu'à ce que la bibliothèque sache ajouter : rien n'y entre, elle est vide.
         Action::Bibliotheque {} => Reponse::Bibliotheque(Vec::new()),
         // Pas encore construites.
-        Action::Retablir { .. }
-        | Action::RevenirA { .. }
-        | Action::Element { .. }
+        Action::Element { .. }
         | Action::AjouterElements { .. }
         | Action::ModifierElement { .. }
         | Action::RetirerElements { .. }
@@ -98,10 +104,15 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
 fn annoncer(etat: &mut Etat, reponse: &Reponse) {
     let evenement = match reponse {
         Reponse::ChangerListes(f) | Reponse::RetirerSource(f) if f.action.is_some() => Evenement::Atelier,
-        Reponse::Classer(f) | Reponse::Renommer(f) | Reponse::Designer(f) | Reponse::RetirerVideos(f) | Reponse::AjouterRetour(f) | Reponse::ModifierRetour(f) | Reponse::RetirerRetour(f) | Reponse::EcrireLegende(f) if f.action.is_some() => Evenement::Videos { videos: None },
-        Reponse::CreerTexte(_) | Reponse::EcrireTexte(regie_formats::TexteEcrit::Ecrit { .. }) => Evenement::Videos { videos: None },
-        Reponse::Annuler(a) => {
+        Reponse::Classer(f) | Reponse::Renommer(f) | Reponse::RetirerVideos(f) | Reponse::AjouterRetour(f) | Reponse::ModifierRetour(f) | Reponse::RetirerRetour(f) | Reponse::EcrireLegende(f) if f.action.is_some() => Evenement::Videos { videos: None },
+        // Rendre le choix à Régie change la fiche sans rien laisser à annuler.
+        Reponse::Designer(_) | Reponse::CreerTexte(_) | Reponse::EcrireTexte(regie_formats::TexteEcrit::Ecrit { .. }) => Evenement::Videos { videos: None },
+        Reponse::Annuler(a) | Reponse::Retablir(a) => {
             etat.annonces.push(Evenement::Atelier);
+            // Seule une action hors de toute vidéo a pu toucher la bibliothèque.
+            if a.video.is_none() {
+                etat.annonces.push(Evenement::Bibliotheque);
+            }
             Evenement::Videos { videos: a.video.clone().map(|v| vec![v]) }
         }
         _ => return,

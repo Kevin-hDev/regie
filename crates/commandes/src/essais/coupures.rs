@@ -4,18 +4,16 @@ use crate::ecriture::coupure;
 
 /// Tous les fichiers de l'atelier sont entiers.
 fn tout_se_lit(banc: &Banc) {
-    for dossier in ["Regie", "Regie/fiches", "Regie/historique"] {
-        for entree in fs::read_dir(banc.chemin(dossier)).unwrap() {
-            let chemin = entree.unwrap().path();
-            if chemin.extension().is_some_and(|e| e == "json") {
-                assert!(serde_json::from_slice::<Value>(&fs::read(&chemin).unwrap()).is_ok(), "{chemin:?}");
-            }
+    for entree in walkdir::WalkDir::new(banc.chemin("Regie")) {
+        let chemin = entree.unwrap().into_path();
+        if chemin.extension().is_some_and(|e| e == "json") {
+            assert!(serde_json::from_slice::<Value>(&fs::read(&chemin).unwrap()).is_ok(), "{chemin:?}");
         }
     }
 }
 
 /// Coupe au pas 0, puis 1, puis 2… jusqu'à ce que la demande passe. `etat` doit rendre l'ancien ou le neuf.
-fn couper<T: PartialEq + std::fmt::Debug>(preparer: impl Fn() -> (Banc, Value), etat: impl Fn(&Banc) -> T, verifier: impl Fn(&Banc, bool)) -> u32 {
+pub(super) fn couper<T: PartialEq + std::fmt::Debug>(preparer: impl Fn() -> (Banc, Value), etat: impl Fn(&Banc) -> T, verifier: impl Fn(&Banc, bool)) -> u32 {
     let (temoin, demande) = preparer();
     let ancien = etat(&temoin);
     temoin.ok(demande);
@@ -70,7 +68,7 @@ fn annuler_tout_ou_rien() {
         banc.ok(json!({ "type": "classer", "videos": ids, "etape": { "type": "publiee" } }));
         (banc, json!({ "type": "annuler", "action": null }))
     };
-    couper(preparer, titres, |banc, fait| assert_eq!(entrees(banc), if fait { 1 } else { 2 }));
+    couper(preparer, titres, |banc, fait| assert_eq!((entrees(banc), super::historique::dernier(banc).annulee), (2, fait)));
 }
 
 #[test]
@@ -154,9 +152,9 @@ fn une_suite_de_frappes_reste_annulable_quand_un_menage_a_rate() {
     fs::write(banc.chemin("videos/v0/s.txt"), "avant").unwrap();
     let ecrire = |banc: &Banc, ancien: &[u8], contenu: &str| banc.ok(json!({ "type": "ecrire_texte", "video": id, "chemin": "v0/s.txt", "contenu": contenu, "empreinte": crate::reperes::empreinte(ancien) }));
     ecrire(&banc, b"avant", "a");
-    let entree = fs::read_dir(banc.chemin("Regie/historique")).unwrap().map(|e| e.unwrap().path()).max().unwrap();
+    let entree = fs::read_dir(banc.chemin(&format!("Regie/historique/{id}"))).unwrap().map(|e| e.unwrap().path()).max().unwrap();
     let atelier: Value = serde_json::from_slice(&fs::read(banc.chemin("Regie/atelier.json")).unwrap()).unwrap();
-    let relatif = format!("historique/{}", entree.file_name().unwrap().to_str().unwrap());
+    let relatif = format!("historique/{id}/{}", entree.file_name().unwrap().to_str().unwrap());
     let intention = json!({ "version": 1, "ecritures": [{ "fichier": relatif, "avant": null, "apres": fs::read_to_string(&entree).unwrap() }] });
     fs::write(banc.chemin(&format!("ordi/intention-{}.json", atelier["id"].as_str().unwrap())), intention.to_string()).unwrap();
     assert_eq!(intentions(&banc).len(), 1);
@@ -207,7 +205,9 @@ fn creer_un_texte_puis_l_annuler_ne_laisse_jamais_une_fiche_sans_son_fichier() {
     // Au plafond, la plus ancienne action part une fois tout écrit : dire « raté » pour elle ferait effacer le fichier.
     let au_plafond = || {
         let (banc, demande) = creer();
-        (0..100).for_each(|i| fs::write(banc.chemin(&format!("Regie/historique/{i:04}.json")), "{}").unwrap());
+        let dossier = banc.chemin("Regie/historique").join(demande["video"].as_str().unwrap());
+        fs::create_dir(&dossier).unwrap();
+        (0..100).for_each(|i| fs::write(dossier.join(format!("{i:04}.json")), "{}").unwrap());
         (banc, demande)
     };
     assert_eq!(couper(au_plafond, designe, |_, _| {}), pas);

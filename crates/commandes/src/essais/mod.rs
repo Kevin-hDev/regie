@@ -2,11 +2,14 @@
 mod annulation;
 mod atelier;
 mod attaques;
+mod bibliotheque;
 mod charge;
 mod conflits;
 mod copie;
 mod coupures;
+mod coupures_historique;
 mod couverture;
+mod couvertures;
 mod detail;
 mod exemple;
 mod exemple_efface;
@@ -14,9 +17,11 @@ mod fabrique;
 mod fabriques;
 #[cfg(unix)]
 mod flux;
+mod historique;
 mod legendes;
 mod medias;
 mod parcours;
+mod pesee;
 #[cfg(unix)]
 mod pieges;
 mod plateau;
@@ -28,6 +33,7 @@ mod pose_heure;
 mod pose_refus;
 mod recherche;
 mod relecture;
+mod retablir;
 mod sources;
 mod studio;
 mod textes;

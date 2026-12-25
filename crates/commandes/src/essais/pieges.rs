@@ -2,7 +2,7 @@
 use super::fabrique::{sans_figer, tube};
 use super::*;
 use regie_formats::{CodeErreur, Demarrage};
-use std::os::unix::fs::symlink;
+use std::os::unix::fs::{symlink, PermissionsExt};
 
 fn pret() -> (Banc, Id) {
     let banc = Banc::pret();
@@ -95,11 +95,13 @@ fn un_verrou_qui_est_un_tube_ne_fige_pas_l_ouverture() {
 #[test]
 fn une_creation_refusee_en_chemin_garde_le_fichier_que_sa_fiche_designera() {
     let (mut banc, id) = pret();
-    detourner(&banc, "historique", |i| format!("0{i:03}.json"));
+    let proteger = |droits: u32| fs::set_permissions(banc.chemin("Regie/historique"), fs::Permissions::from_mode(droits)).unwrap();
+    // Notée, la fiche écrite, puis l'historique ne se laisse pas compléter.
+    proteger(0o555);
     let creer = json!({ "type": "creer_texte", "video": id, "nom": "notes", "role": "script" });
-    assert_eq!(code(banc.agir(creer)), CodeErreur::HorsLimites);
-    fs::remove_file(banc.chemin("Regie/historique")).unwrap();
-    fs::create_dir(banc.chemin("Regie/historique")).unwrap();
+    let refus = banc.agir(creer);
+    proteger(0o755);
+    assert_eq!(code(refus), CodeErreur::Disque);
     banc.relancer();
     assert_eq!(banc.fiche(&id).pieces[&regie_formats::Role::Script].chemin, "v0/notes.txt");
     assert!(banc.chemin("videos/v0/notes.txt").is_file());
@@ -132,6 +134,17 @@ fn un_lien_pose_pendant_que_l_atelier_est_ouvert_ne_mene_nulle_part() {
         if morceau.starts_with("textes/") {
             assert_eq!(code(banc.agir(json!({ "type": "lire_texte", "video": id, "chemin": "v0/s.txt" }))), CodeErreur::HorsLimites);
         }
+    }
+}
+
+#[test]
+fn un_lien_a_la_place_de_la_bibliotheque_ou_des_couvertures_ne_mene_nulle_part() {
+    for morceau in ["bibliotheque", "couvertures"] {
+        let (banc, _) = pret();
+        detourner(&banc, morceau, |i| format!("0{i:03}.json"));
+        let avant = banc.photo("dehors");
+        assert_eq!(code(banc.agir(json!({ "type": "relire_sources" }))), CodeErreur::HorsLimites, "{morceau}");
+        assert_eq!(banc.photo("dehors"), avant, "{morceau}");
     }
 }
 

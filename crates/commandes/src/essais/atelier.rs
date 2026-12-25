@@ -271,7 +271,7 @@ fn deux_mille_fiches_se_chargent_vite() {
     let banc = Banc::pret();
     banc.poser_fiches(2_000);
     let debut = std::time::Instant::now();
-    let lues = crate::fiches::charger(&banc.chemin("Regie")).unwrap();
+    let lues = crate::fiches::charger::<Fiche>(&banc.chemin("Regie")).unwrap();
     // Le chiffre du contrat vaut pour la version optimisée ; la marge couvre la version d'essai.
     let borne = if cfg!(debug_assertions) { 1_500 } else { 300 };
     println!("2 000 fiches : {:?}", debut.elapsed());

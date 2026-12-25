@@ -2,12 +2,12 @@
 use crate::chemins::{lire_morceau, morceau, Sorte};
 use crate::ecriture::{ecrire, est_temporaire};
 use crate::erreurs::{disque, refus, trop_recent, video_introuvable};
-use crate::fiches::{self, Fiches};
+use crate::fiches::{self, Rangees};
 use crate::horloge::{maintenant, nouvel_id};
 use crate::verrou::{self, Verrou};
 use crate::{etapes, historique};
 use regie_formats::bornes::ATELIER_OCTETS;
-use regie_formats::{CodeErreur, Erreur, Fiche, FicheAtelier, Id, Modele, VERSION_ATELIER};
+use regie_formats::{CodeErreur, Element, Erreur, Fiche, FicheAtelier, Id, Modele, VERSION_ATELIER};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -16,7 +16,9 @@ pub(crate) struct Atelier {
     pub racine: PathBuf,
     pub donnees: PathBuf,
     pub fiche: FicheAtelier,
-    pub fiches: Fiches,
+    pub fiches: Rangees<Fiche>,
+    /// La bibliothèque.
+    pub elements: Rangees<Element>,
     _verrou: Verrou,
 }
 
@@ -76,13 +78,13 @@ pub(crate) fn choisir(racine: &Path, donnees: &Path, modele: Modele) -> Result<A
     let verrou = verrou::prendre(racine)?;
     let fiche = FicheAtelier { version: VERSION_ATELIER, id: nouvel_id(), revision: 1, listes: etapes::listes(modele), sources: Vec::new(), cree_le: maintenant() };
     ecrire(&principal, en_texte(&fiche)?.as_bytes()).map_err(disque)?;
-    Ok(Atelier { racine: racine.into(), donnees: donnees.into(), fiche, fiches: Fiches::default(), _verrou: verrou })
+    Ok(Atelier { racine: racine.into(), donnees: donnees.into(), fiche, fiches: Rangees::default(), elements: Rangees::default(), _verrou: verrou })
 }
 
 pub(crate) fn ouvrir(racine: &Path, donnees: &Path) -> Result<Atelier, Erreur> {
     let verrou = verrou::prendre(racine)?;
     let fiche = lire_fiche_atelier(racine)?;
-    let mut atelier = Atelier { racine: racine.into(), donnees: donnees.into(), fiche, fiches: Fiches::default(), _verrou: verrou };
+    let mut atelier = Atelier { racine: racine.into(), donnees: donnees.into(), fiche, fiches: Rangees::default(), elements: Rangees::default(), _verrou: verrou };
     atelier.relire()?;
     Ok(atelier)
 }
@@ -91,12 +93,13 @@ impl Atelier {
     /// Termine ce qu'une coupure a laissé, puis relit tout.
     pub(crate) fn relire(&mut self) -> Result<(), Erreur> {
         // Ceux-là ne servent que plus tard : un atelier piégé se refuse tout de suite. Les autres se lisent ici même.
-        for dossier in ["historique", "textes", VIDEOS] {
+        for dossier in ["historique", "textes", "couvertures", VIDEOS] {
             morceau(&self.racine, dossier, Sorte::Dossier)?;
         }
         historique::terminer(self)?;
         self.fiche = lire_fiche_atelier(&self.racine)?;
         self.fiches = fiches::charger(&self.racine)?;
+        self.elements = fiches::charger(&self.racine)?;
         Ok(())
     }
 

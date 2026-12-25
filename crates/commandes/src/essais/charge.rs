@@ -46,3 +46,31 @@ fn deux_mille_videos_en_deux_mille_sous_dossiers() {
     assert!(banc.travaux().iter().any(|t| matches!(t.etat, regie_formats::EtatTravail::EnCours { .. })));
     chrono("fermer, pendant les mesures", || banc.regie.fermer());
 }
+
+#[test]
+#[ignore = "mesure, pas une vérification"]
+fn ouvrir_deux_mille_videos_et_mille_elements_puis_lister_cent_actions() {
+    let mut banc = Banc::pret();
+    let ids = banc.poser_fiches(2000);
+    // Cinquante retours sur chacune, comme dans un atelier qui a vécu.
+    let modele = |i: usize| -> regie_formats::Retour { serde_json::from_value(json!({ "id": format!("r{i}"), "instant_s": 1.5, "texte": "Le texte arrive trop tard sur la voix, avance-le un peu.", "point": null, "etat": "fait", "reponse": "Avancé.", "par": "ia", "cree_le": maintenant() })).unwrap() };
+    for id in &ids {
+        banc.ailleurs(id, |f| f.retours = (0..50).map(modele).collect());
+    }
+    fs::create_dir_all(banc.chemin("Regie/bibliotheque")).unwrap();
+    for i in 0..1000 {
+        let element = super::bibliotheque::element(&format!("son{i:04}"));
+        fs::write(banc.chemin(&format!("Regie/bibliotheque/{}.json", element.id)), serde_json::to_vec_pretty(&element).unwrap()).unwrap();
+    }
+    chrono("fermer, rouvrir, 2 000 fiches et 1 000 éléments", || banc.relancer());
+    for i in 0..100 {
+        banc.ok(json!({ "type": "renommer", "video": ids[0], "titre": format!("Titre {i}") }));
+    }
+    let lister = |video: Value| json!({ "type": "historique", "video": video });
+    let montrees = chrono("historique d'une vidéo, 100 actions", || super::historique::actions(&banc, Some(&ids[0])));
+    assert_eq!((montrees.len(), montrees.iter().filter(|a| a.annulable).count()), (100, 1));
+    chrono("historique de toutes, 100 actions", || banc.ok(lister(json!(null))));
+    chrono("annuler", || banc.ok(json!({ "type": "annuler", "action": null })));
+    chrono("rétablir", || banc.ok(json!({ "type": "retablir", "action": null })));
+    chrono("revenir au début, 100 bascules", || banc.ok(json!({ "type": "revenir_a", "video": ids[0], "action": null })));
+}

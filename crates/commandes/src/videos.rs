@@ -15,7 +15,7 @@ fn fait(atelier: &mut Atelier, quoi: String, video: Option<Id>, changements: Vec
     if changements.is_empty() {
         return Ok(Fait { action: None });
     }
-    Ok(Fait { action: Some(inscrire(atelier, Entree::nouvelle(quoi, video, Vec::new()), changements)?) })
+    Ok(Fait { action: inscrire(atelier, Entree::nouvelle(quoi, video, Vec::new()), changements)? })
 }
 
 pub(crate) fn classer(atelier: &mut Atelier, videos: Vec<Id>, etape: Etape) -> Result<Fait, Erreur> {
@@ -128,7 +128,8 @@ pub(crate) fn rendre_le_choix(regie: &Regie, video: Id) -> Result<Fait, Erreur> 
             fait(atelier, "Fichier désigné".into(), Some(video), changements)?
         }
     };
-    if fait.action.is_some() {
+    // Une pièce que Régie choisit elle-même ne laisse rien à annuler, mais la vidéo n'est plus la même.
+    if atelier.fiches.par_id.get(&vue.0.id) != Some(&vue.0) {
         etat.annonces.push(Evenement::Videos { videos: None });
     }
     Ok(fait)

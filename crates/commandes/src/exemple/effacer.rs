@@ -8,7 +8,7 @@ use crate::horloge::id_date;
 use crate::reconnaitre::{compose, genre};
 use crate::reperes::empreinte;
 use crate::textes::versions::est_une_version;
-use crate::{fiches, historique, journal, reglages, verrou};
+use crate::{bibliotheque, couvertures, fiches, historique, journal, reglages, verrou};
 use regie_formats::bornes::ACTION_OCTETS;
 use regie_formats::{CodeErreur, Erreur, Genre, Id};
 use serde::Deserialize;
@@ -37,11 +37,18 @@ struct Signe {
 /// Ce que Régie écrit dans un atelier, à la place et sous le nom exacts qu'elle lui donne. `Videos/` n'en est pas : ce qu'on y
 /// a déposé est à l'utilisateur, qui a pu supprimer l'original depuis.
 fn ecrit_dans_l_atelier(chemin: &Path, relatif: &str) -> io::Result<bool> {
+    // Une image sous ce nom n'est à Régie que si elle est celle que son nom annonce.
+    if let Some(annoncee) = couvertures::empreinte_annoncee(relatif) {
+        return match lire_borne(chemin, couvertures::OCTETS) {
+            Err(panne) if panne.kind() == ErrorKind::FileTooLarge => Ok(false),
+            lu => Ok(empreinte(&lu?) == annoncee),
+        };
+    }
     if relatif == PRINCIPAL || est_une_version(relatif) {
         return Ok(true);
     }
     let id = relatif.rsplit('/').next().and_then(|nom| Id::try_from(nom.strip_suffix(".json")?.to_owned()).ok());
-    let Some(id) = id.filter(|id| relatif == fiches::chemin(id) || relatif == historique::chemin(id)) else { return Ok(false) };
+    let Some(id) = id.filter(|id| relatif == fiches::chemin(id) || relatif == bibliotheque::chemin(id) || historique::est_une_action(relatif, id)) else { return Ok(false) };
     match lire_borne(chemin, ACTION_OCTETS) {
         Err(panne) if panne.kind() == ErrorKind::FileTooLarge => Ok(false),
         lu => Ok(serde_json::from_slice::<Signe>(&lu?).is_ok_and(|signe| signe.id == id)),

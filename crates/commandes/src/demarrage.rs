@@ -4,6 +4,7 @@ use crate::erreurs::{disque, refus};
 use crate::etapes;
 use crate::etat::Etat;
 use crate::exemple::{y_est, Place};
+use crate::fiches::conflits_du_principal;
 use crate::reglages::ecrire_reglages;
 use crate::Lieux;
 use regie_formats::{AtelierVu, CodeErreur, Demarrage, Erreur, Evenement, Modele, ModeleVu, SourceVue};
@@ -37,8 +38,8 @@ pub(crate) fn demarrage(etat: &mut Etat, lieux: &Lieux, version_appli: &str) -> 
         }
         atelier_vu = Some(vue(etat, &lieux.donnees)?);
         let atelier = etat.atelier(&lieux.donnees)?;
-        illisibles.clone_from(&atelier.fiches.illisibles);
-        conflits.clone_from(&atelier.fiches.conflits);
+        illisibles = [atelier.fiches.illisibles.as_slice(), &atelier.elements.illisibles].concat();
+        conflits = [conflits_du_principal(&atelier.racine)?, atelier.fiches.conflits.clone(), atelier.elements.conflits.clone()].concat();
     }
     let propose = etat.autorisations.ajouter(&[lieux.personnel.join("Regie")])?.remove(0);
     let modeles = Modele::TOUS.iter().flat_map(|&modele| etapes::listes(modele).into_iter().map(move |liste| ModeleVu { modele, liste })).collect();

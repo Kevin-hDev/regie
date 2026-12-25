@@ -16,7 +16,7 @@ pub(crate) fn pas() -> io::Result<()> {
 }
 
 pub(crate) fn ecrire(chemin: &Path, contenu: &[u8]) -> io::Result<()> {
-    poser(chemin, contenu, File::sync_all)?;
+    poser(chemin, contenu, jusqu_au_disque)?;
     // Le fichier est en place, entier : dire « raté » ferait recommencer, ou croire perdu, ce qui est écrit.
     #[cfg(unix)]
     if let Err(panne) = rendre_le_nom_durable(chemin) {
@@ -30,7 +30,7 @@ pub(crate) fn ecrire(chemin: &Path, contenu: &[u8]) -> io::Result<()> {
 fn rendre_le_nom_durable(chemin: &Path) -> io::Result<()> {
     pas()?;
     let dossier = chemin.parent().ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?;
-    match File::open(dossier)?.sync_all() {
+    match jusqu_au_disque(&File::open(dossier)?) {
         // Des disques réseau ne savent pas le faire pour un dossier, et le disent de l'une de ces deux façons.
         Err(panne) if !pas_sur_ce_disque(&panne) && panne.kind() != io::ErrorKind::InvalidInput => Err(panne),
         _ => Ok(()),
@@ -40,6 +40,12 @@ fn rendre_le_nom_durable(chemin: &Path) -> io::Result<()> {
 /// Pour un lot dont le contenu est déjà noté ailleurs. Rien n'est sûr avant `sync_all` sur le dernier fichier rendu.
 pub(crate) fn ecrire_du_lot(chemin: &Path, contenu: &[u8]) -> io::Result<File> {
     poser(chemin, contenu, remettre_au_disque)
+}
+
+/// Attend que le disque vide son cache. Sauf dans les essais : aucun ne coupe le courant, et la suite y passerait une minute de plus.
+/// Ceux de `charge`, optimisés, attendent vraiment : ils mesurent ce que l'utilisateur attend.
+pub(crate) fn jusqu_au_disque(fichier: &File) -> io::Result<()> {
+    if cfg!(all(test, debug_assertions)) { remettre_au_disque(fichier) } else { fichier.sync_all() }
 }
 
 /// Le contenu part vers le disque avant le renommage, sans attendre que le disque vide son cache.

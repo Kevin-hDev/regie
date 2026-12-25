@@ -195,16 +195,28 @@ fn dans_l_atelier_de_l_exemple_seul_part_ce_que_regie_y_ecrit() {
     let banc = Banc::nu();
     banc.essayer().unwrap();
     let id = banc.videos().into_iter().find(|v| v.titre.starts_with("Tomates")).unwrap().id;
-    // Une version d'un texte et une entrée d'historique : elles partent.
+    // Une version d'un texte, une image gardée, une fiche de la bibliothèque et leurs entrées d'historique : elles partent.
     let script = "Tomates cerises en pot/script.txt";
     let empreinte = crate::reperes::empreinte(&fs::read(banc.chemin("ordi/exemple/Potager au balcon").join(script)).unwrap());
     banc.ok(json!({ "type": "ecrire_texte", "video": id, "chemin": script, "contenu": "retouché", "empreinte": empreinte }));
     let versions = WalkDir::new(banc.chemin("ordi/exemple/Regie/textes")).into_iter().filter(|e| e.as_ref().unwrap().file_type().is_file()).count();
-    assert_eq!((versions, banc.historique()), (1, vec!["Texte modifié".to_owned()]));
+    super::bibliotheque::changer(&banc, "son", |_| {}).unwrap();
+    let couverture = {
+        let mut etat = banc.regie.etat().unwrap();
+        crate::couvertures::garder(etat.atelier(&banc.regie.lieux.donnees).unwrap(), &id, b"une image").unwrap()
+    };
+    assert_eq!((versions, banc.historique()), (1, vec!["Élément changé".to_owned(), "Texte modifié".to_owned()]));
+    let regie = |relatif: String| banc.chemin("ordi/exemple/Regie").join(relatif);
+    assert!(regie(format!("historique/{id}")).is_dir() && regie(format!("couvertures/{id}/{couverture}.jpg")).is_file() && regie("bibliotheque/son.json".into()).is_file());
+    // Au nom d'une image gardée, sans en être une.
+    let photo = format!("Regie/couvertures/a/{}.jpg", "0".repeat(64));
     let siens = [
         "Regie/contrat signé.pdf", "Regie/atelier.txt", "Regie/Mes rushs/mariage.mp4",
         // Rangés parmi les siens, sous un nom presque pareil.
         "Regie/fiches/photo de famille.jpg", "Regie/fiches/photo.json", "Regie/fiches/à moi/a.json", "Regie/historique/a.json", "Regie/historique/a.txt",
+        // Le son et sa preuve, copiés là par Régie : l'original a pu être supprimé depuis.
+        "Regie/bibliotheque/son/morceau.mp3", "Regie/bibliotheque/son/preuves/facture.pdf", "Regie/bibliotheque/recette.json",
+        "Regie/historique/a/b.json", "Regie/historique/a/b/c.json", "Regie/couvertures/a/photo.jpg", &photo,
         "Regie/textes/roman.txt", "Regie/textes/a/roman/a.txt", "ordinateur/impôts.json", "ordinateur/cache/impôts.pdf",
     ];
     siens.iter().for_each(|s| banc.poser(&format!("ordi/exemple/{s}"), s, 1));

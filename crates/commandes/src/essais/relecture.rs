@@ -51,7 +51,8 @@ fn renomme_deplace_ou_accentue_autrement_un_fichier_est_retrouve_sans_doublon() 
     let sur_disque = fs::read_dir(banc.chemin(&format!("s/{NFC}"))).unwrap().next().unwrap().unwrap().file_name().into_string().unwrap();
     assert!(chemin_de(&apres[NFC], Role::Regarder).unwrap().ends_with(&sur_disque));
     assert!(avant.values().all(|f| apres[&f.titre].id == f.id));
-    assert_eq!(banc.historique()[0], "Fichiers retrouvés");
+    // Ce que Régie retrouve toute seule n'est pas un geste : rien à annuler.
+    assert_eq!(banc.historique(), ["Dossier de vidéos ajouté"]);
 }
 
 #[test]

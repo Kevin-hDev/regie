@@ -3,10 +3,12 @@ mod aiguillage;
 mod annonces;
 mod atelier;
 mod autorisations;
+mod bibliotheque;
 mod cache;
 mod chemins;
 #[cfg_attr(not(test), expect(dead_code, reason = "appelé par l'action `FabriquerCouverture`, pas encore branchée"))]
 mod couverture;
+mod couvertures;
 mod demarrage;
 mod ecriture;
 mod erreurs;
