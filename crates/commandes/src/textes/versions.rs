@@ -32,12 +32,16 @@ pub(crate) fn garder(atelier: &Atelier, video: &Id, chemin: &str, octets: &[u8])
     Ok(version)
 }
 
+pub(crate) fn retirer(atelier: &Atelier, video: &Id, chemin: &str, version: &Id) -> Result<(), Erreur> {
+    effacer(&morceau(&atelier.racine, &fichier(video, chemin, version), Sorte::Fichier)?).map_err(disque)
+}
+
 /// 20 versions au plus. `rendue` vient de redevenir le texte lui-même : elle part avant les autres, plus anciennes ou non.
 pub(crate) fn borner(atelier: &Atelier, video: &Id, chemin: &str, rendue: Option<&Id>) -> Result<(), Erreur> {
     let mut gardees = ids(&atelier.racine, &dossier(video, chemin), ".txt")?;
     gardees.sort_by_key(|version| Some(version) != rendue);
     for version in gardees.iter().take(gardees.len().saturating_sub(VERSIONS_PAR_TEXTE)) {
-        effacer(&morceau(&atelier.racine, &fichier(video, chemin, version), Sorte::Fichier)?).map_err(disque)?;
+        retirer(atelier, video, chemin, version)?;
     }
     Ok(())
 }

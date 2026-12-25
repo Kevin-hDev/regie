@@ -25,6 +25,7 @@ use crate::horloge::{id_date, maintenant};
 use crate::paroles::Geste;
 use crate::reperes::empreinte;
 use appliquer::{appliquer, Inscription};
+use regie_formats::bornes::HISTORIQUE_OCTETS;
 use regie_formats::{Auteur, Element, Erreur, Fiche, FicheAtelier, Id, Idee, Paroles, Phrase, Piece};
 use serde::{Deserialize, Serialize};
 
@@ -158,8 +159,17 @@ pub(crate) fn derniere(atelier: &Atelier) -> Result<Option<Entree>, Erreur> {
 /// La dernière action d'une IA qui répond à `voulue` : de quoi l'annoncer, et l'annuler.
 pub(crate) fn derniere_d_une_ia(atelier: &Atelier, voulue: impl Fn(&Entree) -> bool) -> Result<Option<Entree>, Erreur> {
     let lieux = dossiers::lieux(&atelier.racine, None)?;
-    let les_siennes = lieux.iter().filter(|lieu| dossiers::tete(&atelier.racine, lieu).is_some_and(|e| e.par == Auteur::Ia));
+    let les_siennes = lieux.iter().filter(|lieu| dossiers::de_l_ia(&atelier.racine, lieu));
     Ok(les_siennes.filter_map(|lieu| liste::entree(&atelier.racine, lieu)).find(voulue))
+}
+
+/// La dernière récriture de ce texte, quand une IA vient de le récrire `suite` fois sans que l'utilisateur y touche.
+pub(crate) fn recriture_d_une_ia(atelier: &Atelier, video: &Id, chemin: &str, suite: usize) -> Result<Option<Entree>, Erreur> {
+    let touche = |e: &Entree| e.annulee.is_none() && e.defaire.iter().any(|d| matches!(d, Defaire::Texte { video: v, chemin: c, .. } if v == video && c == chemin));
+    let lieux = dossiers::lieux(&atelier.racine, Some(video))?.into_iter();
+    let recritures = liste::entrees(&atelier.racine, lieux, HISTORIQUE_OCTETS).map(|(_, e)| e).filter(touche);
+    let siennes: Vec<Entree> = recritures.take_while(|e| e.par == Auteur::Ia).take(suite).collect();
+    Ok(if siennes.len() == suite { siennes.into_iter().next() } else { None })
 }
 
 pub(crate) fn reecrire(atelier: &Atelier, entree: &Entree) -> Result<(), Erreur> {

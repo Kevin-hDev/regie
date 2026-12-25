@@ -15,8 +15,8 @@ use crate::historique::{self, Defaire, Entree};
 use crate::horloge::{maintenant, millis, millis_de};
 use crate::reperes::empreinte;
 use codage::{decoder, encoder, Codage};
-use regie_formats::bornes::TEXTE_OCTETS;
-use regie_formats::{CodeErreur, Erreur, Id, TexteEcrit, TexteLu, VERSION_ATELIER};
+use regie_formats::bornes::{IA_VERSIONS_PAR_TEXTE, TEXTE_OCTETS};
+use regie_formats::{Auteur, CodeErreur, Erreur, Id, TexteEcrit, TexteLu, VERSION_ATELIER};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
@@ -77,23 +77,39 @@ pub(crate) fn ecrire_texte(atelier: &mut Atelier, sources: &Sources, video: &Id,
     if apres != actuelle {
         let sans_effet = noter(atelier, video, chemin, &ancien, &apres)?;
         ecrire(&fichier, &nouveau).map_err(disque)?;
-        if let Some(panne) = sans_effet.and_then(|entree| historique::oublier(atelier, &entree).err()) {
+        if let Some(panne) = sans_effet.and_then(|entree| oublier(atelier, &entree).err()) {
             eprintln!("action sans effet restée dans l'historique : {:?}", panne.code);
         }
     }
     Ok(TexteEcrit::Ecrit { empreinte: apres })
 }
 
-/// La version d'avant et l'entrée d'historique, écrites avant le texte. Une suite d'écritures de Régie
-/// en moins d'une minute n'en fait qu'une, sinon l'enregistrement automatique viderait les 20 versions.
+/// L'action et la version qu'elle gardait : sans elle, cette version occuperait une des 20 places pour rien.
+fn oublier(atelier: &Atelier, entree: &Entree) -> Result<(), Erreur> {
+    historique::oublier(atelier, entree)?;
+    entree.defaire.iter().try_for_each(|d| match d {
+        Defaire::Texte { video, chemin, version, .. } => versions::retirer(atelier, video, chemin, version),
+        _ => Ok(()),
+    })
+}
+
+/// L'action que cette écriture prolonge, au lieu d'en faire une autre. Une suite d'écritures de Régie en moins d'une minute
+/// n'en fait qu'une, sinon l'enregistrement automatique viderait les 20 versions. Celles d'une IA, au bout de dix, aussi :
+/// en alternant deux textes, elle chasserait celle que l'utilisateur a écrite.
+fn suite(atelier: &Atelier, video: &Id, chemin: &str, actuelle: &str) -> Result<Option<Entree>, Erreur> {
+    let continue_ = |entree: &Entree| entree.defaire.iter().any(|d| matches!(d, Defaire::Texte { video: v, chemin: c, apres, avant, .. } if v == video && c == chemin && (apres == actuelle || avant.iter().any(|a| a == actuelle))));
+    let recente = historique::derniere(atelier)?.filter(|e| continue_(e) && e.par == auteur() && millis().saturating_sub(millis_de(&e.id)) < REGROUPEES_MS);
+    if recente.is_some() || auteur() == Auteur::Utilisateur {
+        return Ok(recente);
+    }
+    Ok(historique::recriture_d_une_ia(atelier, video, chemin, IA_VERSIONS_PAR_TEXTE)?.filter(continue_))
+}
+
+/// La version d'avant et l'entrée d'historique, écrites avant le texte.
 /// Rend l'action à oublier une fois le texte écrit, s'il revient à son état de départ : l'annuler ne ferait rien.
 fn noter(atelier: &mut Atelier, video: &Id, chemin: &str, ancien: &[u8], apres: &str) -> Result<Option<Entree>, Erreur> {
     let actuelle = empreinte(ancien);
-    let suite = historique::derniere(atelier)?.filter(|entree| {
-        let meme = entree.defaire.iter().any(|d| matches!(d, Defaire::Texte { video: v, chemin: c, apres: a, avant, .. } if v == video && c == chemin && (*a == actuelle || avant.contains(&actuelle))));
-        meme && entree.par == auteur() && millis().saturating_sub(millis_de(&entree.id)) < REGROUPEES_MS
-    });
-    if let Some(mut entree) = suite {
+    if let Some(mut entree) = suite(atelier, video, chemin, &actuelle)? {
         for morceau in &mut entree.defaire {
             if let Defaire::Texte { apres: a, avant, .. } = morceau {
                 apres.clone_into(a);

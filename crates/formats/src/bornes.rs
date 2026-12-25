@@ -134,7 +134,9 @@ pub const IA_LIGNE_OCTETS: usize = 1_000_000;
 pub const IA_VIDEOS_PAGE: usize = 100;
 /// Retours ouverts rendus d'un coup.
 pub const IA_RETOURS_MAX: usize = 200;
-/// L'historique garde 100 actions : une IA qui boucle en chasserait celles de l'utilisateur, qui ne pourrait plus les annuler.
+/// Récritures d'affilée d'un même texte par une IA : les suivantes prolongent la dernière. Le reste des places est à l'utilisateur.
+pub const IA_VERSIONS_PAR_TEXTE: usize = VERSIONS_PAR_TEXTE / 2;
+/// Ce qu'une IA qui boucle peut faire avant de s'arrêter ; tout tient dans ses 100 places de l'historique, donc s'annule.
 pub const IA_ECRITURES_HEURE: usize = 60;
 /// Une connexion muette rend la place.
 pub const IA_LECTURE_S: u64 = 5;

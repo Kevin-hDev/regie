@@ -4,7 +4,7 @@ use regie_formats::bornes::IA_ECRITURES_HEURE;
 use regie_formats::{ActionPassee, Auteur, CodeErreur, EtatRetour, Reseau, Role};
 
 /// Un retour ouvert, un script désigné, et la vidéo en ligne sur TikTok.
-fn pret() -> (Porte, Id, Id) {
+pub(super) fn pret() -> (Porte, Id, Id) {
     let banc = Banc::pret();
     let id = banc.poser_fiches(2).remove(0);
     banc.poser("videos/v0/script.txt", "avant", 1);
@@ -23,12 +23,12 @@ fn sans_script() -> (Porte, Id) {
     (Porte::ouverte(banc), id)
 }
 
-fn ecrire(porte: &Porte, id: &Id, chemin: &str, contenu: &str) -> Value {
+pub(super) fn ecrire(porte: &Porte, id: &Id, chemin: &str, contenu: &str) -> Value {
     let empreinte = porte.lire(json!({ "type": "lire_texte", "video": id, "chemin": chemin }))["empreinte"].clone();
     json!({ "type": "ecrire_script", "video": id, "chemin": chemin, "contenu": contenu, "empreinte": empreinte })
 }
 
-fn legende(id: &Id, texte: &str) -> Value {
+pub(super) fn legende(id: &Id, texte: &str) -> Value {
     json!({ "type": "ecrire_legende", "video": id, "reseau": "tiktok", "texte": texte })
 }
 
@@ -36,11 +36,11 @@ fn note(phrase: &str) -> Value {
     json!({ "genre": "idee", "phrase": phrase, "notes": "", "etiquettes": [], "lien": "" })
 }
 
-fn idee(phrase: &str) -> Value {
+pub(super) fn idee(phrase: &str) -> Value {
     json!({ "type": "noter_idee", "note": note(phrase) })
 }
 
-fn script(porte: &Porte) -> String {
+pub(super) fn script(porte: &Porte) -> String {
     fs::read_to_string(porte.chemin("videos/v0/script.txt")).unwrap()
 }
 

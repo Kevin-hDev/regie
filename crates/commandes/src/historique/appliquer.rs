@@ -10,7 +10,7 @@ use crate::erreurs::{change_ailleurs, disque, refus, trop_recent};
 use crate::fiches::{self, Rangee};
 use crate::fusion::fusionner;
 use crate::horloge::maintenant;
-use regie_formats::{CodeErreur, Element, Erreur, Fiche, FicheAtelier, Id, Idee, VERSION_ATELIER};
+use regie_formats::{Auteur, CodeErreur, Element, Erreur, Fiche, FicheAtelier, Id, Idee, VERSION_ATELIER};
 
 /// Ce que ce changement laisse dans l'historique.
 pub(super) enum Inscription {
@@ -152,8 +152,11 @@ fn inscrire_au_lot(atelier: &Atelier, lot: &mut Lot, inscription: Inscription) -
                 return Ok(None);
             }
             let lieu = Lieu::de(&entree);
-            for oubliee in annulees(&atelier.racine, lieu.video.as_ref())? {
-                lot.ecritures.push(Ecriture::d_historique(&oubliee, None));
+            // L'historique commun mêle des actions sans rapport : une idée d'IA n'a pas à emporter ce que l'utilisateur vient d'annuler ailleurs.
+            if entree.par == Auteur::Utilisateur || lieu.video.is_some() {
+                for oubliee in annulees(&atelier.racine, lieu.video.as_ref())? {
+                    lot.ecritures.push(Ecriture::d_historique(&oubliee, None));
+                }
             }
             (lieu, entree, Vec::new())
         }

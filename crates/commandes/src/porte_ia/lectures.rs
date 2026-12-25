@@ -2,9 +2,10 @@
 use crate::erreurs::refus;
 use crate::etapes::place;
 use crate::noms::raccourcir;
+use crate::reconnaitre::compose;
 use crate::Regie;
 use regie_formats::bornes::{IA_LIGNE_OCTETS, IA_RETOURS_MAX, IA_VIDEOS_PAGE};
-use regie_formats::{Action, CodeErreur, Erreur, Etape, EtatRetour, Exigence, Fiche, Id, ListeEtapes, Manquant, Reponse, Retour, Role};
+use regie_formats::{Action, CodeErreur, Erreur, Etape, EtatRetour, Exigence, Fiche, FichierVu, Id, ListeEtapes, Manquant, Reponse, Retour, Role};
 use serde_json::{json, Value};
 
 const A_TRIER: &str = "À trier";
@@ -103,7 +104,15 @@ pub(super) fn retours(regie: &Regie, video: Option<Id>) -> Result<Value, Erreur>
     Ok(json!({ "retours": montres.collect::<Vec<_>>(), "reste": reste }))
 }
 
+/// L'utilisateur ouvre tout ce que sa source contient. Une IA trompée par un texte piégé, elle, ne sort pas des fichiers de cette vidéo.
+pub(super) fn de_la_video(regie: &Regie, video: &Id, chemin: &str) -> Result<FichierVu, Erreur> {
+    let Reponse::Video(detail) = regie.agir(Action::Video { video: video.clone() })? else { return Err(imprevue()) };
+    let voulu = compose(chemin);
+    detail.fichiers.into_iter().find(|f| compose(&f.chemin) == voulu).ok_or_else(|| refus(CodeErreur::DemandeInvalide, "Ce fichier n'est pas à cette vidéo. Prends un chemin que lire_video donne."))
+}
+
 pub(super) fn texte(regie: &Regie, video: Id, chemin: String) -> Result<Value, Erreur> {
+    let chemin = de_la_video(regie, &video, &chemin)?.chemin;
     let Reponse::LireTexte(lu) = regie.agir(Action::LireTexte { video, chemin })? else { return Err(imprevue()) };
     let contenu = raccourcir(&lu.contenu, TEXTE_MAX);
     let tronque = contenu.len() < lu.contenu.len();

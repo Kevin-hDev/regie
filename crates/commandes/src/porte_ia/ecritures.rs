@@ -1,12 +1,12 @@
 //! Les six écritures d'une IA. Chacune passe par `Regie::agir`, s'annonce à l'écran, et s'annule comme celles de l'utilisateur.
-use super::lectures::imprevue;
+use super::lectures::{de_la_video, imprevue};
 use super::prendre;
 use crate::erreurs::{ranger_plus_tard, refus};
 use crate::historique::{self, Defaire, Entree};
 use crate::reperes::empreinte;
 use crate::sources::SCRIPT;
 use crate::Regie;
-use regie_formats::{Action, Chiffres, CodeErreur, Erreur, EtatRetour, Evenement, Fait, Id, Note, Reponse, Reseau, Role, TexteEcrit};
+use regie_formats::{Action, Chiffres, CodeErreur, Erreur, EtatRetour, Evenement, Fait, Genre, Id, Note, Reponse, Reseau, Role, TexteEcrit};
 use serde_json::{json, Value};
 use std::time::Instant;
 
@@ -73,7 +73,11 @@ pub(super) fn chiffres(regie: &Regie, video: Id, reseau: Reseau, le: String, chi
 }
 
 pub(super) fn version(regie: &Regie, video: Id, chemin: String) -> Ecriture {
-    noter(regie, Action::Designer { video, role: Role::Regarder, chemin: Some(chemin) })
+    let fichier = de_la_video(regie, &video, &chemin)?;
+    if !matches!(fichier.genre, Genre::Video | Genre::Son) {
+        return Err(demande_invalide("Ce fichier ne se regarde pas et ne s'écoute pas. Prends une vidéo, ou le son d'un podcast."));
+    }
+    noter(regie, Action::Designer { video, role: Role::Regarder, chemin: Some(fichier.chemin) })
 }
 
 /// Le fichier de ce rôle, tel que la fiche le désigne.

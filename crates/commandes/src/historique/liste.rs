@@ -1,11 +1,11 @@
 //! Lire les actions passées et les montrer, sans qu'une entrée forgée fasse lire l'atelier sans fin.
-use super::dossiers::{lieux, Lieu};
+use super::dossiers::{gardees, lieux, Lieu};
 use super::verifier::{annulable, Relu};
 use super::{Entree, VERSION_ENTREE};
 use crate::atelier::Atelier;
 use crate::chemins::{lire_morceau, poids};
 use crate::etat::Sources;
-use regie_formats::bornes::{ACTIONS_ANNULABLES, ACTION_OCTETS, ELEMENTS_MAX, HISTORIQUE_OCTETS, IDEES_MAX, NOM_CARACTERES, VIDEOS_MAX};
+use regie_formats::bornes::{ACTION_OCTETS, ELEMENTS_MAX, HISTORIQUE_OCTETS, IDEES_MAX, NOM_CARACTERES, VIDEOS_MAX};
 use regie_formats::{ActionPassee, Erreur, Id};
 use std::path::Path;
 
@@ -47,7 +47,7 @@ pub(super) fn passee(entree: &Entree, annulable: bool) -> ActionPassee {
 /// Celles d'une vidéo, ou toutes ; la plus récente d'abord.
 pub(crate) fn liste(atelier: &Atelier, sources: &Sources, video: Option<&Id>) -> Result<Vec<ActionPassee>, Erreur> {
     let mut relu = Relu::rien();
-    let lieux = lieux(&atelier.racine, video)?.into_iter().take(ACTIONS_ANNULABLES);
+    let lieux = lieux(&atelier.racine, video)?.into_iter().filter(gardees(&atelier.racine));
     Ok(entrees(&atelier.racine, lieux, HISTORIQUE_OCTETS).map(|(_, e)| passee(&e, annulable(atelier, sources, &e, &mut relu))).collect())
 }
 
