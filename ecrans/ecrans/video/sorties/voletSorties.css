@@ -1,0 +1,15 @@
+.volet-sorties, .volet-sorties section { display: grid; gap: var(--e4); }
+.volet-sorties section { gap: 0; padding-top: var(--e4); }
+.volet-sorties > .bouton { justify-content: center; }
+.volet-sorties h3 { color: var(--encre-2); font-size: var(--texte-petit); padding-bottom: var(--e2); overflow-wrap: anywhere; }
+.volet-sorties li { border-bottom: var(--trait) solid var(--filet); }
+.volet-sorties li b { font-weight: 600; overflow-wrap: anywhere; }
+.sans-sortie { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); padding: var(--e3) 0; }
+.sans-sortie b { flex: 1 1 6em; }
+.une-sortie { display: grid; gap: var(--e3); padding: var(--e5) 0; }
+.une-sortie > p:first-of-type { display: flex; align-items: center; gap: var(--e3); }
+.une-sortie .question { font-weight: 600; }
+.lien-note { overflow-wrap: anywhere; user-select: text; }
+.volet-sorties li .boutons { justify-content: start; }
+.a-classer { display: grid; gap: var(--e4); padding: var(--e5) var(--e6); border-radius: var(--rayon-moyen); background: var(--rayure); }
+.a-classer .bouton { justify-content: center; }

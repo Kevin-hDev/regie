@@ -3,7 +3,7 @@ import type { Exigence } from '../plateforme/contrat/Exigence.ts';
 import type { Role } from '../plateforme/contrat/Role.ts';
 import { PIECES } from './videos.ts';
 
-export const ONGLETS = { musique: 'Musique', couverture: 'Couverture', retours: 'Retours', legende: 'Légende', controle: 'Contrôle', script: 'Script', fichiers: 'Fichiers' } as const;
+export const ONGLETS = { musique: 'Musique', couverture: 'Couverture', retours: 'Retours', legende: 'Légende', sorties: 'Sorties', controle: 'Contrôle', script: 'Script', fichiers: 'Fichiers' } as const;
 export const VOLETS = 'Volets';
 export const AUTRES_VOLETS = 'Autres volets';
 export const autreVolet = (nom: string): string => `${AUTRES_VOLETS} : ${nom}`;

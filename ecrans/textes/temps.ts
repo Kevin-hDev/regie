@@ -1,10 +1,13 @@
 // Dates et durées, à l'heure de l'ordinateur.
 import { fr } from './francais.ts';
+import { ajouterJours } from './jours.ts';
 
 const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fr-FR', options);
 const JOUR = format({ day: 'numeric', month: 'short' });
 const JOUR_AN = format({ day: 'numeric', month: 'short', year: 'numeric' });
 const JOUR_SEMAINE = format({ weekday: 'short', day: 'numeric', month: 'short' });
+const JOUR_SEMAINE_AN = format({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const JOUR_COURT = format({ weekday: 'short' });
 const JOUR_LONG = format({ weekday: 'long', day: 'numeric', month: 'long' });
 const MOIS = format({ month: 'long', year: 'numeric' });
 const CLE = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -15,9 +18,13 @@ const date = (instant: Instant) => new Date(instant);
 export const estInstant = (instant: Instant): boolean => !Number.isNaN(date(instant).getTime());
 const ecrire = (outil: Intl.DateTimeFormat) => (instant: Instant): string => (estInstant(instant) ? fr(outil.format(date(instant))) : 'date inconnue');
 
+const autreAnnee = (instant: Instant, maintenant: Instant) => estInstant(instant) && cleJour(instant).slice(0, 4) !== cleJour(maintenant).slice(0, 4);
 /** « 24 déc. », avec l'année quand ce n'est pas celle en cours. */
-export const jour = (instant: Instant, maintenant: Instant = Date.now()): string => ecrire(estInstant(instant) && cleJour(instant).slice(0, 4) !== cleJour(maintenant).slice(0, 4) ? JOUR_AN : JOUR)(instant);
-export const jourSemaine = ecrire(JOUR_SEMAINE);
+export const jour = (instant: Instant, maintenant: Instant = Date.now()): string => ecrire(autreAnnee(instant, maintenant) ? JOUR_AN : JOUR)(instant);
+/** « jeu. 24 déc. », avec l'année quand ce n'est pas celle en cours. */
+export const jourSemaine = (instant: Instant, maintenant: Instant = Date.now()): string => ecrire(autreAnnee(instant, maintenant) ? JOUR_SEMAINE_AN : JOUR_SEMAINE)(instant);
+/** « lun. » */
+export const jourCourt = ecrire(JOUR_COURT);
 export const jourLong = ecrire(JOUR_LONG);
 export const mois = ecrire(MOIS);
 
@@ -28,6 +35,13 @@ export function heure(instant: Instant): string {
 	return `${Number(heures)}\u00a0h\u00a0${minutes}`;
 }
 export const jourHeure = (instant: Instant): string => (estInstant(instant) ? `${jour(instant)} à ${heure(instant)}` : 'date inconnue');
+
+/** « aujourd'hui à 17 h 30 », « demain à 9 h 00 », « jeu. 31 déc. à 18 h 00 » */
+export function moment(instant: Instant, maintenant: Instant): string {
+	const proches = [[-1, 'hier'], [0, "aujourd'hui"], [1, 'demain']] as const;
+	const proche = proches.find(([ecart]) => ajouterJours(cleJour(maintenant), ecart) === cleJour(instant))?.[1];
+	return `${proche ?? jourSemaine(instant, maintenant)} à ${heure(instant)}`;
+}
 
 /** Le jour, en « 2026-12-24 » : sert à ranger, jamais à afficher. */
 export const cleJour = (instant: Instant): string => CLE.format(date(instant));

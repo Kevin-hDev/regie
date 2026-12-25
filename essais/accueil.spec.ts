@@ -61,7 +61,7 @@ test('la bande : la plus proche de la publication d’abord, 20 au plus ; les 6 
 	];
 	await banc(page, [...etapes, ...FINIES, ...A_TRIER], { complet });
 	await expect(cartes(page)).toHaveText([/^Podcast prêtPrête$/, /^FinitionFichier introuvable$/, /^Podcast montéMontée$/, /^Finition ancienne/, /^Idée récente/, /^Étape effacée/]);
-	await expect(recentes(page)).toHaveText([/Publiée/, /Idée récente/, /Étape effacée/, /Finition/, /Podcast monté/, /Podcast prêt/]);
+	await expect(recentes(page)).toHaveText([/En ligne/, /Idée récente/, /Étape effacée/, /Finition/, /Podcast monté/, /Podcast prêt/]);
 	await banc(page, A_FINIR);
 	await page.reload();
 	await expect(cartes(page)).toHaveCount(20);

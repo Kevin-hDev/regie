@@ -1,17 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ecrireDate, lireDate, lueLe, noterLicence, saisieDe } from './licence.ts';
-
-test('une date s’écrit jj/mm/aaaa et se note AAAA-MM-JJ', () => {
-	assert.equal(lireDate('06/01/2027'), '2027-01-06');
-	assert.equal(lireDate(' 6/1/2027 '), '2027-01-06');
-	assert.equal(lireDate('29/02/2028'), '2028-02-29');
-	assert.equal(ecrireDate('2027-01-06'), '06/01/2027');
-});
-
-test('une date impossible est refusée', () => {
-	for (const texte of ['31/02/2027', '29/02/2027', '00/01/2027', '12/13/2027', '2027-01-06', '6/1/27', 'demain', '']) assert.equal(lireDate(texte), null, texte);
-});
+import { lueLe, noterLicence, saisieDe } from './licence.ts';
 
 test('Régie ne dit avoir lu que la version 4.0 des Creative Commons', () => {
 	assert.match(lueLe('cc_by', '4.0') ?? '', /^\d{4}-\d{2}-\d{2}$/);
@@ -42,5 +31,5 @@ test('ce qui n’a pas de sens pour la licence choisie ne part pas', () => {
 });
 
 test('la fenêtre reprend ce qui est noté', () => {
-	assert.deepEqual(saisieDe({ licence: 'abonnement', version_cc: '4.0', precision: 'n° 12', fin: '2027-01-06' }), { licence: 'abonnement', version: '4.0', precision: 'n° 12', fin: '06/01/2027' });
+	assert.deepEqual(saisieDe({ licence: 'abonnement', version_cc: '4.0', precision: 'n° 12', fin: '2027-01-06' }), { licence: 'abonnement', version: '4.0', precision: 'n° 12', fin: 'mer. 6 janvier 2027' });
 });

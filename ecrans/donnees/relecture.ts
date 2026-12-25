@@ -3,6 +3,7 @@ import type { Query, QueryClient } from '@tanstack/react-query';
 import type { Etape } from '../plateforme/contrat/Etape.ts';
 import type { Evenement } from '../plateforme/contrat/Evenement.ts';
 import type { Id } from '../plateforme/contrat/Id.ts';
+import type { SortieVue } from '../plateforme/contrat/SortieVue.ts';
 import type { Travail } from '../plateforme/contrat/Travail.ts';
 import type { VideoVue } from '../plateforme/contrat/VideoVue.ts';
 
@@ -14,13 +15,15 @@ export const ajouterTravail = (travaux: Travail[], travail: Travail): Travail[] 
 	[...travaux.filter(({ id }) => id !== travail.id), travail].slice(-TRAVAUX_MAX);
 
 /** Rust vient de confirmer : relire 2 000 vidéos avant de le montrer se sentirait. La relecture suit et fait foi. */
-export function poserEtape(client: QueryClient, ids: Id[], etape: Etape): void {
+function poser(client: QueryClient, ids: Id[], changer: (video: VideoVue) => VideoVue): void {
 	const liste = client.getQueryState(['videos']);
 	// Y poser quelque chose effacerait sa marque « à relire ».
 	if (liste?.isInvalidated && liste.fetchStatus === 'idle') return;
-	const classees = new Set(ids);
-	client.setQueryData<VideoVue[]>(['videos'], (avant) => avant?.map((video) => (classees.has(video.id) ? { ...video, etape } : video)));
+	const changees = new Set(ids);
+	client.setQueryData<VideoVue[]>(['videos'], (avant) => avant?.map((video) => (changees.has(video.id) ? changer(video) : video)));
 }
+export const poserEtape = (client: QueryClient, ids: Id[], etape: Etape): void => poser(client, ids, (video) => ({ ...video, etape }));
+export const poserSorties = (client: QueryClient, id: Id, changer: (sorties: SortieVue[]) => SortieVue[]): void => poser(client, [id], (video) => ({ ...video, sorties: changer(video.sorties) }));
 
 const TIRES_DU_FICHIER = ['onde', 'planche'];
 
@@ -52,6 +55,10 @@ export function relire(client: QueryClient, evenement: Evenement): void {
 		case 'bibliotheque':
 			// La vidéo ouverte montre les titres, les crédits et les alertes de ses morceaux ; la recherche trouve les éléments.
 			for (const cle of ['video', 'historique', 'rechercher', ...BIBLIOTHEQUE]) invalider(cle);
+			return;
+		case 'idees':
+			// Une idée se cherche, et ses changements s'annulent.
+			for (const cle of ['idees', 'historique', 'rechercher']) invalider(cle);
 			return;
 		case 'travail':
 			client.setQueryData<Travail[]>(['travaux'], (avant) => avant && ajouterTravail(avant, evenement.travail));

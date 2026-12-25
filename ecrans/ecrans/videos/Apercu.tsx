@@ -5,10 +5,12 @@ import { Bouton } from '../../composants/Bouton.tsx';
 import { Etat } from '../../composants/Etat.tsx';
 import { Menu } from '../../composants/Menu.tsx';
 import { useRetourDansEcran } from '../../coquille/entrer.ts';
+import { prochaine } from '../../donnees/sorties.ts';
+import { useMaintenant } from '../../donnees/useMaintenant.ts';
 import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
 import { fr } from '../../textes/francais.ts';
-import { duree, jour } from '../../textes/temps.ts';
+import { duree, jour, moment } from '../../textes/temps.ts';
 import { APERCU, DETAILS, FICHIERS, MANQUES, OUVRIR, RETIRER, nomEtape, plusTard } from '../../textes/videos.ts';
 import { sectionsEtapes, type useClassement } from './classement.ts';
 import { genreFichier, useAffiche } from './LigneVideo.tsx';
@@ -17,6 +19,8 @@ type Props = { video: VideoVue; listes: ListeEtapes[]; ouvrir: (id: string) => v
 
 export function Apercu({ video, listes, ouvrir, classer, retirer }: Props) {
 	const affiche = useAffiche();
+	const maintenant = useMaintenant();
+	const sortie = prochaine(video);
 	const volet = useRef<HTMLElement>(null);
 	useRetourDansEcran(volet);
 	// L'absence de fichier se dit déjà, avec quoi faire.
@@ -29,6 +33,7 @@ export function Apercu({ video, listes, ouvrir, classer, retirer }: Props) {
 			<h2>{fr(video.titre)}</h2>
 			<dl>
 				<dt>{DETAILS.etape}</dt><dd><Menu nom={DETAILS.etape} texte={nomEtape(video.etape, listes)} sections={gestes} /></dd>
+				{sortie && <><dt>{DETAILS.sortie}</dt><dd>{moment(sortie.le, maintenant)}</dd></>}
 				{video.mesures && <><dt>{DETAILS.duree}</dt><dd>{duree(video.mesures.duree_s)}</dd></>}
 				<dt>{DETAILS.modifiee}</dt><dd>{jour(video.modifiee_le)}</dd>
 				{video.retours_ouverts > 0 && <><dt>{DETAILS.retours}</dt><dd>{video.retours_ouverts}</dd></>}

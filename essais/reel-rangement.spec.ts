@@ -31,7 +31,7 @@ test('classer un lot, trier, filtrer, changer d’étape en colonnes, annuler de
 	await page.getByRole('menuitem', { name: 'Script', exact: true }).click();
 	await expect(avis(page)).toContainText('2 vidéos classées « Script »');
 	await expect(lignes(page)).toHaveCount(2);
-	await bouton(page, 'Déjà publiées').click();
+	await bouton(page, 'Déjà en ligne').click();
 	await expect(page.getByText('Rien à trier')).toBeVisible();
 
 	await page.goto(`${reel.adresse}/#/videos/toutes`);
@@ -42,7 +42,7 @@ test('classer un lot, trier, filtrer, changer d’étape en colonnes, annuler de
 	await capture(page, 'reel-toutes');
 	await sansFauteGrave(page);
 	await page.getByRole('button', { name: 'Filtres' }).click();
-	await page.getByRole('menuitemcheckbox', { name: 'Publiée' }).click();
+	await page.getByRole('menuitemcheckbox', { name: 'En ligne' }).click();
 	await page.keyboard.press('Escape');
 	await expect(lignes(page).locator('b')).toHaveText(['Atelier', 'Œufs']);
 

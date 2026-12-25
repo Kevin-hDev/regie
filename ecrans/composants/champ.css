@@ -1,6 +1,10 @@
 .champ { display: grid; gap: var(--e2); }
 .champ label { font-size: var(--texte-petit); color: var(--encre-2); }
 .champ input, .champ textarea { width: 100%; background: var(--champ); border: 0; border-radius: var(--rayon-moyen); padding: 0 var(--e5); height: var(--commande); }
+.champ .champ-saisie { display: grid; align-items: center; }
+.champ .champ-saisie > * { grid-area: 1 / 1; }
+.champ .champ-saisie > .rond { justify-self: end; }
+.champ .champ-saisie:has(> .rond) input { padding-inline-end: var(--commande); }
 .champ textarea { height: auto; padding: var(--e4) var(--e5); resize: vertical; line-height: 1.45; }
 .champ input[aria-invalid], .champ textarea[aria-invalid] { box-shadow: inset 0 0 0 var(--trait) var(--erreur); }
 .champ p { font-size: var(--texte-petit); }

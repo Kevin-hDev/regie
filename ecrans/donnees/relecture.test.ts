@@ -8,7 +8,7 @@ import { cleDe } from './cles.ts';
 import { creerClient, reprendre } from './client.ts';
 import { poserEtape, relire, relireOuvertes } from './relecture.ts';
 
-const CLES = [['demarrage'], ['videos'], ['video', 'a'], ['video', 'a', 'texte', 's.md'], ['video', 'b'], ['historique'], ['rechercher', 'pain'], ['bibliotheque'], ['element', 'e'], ['travaux'], ['lecons']];
+const CLES = [['demarrage'], ['videos'], ['video', 'a'], ['video', 'a', 'texte', 's.md'], ['video', 'b'], ['historique'], ['rechercher', 'pain'], ['bibliotheque'], ['element', 'e'], ['travaux'], ['lecons'], ['idees']];
 
 function rempli() {
 	const client = creerClient();
@@ -28,6 +28,13 @@ test('la bibliothèque qui change ne relit qu’elle, l’historique, la recherc
 	const client = rempli();
 	relire(client, { type: 'bibliotheque' });
 	assert.deepEqual(perimees(client), ['video/a', 'video/a/texte/s.md', 'video/b', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e']);
+	client.clear();
+});
+
+test('les idées qui changent ne relisent qu’elles, l’historique et la recherche', () => {
+	const client = rempli();
+	relire(client, { type: 'idees' });
+	assert.deepEqual(perimees(client), ['historique', 'rechercher/pain', 'idees']);
 	client.clear();
 });
 

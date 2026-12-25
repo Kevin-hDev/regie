@@ -31,7 +31,7 @@ for (const forme of ['vertical', 'horizontal', 'carre', 'son'] as const) {
 	});
 }
 
-for (const [etape, rubrique] of [[{ type: 'a_trier' }, /^À trier/], [{ type: 'en_cours', liste: 'l', etape: 'montage' }, /^À finir/], [{ type: 'publiee' }, 'Publiées'], [{ type: 'abandonnee' }, 'Toutes']] as const) {
+for (const [etape, rubrique] of [[{ type: 'a_trier' }, /^À trier/], [{ type: 'en_cours', liste: 'l', etape: 'montage' }, /^À finir/], [{ type: 'publiee' }, 'En ligne'], [{ type: 'abandonnee' }, 'Toutes']] as const) {
 	test(`la barre allume la rubrique où se trouve la vidéo : ${etape.type}`, async ({ page }) => {
 		const video = detail('vertical');
 		video.vue.etape = video.fiche.etape = etape;

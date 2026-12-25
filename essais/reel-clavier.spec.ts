@@ -91,7 +91,7 @@ test('classer au clavier : la vidéo s’en va, le clavier reste dans la liste',
 	// Depuis l'aperçu.
 	await lignes.first().click();
 	await page.getByRole('complementary', { name: 'Vidéo choisie' }).getByRole('button', { name: /^Étape/ }).press('Enter');
-	await page.getByRole('menuitemradio', { name: 'Publiée' }).press('Enter');
+	await page.getByRole('menuitemradio', { name: 'En ligne' }).press('Enter');
 	await expect(lignes).toHaveCount(3);
 	await expect(dansLaListe).toHaveCount(1);
 	// Depuis la barre de plusieurs vidéos.
@@ -101,7 +101,7 @@ test('classer au clavier : la vidéo s’en va, le clavier reste dans la liste',
 	await expect(lignes).toHaveCount(1);
 	await expect(dansLaListe).toHaveCount(1);
 	// Tout le lot : plus de liste, le clavier va au contenu de l'écran.
-	await bouton(page, 'Déjà publiées').press('Enter');
+	await bouton(page, 'Déjà en ligne').press('Enter');
 	await expect(page.getByText('Rien à trier')).toBeVisible();
 	await expect(page.locator('main:focus')).toHaveCount(1);
 });

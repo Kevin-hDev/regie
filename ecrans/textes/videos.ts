@@ -5,7 +5,7 @@ import type { Exigence } from '../plateforme/contrat/Exigence.ts';
 import type { ListeEtapes } from '../plateforme/contrat/ListeEtapes.ts';
 import { combien } from './francais.ts';
 
-export const ETAPES_FIXES = { a_trier: 'À trier', publiee: 'Publiée', abandonnee: 'Abandonnée' } as const;
+export const ETAPES_FIXES = { a_trier: 'À trier', publiee: 'En ligne', abandonnee: 'Abandonnée' } as const;
 export const ETAPE_INCONNUE = 'En cours';
 
 /** Le nom de l'étape d'une vidéo, tel que la personne l'a écrit dans sa liste. */
@@ -30,7 +30,7 @@ export const RECHERCHER = 'Rechercher une vidéo';
 export const AFFICHAGE = 'Affichage';
 export const AFFICHAGES = { liste: 'Liste', grille: "Grille d'affiches", colonnes: 'Colonnes par étape' };
 export const TRIER_PAR = 'Trier par';
-export const TRIS = { date: 'Dernière modification', titre: 'Titre', duree: 'Durée' };
+export const TRIS = { date: 'Dernière modification', titre: 'Titre', duree: 'Durée', sortie: 'Date de sortie' };
 export const FILTRES = 'Filtres';
 export const filtresEnPlace = (nombre: number): string => `Filtres, ${nombre} en place`;
 export const FILTRE_ETAPE = 'Étape';
@@ -44,10 +44,11 @@ export const VIDE = {
 	'a-trier': "Rien à trier : chaque vidéo a son étape.",
 	finir: 'Rien à finir pour le moment. Une vidéo arrive ici dès qu’elle est à une étape.',
 	toutes: "Aucune vidéo pour l'instant. Ajoute un dossier dans les réglages, ou dépose-le sur la fenêtre.",
-	publiees: 'Aucune vidéo publiée. Marque une vidéo « Publiée » quand elle est en ligne.',
+	programmees: 'Aucune sortie prévue. Ouvre une vidéo sur son onglet « Sorties », ou va au calendrier, pour choisir le jour où elle sort.',
+	publiees: "Aucune vidéo en ligne. Classe une vidéo « En ligne » une fois qu'elle est sortie.",
 };
 export const VIDE_FILTRE = 'Aucune vidéo ne correspond.';
-export const PUBLIEES = 'Publiées';
+export const PUBLIEES = 'En ligne';
 export const horsColonnes = (nombre: number): string => `${combien(nombre, 'vidéo')} hors des colonnes`;
 export const nombreVideos = (nombre: number): string => combien(nombre, 'vidéo', 'vidéos', 'aucune vidéo');
 export const retoursOuverts = (nombre: number): string => combien(nombre, 'retour ouvert', 'retours ouverts');
@@ -55,7 +56,7 @@ export const autresManques = (texte: string, autres: number): string => (autres 
 
 export const APERCU = 'Vidéo choisie';
 export const LARGEUR_APERCU = "Largeur de l'aperçu";
-export const DETAILS = { etape: 'Étape', duree: 'Durée', modifiee: 'Modifiée', retours: 'Retours ouverts' };
+export const DETAILS = { etape: 'Étape', duree: 'Durée', modifiee: 'Modifiée', retours: 'Retours ouverts', sortie: 'Sortie prévue' };
 export const OUVRIR = 'Ouvrir la vidéo';
 export const OUVRIR_COURT = 'Ouvrir';
 export const plusTard = (texte: string): string => `${texte}, pour plus tard`;
@@ -63,7 +64,7 @@ export const choisies = (nombre: number): string => combien(nombre, 'vidéo choi
 
 export const ACTIONS = 'Actions sur la sélection';
 export const CHANGER_ETAPE = "Changer d'étape";
-export const MARQUER_PUBLIEE = 'Publiée';
+export const MARQUER_PUBLIEE = 'En ligne';
 export const MARQUER_ABANDONNEE = 'Abandonnée';
 export const RETIRER = 'Retirer de Régie (les fichiers restent)';
 export const retirees = (nombre: number): string => `${combien(nombre, 'vidéo retirée', 'vidéos retirées')} de Régie. Tes fichiers restent à leur place.`;
@@ -71,7 +72,7 @@ export const classees = (nombre: number, etape: string, manquait: string[]): str
 	`${nombre === 1 ? 'Vidéo classée' : `${combien(nombre, 'vidéo')} classées`} « ${etape} ».${manquait.length === 0 ? '' : ` Il manquait : ${manquait.join(', ')}.`}`;
 
 export const aClasser = (nombre: number): string => `${combien(nombre, 'vidéo')} à classer. Range tout d'un coup, ou choisis-en quelques-unes.`;
-export const DEJA_PUBLIEES = 'Déjà publiées';
+export const DEJA_PUBLIEES = 'Déjà en ligne';
 export const EN_COURS = 'En cours';
 export const ABANDONNEES = 'Abandonnées';
 export const TOUT_CLASSER = "Classer tout d'un coup";

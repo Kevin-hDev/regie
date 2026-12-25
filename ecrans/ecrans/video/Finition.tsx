@@ -37,6 +37,7 @@ import { PointImage } from './retours/PointImage.tsx';
 import { useRetours } from './retours/useRetours.ts';
 import { VoletRetours } from './retours/VoletRetours.tsx';
 import { VoletScript } from './scripts/VoletScript.tsx';
+import { VoletSorties } from './sorties/VoletSorties.tsx';
 import { useCopie } from './useCopie.ts';
 import './video.css';
 import './volets.css';
@@ -131,6 +132,7 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 					{onglet === 'legende' && <VoletLegende detail={detail} />}
 					{onglet === 'retours' && <VoletRetours retours={retours} lisible={lisible} image={lisible && !son} />}
 					{onglet === 'controle' && <VoletControle detail={detail} ouvrirVolet={choisirOnglet} montrer={lisible ? montrer : null} zones={zones} poserZones={setZones} />}
+					{onglet === 'sorties' && <VoletSorties detail={detail} />}
 					{onglet === 'script' && <VoletScript detail={detail} demande={parametres.get('fichier')} />}
 					{onglet === 'fichiers' && (fichiers.length === 0 && !enPlace ? <Bandeau texte={FICHIERS[vue.fichier === 'present' ? 'aucun' : vue.fichier].quoiFaire} /> : <VoletFichiers detail={detail} regarde={fichier?.chemin ?? null} />)}
 				</div>

@@ -1,0 +1,48 @@
+.calendrier { display: flex; flex-direction: column; container-type: inline-size; }
+.calendrier .aide { padding: var(--e3) var(--e9) var(--e6); }
+.avant-apres { display: flex; flex: none; }
+.grille-jours { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: min-content; grid-auto-rows: auto; }
+.nom-jour { position: sticky; top: 0; z-index: 2; padding: var(--e2) var(--e5); background: var(--fond); border-bottom: var(--trait) solid var(--filet); color: var(--encre-2); font-size: var(--texte-petit); text-align: end; }
+.grille-jours > section { scroll-margin-top: 3em; display: flex; flex-direction: column; gap: var(--e1); min-width: 0; min-height: 6em; padding: var(--e2); border-bottom: var(--trait) solid var(--filet); }
+.grille-jours > section:not(:nth-child(7n + 1 of section)) { border-inline-start: var(--trait) solid var(--filet); }
+.grille-jours > section[data-vise] { background: var(--choisi); }
+.grille-jours > section[data-ailleurs] > :not([popover]) { opacity: .5; }
+.numero { display: flex; align-items: center; width: 100%; min-height: var(--prise); border-radius: var(--rayon); padding-inline-start: var(--e2); }
+.numero:hover { background: var(--survol); }
+.numero .icone { opacity: 0; color: var(--encre-2); }
+section:hover > .numero .icone, .numero:focus-visible .icone { opacity: 1; }
+.numero .long { display: none; }
+.numero b { display: grid; place-items: center; min-width: var(--prise); height: var(--prise); margin-inline-start: auto; font-weight: 400; }
+[aria-current='date'] > .numero b { background: var(--accent-fort); color: var(--encre-forte); border-radius: var(--rond); font-weight: 600; }
+.sortie { display: flex; align-items: center; gap: var(--e3); padding: var(--e2); border-radius: var(--rayon); color: inherit; text-decoration: none; touch-action: pan-y; }
+.sortie:hover { background: var(--survol); }
+.sortie:not([data-fige]) { cursor: grab; }
+.sortie[aria-busy] { opacity: .45; cursor: progress; }
+.sortie > span:last-child { flex: 1; min-width: 0; font-size: var(--texte-petit); line-height: 1.3; }
+.sortie b { display: block; font-weight: 500; }
+.sortie .quand { display: flex; align-items: center; gap: var(--e2); color: var(--encre-2); white-space: nowrap; }
+.sortie .reseaux { display: none; }
+[data-periode='semaine'] .sortie .reseaux, .tout-le-jour .sortie .reseaux { display: block; overflow-wrap: anywhere; }
+[data-periode='semaine'] .sortie { align-items: start; }
+[data-periode='semaine'] .sortie b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: anywhere; }
+.reste { align-self: start; min-height: var(--prise); padding: 0 var(--e3); border-radius: var(--rayon); color: var(--encre-2); font-size: var(--texte-petit); font-weight: 500; }
+.reste:hover { background: var(--survol); color: var(--encre); }
+.tout-le-jour { position: fixed; inset: auto; margin: 0; border: 0; padding: var(--e4); width: min(var(--feuille-l), calc(100vw - 2 * var(--e4))); max-height: calc(100dvh - 2 * var(--e4)); border-radius: var(--rayon-moyen); background: var(--feuille); color: var(--encre); box-shadow: var(--ombre-flottante); overscroll-behavior: contain; }
+.tout-le-jour h2 { padding: var(--e2); font-size: var(--texte); font-weight: 600; }
+/* Quand les colonnes se resserrent, le titre et l'heure passent avant l'affiche. */
+@container (max-width: 56em) {
+	.grille-jours > section > ul .affiche { display: none; }
+	[data-periode='mois'] > section > ul b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+}
+/* Plus à l'étroit encore, une colonne d'un septième ne laisse lire aucun titre : les jours se suivent de haut en bas. */
+@container (max-width: 42em) {
+	.grille-jours { display: block; }
+	.nom-jour, [data-periode='mois'] > [data-vide]:not([aria-current]) { display: none; }
+	.grille-jours > section { min-height: 0; padding: var(--e3) var(--e7); border-inline-start: 0 !important; }
+	.numero .icone { order: 1; opacity: 1; margin-inline-start: auto; }
+	.numero .long { display: inline; font-weight: 600; }
+	.numero b { display: none; }
+	[aria-current='date'] > .numero .long { padding: 0 var(--e4); background: var(--accent-fort); color: var(--encre-forte); border-radius: var(--rond); }
+	.grille-jours > section > ul .affiche { display: grid; }
+	.sortie .reseaux { display: block; }
+}

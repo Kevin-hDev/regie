@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Bouton, BoutonIcone } from '../composants/Bouton.tsx';
 import { Capsule } from '../composants/Capsule.tsx';
 import { Champ, Recherche } from '../composants/Champ.tsx';
+import { ChampDate } from '../composants/ChampDate.tsx';
 import { Copier } from '../composants/Copier.tsx';
 import { Curseur } from '../composants/Curseur.tsx';
 import { Interrupteur } from '../composants/Interrupteur.tsx';
@@ -16,6 +17,7 @@ export function Commandes() {
 	const [cherche, setCherche] = useState('chat');
 	const [volume, setVolume] = useState(-19);
 	const [coche, setCoche] = useState('1');
+	const [quand, setQuand] = useState({ jour: '25 décembre', heure: '17h30' });
 	return (
 		<section aria-label="Commandes">
 			<h2>Commandes</h2>
@@ -36,6 +38,7 @@ export function Commandes() {
 				<Champ nom="Titre" valeur={texte} quand={setTexte} aide="Deux mille caractères au plus." />
 				<Champ nom="Retour" valeur="" quand={() => {}} erreur="Écris une phrase." exemple="Le son est trop fort" />
 				<Champ nom="Notes" valeur="Sur plusieurs lignes" quand={() => {}} lignes={3} />
+				<ChampDate nom="Jour" valeur={quand} quand={(suite) => setQuand({ ...quand, ...suite })} faux={{ heure: 'Écris une heure.' }} />
 				<Recherche nom="Rechercher une vidéo" valeur={cherche} quand={setCherche} />
 				<Curseur nom="Volume" valeur={volume} min={-40} max={10} pas={1} texte={`${volume} dB`} quand={setVolume} />
 				<Curseur nom="Coupé" valeur={3} min={0} max={10} pas={1} texte="3 s" quand={() => {}} desactive />

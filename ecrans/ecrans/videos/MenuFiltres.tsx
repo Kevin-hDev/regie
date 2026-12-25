@@ -4,7 +4,7 @@ import { noterParametres } from '../../coquille/route.ts';
 import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
 import type { SourceVue } from '../../plateforme/contrat/SourceVue.ts';
 import { ETAPES_FIXES, FILTRES, FILTRE_DOSSIER, FILTRE_ETAPE, FILTRE_MANQUE, MANQUES, RETIRER_FILTRES, RETOURS_OUVERTS, TOUS_LES_DOSSIERS, TRIER_PAR, TRIS, filtresEnPlace } from '../../textes/videos.ts';
-import { nombreDeFiltres, type Filtres, type Tri, type Vue } from './filtres.ts';
+import { nombreDeFiltres, trisDe, type Filtres, type Tri, type Vue } from './filtres.ts';
 
 export const effacerFiltres = () => noterParametres({ etape: null, manque: null, retours: null, dossier: null, q: null });
 
@@ -28,6 +28,7 @@ export function MenuFiltres({ vue, filtres, listes, sources }: { vue: Vue; filtr
 	return <Menu nom={nombre === 0 ? FILTRES : filtresEnPlace(nombre)} icone={ListFilter} actif={nombre > 0} sections={sections} />;
 }
 
-export function MenuTri({ tri }: { tri: Tri }) {
-	return <Menu nom={`${TRIER_PAR} : ${TRIS[tri].toLowerCase()}`} icone={ArrowUpDown} sections={[{ titre: TRIER_PAR, unSeul: true, entrees: (Object.keys(TRIS) as Tri[]).map((cle) => ({ cle, texte: TRIS[cle], coche: tri === cle, faire: () => noterParametres({ tri: cle === 'date' ? null : cle }) })) }]} />;
+export function MenuTri({ vue, tri }: { vue: Vue; tri: Tri }) {
+	const entrees = trisDe(vue).map((cle, rang) => ({ cle, texte: TRIS[cle], coche: tri === cle, faire: () => noterParametres({ tri: rang === 0 ? null : cle }) }));
+	return <Menu nom={`${TRIER_PAR} : ${TRIS[tri].toLowerCase()}`} icone={ArrowUpDown} sections={[{ titre: TRIER_PAR, unSeul: true, entrees }]} />;
 }

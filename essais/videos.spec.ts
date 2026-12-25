@@ -53,7 +53,7 @@ test('la liste, la grille et les colonnes, et le choix se garde', async ({ page 
 	await capture(page, 'videos-grille');
 	await sansFauteGrave(page);
 	await page.getByRole('radio', { name: 'Colonnes par étape' }).click();
-	await expect(page.getByRole('region', { name: 'Publiées' }).getByRole('option')).toHaveCount(1);
+	await expect(page.getByRole('region', { name: 'En ligne' }).getByRole('option')).toHaveCount(1);
 	await expect(page.getByRole('region', { name: 'Finition' }).getByRole('option')).toHaveCount(4);
 	// Les cinq étapes se lisent en entier, sans défiler.
 	const zone = (await page.locator('.colonnes').boundingBox())!;
@@ -166,7 +166,7 @@ test('« À trier » : 300 vidéos classées en un seul appel, sans rien signale
 	await expect(page.getByRole('main')).not.toContainText('Script à écrire');
 	await capture(page, 'videos-a-trier');
 	await sansFauteGrave(page);
-	await page.getByRole('button', { name: 'Déjà publiées' }).click();
+	await page.getByRole('button', { name: 'Déjà en ligne' }).click();
 	await expect(page.getByRole('status').filter({ hasText: '300 vidéos classées' })).toBeAttached();
 	expect(classements(demandes)).toHaveLength(1);
 	expect((classements(demandes)[0] as unknown as { videos: string[] }).videos).toHaveLength(300);
@@ -188,8 +188,8 @@ test('l’aperçu pour une vidéo, la barre pour plusieurs : un appel, ce qui ma
 	const apercu = page.getByRole('complementary', { name: 'Vidéo choisie' });
 	await apercu.getByRole('button', { name: 'Étape : Finition' }).click();
 	await expect(page.getByRole('menuitemradio', { name: 'Finition' })).toBeChecked();
-	await page.getByRole('menuitemradio', { name: 'Publiée' }).click();
-	await expect(page.locator('.avis')).toContainText('Vidéo classée « Publiée ». Il manquait : la couverture, la légende.');
+	await page.getByRole('menuitemradio', { name: 'En ligne' }).click();
+	await expect(page.locator('.avis')).toContainText('Vidéo classée « En ligne ». Il manquait : la couverture, la légende.');
 	await expect(ligne(page, 'Trois nœuds')).toHaveCount(0);
 	await page.locator('.avis').getByRole('button', { name: 'Annuler' }).click();
 	await expect.poll(() => demandes).toContainEqual({ type: 'annuler', action: 'c1' });
@@ -253,7 +253,7 @@ test('recherche, tri et filtres', async ({ page }) => {
 test('vide, en cours, en erreur, et une liste gardée quand la relecture échoue', async ({ page }) => {
 	await banc(page, []);
 	await page.goto('/#/videos/publiees');
-	await expect(page.getByText('Aucune vidéo publiée.')).toBeVisible();
+	await expect(page.getByText('Aucune vidéo en ligne.')).toBeVisible();
 	await capture(page, 'videos-vide');
 	await sansFauteGrave(page);
 	await page.unrouteAll();

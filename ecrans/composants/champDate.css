@@ -1,0 +1,7 @@
+/* Les deux noms sur une ligne, les deux saisies dessous, puis les messages sur toute la largeur : une phrase ne tient pas sous une heure. */
+.champ-date { display: grid; grid-template-columns: minmax(0, 1fr) 7em; gap: var(--e2) var(--e6); }
+.champ-date > .champ { display: contents; }
+.champ-date label { grid-row: 1; }
+.champ-date .champ-saisie { grid-row: 2; }
+.champ-date > .champ + .champ > :is(label, .champ-saisie) { grid-column: 2; }
+.champ-date p { grid-column: 1 / -1; }

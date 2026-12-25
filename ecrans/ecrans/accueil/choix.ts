@@ -1,9 +1,12 @@
 // Ce que l'accueil retient des vidéos : celles à finir d'abord, ce qui leur manque, les dernières modifiées.
+import { etatDe, sortiesDe, type EtatSortie, type Sortie } from '../../donnees/sorties.ts';
 import type { Exigence } from '../../plateforme/contrat/Exigence.ts';
 import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
 import { SANS, majuscule } from '../../textes/accueil.ts';
 import { combien } from '../../textes/francais.ts';
+import { ajouterJours } from '../../textes/jours.ts';
+import { cleJour } from '../../textes/temps.ts';
 import { FICHIERS } from '../../textes/videos.ts';
 import { cleEtape, filtrer, lireFiltres } from '../videos/filtres.ts';
 
@@ -18,6 +21,15 @@ export function aFinir(videos: VideoVue[], listes: ListeEtapes[]): VideoVue[] {
 }
 
 export const recentes = (videos: VideoVue[]): VideoVue[] => filtrer(videos, ['finir', 'publiees'], SANS_FILTRE);
+
+const JOURS = 7;
+/** Ce qui attend une réponse et ce qui sort bientôt, dans l'ordre ; ce qui est en ligne, le plus récent d'abord. */
+export function sortiesAccueil(videos: VideoVue[], maintenant: number): Record<'aConfirmer' | 'aVenir' | 'passees', Sortie[]> {
+	const toutes = sortiesDe(videos);
+	const dans = (etat: EtatSortie) => toutes.filter((sortie) => etatDe(sortie, maintenant) === etat);
+	const limite = ajouterJours(cleJour(maintenant), JOURS);
+	return { aConfirmer: dans('a_confirmer'), aVenir: dans('prevue').filter(({ le }) => cleJour(le) <= limite), passees: dans('en_ligne').reverse() };
+}
 
 /** « 3 sans couverture, 1 avec des retours » */
 export function resumeManques(videos: VideoVue[]): string {

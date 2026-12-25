@@ -1,0 +1,12 @@
+.choix-jour { position: fixed; inset: auto; margin: 0; border: 0; padding: var(--e4); border-radius: var(--rayon-moyen); background: var(--feuille); color: var(--encre); box-shadow: var(--ombre-flottante); }
+.choix-jour header { display: flex; align-items: center; padding: 0; border: 0; padding-inline-start: var(--e4); }
+.choix-jour header p { flex: 1; font-weight: 600; }
+.choix-jour .mois { display: grid; grid-template-columns: repeat(7, var(--commande)); }
+.choix-jour .mois > * { display: grid; place-items: center; height: var(--commande); font-size: var(--texte-petit); }
+.choix-jour .mois > span { color: var(--encre-3); }
+.choix-jour .mois > button { border-radius: var(--rond); }
+.choix-jour .mois > button:hover { background: var(--survol); }
+.choix-jour [data-ailleurs] { color: var(--encre-3); }
+/* Aujourd'hui est cerclé, le jour choisi est plein : les deux se lisent sans la couleur. */
+.choix-jour [aria-current] { box-shadow: inset 0 0 0 var(--trait) var(--accent-texte); }
+.choix-jour .mois > [aria-pressed='true'] { background: var(--accent-fort); color: var(--encre-forte); font-weight: 600; }

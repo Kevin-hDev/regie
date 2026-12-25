@@ -1,0 +1,33 @@
+.marque-sortie { display: inline-flex; flex: none; color: var(--encre-2); }
+.marque-sortie[data-etat='en_ligne'] { color: var(--fait); }
+.marque-sortie[data-etat='a_confirmer'] { color: var(--manque); }
+[aria-selected='true'] .marque-sortie { color: inherit; }
+.ligne-sortie { display: grid; grid-template: 'affiche nom quand' auto 'affiche reseaux quand' auto / var(--affiche-ligne) minmax(0, 1fr) auto; column-gap: var(--e6); align-items: center; width: 100%; }
+.ligne-sortie .affiche { grid-area: affiche; }
+.ligne-sortie b { grid-area: nom; font-weight: 500; }
+.ligne-sortie .reseaux { grid-area: reseaux; font-size: var(--texte-petit); }
+.ligne-sortie .quand { grid-area: quand; display: flex; align-items: center; gap: var(--e3); }
+/* À l'étroit, le moment passe avant les réseaux : c'est lui qu'on vient lire. */
+@container (max-width: 26em) {
+	.ligne-sortie { grid-template: 'affiche nom' auto 'affiche quand' auto / var(--affiche-ligne) minmax(0, 1fr); }
+	.ligne-sortie .reseaux { display: none; }
+	.ligne-sortie .quand { font-size: var(--texte-petit); }
+}
+/* Les feuilles : la vidéo dont on parle, puis ses réglages. */
+.video-visee { display: flex; align-items: center; gap: var(--e5); }
+.video-visee > div { flex: 1; }
+.video-visee b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-weight: 600; }
+.feuille-sortie, .reseaux-proposes { display: grid; gap: var(--e6); }
+.reseaux-proposes { gap: var(--e2); }
+.reseaux-proposes h3 { font-size: var(--texte-petit); font-weight: 400; color: var(--encre-2); }
+.reseaux-proposes ul + h3 { margin-top: var(--e4); }
+.reseaux-proposes .interrupteur { color: inherit; }
+.choix-video { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--e4); height: min(24em, 55dvh); container-type: inline-size; }
+.choix-video .recherche { flex: none; }
+/* La date de modification, ici, se lirait comme une date de sortie. */
+.choix-video .ligne-video > .fin:last-child { display: none; }
+.choix-video .virtuelle { margin-inline: calc(-1 * var(--e4)); }
+.reseau-dit { display: grid; gap: var(--e2); }
+.reseau-dit .interrupteur { color: inherit; font-weight: 600; }
+.reseau-dit + .reseau-dit { border-top: var(--trait) solid var(--filet); padding-top: var(--e4); }
+.feuille footer > .a-gauche { margin-inline-end: auto; }

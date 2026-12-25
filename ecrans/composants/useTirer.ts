@@ -26,9 +26,9 @@ export function useTirer<Objet>(deposer: (objet: Objet, cible: string) => void):
 		}, { signal });
 		addEventListener('pointerup', ({ clientX, clientY }) => {
 			const cible = parti ? sous(clientX, clientY) : null;
-			// Le clic qui suit un tirage ne doit rien choisir.
+			// Le clic qui suit un tirage ne doit rien choisir, ni suivre un lien.
 			if (parti) {
-				const avaler = (clic: Event) => clic.stopPropagation();
+				const avaler = (clic: Event) => { clic.stopPropagation(); clic.preventDefault(); };
 				addEventListener('click', avaler, { capture: true, once: true });
 				setTimeout(() => removeEventListener('click', avaler, { capture: true }));
 			}

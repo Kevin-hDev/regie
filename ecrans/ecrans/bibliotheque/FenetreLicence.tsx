@@ -5,6 +5,7 @@ import { useAvis } from '../../composants/Avis.tsx';
 import { Bouton } from '../../composants/Bouton.tsx';
 import { Capsule } from '../../composants/Capsule.tsx';
 import { Champ } from '../../composants/Champ.tsx';
+import { ChampDate } from '../../composants/ChampDate.tsx';
 import { Feuille } from '../../composants/Feuille.tsx';
 import { Liste } from '../../composants/Liste.tsx';
 import { usePlateforme } from '../../plateforme/contexte.tsx';
@@ -77,7 +78,7 @@ export function FenetreLicence({ element: { id, licence: notee }, quandFerme }: 
 								</div>
 							)}
 							{aPrecision(connue.licence) && <Champ nom={exigePrecision(connue.licence) ? T.PRECISION.exigee : T.PRECISION.libre} valeur={saisie.precision} quand={(precision) => changer({ precision })} max={NOM_CARACTERES} exemple={exigePrecision(connue.licence) ? T.PRECISION_EXEMPLE.exigee : T.PRECISION_EXEMPLE.libre} erreur={erreurs.precision} fige={enCours} />}
-							{aFin(connue.licence) && <Champ nom={T.FIN} valeur={saisie.fin} quand={(fin) => changer({ fin })} max={10} exemple={T.FIN_EXEMPLE} erreur={erreurs.fin} fige={enCours} />}
+							{aFin(connue.licence) && <ChampDate nom={T.FIN} valeur={{ jour: saisie.fin }} quand={({ jour = '' }) => changer({ fin: jour })} faux={{ jour: erreurs.fin }} fige={enCours} />}
 						</>
 					)}
 				</div>

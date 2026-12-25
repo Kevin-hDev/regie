@@ -8,6 +8,7 @@ import { useLecture } from './donnees/useLecture.ts';
 import { Accueil } from './ecrans/accueil/Accueil.tsx';
 import { Bibliotheque } from './ecrans/bibliotheque/Bibliotheque.tsx';
 import { rayonDe } from './ecrans/bibliotheque/rayons.ts';
+import { Calendrier } from './ecrans/calendrier/Calendrier.tsx';
 import { Erreurs } from './ecrans/erreurs/Erreurs.tsx';
 import { AtelierRefuse } from './ecrans/lancement/AtelierRefuse.tsx';
 import { Lancement } from './ecrans/lancement/Lancement.tsx';
@@ -24,6 +25,7 @@ function EcranDe({ route: { chemin, parametres } }: { route: Route }) {
 		const vue = chemin.slice('videos/'.length);
 		if (estVue(vue)) return <Videos key={vue} vue={vue} />;
 	}
+	if (chemin === 'calendrier') return <Calendrier parametres={parametres} />;
 	if (chemin === 'retours') return <Retours />;
 	if (chemin === 'erreurs') return <Erreurs />;
 	if (chemin === 'reglages') return <Reglages />;

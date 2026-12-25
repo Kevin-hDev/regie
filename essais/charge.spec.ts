@@ -96,8 +96,8 @@ test('2 000 vidéos : ouvrir, choisir, classer, filtrer, changer d’affichage, 
 	await noter('revenir à la liste', () => page.getByRole('button', { name: 'Précédent', exact: true }).click(), "document.querySelectorAll('.ligne-video').length > 10");
 	const compte = "Number(document.querySelector('.outils p').textContent.replace(/\\D/g, ''))";
 	await page.getByRole('button', { name: 'Filtres' }).click();
-	await noter('filtrer', () => page.getByRole('menuitemcheckbox', { name: 'Publiée' }).click(), `${compte} < 500`);
-	await noter('retirer le filtre', () => page.getByRole('menuitemcheckbox', { name: 'Publiée' }).click(), `${compte} > 1000`);
+	await noter('filtrer', () => page.getByRole('menuitemcheckbox', { name: 'En ligne' }).click(), `${compte} < 500`);
+	await noter('retirer le filtre', () => page.getByRole('menuitemcheckbox', { name: 'En ligne' }).click(), `${compte} > 1000`);
 	await page.keyboard.press('Escape');
 	await noter('passer en grille', () => page.getByRole('radio', { name: "Grille d'affiches" }).click(), "document.querySelector('.carte-video') !== null");
 	mesures['plus long trou, grille'] = await plusLongTrou(page.getByRole('listbox'));

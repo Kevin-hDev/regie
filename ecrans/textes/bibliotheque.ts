@@ -148,8 +148,6 @@ export const PRECISION = { exigee: 'Nom de la licence', libre: 'Précision (facu
 export const PRECISION_EXEMPLE = { exigee: 'Comme sur la page du fichier', libre: "Numéro de commande, nom de l'offre" };
 export const PRECISION_VIDE = 'Écris le nom de cette licence.';
 export const FIN = 'Dernier jour de la licence (facultatif)';
-export const FIN_EXEMPLE = 'jj/mm/aaaa';
-export const FIN_FAUSSE = "Cette date n'existe pas. Écris-la jour/mois/année, comme 31/12/2027.";
 export const NOTER_LICENCE = 'Noter cette licence';
 export const EFFACER_LICENCE = 'Effacer la licence';
 
