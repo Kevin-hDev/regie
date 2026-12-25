@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/formats", "crates/commandes"]
+members = ["crates/formats", "crates/commandes", "crates/medias", "crates/appli", "crates/banc"]
 
 [workspace.package]
 version = "0.1.0"
@@ -11,6 +11,7 @@ publish = false
 [workspace.dependencies]
 regie-formats = { path = "crates/formats" }
 regie-commandes = { path = "crates/commandes" }
+regie-medias = { path = "crates/medias" }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.151"
 ts-rs = "=12.0.1"
@@ -22,6 +23,12 @@ percent-encoding = "=2.3.2"
 rustix = { version = "=1.1.4", features = ["fs"] }
 tauri = { version = "=2.11.5", features = ["macos-private-api"] }
 tauri-build = { version = "=2.6.3", features = [] }
+tauri-plugin-dialog = "=2.7.3"
+tauri-plugin-opener = "=2.5.4"
+tauri-plugin-single-instance = "=2.4.4"
+objc2 = { version = "0.6", features = ["exception"] }
+objc2-foundation = { version = "=0.3.2", features = ["NSArray", "NSGeometry", "NSString", "NSURL"] }
+objc2-app-kit = { version = "=0.3.2", features = ["NSApplication", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSEvent", "NSImage", "NSPasteboard", "NSResponder", "NSView", "NSWindow", "NSWorkspace"] }
 
 [workspace.lints.clippy]
 unwrap_used = "deny"

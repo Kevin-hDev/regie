@@ -1,0 +1,50 @@
+//! `regie-banc --donnees <dossier> --personnel <dossier> [--port n] [--choix <dossier>] [--ecrans <dossier>] [--origine <adresse>]`
+use regie_banc::{ecouter_sur, servir, Banc};
+use regie_commandes::{Lieux, Programmes, Regie};
+use std::collections::HashMap;
+use std::io::{self, Write};
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::{env, process, thread};
+
+const OPTIONS: [&str; 6] = ["--port", "--donnees", "--personnel", "--choix", "--ecrans", "--origine"];
+
+fn lancer() -> Result<(), String> {
+    let mut donnes = HashMap::new();
+    let mut arguments = env::args().skip(1);
+    while let Some(option) = arguments.next() {
+        let valeur = arguments.next().filter(|_| OPTIONS.contains(&option.as_str())).ok_or(format!("option inconnue ou sans valeur : {option}"))?;
+        donnes.insert(option, valeur);
+    }
+    let dossier = |nom: &str| donnes.get(nom).map(PathBuf::from);
+    let lieux = Lieux {
+        donnees: dossier("--donnees").ok_or("--donnees manque")?,
+        personnel: dossier("--personnel").ok_or("--personnel manque")?,
+    };
+    let port = donnes.get("--port").map_or(Ok(0), |p| p.parse::<u16>()).map_err(|_| "--port n'est pas un numéro")?;
+    let programmes = Programmes { ffmpeg: regie_medias::trouver("ffmpeg"), ffprobe: regie_medias::trouver("ffprobe") };
+    let regie = Arc::new(Regie::ouvrir(lieux, programmes, env!("CARGO_PKG_VERSION")).map_err(|e| e.to_string())?);
+    let (ecoute, port) = ecouter_sur(port).map_err(|e| format!("port impossible à ouvrir : {e}"))?;
+    let medias = regie.clone();
+    let banc = Banc::new(regie.clone(), Box::new(move |a| medias.media(a).ok()), port, donnes.get("--origine").cloned(), dossier("--choix"), dossier("--ecrans"));
+    thread::spawn(move || {
+        if let Err(panne) = servir(ecoute, Arc::new(banc)) {
+            eprintln!("banc arrêté : {:?}", panne.kind());
+            process::exit(1);
+        }
+    });
+    writeln!(io::stdout(), "http://127.0.0.1:{port}").map_err(|e| e.to_string())?;
+    // Qui a lancé le banc ferme son entrée, ou disparaît : on s'arrête avec lui.
+    if let Err(panne) = io::copy(&mut io::stdin().lock(), &mut io::sink()) {
+        eprintln!("entrée illisible : {panne}");
+    }
+    regie.fermer();
+    Ok(())
+}
+
+fn main() {
+    if let Err(cause) = lancer() {
+        eprintln!("banc non lancé : {cause}");
+        process::exit(1);
+    }
+}

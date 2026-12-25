@@ -1,0 +1,16 @@
+fn main() {
+    // `generate_context!` exige les écrans construits. Hors publication, un dossier vide suffit à compiler et à essayer ;
+    // une publication sans écrans, elle, échoue.
+    if std::env::var("PROFILE").as_deref() != Ok("release") {
+        if let Err(panne) = std::fs::create_dir_all("../../dist") {
+            println!("cargo:warning=dossier des écrans non créé : {panne}");
+        }
+    }
+    // La liste fermée des commandes : rien d'autre n'a de permission.
+    let commandes = &["agir", "choisir_dossier", "montrer", "glisser", "ouvrir_lien"];
+    let attributs = tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(commandes));
+    if let Err(cause) = tauri_build::try_build(attributs) {
+        println!("cargo:warning={cause}");
+        std::process::exit(1);
+    }
+}

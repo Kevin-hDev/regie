@@ -1,0 +1,62 @@
+//! Ouvrir Régie avant de montrer la fenêtre. Une panne montre un message, jamais une fenêtre blanche.
+use crate::fermeture::{Fermeture, DELAI};
+use regie_commandes::{Lieux, Programmes, Regie};
+use regie_formats::{CodeErreur, Erreur};
+use std::sync::Arc;
+use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+
+pub(crate) fn preparer(appli: &AppHandle) {
+    if let Err(erreur) = ouvrir(appli) {
+        let sortie = appli.clone();
+        dire(appli, &erreur.message, move || sortie.exit(1));
+    }
+}
+
+/// Une phrase pour l'utilisateur, sans bloquer le fil de la fenêtre.
+pub(crate) fn dire(appli: &AppHandle, message: &str, suite: impl FnOnce() + Send + 'static) {
+    appli.dialog().message(message).title("Régie").kind(MessageDialogKind::Error).show(move |_| suite());
+}
+
+pub(crate) fn ramener(appli: &AppHandle) {
+    let Some(fenetre) = appli.get_webview_window("main") else { return };
+    // Pendant la fermeture, on ne fait pas réapparaître la fenêtre.
+    if appli.try_state::<Arc<Regie>>().is_none() {
+        return;
+    }
+    if let Err(cause) = fenetre.unminimize().and_then(|()| fenetre.show()).and_then(|()| fenetre.set_focus()) {
+        eprintln!("fenêtre non ramenée : {cause}");
+    }
+}
+
+fn panne(message: &str) -> Erreur {
+    Erreur::new(CodeErreur::Disque, message)
+}
+
+fn ouvrir(appli: &AppHandle) -> Result<(), Erreur> {
+    let sans_dossier = || panne("Régie ne trouve pas où ranger ses réglages. Vérifie ton compte d'utilisateur, puis relance l'appli.");
+    let chemins = appli.path();
+    let lieux = Lieux {
+        donnees: chemins.app_data_dir().map_err(|_| sans_dossier())?,
+        // Pas « Documents » : macOS en demande l'accès, et iCloud ou OneDrive le synchronisent souvent.
+        personnel: chemins.home_dir().map_err(|_| sans_dossier())?,
+    };
+    let programmes = Programmes { ffmpeg: regie_medias::trouver("ffmpeg"), ffprobe: regie_medias::trouver("ffprobe") };
+    let regie = Arc::new(Regie::ouvrir(lieux, programmes, env!("CARGO_PKG_VERSION"))?);
+    let annonce = appli.clone();
+    regie.ecouter(Box::new(move |evenement| {
+        if let Err(cause) = annonce.emit("regie", evenement) {
+            eprintln!("annonce perdue : {cause}");
+        }
+    }));
+    let (a_fermer, sortie) = (regie.clone(), appli.clone());
+    let fermeture = Fermeture::preparer(DELAI, move || a_fermer.fermer(), move || sortie.exit(0), || std::process::exit(0))
+        .map_err(|_| panne("L'ordinateur n'a plus de quoi lancer Régie. Ferme quelques applis, puis recommence."))?;
+    appli.manage(regie);
+    appli.manage(fermeture);
+    let montree = appli.get_webview_window("main").map(|f| f.show());
+    match montree {
+        Some(Ok(())) => Ok(()),
+        _ => Err(panne("La fenêtre de Régie ne s'affiche pas. Redémarre l'ordinateur, puis relance l'appli.")),
+    }
+}

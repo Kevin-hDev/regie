@@ -1,1 +1,15 @@
-{ "identifier": "fenetre", "windows": ["main"], "permissions": ["core:window:allow-start-dragging", "core:window:allow-internal-toggle-maximize"] }
+{
+	"identifier": "fenetre",
+	"windows": ["main"],
+	"permissions": [
+		"core:window:allow-start-dragging",
+		"core:window:allow-internal-toggle-maximize",
+		"core:event:allow-listen",
+		"core:event:allow-unlisten",
+		"allow-agir",
+		"allow-choisir-dossier",
+		"allow-montrer",
+		"allow-glisser",
+		"allow-ouvrir-lien"
+	]
+}
