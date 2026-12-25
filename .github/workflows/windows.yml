@@ -23,7 +23,7 @@ jobs:
           path: |
             crates/appli/programmes
             outils/programmes/licences
-          key: ffmpeg-windows-${{ hashFiles('outils/programmes/*.sh', 'outils/programmes/sources.txt') }}
+          key: ffmpeg-windows-${{ hashFiles('outils/programmes/fabriquer.sh', 'outils/programmes/prendre.sh', 'outils/programmes/sources.txt') }}
       - if: steps.garde.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update -qq
