@@ -37,6 +37,7 @@ test('au clavier : les flèches passent d’un volet à l’autre, le menu ouvre
 		await expect(onglet(page, nom)).toHaveAttribute('aria-selected', 'true');
 		await expect(page.getByRole('tabpanel', { name: nom })).toBeVisible();
 	}
+	await expect(page.locator('.onglets').getByRole('heading')).toHaveCount(0);
 	await page.keyboard.press('Tab');
 	await expect(bouton(page, 'Autres volets')).toBeFocused();
 	await page.keyboard.press('Enter');
@@ -44,6 +45,9 @@ test('au clavier : les flèches passent d’un volet à l’autre, le menu ouvre
 	await expect(page.getByRole('tabpanel', { name: 'Fichiers' })).toBeVisible();
 	await expect(page).toHaveURL(/onglet=fichiers$/);
 	await expect(page.locator('.onglets [role="tab"][aria-selected="true"]')).toHaveCount(0);
+	// Aucun des quatre noms n'est choisi : celui du volet ouvert s'écrit dessous.
+	await expect(page.locator('.onglets').getByRole('heading', { name: 'Fichiers' })).toBeVisible();
+	await capture(page, 'onglets-au-menu');
 	// Sans onglet choisi, le clavier entre encore dans la barre.
 	await bouton(page, 'Autres volets : Fichiers').focus();
 	await page.keyboard.press('Shift+Tab');

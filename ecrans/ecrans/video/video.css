@@ -7,8 +7,9 @@
 .finition > .poignee[data-vers='haut'] { grid-area: pistes; }
 /* La hauteur choisie laisse au lecteur sa place minimale, et sa part d'une petite fenêtre. */
 .finition[data-regle-pistes-haut] > .pistes { height: var(--pistes-haut); max-height: min(100dvh - var(--outils) - var(--lecteur-h-min), 55dvh); }
-.onglets { display: flex; align-items: center; gap: var(--e2); margin: var(--e4) var(--e5) 0; container-type: inline-size; }
+.onglets { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); margin: var(--e4) var(--e5) 0; container-type: inline-size; }
 .onglets > .capsule { flex: 1; min-width: 0; }
+.onglets > h2 { flex: 0 0 100%; margin-top: var(--e3); padding-inline: var(--e1); }
 /* Les quatre noms et le compte des retours prennent toute la largeur : les marges cèdent, puis la taille, jamais les mots. */
 @container (max-width: 24em) {
 	.onglets:has(.compte) > .capsule { margin-inline-start: calc(-1 * var(--e2)); }

@@ -1,4 +1,4 @@
-// Les volets de la vidéo : les quatre du montage côte à côte, les autres dans un menu à côté.
+// Les volets de la vidéo : les quatre du montage côte à côte, les autres dans un menu à côté. Ouvert, l'un de ceux-là s'écrit dessous.
 import { Ellipsis } from 'lucide-react';
 import { Capsule } from '../../composants/Capsule.tsx';
 import { Menu } from '../../composants/Menu.tsx';
@@ -22,6 +22,7 @@ export function Onglets({ volet, onglet, choisir, retours }: Props) {
 		<div className="onglets">
 			<Capsule pleine nom={T.VOLETS} onglets={volet} valeur={auMenu === undefined ? (onglet as (typeof COTE_A_COTE)[number]) : null} quand={choisir} choix={COTE_A_COTE.map((valeur) => ({ valeur, texte: T.ONGLETS[valeur], compte: valeur === 'retours' ? retours : undefined }))} />
 			<Menu nom={auMenu === undefined ? T.AUTRES_VOLETS : T.autreVolet(T.ONGLETS[auMenu])} icone={Ellipsis} actif={auMenu !== undefined} sections={[{ unSeul: true, entrees: AU_MENU.map((nom) => ({ cle: nom, texte: T.ONGLETS[nom], coche: nom === onglet, faire: () => choisir(nom) })) }]} />
+			{auMenu !== undefined && <h2>{T.ONGLETS[auMenu]}</h2>}
 		</div>
 	);
 }
