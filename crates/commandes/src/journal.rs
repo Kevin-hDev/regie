@@ -5,7 +5,7 @@ use regie_formats::bornes::JOURNAL_OCTETS;
 use regie_formats::Id;
 use serde::Serialize;
 use std::fs::{self, OpenOptions};
-use std::io::Write;
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -73,13 +73,20 @@ impl Journal {
         }
         let mut texte = serde_json::to_vec(&Datee { t: maintenant(), ligne })?;
         texte.push(b'\n');
-        let taille = fs::metadata(&self.chemin).map_or(0, |m| m.len());
+        let taille = match fs::metadata(&self.chemin) {
+            Ok(infos) if infos.is_file() => infos.len(),
+            // Écrire dans un tube attendrait pour toujours, et toute l'appli avec.
+            Ok(_) => return Err(std::io::ErrorKind::InvalidInput.into()),
+            Err(_) => 0,
+        };
         if taille + texte.len() as u64 > self.borne {
             // On garde la fin, à partir d'une ligne entière.
-            let ancien = fs::read(&self.chemin)?;
-            let debut = ancien.len().saturating_sub(self.borne as usize / 2);
-            let coupe = ancien[debut..].iter().position(|&o| o == b'\n').map_or(ancien.len(), |i| debut + i + 1);
-            let mut garde = ancien[coupe..].to_vec();
+            let mut ancien = fs::File::open(&self.chemin)?;
+            ancien.seek(SeekFrom::Start(taille.saturating_sub(self.borne / 2)))?;
+            let mut fin = Vec::new();
+            ancien.take(self.borne / 2).read_to_end(&mut fin)?;
+            let coupe = fin.iter().position(|&o| o == b'\n').map_or(fin.len(), |i| i + 1);
+            let mut garde = fin.split_off(coupe);
             garde.extend_from_slice(&texte);
             return ecrire(&self.chemin, &garde);
         }

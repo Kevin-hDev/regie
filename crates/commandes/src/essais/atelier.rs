@@ -237,6 +237,40 @@ fn des_reglages_illisibles_sont_mis_de_cote() {
     assert!(banc.chemin("ordi/reglages.illisible.json").exists());
 }
 
+/// Huit gigaoctets annoncés et vides : les lire en entier prendrait la mémoire de l'ordinateur.
+fn geant(chemin: &std::path::Path) {
+    fs::create_dir_all(chemin.parent().unwrap()).unwrap();
+    fs::File::create(chemin).unwrap().set_len(8 << 30).unwrap();
+}
+
+#[test]
+fn des_fichiers_geants_ne_se_lisent_pas_en_entier() {
+    let banc = Banc::nu();
+    for nom in ["reglages.json", "mesures.json", "journal.jsonl"] {
+        geant(&banc.chemin(&format!("ordi/{nom}")));
+    }
+    let regie = ouvrir(banc.dossier.path(), "ordi");
+    assert!(demarrage(&regie).atelier.is_none());
+    assert_eq!(fs::metadata(banc.chemin("ordi/reglages.illisible.json")).unwrap().len(), 8 << 30);
+    assert!(fs::metadata(banc.chemin("ordi/journal.jsonl")).unwrap().len() < regie_formats::bornes::JOURNAL_OCTETS);
+}
+
+#[cfg(unix)]
+#[test]
+fn un_tube_a_la_place_du_journal_ou_des_reglages_ne_fige_rien() {
+    use super::fabrique::{sans_figer, tube};
+    let banc = Banc::nu();
+    let journal = banc.chemin("ordi/journal.jsonl");
+    // Ouvrir Régie a pu écrire une première ligne.
+    fs::remove_file(&journal).ok();
+    tube(&journal);
+    sans_figer(&banc, json!({ "type": "demarrage" }), &journal).unwrap();
+    let reglages = banc.chemin("autre/reglages.json");
+    fs::create_dir_all(banc.chemin("autre")).unwrap();
+    tube(&reglages);
+    assert!(crate::reglages::lire(&banc.chemin("autre")).unwrap().1);
+}
+
 #[test]
 fn une_version_plus_recente_est_en_lecture_seule() {
     let mut banc = Banc::pret();

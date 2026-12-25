@@ -1,4 +1,5 @@
 //! Ce qu'on sait déjà des fichiers, gardé d'un lancement à l'autre dans `mesures.json`. Le perdre ne coûte que de remesurer.
+use crate::chemins::lire_borne;
 use crate::ecriture::ecrire;
 use regie_formats::Mesures;
 use serde::{Deserialize, Serialize};
@@ -9,6 +10,8 @@ use std::path::{Path, PathBuf};
 /// À changer avec ce qu'on demande à FFprobe : tout sera remesuré.
 pub(super) const RECETTE: &str = "mesures 1";
 const CONNUES_MAX: usize = 20_000;
+/// Trois mille octets par fichier connu : bien plus que ce que Régie écrit.
+const OCTETS_MAX: u64 = CONNUES_MAX as u64 * 3000;
 const VERSION: u32 = 1;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -46,7 +49,7 @@ pub(super) struct Connues {
 
 impl Connues {
     pub(super) fn lire(lieu: PathBuf) -> Self {
-        let lu = std::fs::read(&lieu).and_then(|octets| Ok(serde_json::from_slice::<Fichier>(&octets)?));
+        let lu = lire_borne(&lieu, OCTETS_MAX).and_then(|octets| Ok(serde_json::from_slice::<Fichier>(&octets)?));
         let par_cle = match lu {
             Ok(fichier) if fichier.version == VERSION => fichier.mesures,
             Ok(_) => HashMap::new(),
