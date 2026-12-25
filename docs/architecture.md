@@ -48,6 +48,34 @@ impl Regie {
 
 Quatre gestes n'y passent pas, parce qu'ils appartiennent à la machine : choisir un dossier, montrer un fichier, glisser un fichier dehors, ouvrir un lien `https`.
 
+### Vue des écrans
+
+`ecrans/plateforme/plateforme.ts` a deux réalisations, `fenetre.ts` et `banc.ts`, choisies au démarrage selon la présence de Tauri.
+
+```ts
+type Donnees<T extends Action['type']> = Extract<Reponse, { type: T }>['donnees'];
+
+interface Plateforme {
+  agir<T extends Action['type']>(action: Extract<Action, { type: T }>): Promise<Donnees<T>>; // rejette une ErreurRegie
+  ecouter(oreille: (evenement: Evenement) => void): () => void;
+  media(adresse: string): string;
+  choisirDossier(): Promise<string | null>; // un `lieu` déjà autorisé
+  quandDepot(oreille: (lieux: string[]) => void): () => void;
+  montrer(video: Id, chemin: string): Promise<void>;
+  glisser(video: Id, chemins: string[]): Promise<void>;
+  ouvrirLien(adresse: string): Promise<void>;
+}
+```
+
+| Geste | Fenêtre (Tauri) | Banc (`http://127.0.0.1:<port>`) |
+|---|---|---|
+| `agir` | commande `agir { action }` | `POST /agir`, l'action en JSON ; 200 et la `Reponse`, ou 400 et l'`Erreur` |
+| `ecouter` | événement `regie` | `GET /evenements` (flux d'événements du navigateur) |
+| `media` | `convertFileSrc(adresse, 'regie')` | `/m/<jeton>`, avec plages d'octets |
+| `choisirDossier` | commande `choisir_dossier` | `POST /choisir` : rend le dossier donné au lancement du banc (`--choix`) |
+| `quandDepot` | événement de dépôt de Tauri, passé par `autoriser` | `POST /deposer`, appelé par les essais ; annoncé dans le flux d'événements |
+| `montrer`, `glisser`, `ouvrirLien` | commandes `montrer`, `glisser`, `ouvrir_lien` | `POST /geste` : noté, relu par les essais avec `GET /gestes` |
+
 **Adresse de média** : `m/<jeton>`, le jeton étant fabriqué par `commandes` pour un fichier précis et gardé en mémoire (20 000 au plus, les plus anciens retirés). L'écran n'y voit aucun chemin et ne peut pas en inventer. La fenêtre et le banc y ajoutent leur début d'adresse et servent des plages d'octets, par morceaux de 1 Mo.
 
 ## Sur le disque
