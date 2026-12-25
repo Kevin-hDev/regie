@@ -1,8 +1,9 @@
 .liste { padding: var(--e2) var(--e4) var(--e8); }
 .liste > li { display: flex; align-items: center; min-height: var(--ligne-liste); padding: 0 var(--e6); border-radius: var(--rayon); }
-.liste:not(.virtuelle) > li:nth-child(odd), .liste.virtuelle > li[data-impair] { background: var(--rayure); }
-.liste > li:hover, .liste.virtuelle > li:hover { background: var(--survol); }
-.liste > li[aria-selected='true'], .liste.virtuelle > li[aria-selected='true'] { background: var(--ligne); color: var(--encre-forte); }
+/* `:where` : la rayure cède au survol et au choix. */
+.liste:where(:not(.virtuelle)) > li:where(:nth-child(odd)), .liste:where(.virtuelle) > li:where([data-impair]) { background: var(--rayure); }
+.liste > li:hover { background: var(--survol); }
+.liste > li[aria-selected='true'] { background: var(--ligne); color: var(--encre-forte); }
 .liste > li[aria-selected='true'] .discret { color: var(--encre-choisie); }
 .liste > li:focus-visible, .grille > li:focus-visible { outline-offset: calc(-1 * var(--e1)); }
 .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--affiche-grille), 1fr)); gap: var(--e8) var(--e7); padding: var(--e8) var(--e9); }

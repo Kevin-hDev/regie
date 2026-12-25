@@ -69,8 +69,6 @@ textarea.saisie { resize: vertical; line-height: 1.45; }
 .choix-licence > div { height: min(52dvh, var(--lecture-l)); }
 .choix-licence .liste { padding: 0; }
 .choix-licence .liste > li { min-height: var(--ligne-tableau); padding-block: var(--e2); }
-/* Provisoire : dans liste.css, la rayure l'emporte sur le choix quand la liste n'est pas virtuelle. À retirer une fois corrigé là-bas. */
-.choix-licence .liste > li[aria-selected='true'] { background: var(--ligne); }
 .licence-lue { display: grid; gap: var(--e6); align-content: start; padding: var(--e2); }
 .licence-lue > .bouton { justify-self: start; }
 .refuses { display: grid; gap: var(--e5); }

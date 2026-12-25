@@ -55,10 +55,11 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::EcrireLegende { video, reseau, texte } => Reponse::EcrireLegende(legendes::ecrire(etat.atelier(donnees)?, &video, reseau, texte)?),
         Action::Historique { .. } => Reponse::Historique(historique::liste(etat.atelier(donnees)?, &sources)?),
         Action::Annuler { action } => Reponse::Annuler(historique::annuler(etat.atelier(donnees)?, &sources, action)?),
+        // Provisoire, jusqu'à ce que la bibliothèque sache ajouter : rien n'y entre, elle est vide.
+        Action::Bibliotheque {} => Reponse::Bibliotheque(Vec::new()),
         // Pas encore construites.
         Action::Retablir { .. }
         | Action::RevenirA { .. }
-        | Action::Bibliotheque {}
         | Action::Element { .. }
         | Action::AjouterElements { .. }
         | Action::ModifierElement { .. }
