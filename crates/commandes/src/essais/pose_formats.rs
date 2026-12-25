@@ -1,11 +1,12 @@
 //! Les vidéos telles qu'elles arrivent : caméra, téléphone, montage, web. L'image passe d'un fichier à l'autre sans y toucher.
+use super::plateau::FFPROBE;
 use super::studio::{ecouter, instant_du_pic, partie, piste, Studio};
 use super::*;
 use regie_formats::{Partie, Volume};
 use std::process::Command;
 
 fn sonder(chemin: &Path, champ: &str) -> String {
-    let lu = Command::new("/opt/homebrew/bin/ffprobe").args(["-v", "error", "-select_streams", "v:0", "-show_entries", champ, "-of", "csv=p=0"]).arg(chemin).output().unwrap().stdout;
+    let lu = Command::new(FFPROBE).args(["-v", "error", "-select_streams", "v:0", "-show_entries", champ, "-of", "csv=p=0"]).arg(chemin).output().unwrap().stdout;
     String::from_utf8(lu).unwrap().trim().to_owned()
 }
 
@@ -13,6 +14,7 @@ fn sonder(chemin: &Path, champ: &str) -> String {
 const DEPART: &str = "-f lavfi -i testsrc2=s=160x90:r=25:d=4 -f lavfi -i aevalsrc=exprs='if(eq(n\\,72000)\\,0.9\\,0.0005*sin(n/20))':s=48000:d=4";
 
 #[test]
+#[cfg_attr(windows, ignore = "le FFmpeg livré lit ces formats, il ne sait pas les fabriquer")]
 fn chaque_format_garde_son_image_et_l_instant_de_sa_voix() {
     let mut studio = Studio::nouveau();
     let doux = studio.morceau("doux", "sine=f=300:r=48000:d=9");

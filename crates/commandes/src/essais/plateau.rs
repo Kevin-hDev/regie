@@ -5,8 +5,9 @@ use regie_formats::{Evenement, EtatTravail, GenreTravail, Travail, VideoDetail, 
 use std::process::{Command, Stdio};
 use std::sync::{mpsc, OnceLock};
 
-pub(super) const FFMPEG: &str = "/opt/homebrew/bin/ffmpeg";
-const FFPROBE: &str = "/opt/homebrew/bin/ffprobe";
+/// Ceux du `PATH`, donc ceux qu'on y met pour l'essai : livrés avec l'appli, ou installés.
+pub(crate) const FFMPEG: &str = "ffmpeg";
+pub(crate) const FFPROBE: &str = "ffprobe";
 
 pub(super) fn programmes() -> Programmes {
     Programmes { ffmpeg: Some(FFMPEG.into()), ffprobe: Some(FFPROBE.into()), ..Default::default() }

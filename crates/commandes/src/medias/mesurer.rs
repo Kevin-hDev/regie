@@ -160,7 +160,7 @@ pub(crate) fn couleurs_ordinaires(programmes: &Programmes, chemin: &Path, arret:
 
 fn sonder(programmes: &Programmes, chemin: &Path, arret: &AtomicBool) -> Result<Vec<u8>, Echec> {
     let mut commande = programmes.ffprobe().map_err(|_| Echec::Absent)?;
-    commande.args(["-of", "json", "-show_entries", CHAMPS]).arg(chemin);
+    commande.args(super::lecteur(chemin)).args(["-of", "json", "-show_entries", CHAMPS]).arg(chemin);
     let mut json = Vec::new();
     executer(commande, DUREE_MAX, arret, |morceau| json.extend_from_slice(morceau))?;
     Ok(json)
@@ -185,7 +185,7 @@ pub(crate) fn mesurer(programmes: &Programmes, chemin: &Path, arret: &AtomicBool
 /// La durée comptée en lisant tout le fichier, sans rien décoder.
 fn parcourir(programmes: &Programmes, chemin: &Path, arret: &AtomicBool) -> Result<f64, Echec> {
     let mut commande = programmes.ffmpeg().map_err(|_| Echec::Absent)?;
-    commande.args(["-nostats", "-progress", "pipe:1", "-i"]).arg(chemin).args(["-map", "0:V:0?", "-map", "0:a:0?", "-c", "copy", "-f", "null", "-"]);
+    commande.args(super::lecteur(chemin)).args(["-nostats", "-progress", "pipe:1", "-i"]).arg(chemin).args(["-map", "0:V:0?", "-map", "0:a:0?", "-c", "copy", "-f", "null", "-"]);
     let (mut avance, mut duree_s) = (Avance::default(), 0.0);
     executer(commande, patience(0.0), arret, |morceau| duree_s = avance.lire(morceau).unwrap_or(duree_s))?;
     positif(duree_s).ok_or(Echec::Refuse)

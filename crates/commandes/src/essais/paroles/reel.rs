@@ -10,7 +10,7 @@ const DIT: &str = "Bonjour à tous. Aujourd'hui, on plante des radis sur le balc
 #[ignore = "demande whisper-cli, son modèle de 1,6 Go et `say`"]
 fn une_vraie_voix_devient_le_bon_texte_avec_des_mots_dates() {
     let modele = PathBuf::from(std::env::var_os("REGIE_MODELE").expect("REGIE_MODELE : le chemin du modèle"));
-    let banc = Banc::avec(Programmes { whisper: Some("/opt/homebrew/bin/whisper-cli".into()), ..programmes() });
+    let banc = Banc::avec(Programmes { whisper: Some("whisper-cli".into()), ..programmes() });
     let voix = banc.chemin("voix.aiff");
     assert!(Command::new("say").args(["-v", "Thomas", "-o"]).arg(&voix).arg(DIT).status().unwrap().success());
     // Six secondes de silence avant, vingt après : c'est là que whisper invente.

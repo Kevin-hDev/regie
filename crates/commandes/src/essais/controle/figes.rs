@@ -33,6 +33,7 @@ fn figes(films: &[(&str, &str)]) -> Vec<Vec<(f64, f64)>> {
 
 /// Un fichier exporté varie un peu d'une image à l'autre, même quand rien ne bouge, et saute à chaque image complète.
 #[test]
+#[cfg_attr(windows, ignore = "le FFmpeg livré lit ces formats, il ne sait pas les fabriquer")]
 fn une_image_arretee_se_voit_entiere_quel_que_soit_l_export() {
     let image = "testsrc2=s=1080x1920:r=30:d=4,noise=alls=8,setpts=PTS+5/TB*gte(T\\,2),fps=30";
     let films: Vec<_> = EXPORTS.iter().map(|export| (image, *export)).collect();
@@ -42,6 +43,7 @@ fn une_image_arretee_se_voit_entiere_quel_que_soit_l_export() {
 }
 
 #[test]
+#[cfg_attr(windows, ignore = "le FFmpeg livré lit ces formats, il ne sait pas les fabriquer")]
 fn un_petit_objet_qui_bouge_n_est_jamais_une_image_arretee() {
     let image = "color=gray:s=1080x1920:r=30:d=5,noise=alls=8[fond];color=white:s=40x40:r=30:d=5[objet];[fond][objet]overlay=x=100+20*t:y=900";
     let films: Vec<_> = EXPORTS.iter().map(|export| (image, *export)).collect();

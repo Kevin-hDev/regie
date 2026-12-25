@@ -1,6 +1,6 @@
 //! Ce que la pose refuse, et ce qu'elle laisse derrière elle quand elle ne va pas au bout : rien.
 use super::fabrique::attendre;
-use super::plateau::{ffmpeg_sans_place, script};
+use super::plateau::{ffmpeg_sans_place, script, FFMPEG};
 use super::studio::{partie, piste, Studio};
 use super::*;
 use crate::pose::place_libre;
@@ -14,8 +14,7 @@ const MUET: &str = "Aucune musique ne s'entend : tout est muet à cet endroit, o
 fn piege(studio: &mut Studio, motif: &str, lignes: &str) -> PathBuf {
     let (faux, numeros) = (studio.banc.chemin("ffmpeg"), studio.banc.chemin("numeros"));
     fs::write(&numeros, "").unwrap();
-    let vrai = "/opt/homebrew/bin/ffmpeg";
-    studio.programmes.ffmpeg = Some(script(&faux, &format!("echo $$ >> '{}'\ncase \"$*\" in *{motif}*)\n{lignes}\n;; esac\nexec {vrai} \"$@\"", numeros.display())));
+    studio.programmes.ffmpeg = Some(script(&faux, &format!("echo $$ >> '{}'\ncase \"$*\" in *{motif}*)\n{lignes}\n;; esac\nexec {FFMPEG} \"$@\"", numeros.display())));
     numeros
 }
 

@@ -1,6 +1,6 @@
 //! Ce que la bibliothèque montre : adresses, vignettes, et ce qu'elle annonce.
 use super::collection::{image, son};
-use super::plateau::programmes;
+use super::plateau::{fabriquer, programmes};
 use super::*;
 use regie_formats::{Alerte, CodeErreur, EtatTravail, Evenement};
 
@@ -19,9 +19,7 @@ fn taille(png: &Path) -> (u32, u32) {
 fn transparente(banc: &Banc, relatif: &str) {
     let chemin = banc.chemin(relatif);
     fs::create_dir_all(chemin.parent().unwrap()).unwrap();
-    let mut commande = programmes().ffmpeg().unwrap();
-    commande.args(["-v", "error", "-f", "lavfi", "-i", "color=c=red@0.0:s=1200x600,format=rgba", "-frames:v", "1"]).arg(chemin);
-    assert!(commande.status().unwrap().success());
+    fabriquer(&chemin, "-f lavfi -i color=c=red@0.0:s=1200x600,format=rgba -frames:v 1");
 }
 
 #[test]
@@ -61,10 +59,10 @@ fn une_image_que_ffmpeg_refuse_n_est_essayee_qu_une_fois() {
     banc.regie = ouvrir_avec(banc.dossier.path(), "ordi", programmes());
     banc.bibliotheque();
     banc.au_calme();
-    let recu = banc.ecouter();
+    // La dernière annonce du premier essai peut arriver après sa fin : on compte les travaux, pas les annonces.
+    let essais = banc.travaux().len();
     assert!(banc.bibliotheque()[0].vignette.is_none());
-    banc.au_calme();
-    assert_eq!(recu.try_iter().count(), 0);
+    assert_eq!((essais, banc.travaux().len()), (1, 1));
 }
 
 #[test]
@@ -83,9 +81,8 @@ fn un_format_que_la_fenetre_ne_montre_pas_a_une_vignette_mais_pas_d_adresse() {
 #[test]
 fn une_photo_heic_se_voit_en_entier() {
     let banc = Banc::avec(programmes());
-    let mut commande = programmes().ffmpeg().unwrap();
     fs::create_dir(banc.chemin("images")).unwrap();
-    assert!(commande.args(["-v", "error", "-f", "lavfi", "-i", "testsrc2=s=1600x1200", "-frames:v", "1"]).arg(banc.chemin("images/p.png")).status().unwrap().success());
+    fabriquer(&banc.chemin("images/p.png"), "-f lavfi -i testsrc2=s=1600x1200 -frames:v 1");
     let sips = std::process::Command::new("/usr/bin/sips").args(["-s", "format", "heic"]).arg(banc.chemin("images/p.png")).arg("--out").arg(banc.chemin("images/p.heic")).output().unwrap();
     assert!(sips.status.success());
     banc.ajouter_elements("image", &["images/p.heic"]);

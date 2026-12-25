@@ -137,6 +137,7 @@ fn un_son_plus_court_que_l_image_se_tire_et_un_fichier_tronque_reste_refuse() {
 
 /// Un enregistrement de navigateur ne porte pas sa durée : elle se compte en le parcourant.
 #[test]
+#[cfg_attr(windows, ignore = "le FFmpeg livré lit ces formats, il ne sait pas les fabriquer")]
 fn un_fichier_sans_duree_ecrite_se_mesure_et_se_convertit() {
     let banc = banc(programmes());
     let direct = media_source(&banc, "direct.webm", "-f lavfi -i testsrc2=s=160x90:r=25:d=3 -f lavfi -i sine=d=3 -c:v libvpx -c:a libopus -live 1 -f webm");

@@ -1,6 +1,6 @@
 //! Lancer FFmpeg sur un fichier, suivre son avancée, puis relire ce qu'il a écrit.
 use crate::erreurs::refus;
-use crate::medias::{duree_des_pistes, mesurer, patience, taille_vue, Avance};
+use crate::medias::{duree_des_pistes, lecteur, mesurer, patience, taille_vue, Avance};
 use crate::programmes::{executer, Echec};
 use crate::travaux::Suivi;
 use crate::Programmes;
@@ -23,7 +23,7 @@ pub(super) struct Ouvrage<'o> {
 pub(super) fn conduire(programmes: &Programmes, ouvrage: &Ouvrage<'_>, suivi: &Suivi<'_>) -> Result<(), Erreur> {
     let Ouvrage { entree, arguments, sortie, duree_s } = *ouvrage;
     let mut commande = programmes.ffmpeg()?;
-    commande.args(["-nostats", "-stats_period", "1", "-progress", "pipe:1", "-i"]).arg(entree).args(arguments).arg(sortie);
+    commande.args(lecteur(entree)).args(["-nostats", "-stats_period", "1", "-progress", "pipe:1", "-i"]).arg(entree).args(arguments).arg(sortie);
     let mut avance = Avance::default();
     executer(commande, patience(duree_s.unwrap_or(0.0)), suivi.arret, |morceau| {
         if let (Some(fait), Some(total)) = (avance.lire(morceau), duree_s) {

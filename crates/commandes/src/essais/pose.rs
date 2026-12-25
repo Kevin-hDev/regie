@@ -1,4 +1,5 @@
 //! La version finale telle qu'on l'entend : niveaux, hauteur, recollage, instants, et image intacte.
+use super::plateau::{FFMPEG, FFPROBE};
 use super::studio::{db, ecouter, frequence, instant_du_pic, note, partie, piste, Studio};
 use super::*;
 use regie_formats::{Partie, Piste, PointVolume, Volume};
@@ -87,8 +88,8 @@ fn ce_qui_est_pose_a_une_seconde_s_entend_a_cette_seconde() {
 
 /// L'empreinte de l'image et sa durée, par un autre chemin que celui de l'appli.
 fn image(chemin: &Path) -> (Vec<u8>, f64) {
-    let empreinte = Command::new("/opt/homebrew/bin/ffmpeg").args(["-v", "error", "-i"]).arg(chemin).args(["-map", "0:v:0", "-c", "copy", "-f", "md5", "-"]).output().unwrap().stdout;
-    let duree = Command::new("/opt/homebrew/bin/ffprobe").args(["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=duration", "-of", "csv=p=0"]).arg(chemin).output().unwrap().stdout;
+    let empreinte = Command::new(FFMPEG).args(["-v", "error", "-i"]).arg(chemin).args(["-map", "0:v:0", "-c", "copy", "-f", "md5", "-"]).output().unwrap().stdout;
+    let duree = Command::new(FFPROBE).args(["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=duration", "-of", "csv=p=0"]).arg(chemin).output().unwrap().stdout;
     (empreinte, String::from_utf8(duree).unwrap().trim().parse().unwrap())
 }
 

@@ -1,5 +1,5 @@
 //! Un petit studio pour les essais de la pose : de vrais sons fabriqués, posés, puis réécoutés échantillon par échantillon.
-use super::plateau::programmes;
+use super::plateau::{programmes, FFMPEG};
 use super::*;
 use crate::fabriques::EnCours;
 use crate::pose::{poser, Demande, Morceau, Posee};
@@ -28,7 +28,7 @@ impl Studio {
     /// `arguments` : ceux de FFmpeg, séparés par des espaces.
     pub(super) fn fabriquer(&self, nom: &str, arguments: &str) -> PathBuf {
         let sortie = self.banc.chemin("videos").join(nom);
-        let fait = Command::new("/opt/homebrew/bin/ffmpeg").args(["-v", "error", "-nostdin", "-y"]).args(arguments.split_whitespace()).arg(&sortie).stdin(Stdio::null()).status().unwrap();
+        let fait = Command::new(FFMPEG).args(["-v", "error", "-nostdin", "-y"]).args(arguments.split_whitespace()).arg(&sortie).stdin(Stdio::null()).status().unwrap();
         assert!(fait.success(), "{arguments}");
         sortie
     }
@@ -91,7 +91,7 @@ pub(super) fn piste(parties: Vec<Partie>) -> Piste {
 
 /// Le premier son d'un fichier : la voie de gauche, à 48 000 Hz.
 pub(super) fn ecouter(chemin: &Path) -> Vec<f32> {
-    let lu = Command::new("/opt/homebrew/bin/ffmpeg").args(["-v", "error", "-nostdin", "-i"]).arg(chemin).args(["-map", "0:a:0", "-af", "pan=mono|c0=c0", "-ar", "48000", "-f", "f32le", "-"]).output().unwrap();
+    let lu = Command::new(FFMPEG).args(["-v", "error", "-nostdin", "-i"]).arg(chemin).args(["-map", "0:a:0", "-af", "pan=mono|c0=c0", "-ar", "48000", "-f", "f32le", "-"]).output().unwrap();
     assert!(lu.status.success());
     lu.stdout.as_chunks().0.iter().map(|o| f32::from_le_bytes(*o)).collect()
 }

@@ -1,5 +1,6 @@
 //! La couverture d'après chaque départ, chaque format et chaque sens de photo, relue point par point.
 use super::fabrique::tube;
+use super::plateau::FFMPEG;
 use super::studio::Studio;
 use super::*;
 use crate::couverture::{fabriquer, Depart};
@@ -8,7 +9,6 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 use std::sync::atomic::AtomicBool;
 
-const FFMPEG: &str = "/opt/homebrew/bin/ffmpeg";
 static JAMAIS: AtomicBool = AtomicBool::new(false);
 const PAS_UNE_IMAGE: &str = "Ce fichier n'est pas une image JPEG, PNG ou WebP lisible.";
 /// 60×40, rouge, le coin haut gauche bleu.

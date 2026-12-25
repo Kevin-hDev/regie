@@ -23,6 +23,7 @@ mod couverture;
 mod couvertures;
 mod creer_video;
 mod detail;
+mod entrees;
 mod envoi;
 mod envoi_fin;
 mod exemple;
@@ -53,7 +54,7 @@ mod paroles;
 mod pesee;
 #[cfg(unix)]
 mod pieges;
-mod plateau;
+pub(crate) mod plateau;
 mod porte_ia;
 mod pose;
 mod pose_formats;

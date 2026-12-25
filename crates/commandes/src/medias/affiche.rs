@@ -51,9 +51,8 @@ impl Medias {
 #[cfg(test)]
 mod essais {
     use super::*;
+    use crate::essais::plateau::FFMPEG;
     use std::process::Command;
-
-    const FFMPEG: &str = "/opt/homebrew/bin/ffmpeg";
 
     #[test]
     fn l_affiche_a_les_couleurs_de_la_video() {

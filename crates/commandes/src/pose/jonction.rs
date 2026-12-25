@@ -4,7 +4,7 @@ use super::image::{regarder, Image, Regard};
 use super::niveau::{lire, limiteur, verser, Niveau, ENTREE, MESURE};
 use super::{patience, Avancee, Demande, DEBIT_SON, F};
 use crate::erreurs::refus;
-use crate::programmes::{executer_en_flux, Echec};
+use crate::programmes::{executer_en_flux, Echec, ENTREE_SURE};
 use crate::Programmes;
 use regie_formats::{CodeErreur, Erreur};
 use std::path::Path;
@@ -16,7 +16,7 @@ const CRETE_MAX_DB: f64 = -1.0;
 /// `image` : son codec, ou rien pour un son seul. `octets_max` : au-delà, le fichier écrit n'est pas celui qu'on attend.
 pub(super) fn joindre(programmes: &Programmes, demande: &Demande<'_>, image: Option<&str>, brouillon: &mut Brouillon, gain: f64, octets_max: u64, etape: Avancee<'_>) -> Result<(), Echec> {
     let mut commande = programmes.ffmpeg().map_err(|_| Echec::Absent)?;
-    commande.arg("-y").args(ENTREE).arg("-i").arg(demande.depart).args(["-map", "0:a:0", "-map_metadata", "1"]);
+    commande.arg("-y").args(ENTREE).args(ENTREE_SURE).arg("-i").arg(demande.depart).args(["-map", "0:a:0", "-map_metadata", "1"]);
     if let Some(codec) = image {
         commande.args(["-map", "1:V:0", "-c:v", "copy", "-map_chapters", "1"]);
         if codec == "hevc" {

@@ -22,7 +22,7 @@ pub(crate) use jetons::hasard;
 pub(crate) use lecture::{filtre, preparer, Avance, ILLISIBLE};
 pub(crate) use mesurer::{couleurs_ordinaires, duree_des_pistes, mesurer, taille_vue};
 pub(crate) use onde::onde;
-pub(crate) use vignette::{de_la_famille_mp4, Image, POINTS_MAX};
+pub(crate) use vignette::{de_la_famille_mp4, lecteur, Image, POINTS_MAX};
 
 use crate::annonces::Annonces;
 use crate::cache::{cle, Cache};

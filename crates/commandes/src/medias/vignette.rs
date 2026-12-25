@@ -44,6 +44,14 @@ pub(crate) fn de_la_famille_mp4(chemin: &Path) -> io::Result<bool> {
     Ok(tete.ends_with(b"ftyp"))
 }
 
+/// À poser avant le fichier. FFmpeg prend un JPEG pour le début d'une série d'images, qu'il n'a pas le droit d'ouvrir : on le lui nomme.
+/// Un fichier qui ne s'ouvre pas, c'est FFmpeg qui le dira.
+pub(crate) fn lecteur(chemin: &Path) -> &'static [&'static str] {
+    let mut tete = [0; 3];
+    let jpeg = File::open(chemin).and_then(|mut f| f.read_exact(&mut tete)).is_ok() && tete == [0xff, 0xd8, 0xff];
+    if jpeg { &["-f", "jpeg_pipe"] } else { &[] }
+}
+
 #[derive(Default)]
 pub(super) struct Vignettes {
     attendues: BTreeMap<String, Image>,
@@ -121,7 +129,7 @@ impl Medias {
     pub(crate) fn tirer_vignette(&self, image: &Image, arret: &AtomicBool) -> Result<PathBuf, Echec> {
         let tirer = |entree: &str, sortie: &Path| {
             let mut commande = self.programmes.ffmpeg().map_err(|_| Echec::Absent)?;
-            commande.args(["-max_pixels", &POINTS_MAX.to_string(), "-i"]).arg(&image.chemin);
+            commande.args(lecteur(&image.chemin)).args(["-max_pixels", &POINTS_MAX.to_string(), "-i"]).arg(&image.chemin);
             commande.args(["-filter_complex", &format!("[{entree}]{FILTRE}"), "-frames:v", "1", "-c:v", "png", "-f", "image2pipe"]).arg(sortie);
             executer(commande, DUREE_MAX, arret, |_| {})?;
             if sortie.metadata().is_ok_and(|m| m.len() > 0) { Ok(()) } else { Err(Echec::Refuse) }

@@ -11,6 +11,15 @@ use std::sync::{Arc, Mutex};
 use std::thread::Builder;
 use std::time::{Duration, Instant};
 
+/// Avant chaque fichier que FFmpeg ouvre, le second compris : le réseau fermé, et la liste de ce qu'on sait lire. Hors de la liste,
+/// ce qui fait ouvrir d'autres fichiers que celui qu'on donne : les listes de lecture (« concat », « hls »), quel que soit leur nom,
+/// et les séries d'images (« image2 », choisi pour une image nommée « a%d.png »).
+pub(crate) const ENTREE_SURE: [&str; 4] = [
+    "-protocol_whitelist",
+    "file,pipe",
+    "-format_whitelist",
+    "mov,matroska,avi,mpegts,mpeg,mpegvideo,asf,flv,mxf,ogg,wav,mp3,aac,flac,aiff,f32le,jpeg_pipe,png_pipe,apng,webp_pipe,webp_anim,gif,bmp_pipe,tiff_pipe",
+];
 const SORTIE_MAX: usize = 10 * 1024 * 1024;
 const PLAINTES_MAX: usize = 64 * 1024;
 const MORCEAU: usize = 64 * 1024;
@@ -89,9 +98,8 @@ fn commande(programme: Option<&Path>) -> Option<Command> {
     programme.map(Command::new)
 }
 
-/// Une vidéo piégée ne peut ni appeler le réseau ni ouvrir autre chose que des fichiers.
 fn preparer(mut commande: Command) -> Command {
-    commande.args(["-v", "error", "-protocol_whitelist", "file,pipe"]);
+    commande.args(["-v", "error"]).args(ENTREE_SURE);
     commande
 }
 
