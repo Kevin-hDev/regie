@@ -4,6 +4,7 @@ import type { Cible } from './contrat/Cible.ts';
 import type { CodeErreur } from './contrat/CodeErreur.ts';
 import type { Erreur } from './contrat/Erreur.ts';
 import type { Evenement } from './contrat/Evenement.ts';
+import type { Genre } from './contrat/Genre.ts';
 import type { Reponse } from './contrat/Reponse.ts';
 
 export type Donnees<T extends Action['type']> = Extract<Reponse, { type: T }>['donnees'];
@@ -15,6 +16,8 @@ export interface Plateforme {
 	media(adresse: string): string;
 	/** Un `lieu` déjà autorisé, ou null si la personne renonce. */
 	choisirDossier(): Promise<string | null>;
+	/** Des `lieux` déjà autorisés ; vide si la personne renonce. `autre` : tous les fichiers. */
+	choisirFichiers(genre: Genre): Promise<string[]>;
 	quandDepot(oreille: (lieux: string[]) => void): () => void;
 	montrer(cible: Cible): Promise<void>;
 	glisser(cibles: Cible[]): Promise<void>;

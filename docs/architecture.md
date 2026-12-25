@@ -47,7 +47,7 @@ impl Regie {
 
 `Regie` se partage entre fils (`Send + Sync`). La fenêtre, le banc et la porte des IA appellent cette même fonction `agir`. *Une commande par action obligerait à recopier chaque signature côté écran.*
 
-Quatre gestes n'y passent pas, parce qu'ils appartiennent à la machine : choisir un dossier, montrer un fichier, glisser un fichier dehors, ouvrir un lien `https`.
+Cinq gestes n'y passent pas, parce qu'ils appartiennent à la machine : choisir un dossier, choisir des fichiers, montrer un fichier, glisser un fichier dehors, ouvrir un lien `https`.
 
 ### Vue des écrans
 
@@ -61,6 +61,7 @@ interface Plateforme {
   ecouter(oreille: (evenement: Evenement) => void): () => void;
   media(adresse: string): string;
   choisirDossier(): Promise<string | null>; // un `lieu` déjà autorisé
+  choisirFichiers(genre: Genre): Promise<string[]>; // des `lieux` déjà autorisés ; `autre` : tous les fichiers
   quandDepot(oreille: (lieux: string[]) => void): () => void;
   montrer(cible: Cible): Promise<void>;
   glisser(cibles: Cible[]): Promise<void>;
@@ -74,6 +75,7 @@ interface Plateforme {
 | `ecouter` | événement `regie` | `GET /evenements` (flux d'événements du navigateur) |
 | `media` | `convertFileSrc(adresse, 'regie')` | `/m/<jeton>`, avec plages d'octets |
 | `choisirDossier` | commande `choisir_dossier` | `POST /choisir` : rend le dossier donné au lancement du banc (`--choix`) |
+| `choisirFichiers` | commande `choisir_fichiers { genre }` | `POST /choisir-fichiers` : rend les fichiers de ce genre posés dans le dossier de `--choix` |
 | `quandDepot` | événement de dépôt de Tauri, passé par `autoriser` | `POST /deposer`, appelé par les essais ; annoncé dans le flux d'événements |
 | `montrer`, `glisser`, `ouvrirLien` | commandes `montrer`, `glisser`, `ouvrir_lien` | `POST /geste` : noté, relu par les essais avec `GET /gestes` |
 

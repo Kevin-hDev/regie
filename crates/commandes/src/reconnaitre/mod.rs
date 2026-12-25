@@ -3,6 +3,7 @@ mod genres;
 mod mots;
 mod titres;
 
+pub use genres::extensions;
 pub(crate) use genres::{affichable, genre};
 pub(crate) use mots::{compose, plier};
 pub(crate) use titres::titre;

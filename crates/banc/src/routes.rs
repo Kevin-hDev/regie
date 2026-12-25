@@ -2,7 +2,7 @@
 use crate::flux::Flux;
 use crate::reponse::{avec, vide, Sortie};
 use regie_commandes::Regie;
-use regie_formats::{CodeErreur, Erreur};
+use regie_formats::{CodeErreur, Erreur, Genre};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::VecDeque;
@@ -57,6 +57,7 @@ impl Banc {
         match (demande.method.as_str(), demande.uri.path()) {
             ("POST", "/agir") => rendre(lu(&corps).and_then(|action| self.regie.agir(action))),
             ("POST", "/choisir") => rendre(self.choisir()),
+            ("POST", "/choisir-fichiers") => rendre(lu(&corps).and_then(|genre| self.choisir_fichiers(genre))),
             ("POST", "/deposer") => rendre(lu(&corps).and_then(|lieux| self.deposer(lieux))),
             ("POST", "/geste") => rendre(lu(&corps).map(|geste| self.noter(geste))),
             ("GET", "/gestes") => rendre(Ok(self.gestes.lock().unwrap_or_else(|e| e.into_inner()).clone())),
@@ -76,6 +77,17 @@ impl Banc {
             Some(choix) => Ok(self.regie.autoriser(std::slice::from_ref(choix))?.pop()),
             None => Ok(None),
         }
+    }
+
+    /// Ceux du dossier donné au lancement, par ordre de nom ; `texte` et `autre` : tous.
+    fn choisir_fichiers(&self, genre: Genre) -> Result<Vec<String>, Erreur> {
+        let Some(choix) = &self.choix else { return Ok(Vec::new()) };
+        let extensions = regie_commandes::extensions(genre);
+        let voulu = |f: &PathBuf| f.is_file() && (extensions.is_empty() || f.extension().and_then(|e| e.to_str()).is_some_and(|e| extensions.contains(&e)));
+        let illisible = |_| Erreur::new(CodeErreur::Disque, "Le dossier de choix du banc ne se lit pas.");
+        let mut fichiers: Vec<PathBuf> = choix.read_dir().map_err(illisible)?.flatten().map(|e| e.path()).filter(voulu).collect();
+        fichiers.sort();
+        self.regie.autoriser(&fichiers)
     }
 
     fn deposer(&self, chemins: Vec<PathBuf>) -> Result<Vec<String>, Erreur> {

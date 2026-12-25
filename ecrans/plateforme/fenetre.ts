@@ -1,4 +1,4 @@
-// La fenêtre Tauri. Les quatre gestes de la machine ont chacun leur commande.
+// La fenêtre Tauri. Les cinq gestes de la machine ont chacun leur commande.
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { Evenement } from './contrat/Evenement.ts';
@@ -19,6 +19,7 @@ export function creerFenetre(): Plateforme {
 		ecouter: (oreille) => abonner<Evenement>('regie', oreille),
 		media: (adresse) => convertFileSrc(adresse, 'regie'),
 		choisirDossier: () => commande('choisir_dossier'),
+		choisirFichiers: (genre) => commande('choisir_fichiers', { genre }),
 		// L'appli autorise elle-même ce qui est déposé, puis l'annonce : les écrans ne peuvent autoriser aucun chemin.
 		quandDepot: (oreille) => abonner<string[]>('regie-depot', oreille),
 		montrer: (cible) => commande('montrer', { cible }),

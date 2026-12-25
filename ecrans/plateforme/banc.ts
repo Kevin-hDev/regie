@@ -54,6 +54,7 @@ export function creerBanc(): Plateforme {
 		ecouter: (oreille) => lire<Evenement>('message', oreille),
 		media: (adresse) => `/${adresse}`,
 		choisirDossier: () => envoyer('/choisir'),
+		choisirFichiers: (genre) => envoyer('/choisir-fichiers', genre),
 		quandDepot: (oreille) => lire<string[]>('depot', oreille),
 		montrer: (cible) => geste('montrer', { cible }),
 		glisser: (cibles) => geste('glisser', { cibles }),

@@ -1,6 +1,6 @@
 //! Ce que les écrans reçoivent. Calculé à la demande, jamais écrit sur le disque.
 use crate::{Decoupe, Exigence, Fiche, FicheAtelier, Id, ListeEtapes, Modele, MusiqueVue, Role};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
@@ -108,7 +108,7 @@ pub struct VideoVue {
     pub modifiee_le: String,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
 pub enum Genre {

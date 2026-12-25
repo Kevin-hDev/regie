@@ -8,6 +8,7 @@
 		"core:event:allow-unlisten",
 		"allow-agir",
 		"allow-choisir-dossier",
+		"allow-choisir-fichiers",
 		"allow-montrer",
 		"allow-glisser",
 		"allow-ouvrir-lien"

@@ -19,7 +19,7 @@ pub fn lancer() -> tauri::Result<()> {
         .plugin(tauri_plugin_single_instance::init(|appli, _, _| demarrage::ramener(appli)))
         .plugin(tauri_plugin_dialog::init())
         .register_asynchronous_uri_scheme_protocol("regie", medias_fenetre::recevoir)
-        .invoke_handler(tauri::generate_handler![commandes::agir, commandes::choisir_dossier, commandes::montrer, commandes::glisser, commandes::ouvrir_lien])
+        .invoke_handler(tauri::generate_handler![commandes::agir, commandes::choisir_dossier, commandes::choisir_fichiers, commandes::montrer, commandes::glisser, commandes::ouvrir_lien])
         .setup(|appli| {
             demarrage::preparer(appli.handle());
             Ok(())

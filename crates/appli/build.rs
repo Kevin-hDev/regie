@@ -7,7 +7,7 @@ fn main() {
         }
     }
     // La liste fermée des commandes : rien d'autre n'a de permission.
-    let commandes = &["agir", "choisir_dossier", "montrer", "glisser", "ouvrir_lien"];
+    let commandes = &["agir", "choisir_dossier", "choisir_fichiers", "montrer", "glisser", "ouvrir_lien"];
     let attributs = tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(commandes));
     if let Err(cause) = tauri_build::try_build(attributs) {
         println!("cargo:warning={cause}");

@@ -1,6 +1,6 @@
 //! La liste fermée de ce que les écrans peuvent appeler. Chaque travail part sur un fil à part.
 use regie_commandes::Regie;
-use regie_formats::{Action, Cible, CodeErreur, Erreur, Reponse};
+use regie_formats::{Action, Cible, CodeErreur, Erreur, Genre, Reponse};
 use regie_formats::bornes::DEPOT_FICHIERS;
 use std::sync::Arc;
 use tauri::{AppHandle, State, Url, WebviewWindow};
@@ -34,6 +34,22 @@ pub(crate) async fn choisir_dossier(appli: AppHandle, fenetre: WebviewWindow, re
         let Some(choix) = appli.dialog().file().set_parent(&fenetre).blocking_pick_folder() else { return Ok(None) };
         let chemin = choix.into_path().map_err(|_| refus(CodeErreur::HorsLimites, "Cet emplacement ne peut pas être lu. Choisis-en un autre."))?;
         Ok(regie.autoriser(&[chemin])?.pop())
+    })
+    .await
+}
+
+/// Vide si la personne renonce.
+#[tauri::command]
+pub(crate) async fn choisir_fichiers(genre: Genre, appli: AppHandle, fenetre: WebviewWindow, regie: Porte<'_>) -> Result<Vec<String>, Erreur> {
+    let regie = regie.inner().clone();
+    a_part(move || {
+        let (mut fenetre, extensions) = (appli.dialog().file().set_parent(&fenetre), regie_commandes::extensions(genre));
+        if !extensions.is_empty() {
+            fenetre = fenetre.add_filter("Fichiers", extensions);
+        }
+        let choix = fenetre.blocking_pick_files().unwrap_or_default();
+        let chemins = choix.into_iter().map(|c| c.into_path()).collect::<Result<Vec<_>, _>>();
+        regie.autoriser(&chemins.map_err(|_| refus(CodeErreur::HorsLimites, "Ces fichiers ne peuvent pas être lus. Choisis-en d'autres."))?)
     })
     .await
 }

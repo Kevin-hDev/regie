@@ -113,6 +113,14 @@ fn un_depot_est_annonce_et_les_gestes_sont_notes() {
     let (statut, erreur) = poster(banc.port, "/deposer", json!(["relatif"]));
     assert_eq!((statut, &erreur["code"]), (400, &json!("hors_limites")));
 
+    std::fs::create_dir_all(banc.dossier.path().join("atelier")).unwrap();
+    std::fs::write(banc.dossier.path().join("atelier/air.mp3"), "son").unwrap();
+    std::fs::write(banc.dossier.path().join("atelier/note.txt"), "note").unwrap();
+    let (statut, choisis) = poster(banc.port, "/choisir-fichiers", json!("son"));
+    let choisis: Vec<String> = serde_json::from_value(choisis).unwrap();
+    assert!(statut == 200 && choisis.len() == 1 && choisis[0].ends_with("air.mp3"), "{choisis:?}");
+    assert_eq!(poster(banc.port, "/choisir-fichiers", json!("autre")).1.as_array().unwrap().len(), 2);
+
     let geste = json!({"geste": "ouvrir_lien", "adresse": "https://exemple.org"});
     assert_eq!(poster(banc.port, "/geste", geste.clone()), (200, Value::Null));
     let (_, _, gestes) = demander(banc.port, "GET /gestes", "", "");

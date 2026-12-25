@@ -7,6 +7,16 @@ const VIDEOS: [&str; 15] = ["mp4", "mov", "m4v", "mkv", "webm", "avi", "mts", "m
 const SONS: [&str; 10] = ["mp3", "wav", "m4a", "aac", "flac", "ogg", "opus", "aif", "aiff", "wma"];
 const IMAGES: [&str; 11] = ["jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "avif", "tif", "tiff", "bmp"];
 
+/// Ce qu'une fenêtre de choix montre pour ce genre ; vide : tous les fichiers.
+pub fn extensions(genre: Genre) -> &'static [&'static str] {
+    match genre {
+        Genre::Video => &VIDEOS,
+        Genre::Son => &SONS,
+        Genre::Image => &IMAGES,
+        Genre::Texte | Genre::Autre => &[],
+    }
+}
+
 fn parmi(chemin: &Path, extensions: &[&str]) -> bool {
     chemin.extension().and_then(|e| e.to_str()).is_some_and(|e| extensions.iter().any(|x| x.eq_ignore_ascii_case(e)))
 }

@@ -38,6 +38,7 @@ use annonces::Annonces;
 use etat::Etat;
 use journal::{Journal, Ligne};
 use medias::Medias;
+pub use reconnaitre::extensions;
 use regie_formats::{Action, Cible, CodeErreur, Erreur, Evenement, Id, Reponse};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
