@@ -1,5 +1,5 @@
 //! Où une source peut être, et où chacune est sur cet ordinateur.
-use crate::atelier::Atelier;
+use crate::atelier::{Atelier, VIDEOS};
 use crate::erreurs::{disque, refus};
 use crate::etat::Etat;
 use crate::reglages::ecrire_reglages;
@@ -10,9 +10,6 @@ use std::path::{Path, PathBuf};
 
 /// Les emplacements de sources retirées restent notés pour l'annulation, jusqu'à ce nombre en tout.
 const EMPLACEMENTS_MAX: usize = 10 * SOURCES_MAX;
-
-/// Le dossier où Régie copie ce qu'on lui dépose, dans l'atelier.
-pub(super) const VIDEOS: &str = "Videos";
 
 fn invalide(message: &str) -> Erreur {
     refus(CodeErreur::DemandeInvalide, message)

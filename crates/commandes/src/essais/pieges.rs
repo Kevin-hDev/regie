@@ -1,0 +1,184 @@
+//! Un atelier reçu de quelqu'un d'autre : rien n'est lu, écrit ni effacé hors de lui, et rien n'y fige l'appli.
+use super::fabrique::{sans_figer, tube};
+use super::*;
+use regie_formats::{CodeErreur, Demarrage};
+use std::os::unix::fs::symlink;
+
+fn pret() -> (Banc, Id) {
+    let banc = Banc::pret();
+    let id = banc.poser_fiches(1).remove(0);
+    fs::write(banc.chemin("videos/v0/s.txt"), "avant").unwrap();
+    (banc, id)
+}
+
+/// Le vrai morceau part dehors, avec ce que l'utilisateur y a déjà ; un lien prend sa place.
+fn detourner(banc: &Banc, morceau: &str, deja_la: impl Fn(usize) -> String) {
+    let (place, dehors) = (banc.chemin("Regie").join(morceau), banc.chemin("dehors"));
+    if place.exists() {
+        fs::rename(&place, &dehors).unwrap();
+    } else {
+        fs::create_dir_all(place.parent().unwrap()).unwrap();
+        fs::create_dir(&dehors).unwrap();
+    }
+    if dehors.is_dir() {
+        (0..150).for_each(|i| fs::write(dehors.join(deja_la(i)), "à moi").unwrap());
+    }
+    symlink(&dehors, place).unwrap();
+}
+
+fn rouvrir(banc: &mut Banc) -> Result<Reponse, Erreur> {
+    banc.regie = ouvrir(banc.dossier.path(), "ordi");
+    banc.agir(json!({ "type": "demarrage" }))
+}
+
+fn renommer(banc: &Banc, id: &Id) -> Result<Reponse, Erreur> {
+    banc.agir(json!({ "type": "renommer", "video": id, "titre": "Neuf" }))
+}
+
+fn versions(id: &Id) -> String {
+    format!("textes/{id}/{}", &crate::reperes::empreinte(b"v0/s.txt")[..32])
+}
+
+#[test]
+fn un_atelier_dont_un_morceau_est_un_lien_ne_s_ouvre_pas() {
+    for morceau in ["atelier.json", ".verrou", "fiches", "historique", "textes", "Videos"] {
+        let (mut banc, _) = pret();
+        banc.regie.fermer();
+        detourner(&banc, morceau, |i| format!("IMG_{i:04}.jpg"));
+        let avant = banc.photo("dehors");
+        let refus = rouvrir(&mut banc).map(|_| morceau).unwrap_err();
+        assert_eq!(refus.code, CodeErreur::HorsLimites, "{morceau}");
+        assert!(!refus.message.contains(['/', '\\']) && refus.message.contains("sauvegarde"), "{refus}");
+        assert_eq!(banc.photo("dehors"), avant, "{morceau}");
+        // Remis en place, l'atelier s'ouvre comme avant.
+        fs::remove_file(banc.chemin("Regie").join(morceau)).unwrap();
+        fs::rename(banc.chemin("dehors"), banc.chemin("Regie").join(morceau)).unwrap();
+        rouvrir(&mut banc).unwrap();
+    }
+}
+
+#[test]
+fn un_morceau_ne_se_nomme_jamais_par_un_chemin_qui_sort() {
+    let (banc, _) = pret();
+    for faux in ["", "..", "../dehors.json", "fiches/../../dehors.json", "/dehors.json", "fiches/\0.json"] {
+        assert_eq!(crate::chemins::morceau(&banc.chemin("Regie"), faux, crate::chemins::Sorte::Fichier).unwrap_err().code, CodeErreur::HorsLimites, "{faux:?}");
+    }
+}
+
+#[test]
+fn un_verrou_en_lien_ne_cree_rien_hors_de_l_atelier() {
+    let (mut banc, _) = pret();
+    banc.regie.fermer();
+    fs::remove_file(banc.chemin("Regie/.verrou")).unwrap();
+    symlink(banc.chemin("cree"), banc.chemin("Regie/.verrou")).unwrap();
+    assert_eq!(code(rouvrir(&mut banc)), CodeErreur::HorsLimites);
+    // Un dossier qui ne contient que ce piège passe pour vide : on y créerait un atelier.
+    fs::create_dir(banc.chemin("vide")).unwrap();
+    symlink(banc.chemin("cree"), banc.chemin("vide/.verrou")).unwrap();
+    let lieu = banc.autoriser("vide");
+    assert_eq!(code(banc.agir(json!({ "type": "choisir_atelier", "lieu": lieu, "modele": "vide" }))), CodeErreur::HorsLimites);
+    assert!(!banc.chemin("cree").exists());
+}
+
+#[test]
+fn un_verrou_qui_est_un_tube_ne_fige_pas_l_ouverture() {
+    let (mut banc, _) = pret();
+    banc.regie.fermer();
+    let piege = banc.chemin("Regie/.verrou");
+    fs::remove_file(&piege).unwrap();
+    tube(&piege);
+    banc.regie = ouvrir(banc.dossier.path(), "ordi");
+    assert_eq!(code(sans_figer(&banc, json!({ "type": "demarrage" }), &piege)), CodeErreur::HorsLimites);
+}
+
+/// Refusée au milieu, alors qu'elle est déjà notée, une création se finira : son fichier doit l'attendre.
+#[test]
+fn une_creation_refusee_en_chemin_garde_le_fichier_que_sa_fiche_designera() {
+    let (mut banc, id) = pret();
+    detourner(&banc, "historique", |i| format!("0{i:03}.json"));
+    let creer = json!({ "type": "creer_texte", "video": id, "nom": "notes", "role": "script" });
+    assert_eq!(code(banc.agir(creer)), CodeErreur::HorsLimites);
+    fs::remove_file(banc.chemin("Regie/historique")).unwrap();
+    fs::create_dir(banc.chemin("Regie/historique")).unwrap();
+    banc.relancer();
+    assert_eq!(banc.fiche(&id).pieces[&regie_formats::Role::Script].chemin, "v0/notes.txt");
+    assert!(banc.chemin("videos/v0/notes.txt").is_file());
+}
+
+/// Ce qu'un autre ordinateur peut poser pendant qu'on travaille, sous des noms que Régie pourrait avoir donnés.
+#[test]
+fn un_lien_pose_pendant_que_l_atelier_est_ouvert_ne_mene_nulle_part() {
+    for (morceau, extension) in [("fiches", "json"), ("historique", "json"), ("textes", "txt"), ("versions", "txt"), ("Videos", "mp4")] {
+        let (banc, id) = pret();
+        let morceau = if morceau == "versions" { versions(&id) } else { morceau.into() };
+        detourner(&banc, &morceau, |i| format!("0{i:03}.{extension}"));
+        banc.poser(&format!("dehors/.1.{}", "regie-tmp"), "reste", 1);
+        banc.poser("bureau/film.mp4", "film", 1);
+        let avant = banc.photo("dehors");
+        let demande = match extension {
+            "json" => json!({ "type": "renommer", "video": id, "titre": "Neuf" }),
+            "txt" => json!({ "type": "ecrire_texte", "video": id, "chemin": "v0/s.txt", "contenu": "après", "empreinte": crate::reperes::empreinte(b"avant") }),
+            _ => json!({ "type": "copier_dans_atelier", "lieux": [banc.autoriser("bureau/film.mp4")] }),
+        };
+        assert_eq!(code(banc.agir(demande)), CodeErreur::HorsLimites, "{morceau}");
+        assert_eq!(banc.photo("dehors"), avant, "{morceau}");
+        assert_eq!(fs::read_to_string(banc.chemin("videos/v0/s.txt")).unwrap(), "avant");
+        if !morceau.starts_with("textes/") {
+            assert_eq!(code(banc.agir(json!({ "type": "relire_sources" }))), CodeErreur::HorsLimites, "{morceau}");
+        }
+        if morceau == "historique" {
+            assert_eq!(code(banc.agir(json!({ "type": "historique" }))), CodeErreur::HorsLimites);
+        }
+        if morceau.starts_with("textes/") {
+            assert_eq!(code(banc.agir(json!({ "type": "lire_texte", "video": id, "chemin": "v0/s.txt" }))), CodeErreur::HorsLimites);
+        }
+    }
+}
+
+#[test]
+fn ce_qui_s_efface_tout_seul_n_est_que_ce_que_regie_a_ecrit() {
+    let (banc, id) = pret();
+    let (historique, versions) = (banc.chemin("Regie/historique"), banc.chemin("Regie").join(versions(&id)));
+    fs::create_dir_all(&versions).unwrap();
+    for i in 0..150 {
+        fs::write(historique.join(format!("IMG_{i:04}.jpg")), "à moi").unwrap();
+        fs::write(historique.join(format!("copie {i}.json")), "à moi").unwrap();
+        fs::write(versions.join(format!("facture-{i:03}.pdf")), "à moi").unwrap();
+    }
+    // Des dossiers au nom d'une entrée : les effacer échouerait, et bloquerait chaque action.
+    (0..150).for_each(|i| fs::create_dir(historique.join(format!("{i:04}.json"))).unwrap());
+    renommer(&banc, &id).unwrap();
+    banc.ok(json!({ "type": "ecrire_texte", "video": id, "chemin": "v0/s.txt", "contenu": "après", "empreinte": crate::reperes::empreinte(b"avant") }));
+    let restent = |dossier: &Path, marque: &str| fs::read_dir(dossier).unwrap().filter(|e| e.as_ref().unwrap().file_name().to_string_lossy().contains(marque)).count();
+    assert_eq!((restent(&historique, "IMG_"), restent(&historique, "copie "), restent(&versions, "facture-")), (150, 150, 150));
+    // Et ils ne prennent pas la place des vraies actions ni des vraies versions.
+    assert_eq!(banc.historique().len(), 3);
+    assert_eq!(restent(&versions, ".txt"), 1);
+}
+
+#[test]
+fn une_fiche_qui_est_un_lien_ou_un_tube_est_signalee_sans_bloquer() {
+    let (mut banc, id) = pret();
+    banc.regie.fermer();
+    fs::copy(banc.fichier_fiche(&id), banc.chemin("dehors.json")).unwrap();
+    symlink(banc.chemin("dehors.json"), banc.chemin("Regie/fiches/lien.json")).unwrap();
+    let piege = banc.chemin("Regie/fiches/tube.json");
+    tube(&piege);
+    fs::File::create(banc.chemin("Regie/fiches/enorme.json")).unwrap().set_len(17 * 1024 * 1024).unwrap();
+    banc.regie = ouvrir(banc.dossier.path(), "ordi");
+    let Ok(Reponse::Demarrage(Demarrage { illisibles, atelier: Some(vu), .. })) = sans_figer(&banc, json!({ "type": "demarrage" }), &piege) else { unreachable!() };
+    assert_eq!((illisibles, vu.sources[0].videos), (vec!["enorme.json".into(), "lien.json".into(), "tube.json".into()], 1));
+}
+
+#[test]
+fn un_tube_dans_l_historique_ou_les_versions_ne_fige_rien() {
+    let (banc, id) = pret();
+    let piege = banc.chemin("Regie/historique/zzzz.json");
+    tube(&piege);
+    sans_figer(&banc, json!({ "type": "historique" }), &piege).unwrap();
+    let versions = banc.chemin("Regie").join(versions(&id));
+    fs::create_dir_all(&versions).unwrap();
+    let piege = versions.join("zzzz.txt");
+    tube(&piege);
+    assert!(sans_figer(&banc, json!({ "type": "lire_version", "video": id, "chemin": "v0/s.txt", "version": "zzzz" }), &piege).is_err());
+}

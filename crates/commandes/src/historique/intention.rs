@@ -2,12 +2,13 @@
 //! L'intention reste sur cet ordinateur, pour qu'un autre ne la rejoue pas pendant qu'elle s'exécute.
 use super::{chemin, json, Entree};
 use crate::atelier::Atelier;
+use crate::chemins::{lire_borne, lire_morceau, morceau, Sorte};
 use crate::ecriture::{ecrire, ecrire_du_lot, effacer};
-use crate::erreurs::disque;
-use crate::fiches::noms;
+use crate::erreurs::{disque, refus};
+use crate::fiches::ids;
 use crate::reperes::empreinte;
-use regie_formats::bornes::ACTIONS_ANNULABLES;
-use regie_formats::{Erreur, Id};
+use regie_formats::bornes::{ACTIONS_ANNULABLES, ACTION_OCTETS};
+use regie_formats::{CodeErreur, Erreur, Id};
 use serde::{Deserialize, Serialize};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -21,17 +22,13 @@ pub(super) struct Ecriture {
 
 impl Ecriture {
     pub(super) fn new(racine: &Path, fichier: String, apres: Option<String>) -> Result<Self, Erreur> {
-        let avant = trace_fichier(&racine.join(&fichier))?;
+        let avant = trace_fichier(racine, &fichier)?;
         Ok(Self { fichier, avant, apres })
     }
 }
 
-fn trace_fichier(chemin: &Path) -> Result<Option<String>, Erreur> {
-    match std::fs::read(chemin) {
-        Ok(octets) => Ok(Some(empreinte(&octets))),
-        Err(panne) if panne.kind() == ErrorKind::NotFound => Ok(None),
-        Err(panne) => Err(disque(panne)),
-    }
+fn trace_fichier(racine: &Path, fichier: &str) -> Result<Option<String>, Erreur> {
+    Ok(lire_morceau(racine, fichier, ACTION_OCTETS)?.map(|octets| empreinte(&octets)))
 }
 
 #[derive(Serialize, Deserialize)]
@@ -63,18 +60,27 @@ pub(crate) fn en_suspens(atelier: &Atelier) -> bool {
 }
 
 pub(super) fn executer(atelier: &Atelier, intention: Intention) -> Result<(), Erreur> {
-    ecrire(&fichier_intention(atelier), json(&intention)?.as_bytes()).map_err(disque)?;
+    noter(&fichier_intention(atelier), &intention, ACTION_OCTETS)?;
     derouler(atelier, &intention, false)
+}
+
+/// Ce qui ne pourrait pas se relire ne s'écrit pas : rien n'est encore commencé.
+fn noter(fichier: &Path, intention: &Intention, max: u64) -> Result<(), Erreur> {
+    let texte = json(intention)?;
+    if texte.len() as u64 > max {
+        return Err(refus(CodeErreur::DemandeInvalide, "Il y a trop de choses à changer d'un seul coup. Choisis moins de vidéos à la fois."));
+    }
+    ecrire(fichier, texte.as_bytes()).map_err(disque)
 }
 
 /// `reprise` : on ne recouvre pas un fichier que quelqu'un d'autre a changé depuis la coupure.
 fn derouler(atelier: &Atelier, intention: &Intention, reprise: bool) -> Result<(), Erreur> {
     let mut dernier = None;
     for ecriture in &intention.ecritures {
-        let cible = atelier.racine.join(&ecriture.fichier);
-        if reprise && !ecriture.fichier.starts_with("historique/") && trace_fichier(&cible)? != ecriture.avant {
+        if reprise && !ecriture.fichier.starts_with("historique/") && trace_fichier(&atelier.racine, &ecriture.fichier)? != ecriture.avant {
             continue;
         }
+        let cible = morceau(&atelier.racine, &ecriture.fichier, Sorte::Fichier)?;
         match &ecriture.apres {
             Some(contenu) => dernier = Some(ecrire_du_lot(&cible, contenu.as_bytes()).map_err(disque)?),
             None => effacer(&cible).map_err(disque)?,
@@ -89,7 +95,7 @@ fn derouler(atelier: &Atelier, intention: &Intention, reprise: bool) -> Result<(
 }
 
 pub(crate) fn terminer(atelier: &mut Atelier) -> Result<(), Erreur> {
-    let octets = match std::fs::read(fichier_intention(atelier)) {
+    let octets = match lire_borne(&fichier_intention(atelier), ACTION_OCTETS) {
         Ok(octets) => octets,
         Err(panne) if panne.kind() == ErrorKind::NotFound => return Ok(()),
         Err(panne) => return Err(disque(panne)),
@@ -108,10 +114,25 @@ pub(crate) fn terminer(atelier: &mut Atelier) -> Result<(), Erreur> {
 
 /// 100 actions au plus, les plus anciennes retirées. Leur nom les range dans le temps.
 pub(super) fn borner(atelier: &Atelier) -> Result<(), Erreur> {
-    let dossier = atelier.racine.join("historique");
-    let entrees = noms(&dossier)?;
-    for nom in entrees.iter().take(entrees.len().saturating_sub(ACTIONS_ANNULABLES)) {
-        effacer(&dossier.join(nom)).map_err(disque)?;
+    let entrees = ids(&atelier.racine, "historique", ".json")?;
+    for id in entrees.iter().take(entrees.len().saturating_sub(ACTIONS_ANNULABLES)) {
+        effacer(&morceau(&atelier.racine, &chemin(id), Sorte::Fichier)?).map_err(disque)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod essais {
+    use super::*;
+
+    #[test]
+    fn une_action_trop_grosse_pour_se_relire_ne_s_ecrit_pas() {
+        let dossier = tempfile::tempdir().unwrap();
+        let (fichier, intention) = (dossier.path().join("i.json"), Intention { version: 1, ecritures: Vec::new() });
+        let juste = json(&intention).unwrap().len() as u64;
+        assert_eq!(noter(&fichier, &intention, juste - 1).unwrap_err().code, CodeErreur::DemandeInvalide);
+        assert!(!fichier.exists());
+        noter(&fichier, &intention, juste).unwrap();
+        assert!(lire_borne(&fichier, juste).is_ok());
+    }
 }

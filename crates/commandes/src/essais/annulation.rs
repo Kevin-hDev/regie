@@ -1,5 +1,6 @@
 //! Point 6 : chaque action s'annule, et seulement si rien n'a changé depuis.
 use super::*;
+use crate::reperes::empreinte;
 use regie_formats::CodeErreur;
 
 fn historique(banc: &Banc) -> Vec<regie_formats::ActionPassee> {
@@ -81,4 +82,68 @@ fn cent_actions_au_plus() {
         banc.ok(json!({ "type": "renommer", "video": id, "titre": format!("T{i}") }));
     }
     assert_eq!(historique(&banc).len(), 100);
+}
+
+/// Une vidéo, et une action écrite par quelqu'un d'autre dans l'historique, la plus récente de toutes.
+fn forger(cible: &str, contenu: &[u8], sorte: &str) -> Banc {
+    let banc = Banc::pret();
+    let id = banc.poser_fiches(1).remove(0);
+    fs::write(banc.chemin("videos").join(cible), contenu).unwrap();
+    let versions = banc.chemin(&format!("Regie/textes/{id}/{}", &empreinte(cible.as_bytes())[..32]));
+    fs::create_dir_all(&versions).unwrap();
+    fs::write(versions.join("aaaa.txt"), "d'un autre").unwrap();
+    let defaire = json!({ "type": sorte, "video": id, "chemin": cible, "version": "aaaa", "apres": empreinte(contenu) });
+    let entree = json!({ "version": 1, "id": "zzzz", "le": "2026-12-25T10:00:00Z", "quoi": "Titre changé", "video": id, "defaire": [defaire] });
+    fs::write(banc.chemin("Regie/historique/zzzz.json"), entree.to_string()).unwrap();
+    banc
+}
+
+#[test]
+fn annuler_ne_touche_qu_a_des_textes_et_n_efface_qu_un_texte_vide() {
+    let seul: &[u8] = b"le seul exemplaire";
+    for (cible, contenu, sorte) in [("v0/film.mp4", seul, "cree"), ("v0/film.mp4", seul, "texte"), ("v0/script.txt", seul, "cree"), ("../dehors.txt", b"", "cree"), ("../dehors.txt", seul, "texte")] {
+        let banc = forger(cible, contenu, sorte);
+        assert!(!historique(&banc)[0].annulable, "{cible} {sorte}");
+        assert_eq!(code(banc.agir(json!({ "type": "annuler", "action": null }))), CodeErreur::ChangeAilleurs, "{cible} {sorte}");
+        assert_eq!(fs::read(banc.chemin("videos").join(cible)).unwrap(), contenu, "{cible} {sorte}");
+    }
+}
+
+/// Chaque morceau fait relire son texte : une seule entrée forgée pourrait en répéter un gros des milliers de fois.
+#[test]
+fn une_action_qui_vise_plusieurs_textes_ne_vient_pas_de_regie() {
+    let banc = forger("v0/script.txt", b"x", "texte");
+    assert!(historique(&banc)[0].annulable);
+    let lieu = banc.chemin("Regie/historique/zzzz.json");
+    let mut entree: Value = serde_json::from_slice(&fs::read(&lieu).unwrap()).unwrap();
+    entree["defaire"] = json!([entree["defaire"][0], entree["defaire"][0]]);
+    fs::write(&lieu, entree.to_string()).unwrap();
+    assert!(!historique(&banc)[0].annulable);
+}
+
+/// Chaque entrée fait relire un texte : un dossier rempli par quelqu'un d'autre occuperait l'appli des heures.
+#[test]
+fn cent_actions_au_plus_sont_lues() {
+    let banc = forger("v0/script.txt", b"x", "texte");
+    for i in 0..150 {
+        fs::copy(banc.chemin("Regie/historique/zzzz.json"), banc.chemin(&format!("Regie/historique/z{i}.json"))).unwrap();
+    }
+    assert_eq!(historique(&banc).len(), 100);
+}
+
+#[test]
+fn une_action_qui_vise_un_texte_enorme_ne_s_annule_pas() {
+    let banc = forger("v0/script.txt", &vec![b'x'; 20 * 1024 * 1024 + 1], "texte");
+    assert!(!historique(&banc)[0].annulable);
+}
+
+#[cfg(unix)]
+#[test]
+fn une_action_qui_vise_un_tube_ne_fige_pas_l_historique() {
+    let banc = forger("v0/script.txt", b"", "cree");
+    let piege = banc.chemin("videos/v0/script.txt");
+    fs::remove_file(&piege).unwrap();
+    super::fabrique::tube(&piege);
+    let Reponse::Historique(liste) = super::fabrique::sans_figer(&banc, json!({ "type": "historique" }), &piege).unwrap() else { unreachable!() };
+    assert!(!liste[0].annulable);
 }

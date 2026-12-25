@@ -10,6 +10,8 @@ mod detail;
 mod fabrique;
 mod medias;
 mod parcours;
+#[cfg(unix)]
+mod pieges;
 mod plateau;
 mod recherche;
 mod relecture;

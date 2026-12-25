@@ -6,6 +6,7 @@ pub(crate) use annuler::{annuler, liste};
 pub(crate) use intention::{en_suspens, terminer};
 
 use crate::atelier::{lire_fiche_atelier, Atelier};
+use crate::chemins::{morceau, Sorte};
 use crate::erreurs::{change_ailleurs, disque, trop_recent};
 use crate::fiches;
 use crate::fusion::fusionner;
@@ -80,7 +81,7 @@ fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, mut entree: Op
     for changement in changements {
         match changement {
             Changement::Fiche(id, voulue) => {
-                let sur_disque = fiches::lire(&atelier.racine.join(fiches::chemin(&id)))?;
+                let sur_disque = fiches::lire(&atelier.racine, &id)?;
                 if sur_disque.as_ref().is_some_and(|f| f.version > VERSION_FICHE) {
                     return Err(trop_recent());
                 }
@@ -152,10 +153,9 @@ pub(crate) fn noter_reperes(atelier: &mut Atelier, changements: Vec<Changement>)
 }
 
 pub(crate) fn derniere(atelier: &Atelier) -> Result<Option<Entree>, Erreur> {
-    let noms = fiches::noms(&atelier.racine.join("historique"))?;
-    Ok(noms.last().and_then(|nom| annuler::entree(atelier, nom)))
+    Ok(fiches::ids(&atelier.racine, "historique", ".json")?.last().and_then(|id| annuler::entree(atelier, id)))
 }
 
 pub(crate) fn reecrire(atelier: &Atelier, entree: &Entree) -> Result<(), Erreur> {
-    crate::ecriture::ecrire(&atelier.racine.join(chemin(&entree.id)), json(entree)?.as_bytes()).map_err(disque)
+    crate::ecriture::ecrire(&morceau(&atelier.racine, &chemin(&entree.id), Sorte::Fichier)?, json(entree)?.as_bytes()).map_err(disque)
 }

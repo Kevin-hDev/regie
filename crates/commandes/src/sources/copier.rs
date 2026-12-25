@@ -1,11 +1,13 @@
 //! Copier dans `Videos/` ce qu'on dépose : à côté d'abord, hors du verrou ; sous son nom ensuite, sans jamais rien écraser.
 use super::ajouter::{trop_de_videos, RIEN};
 use super::dupliquer::{departs, dupliquer, nommer, Depart, Posees};
-use super::lieux::{noter, place_pour_une_source, VIDEOS};
+use super::lieux::{noter, place_pour_une_source};
 use super::proposition::Unite;
 use super::rapprocher::nouvelle;
 use super::releve::Fichier;
 use super::reperes::Reperes;
+use crate::atelier::VIDEOS;
+use crate::chemins::{morceau, Sorte};
 use crate::ecriture::{effacer_les_restes, nom_a_cote, pas};
 use crate::erreurs::{disque, fichier_introuvable, refus};
 use crate::etat::Etat;
@@ -30,7 +32,7 @@ pub(crate) fn copier(regie: &Regie, lieux: &[String]) -> Result<Bilan, Erreur> {
         (departs, atelier.racine.clone())
     };
     regie.travaux.sur_place(GenreTravail::Copie, |suivi| {
-        let dossier = racine.join(VIDEOS);
+        let dossier = morceau(&racine, VIDEOS, Sorte::Dossier)?;
         fs::create_dir_all(&dossier).and_then(|()| effacer_les_restes(&dossier)).map_err(disque)?;
         let dossier = dossier.canonicalize().map_err(disque)?;
         let total: u64 = departs.iter().map(|d| d.trace.octets).sum();

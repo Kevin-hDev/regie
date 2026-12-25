@@ -1,4 +1,5 @@
 //! Retrouver une vidéo par son titre, ou par une phrase de son script ou de sa légende. Sans accents ni majuscules.
+use crate::chemins::{lire_borne, resoudre_dans};
 use crate::etat::Racines;
 use crate::reconnaitre::plier;
 use crate::sources::dans_le_nuage;
@@ -6,8 +7,6 @@ use crate::textes::{codage::decoder, est_texte};
 use crate::Regie;
 use regie_formats::bornes::TROUVAILLES_MAX;
 use regie_formats::{Erreur, Fiche, Role, Trouvaille};
-use std::fs::File;
-use std::io::Read;
 use std::ops::Range;
 
 /// Un script tient en quelques pages ; au-delà c'est un journal ou un export, long à lire pour rien.
@@ -48,14 +47,11 @@ fn extrait(texte: &str, passage: Range<usize>) -> String {
 
 /// `None` : parti, resté en ligne, trop gros, ou pas un texte. La recherche passe au suivant.
 fn lire(racines: &mut Racines, fiche: &Fiche, chemin: &str) -> Option<String> {
-    let fichier = crate::chemins::resoudre_dans(racines.de(&fiche.source)?, chemin).ok()?;
-    let infos = fichier.metadata().ok()?;
-    if !est_texte(&fichier) || !infos.is_file() || infos.len() > TEXTE_MAX || dans_le_nuage(&infos) {
+    let fichier = resoudre_dans(racines.de(&fiche.source)?, chemin).ok()?;
+    if !est_texte(&fichier) || dans_le_nuage(&fichier.metadata().ok()?) {
         return None;
     }
-    let mut octets = Vec::new();
-    File::open(&fichier).ok()?.take(TEXTE_MAX).read_to_end(&mut octets).ok()?;
-    Some(decoder(&octets).contenu)
+    lire_borne(&fichier, TEXTE_MAX).ok().map(|octets| decoder(&octets).contenu)
 }
 
 // ponytail: relit les textes à chaque recherche ; un index quand des milliers de scripts la rendront lente.

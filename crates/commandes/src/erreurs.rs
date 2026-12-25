@@ -22,6 +22,15 @@ pub(crate) fn disque(panne: std::io::Error) -> Erreur {
     refus(CodeErreur::Disque, message)
 }
 
+/// Ce que certains disques réseau ne savent pas faire. Rust laisse sans nom le code que le Mac rend dans ce cas.
+pub(crate) fn pas_sur_ce_disque(panne: &std::io::Error) -> bool {
+    #[cfg(target_os = "macos")]
+    if panne.raw_os_error() == Some(rustix::io::Errno::NOTSUP.raw_os_error()) {
+        return true;
+    }
+    panne.kind() == ErrorKind::Unsupported
+}
+
 pub(crate) fn detail() -> Option<ErrorKind> {
     DETAIL.take()
 }

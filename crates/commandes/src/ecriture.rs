@@ -1,4 +1,6 @@
 //! La seule façon d'écrire : à côté, `sync_all`, renommage. À tout instant le fichier est entier.
+#[cfg(unix)]
+use crate::erreurs::pas_sur_ce_disque;
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -12,7 +14,22 @@ pub(crate) fn pas() -> io::Result<()> {
 }
 
 pub(crate) fn ecrire(chemin: &Path, contenu: &[u8]) -> io::Result<()> {
-    poser(chemin, contenu, File::sync_all).map(drop)
+    poser(chemin, contenu, File::sync_all)?;
+    #[cfg(unix)]
+    rendre_le_nom_durable(chemin)?;
+    Ok(())
+}
+
+/// Le contenu est sur le disque, mais son nouveau nom vit dans le dossier : une panne de courant peut encore le perdre.
+#[cfg(unix)]
+fn rendre_le_nom_durable(chemin: &Path) -> io::Result<()> {
+    pas()?;
+    let dossier = chemin.parent().ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?;
+    match File::open(dossier)?.sync_all() {
+        // Des disques réseau ne savent pas le faire pour un dossier, et le disent de l'une de ces deux façons.
+        Err(panne) if !pas_sur_ce_disque(&panne) && panne.kind() != io::ErrorKind::InvalidInput => Err(panne),
+        _ => Ok(()),
+    }
 }
 
 /// Pour un lot dont le contenu est déjà noté ailleurs. Rien n'est sûr avant `sync_all` sur le dernier fichier rendu.

@@ -6,6 +6,7 @@ pub(crate) mod versions;
 pub(crate) use creation::creer;
 
 use crate::atelier::Atelier;
+use crate::chemins::{lire_borne, lire_morceau};
 use crate::ecriture::ecrire;
 use crate::erreurs::{disque, fichier_introuvable, refus, trop_recent};
 use crate::etat::Sources;
@@ -15,8 +16,7 @@ use crate::reperes::empreinte;
 use codage::{decoder, encoder, Codage};
 use regie_formats::bornes::TEXTE_OCTETS;
 use regie_formats::{CodeErreur, Erreur, Id, TexteEcrit, TexteLu, VERSION_ATELIER};
-use std::fs::File;
-use std::io::Read;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 const REGROUPEES_MS: u64 = 60_000;
@@ -29,20 +29,18 @@ fn trop_gros() -> Erreur {
     refus(CodeErreur::FichierIllisible, "Ce texte est trop gros pour Régie : 20 Mo au plus. Ouvre-le dans un autre programme.")
 }
 
-fn ouvrir(atelier: &Atelier, sources: &Sources, video: &Id, chemin: &str) -> Result<(PathBuf, Vec<u8>), Erreur> {
+/// Le seul accès aux textes de l'utilisateur, pour les montrer comme pour les remettre dans un état d'avant.
+pub(crate) fn ouvrir(atelier: &Atelier, sources: &Sources, video: &Id, chemin: &str) -> Result<(PathBuf, Vec<u8>), Erreur> {
     let fichier = sources.fichier(atelier.video(video)?, chemin)?;
     // Le nom demandé et le fichier réel derrière un lien doivent tous deux être des textes.
     if !est_texte(Path::new(chemin)) || !est_texte(&fichier) {
         return Err(refus(CodeErreur::DemandeInvalide, "Régie ne lit que les textes en .txt ou .md."));
     }
-    if !fichier.is_file() {
-        return Err(fichier_introuvable());
-    }
-    let mut octets = Vec::new();
-    File::open(&fichier).map_err(disque)?.take(TEXTE_OCTETS as u64 + 1).read_to_end(&mut octets).map_err(disque)?;
-    if octets.len() > TEXTE_OCTETS {
-        return Err(trop_gros());
-    }
+    let octets = lire_borne(&fichier, TEXTE_OCTETS as u64).map_err(|panne| match panne.kind() {
+        ErrorKind::FileTooLarge => trop_gros(),
+        ErrorKind::InvalidInput => fichier_introuvable(),
+        _ => disque(panne),
+    })?;
     Ok((fichier, octets))
 }
 
@@ -54,8 +52,8 @@ pub(crate) fn lire(atelier: &Atelier, sources: &Sources, video: &Id, chemin: &st
 
 pub(crate) fn lire_version(atelier: &Atelier, video: &Id, chemin: &str, version: &Id) -> Result<String, Erreur> {
     atelier.video(video)?;
-    let octets = std::fs::read(versions::fichier(atelier, video, chemin, version));
-    let octets = octets.map_err(|_| refus(CodeErreur::Introuvable, "Cette ancienne version n'est plus gardée. Choisis-en une autre."))?;
+    let octets = lire_morceau(&atelier.racine, &versions::fichier(video, chemin, version), TEXTE_OCTETS as u64)?;
+    let octets = octets.ok_or_else(|| refus(CodeErreur::Introuvable, "Cette ancienne version n'est plus gardée. Choisis-en une autre."))?;
     Ok(decoder(&octets).contenu)
 }
 
@@ -100,6 +98,7 @@ fn noter(atelier: &mut Atelier, video: &Id, chemin: &str, ancien: &[u8], apres: 
         return historique::reecrire(atelier, &entree);
     }
     let version = versions::garder(atelier, video, chemin, ancien)?;
+    versions::borner(atelier, video, chemin, None)?;
     let defaire = Defaire::Texte { video: video.clone(), chemin: chemin.into(), version, apres: apres.into() };
     historique::inscrire(atelier, Entree::nouvelle("Texte modifié", Some(video.clone()), vec![defaire]), Vec::new())?;
     Ok(())

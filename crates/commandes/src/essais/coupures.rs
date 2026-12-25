@@ -99,3 +99,63 @@ fn une_reprise_ne_recouvre_pas_ce_qu_un_autre_a_change() {
     banc.relancer();
     assert_eq!(banc.fiche(&id).titre, "Là-bas");
 }
+
+#[test]
+fn annuler_un_texte_ne_perd_aucune_des_deux_versions() {
+    let versions = |banc: &Banc, id: &Id| banc.chemin(&format!("Regie/textes/{id}/{}", &crate::reperes::empreinte(b"v0/s.txt")[..32]));
+    // Avec 19 plus anciennes, on est au plafond : garder la plus récente en chasse une, et aucune ne doit se perdre.
+    for anciennes in [0, 19] {
+        let attendus: Vec<String> = (0..anciennes).map(|i| format!("ancien {i}")).chain(["avant".into(), "après".into()]).collect();
+        let preparer = || {
+            let banc = Banc::pret();
+            let id = banc.poser_fiches(1).remove(0);
+            fs::write(banc.chemin("videos/v0/s.txt"), "avant").unwrap();
+            fs::create_dir_all(versions(&banc, &id)).unwrap();
+            (0..anciennes).for_each(|i| fs::write(versions(&banc, &id).join(format!("{i:04}.txt")), format!("ancien {i}")).unwrap());
+            banc.ok(json!({ "type": "ecrire_texte", "video": id, "chemin": "v0/s.txt", "contenu": "après", "empreinte": crate::reperes::empreinte(b"avant") }));
+            (banc, json!({ "type": "annuler", "action": null }))
+        };
+        couper(preparer, |banc| fs::read_to_string(banc.chemin("videos/v0/s.txt")).unwrap(), |banc, _| {
+            let gardees = fs::read_dir(versions(banc, &banc.videos()[0].id)).unwrap().map(|e| e.unwrap().path());
+            let trouves: Vec<String> = gardees.chain([banc.chemin("videos/v0/s.txt")]).map(|p| fs::read_to_string(p).unwrap()).collect();
+            assert!(attendus.iter().all(|a| trouves.contains(a)), "perdu : {trouves:?}");
+        });
+    }
+}
+
+/// Une fiche ne désigne jamais un texte qui n'est plus là.
+fn designe(banc: &Banc) -> bool {
+    let designe = banc.fiche(&banc.videos()[0].id).pieces.contains_key(&regie_formats::Role::Script);
+    assert!(!designe || banc.chemin("videos/v0/notes.txt").is_file(), "la fiche désigne un fichier disparu");
+    designe
+}
+
+#[test]
+fn creer_un_texte_puis_l_annuler_ne_laisse_jamais_une_fiche_sans_son_fichier() {
+    let creer = || {
+        let banc = Banc::pret();
+        let id = banc.poser_fiches(1).remove(0);
+        (banc, json!({ "type": "creer_texte", "video": id, "nom": "notes", "role": "script" }))
+    };
+    couper(creer, designe, |_, _| {});
+    let annuler = || {
+        let (banc, demande) = creer();
+        banc.ok(demande);
+        (banc, json!({ "type": "annuler", "action": null }))
+    };
+    couper(annuler, designe, |_, _| {});
+}
+
+#[test]
+fn ecrire_rend_aussi_le_nom_durable_mais_pas_dans_un_lot() {
+    let dossier = tempfile::tempdir().unwrap();
+    let fichier = dossier.path().join("a");
+    coupure::apres(Some(2));
+    let seul = crate::ecriture::ecrire(&fichier, b"neuf");
+    coupure::apres(Some(2));
+    let du_lot = crate::ecriture::ecrire_du_lot(&fichier, b"neuf");
+    coupure::apres(None);
+    // La panne tombe après le renommage : le fichier est entier, et celui qui écrit sait que rien n'est sûr.
+    assert!(cfg!(not(unix)) || seul.is_err());
+    assert!(du_lot.is_ok() && fs::read(&fichier).unwrap() == b"neuf");
+}

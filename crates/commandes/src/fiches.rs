@@ -1,17 +1,16 @@
 //! `fiches/<id>.json` : lire, ranger ce qui n'en est pas une, préparer une écriture.
+use crate::chemins::{lire_morceau, morceau, Sorte};
 use crate::erreurs::{change_ailleurs, disque, trop_recent};
 use crate::fusion::fusionner;
 use crate::horloge::maintenant;
 use crate::reperes::{empreinte, inconnu};
-use regie_formats::bornes::VIDEOS_MAX;
+use regie_formats::bornes::{FICHE_OCTETS, VIDEOS_MAX};
 use regie_formats::{CodeErreur, Erreur, Fiche, Id, VERSION_FICHE};
 use std::collections::BTreeMap;
-use std::fs::{self, File};
-use std::io::{ErrorKind, Read};
+use std::fs;
+use std::io::ErrorKind;
 use std::path::Path;
 
-/// 500 retours de 2 000 caractères et leurs réponses tiennent dedans.
-const FICHE_OCTETS: u64 = 16 * 1024 * 1024;
 const SIGNALES_MAX: usize = 100;
 
 #[derive(Default)]
@@ -26,19 +25,9 @@ pub(crate) fn chemin(id: &Id) -> String {
 }
 
 /// Absente : `None`. Présente mais illisible : erreur, on ne l'écrasera pas.
-pub(crate) fn lire(fichier: &Path) -> Result<Option<Fiche>, Erreur> {
-    let illisible = || Erreur::new(CodeErreur::FichierIllisible, "La fiche de cette vidéo est illisible. Récupère une copie de sauvegarde de l'atelier.");
-    let ouvert = match File::open(fichier) {
-        Ok(f) => f,
-        Err(panne) if panne.kind() == ErrorKind::NotFound => return Ok(None),
-        Err(panne) => return Err(disque(panne)),
-    };
-    let mut octets = Vec::new();
-    ouvert.take(FICHE_OCTETS + 1).read_to_end(&mut octets).map_err(disque)?;
-    if octets.len() as u64 > FICHE_OCTETS {
-        return Err(illisible());
-    }
-    serde_json::from_slice(&octets).map(Some).map_err(|_| illisible())
+pub(crate) fn lire(atelier: &Path, id: &Id) -> Result<Option<Fiche>, Erreur> {
+    let Some(octets) = lire_morceau(atelier, &chemin(id), FICHE_OCTETS)? else { return Ok(None) };
+    serde_json::from_slice(&octets).map(Some).map_err(|_| Erreur::new(CodeErreur::FichierIllisible, "La fiche de cette vidéo est illisible. Récupère une copie de sauvegarde de l'atelier."))
 }
 
 pub(crate) fn charger(atelier: &Path) -> Result<Fiches, Erreur> {
@@ -49,8 +38,7 @@ pub(crate) fn charger(atelier: &Path) -> Result<Fiches, Erreur> {
             rendu.conflits.push(nom);
         }
     }
-    let dossier = atelier.join("fiches");
-    for nom in noms(&dossier)? {
+    for nom in noms(&morceau(atelier, "fiches", Sorte::Dossier)?)? {
         let Some(souche) = nom.strip_suffix(".json") else { continue };
         let signaler = |liste: &mut Vec<String>| {
             if liste.len() < SIGNALES_MAX {
@@ -62,7 +50,7 @@ pub(crate) fn charger(atelier: &Path) -> Result<Fiches, Erreur> {
             signaler(&mut rendu.conflits);
             continue;
         };
-        match lire(&dossier.join(&nom)) {
+        match lire(atelier, &id) {
             Ok(Some(fiche)) if fiche.id != id => signaler(&mut rendu.conflits),
             Ok(Some(fiche)) if rendu.par_id.len() < VIDEOS_MAX => {
                 rendu.par_id.insert(id, fiche);
@@ -75,8 +63,15 @@ pub(crate) fn charger(atelier: &Path) -> Result<Fiches, Erreur> {
     Ok(rendu)
 }
 
+/// Les fichiers que Régie a nommés elle-même dans un dossier de l'atelier, triés. Tout le reste n'est pas à elle.
+pub(crate) fn ids(atelier: &Path, dossier: &str, extension: &str) -> Result<Vec<Id>, Erreur> {
+    let dossier = morceau(atelier, dossier, Sorte::Dossier)?;
+    let ordinaire = |nom: &String| dossier.join(nom).symlink_metadata().is_ok_and(|infos| infos.is_file());
+    Ok(noms(&dossier)?.iter().filter(|nom| ordinaire(nom)).filter_map(|nom| Id::try_from(nom.strip_suffix(extension)?.to_owned()).ok()).collect())
+}
+
 /// Les fichiers visibles d'un dossier, triés ; vide s'il n'existe pas.
-pub(crate) fn noms(dossier: &Path) -> Result<Vec<String>, Erreur> {
+fn noms(dossier: &Path) -> Result<Vec<String>, Erreur> {
     let entrees = match fs::read_dir(dossier) {
         Ok(e) => e,
         Err(panne) if panne.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
