@@ -140,3 +140,8 @@ pub(crate) fn reecrire(atelier: &Atelier, entree: &Entree) -> Result<(), Erreur>
     let lieu = dossiers::Lieu::de(entree);
     crate::ecriture::ecrire(&morceau(&atelier.racine, &lieu.chemin(), Sorte::Fichier)?, json(entree)?.as_bytes()).map_err(disque)
 }
+
+/// Une action qui n'a plus rien à défaire.
+pub(crate) fn oublier(atelier: &Atelier, entree: &Entree) -> Result<(), Erreur> {
+    crate::ecriture::effacer(&morceau(&atelier.racine, &dossiers::Lieu::de(entree).chemin(), Sorte::Fichier)?).map_err(disque)
+}

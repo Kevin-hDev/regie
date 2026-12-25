@@ -74,15 +74,19 @@ pub(crate) fn ecrire_texte(atelier: &mut Atelier, sources: &Sources, video: &Id,
     }
     let apres = empreinte(&nouveau);
     if apres != actuelle {
-        noter(atelier, video, chemin, &ancien, &apres)?;
+        let sans_effet = noter(atelier, video, chemin, &ancien, &apres)?;
         ecrire(&fichier, &nouveau).map_err(disque)?;
+        if let Some(panne) = sans_effet.and_then(|entree| historique::oublier(atelier, &entree).err()) {
+            eprintln!("action sans effet restée dans l'historique : {:?}", panne.code);
+        }
     }
     Ok(TexteEcrit::Ecrit { empreinte: apres })
 }
 
 /// La version d'avant et l'entrée d'historique, écrites avant le texte. Une suite d'écritures de Régie
 /// en moins d'une minute n'en fait qu'une, sinon l'enregistrement automatique viderait les 20 versions.
-fn noter(atelier: &mut Atelier, video: &Id, chemin: &str, ancien: &[u8], apres: &str) -> Result<(), Erreur> {
+/// Rend l'action à oublier une fois le texte écrit, s'il revient à son état de départ : l'annuler ne ferait rien.
+fn noter(atelier: &mut Atelier, video: &Id, chemin: &str, ancien: &[u8], apres: &str) -> Result<Option<Entree>, Erreur> {
     let actuelle = empreinte(ancien);
     let suite = historique::derniere(atelier)?.filter(|entree| {
         let meme = entree.defaire.iter().any(|d| matches!(d, Defaire::Texte { video: v, chemin: c, apres: a, avant, .. } if v == video && c == chemin && (*a == actuelle || avant.contains(&actuelle))));
@@ -97,11 +101,13 @@ fn noter(atelier: &mut Atelier, video: &Id, chemin: &str, ancien: &[u8], apres: 
             }
         }
         entree.le = maintenant();
-        return historique::reecrire(atelier, &entree);
+        historique::reecrire(atelier, &entree)?;
+        let revenu = matches!(&entree.defaire[..], [Defaire::Texte { avant, .. }] if avant.first().is_some_and(|a| a == apres));
+        return Ok(revenu.then_some(entree));
     }
     let version = versions::garder(atelier, video, chemin, ancien)?;
     versions::borner(atelier, video, chemin, None)?;
     let defaire = Defaire::Texte { video: video.clone(), chemin: chemin.into(), version, apres: apres.into(), avant: vec![actuelle] };
     historique::inscrire(atelier, Entree::nouvelle("Texte modifié", Some(video.clone()), vec![defaire]), Vec::new())?;
-    Ok(())
+    Ok(None)
 }

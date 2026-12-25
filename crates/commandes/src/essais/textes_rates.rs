@@ -80,3 +80,29 @@ fn un_texte_change_ailleurs_apres_une_ecriture_ratee_reste_intact() {
     assert_eq!(code(banc.agir(json!({ "type": "annuler", "action": null }))), CodeErreur::ChangeAilleurs);
     assert_eq!(sur_disque(&banc), "d'un autre programme");
 }
+
+/// Taper puis effacer dans la même minute : « Annuler » défait le geste d'avant, au lieu de ne rien faire.
+#[test]
+fn un_texte_remis_comme_avant_ne_laisse_rien_a_annuler() {
+    let (banc, id) = pret(&["a", "ab", "avant"]);
+    assert_eq!(actions(&banc, Some(&id)).len(), 1);
+    basculer(&banc, "annuler");
+    assert_eq!((sur_disque(&banc), banc.fiche(&id).retours.len()), ("avant".into(), 0));
+}
+
+/// Remis comme avant, mais l'écriture rate : ce qui est sur le disque reste annulable.
+#[test]
+fn un_retour_au_depart_rate_garde_son_action() {
+    for pas in 0..30 {
+        let (banc, id) = pret(&["a"]);
+        coupure::apres(Some(pas));
+        let rendu = ecrire(&banc, &id, "avant");
+        coupure::apres(None);
+        if rendu.is_ok() && actions(&banc, Some(&id)).len() == 1 {
+            assert!(pas >= 2);
+            return;
+        }
+        assert_eq!(tout_annuler(&banc, &id).last().unwrap(), "avant", "au pas {pas}");
+    }
+    panic!("l'écriture n'aboutit jamais");
+}
