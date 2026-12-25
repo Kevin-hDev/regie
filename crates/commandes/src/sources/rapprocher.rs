@@ -49,7 +49,7 @@ pub(super) fn nouvelle(source: &Id, unite: &Unite<'_>, reperes: &mut Reperes) ->
     let le = maintenant();
     Fiche {
         version: VERSION_FICHE, id: nouvel_id(), revision: 0, titre: unite.titre.clone(), source: source.clone(), dossier: unite.dossier.to_owned(),
-        pieces, ecartes: Default::default(), etape: Etape::ATrier, retours: Vec::new(), creee_le: le.clone(), modifiee_le: le,
+        pieces, ecartes: Default::default(), etape: Etape::ATrier, retours: Vec::new(), musique: Default::default(), legendes: Default::default(), fabriques: Default::default(), creee_le: le.clone(), modifiee_le: le,
     }
 }
 

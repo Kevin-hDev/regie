@@ -11,6 +11,8 @@ pub enum Exigence {
     Script,
     Couverture,
     Legende,
+    /// Posée et à jour, déjà dans la vidéo, ou aucune exprès.
+    Musique,
     AucunRetour,
 }
 

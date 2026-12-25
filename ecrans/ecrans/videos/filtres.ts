@@ -23,7 +23,7 @@ export const etapeDeCle = (cle: string): Etape => {
 	return etape === undefined ? ({ type: liste } as Etape) : { type: 'en_cours', liste, etape };
 };
 
-const EXIGENCES: Exigence[] = ['video', 'script', 'couverture', 'legende', 'aucun_retour'];
+const EXIGENCES: Exigence[] = ['video', 'script', 'couverture', 'legende', 'musique', 'aucun_retour'];
 const liste = (texte: string | null): string[] => (texte ?? '').split(',').filter(Boolean);
 
 export function lireFiltres(parametres: URLSearchParams): Filtres {

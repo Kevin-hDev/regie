@@ -3,7 +3,7 @@ import type { Auteur } from "./Auteur.ts";
 import type { Id } from "./Id.ts";
 
 /**
- * Une action qu'on peut encore annuler.
+ * Une action de l'historique, faite ou annulée.
  */
 export type ActionPassee = { id: Id, le: string, 
 /**
@@ -11,6 +11,10 @@ export type ActionPassee = { id: Id, le: string,
  */
 quoi: string, video: Id | null, par: Auteur, 
 /**
- * Faux si la même chose a encore changé depuis.
+ * Faux si la même chose a encore changé depuis : elle ne s'annule plus, et ne se rétablit plus.
  */
-annulable: boolean, };
+annulable: boolean, 
+/**
+ * Vrai tant qu'elle peut se rétablir. Une nouvelle action au même endroit fait oublier celles qui sont annulées.
+ */
+annulee: boolean, };

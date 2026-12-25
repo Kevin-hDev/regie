@@ -1,5 +1,6 @@
-use crate::{Decoupe, EtatRetour, Etape, Id, ListeEtapes, Modele, Point, Role};
+use crate::{ChampElement, ChoixMusique, Decoupe, DepartCouverture, EtatRetour, Etape, GesteMusique, Id, ListeEtapes, Modele, Piste, Point, Rayon, Reseau, Role};
 use serde::Deserialize;
+use std::collections::BTreeSet;
 use ts_rs::TS;
 
 /// Tout ce qu'on peut demander à Régie. Rien d'autre n'existe : un nom inconnu ou un champ en trop est refusé.
@@ -15,7 +16,8 @@ pub enum Action {
     LireTexte { video: Id, chemin: String },
     LireVersion { video: Id, chemin: String, version: Id },
     Rechercher { texte: String },
-    Historique {},
+    /// Celui d'une vidéo, ou tout ensemble si `video` est null. La plus récente d'abord.
+    Historique { video: Option<Id> },
     Travaux {},
 
     // L'atelier et les sources. `lieu` : un dossier choisi dans un dialogue, déposé, ou proposé par `demarrage`.
@@ -59,7 +61,40 @@ pub enum Action {
 
     /// Prépare une copie que le lecteur sait lire, quand il refuse l'original.
     PreparerLecture { video: Id, chemin: String },
+
+    // La bibliothèque
+    Bibliotheque {},
+    Element { element: Id },
+    /// Copie des sons ou des images dans l'atelier. Un fichier déjà là est reconnu.
+    AjouterElements { rayon: Rayon, lieux: Vec<String> },
+    ModifierElement { element: Id, champ: ChampElement },
+    /// Refusé tant qu'une vidéo s'en sert. Le fichier reste dans l'atelier : l'annulation le retrouve.
+    RetirerElements { elements: Vec<Id> },
+    AjouterPreuves { element: Id, lieux: Vec<String> },
+    RetirerPreuve { element: Id, preuve: Id },
+    /// Écrit dans le dossier `lieu` un `.zip` : la licence, les preuves, la source et les vidéos concernées.
+    ExporterPreuves { element: Id, lieu: String },
+    AjouterReclamation { element: Id, texte: String, video: Option<Id>, reseau: Option<Reseau> },
+    ReglerReclamation { element: Id, reclamation: Id, reglee: bool },
+    RetirerReclamation { element: Id, reclamation: Id },
+
+    // La finition d'une vidéo
+    /// `deja` : vide, sauf pour `deja_dedans`.
+    ChoisirMusique { video: Id, choix: ChoixMusique, deja: BTreeSet<Id> },
+    /// Toutes les pistes, telles qu'elles sont après le geste. Choisit `ici`, sauf si la vidéo a déjà sa musique : refusé.
+    ChangerMusique { video: Id, pistes: Vec<Piste>, geste: GesteMusique },
+    /// Fabrique la version finale à côté de la vidéo, à partir de celle qui n'a pas de musique.
+    PoserMusique { video: Id },
+    /// Fabrique `<nom>-couverture.jpg` et la désigne.
+    FabriquerCouverture { video: Id, depart: DepartCouverture },
+    /// Vide : ce réseau reprend la légende commune.
+    EcrireLegende { video: Id, reseau: Reseau, texte: String },
+
     ArreterTravail { travail: Id },
-    /// La dernière action si `action` est null.
+    /// La dernière action pas encore annulée si `action` est null.
     Annuler { action: Option<Id> },
+    /// Refait une action annulée ; la dernière annulée si `action` est null.
+    Retablir { action: Option<Id> },
+    /// Annule ou rétablit ce qu'il faut pour que cette vidéo soit comme juste après `action` ; null : avant la plus ancienne.
+    RevenirA { video: Id, action: Option<Id> },
 }

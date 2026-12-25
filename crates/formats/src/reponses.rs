@@ -42,7 +42,29 @@ pub enum Reponse {
     CreerTexte(FichierVu),
 
     PreparerLecture(Travail),
+
+    Bibliotheque(Vec<ElementVu>),
+    Element(Box<ElementDetail>),
+    AjouterElements(AjoutElements),
+    ModifierElement(Fait),
+    RetirerElements(Fait),
+    AjouterPreuves(Fait),
+    RetirerPreuve(Fait),
+    ExporterPreuves(Exporte),
+    AjouterReclamation(Fait),
+    ReglerReclamation(Fait),
+    RetirerReclamation(Fait),
+
+    ChoisirMusique(Fait),
+    ChangerMusique(Fait),
+    PoserMusique(Travail),
+    FabriquerCouverture(Fait),
+    EcrireLegende(Fait),
+
     ArreterTravail(Fait),
     /// L'action annulée.
     Annuler(ActionPassee),
+    /// L'action refaite.
+    Retablir(ActionPassee),
+    RevenirA(Fait),
 }

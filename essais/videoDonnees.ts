@@ -28,9 +28,10 @@ export function detail(forme: Forme = 'vertical', { retours = [] as Retour[], id
 	];
 	return {
 		vue: { id, titre, source: 's', etape: { type: 'en_cours', liste: 'l', etape: 'montage' }, fichier: 'present', mesures: { duree_s: 12, largeur, hauteur, images_par_s: son ? null : 30, codec_video: 'vp9', codec_son: 'opus' }, affiche: null, retours_ouverts: retours.filter(({ etat }) => etat === 'ouvert').length, manque: [{ quoi: 'couverture', etape: 'Montage', maintenant: true }], modifiee_le: '2026-03-04T10:20:00Z' },
-		fiche: { version: 1, id, revision: 1, titre, source: 's', dossier: id, pieces: { regarder: { chemin: nom, repere: { octets: 1, bouts: 'x' }, choisi: false }, script: { chemin: 'script.txt', repere: { octets: 1, bouts: 'x' }, choisi: false } }, ecartes: [], etape: { type: 'en_cours', liste: 'l', etape: 'montage' }, retours, creee_le: '2026-03-04T10:20:00Z', modifiee_le: '2026-03-04T10:20:00Z' },
+		fiche: { version: 1, id, revision: 1, titre, source: 's', dossier: id, pieces: { regarder: { chemin: nom, repere: { octets: 1, bouts: 'x' }, choisi: false }, script: { chemin: 'script.txt', repere: { octets: 1, bouts: 'x' }, choisi: false } }, ecartes: [], etape: { type: 'en_cours', liste: 'l', etape: 'montage' }, retours, musique: { choix: 'a_choisir', deja: [], pistes: [] }, legendes: {}, fabriques: {}, creee_le: '2026-03-04T10:20:00Z', modifiee_le: '2026-03-04T10:20:00Z' },
 		fichiers: liste,
 		tronque: false,
+		musique: { morceaux: [], retires: [], credits: [], depart: null, pose: 'jamais' },
 	};
 }
 

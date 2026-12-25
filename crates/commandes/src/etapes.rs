@@ -1,7 +1,7 @@
 //! Les quatre listes toutes faites, et ce qui manque à une vidéo.
-use regie_formats::{Etape, EtapeListe, EtatRetour, Exigence, Fiche, Id, ListeEtapes, Manquant, Modele, Role};
+use regie_formats::{ChoixMusique, Etape, EtapeListe, EtatRetour, Exigence, Fiche, Id, ListeEtapes, Manquant, Modele, Role};
 
-use Exigence::{AucunRetour, Couverture, Legende, Script, Video};
+use Exigence::{AucunRetour, Couverture, Legende, Musique, Script, Video};
 
 type Brouillon = &'static [(&'static str, &'static str, &'static [Exigence])];
 
@@ -39,7 +39,8 @@ fn remplie(fiche: &Fiche, exigence: Exigence) -> bool {
         Video => a(Role::Regarder) || a(Role::Finale),
         Script => a(Role::Script),
         Couverture => a(Role::Couverture),
-        Legende => a(Role::Legende),
+        Legende => a(Role::Legende) || !fiche.legendes.is_empty(),
+        Musique => matches!(fiche.musique.choix, ChoixMusique::Sans | ChoixMusique::DejaDedans),
         AucunRetour => fiche.retours.iter().all(|r| r.etat != EtatRetour::Ouvert),
     }
 }

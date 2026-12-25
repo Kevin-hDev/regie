@@ -1,6 +1,9 @@
 //! Vérifie une demande à son arrivée, une seule fois : longueurs, bornes, valeurs permises. Les chemins se vérifient sur le disque.
 //! Vérifie aussi ce qui est écrit dans l'atelier, à sa lecture et avant de l'écrire : des plafonds seulement. Un nom de fichier
 //! peut donner un titre vide, et une liste retouchée à la main n'avoir qu'une étape : rien de cela n'encombre la mémoire.
+mod bibliotheque;
+mod finition;
+
 use crate::{bornes::*, Action, CodeErreur, Erreur, Fiche, FicheAtelier, ListeEtapes, Point};
 use std::collections::HashSet;
 
@@ -89,7 +92,7 @@ impl Fiche {
         let noms = [&self.titre, &self.creee_le, &self.modifiee_le].into_iter().chain(self.pieces.values().map(|p| &p.repere.bouts)).chain(self.retours.iter().map(|r| &r.cree_le));
         let mut textes = self.retours.iter().flat_map(|r| [Some(&r.texte), r.reponse.as_ref()]).flatten();
         let chemins = std::iter::once(&self.dossier).chain(self.pieces.values().map(|p| &p.chemin));
-        if noms_courts(noms) && chemins_courts(chemins) && textes.all(|t| t.chars().count() <= RETOUR_CARACTERES) {
+        if finition::tient(self) && noms_courts(noms) && chemins_courts(chemins) && textes.all(|t| t.chars().count() <= RETOUR_CARACTERES) {
             Ok(())
         } else {
             Err(refus("Un texte ou un nom de fichier de cette vidéo est trop long. Raccourcis-le, puis recommence."))
@@ -115,8 +118,9 @@ impl FicheAtelier {
 impl Action {
     pub fn verifier(&self) -> Result<(), Erreur> {
         match self {
-            Self::Demarrage {} | Self::Videos {} | Self::Historique {} | Self::Travaux {} | Self::RelireSources {} | Self::EssayerExemple {} | Self::QuitterExemple {} => Ok(()),
-            Self::Video { .. } | Self::RetirerSource { .. } | Self::RetirerRetour { .. } | Self::ArreterTravail { .. } | Self::Annuler { .. } => Ok(()),
+            Self::Demarrage {} | Self::Videos {} | Self::Historique { .. } | Self::Travaux {} | Self::RelireSources {} | Self::EssayerExemple {} | Self::QuitterExemple {} => Ok(()),
+            Self::Video { .. } | Self::RetirerSource { .. } | Self::RetirerRetour { .. } | Self::ArreterTravail { .. } | Self::Annuler { .. } | Self::Retablir { .. } | Self::RevenirA { .. } => Ok(()),
+            Self::Bibliotheque {} | Self::Element { .. } | Self::RetirerPreuve { .. } | Self::ReglerReclamation { .. } | Self::RetirerReclamation { .. } | Self::PoserMusique { .. } => Ok(()),
             Self::LireTexte { chemin: c, .. } | Self::LireVersion { chemin: c, .. } | Self::PreparerLecture { chemin: c, .. } => chemin(c),
             Self::Rechercher { texte } if texte.chars().count() > RECHERCHE_CARACTERES => Err(refus("Cette recherche est trop longue.")),
             Self::Rechercher { .. } => Ok(()),
@@ -147,6 +151,15 @@ impl Action {
                 chemin(c)
             }
             Self::CreerTexte { nom: n, .. } => nom(n, "Le nom du fichier"),
+            Self::AjouterElements { lieux: l, .. } | Self::AjouterPreuves { lieux: l, .. } => lieux(l),
+            Self::ModifierElement { champ, .. } => champ.verifier(),
+            Self::RetirerElements { elements } => bibliotheque::elements(elements),
+            Self::ExporterPreuves { lieu, .. } => chemin(lieu),
+            Self::AjouterReclamation { texte, .. } => message(texte),
+            Self::ChoisirMusique { choix, deja, .. } => finition::choix(*choix, deja),
+            Self::ChangerMusique { pistes, .. } => finition::pistes(pistes),
+            Self::FabriquerCouverture { depart, .. } => depart.verifier(),
+            Self::EcrireLegende { texte, .. } => finition::legende(texte),
         }
     }
 }

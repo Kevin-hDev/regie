@@ -12,7 +12,7 @@ import { jourHeure } from '../../textes/temps.ts';
 const MONTREES = 100;
 
 export function Historique() {
-	const { donnees, etat, reessayer } = useLecture({ type: 'historique' });
+	const { donnees, etat, reessayer } = useLecture({ type: 'historique', video: null });
 	const { annuler } = useAnnulation();
 	return (
 		<section aria-label={HISTORIQUE}>

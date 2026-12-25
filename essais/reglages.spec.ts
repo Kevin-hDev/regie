@@ -11,7 +11,7 @@ const SOURCES = [
 	{ id: 's', nom: 'Mes vidéos', decoupe: 'dossier' as const, lieu: '/Films/Mes vidéos', presente: true, videos: 16 },
 	{ id: 't', nom: 'Vieux disque', decoupe: 'fichier' as const, lieu: null, presente: false, videos: 4 },
 ];
-const PASSEES: ActionPassee[] = Array.from({ length: 120 }, (_, rang) => ({ id: `h${rang}`, le: '2026-05-31T10:00:00Z', quoi: rang === 1 ? 'Dossier ajouté' : `Étape changée (${rang + 1})`, video: null, par: rang === 1 ? 'ia' : 'utilisateur', annulable: rang !== 1 }));
+const PASSEES: ActionPassee[] = Array.from({ length: 120 }, (_, rang) => ({ id: `h${rang}`, le: '2026-05-31T10:00:00Z', quoi: rang === 1 ? 'Dossier ajouté' : `Étape changée (${rang + 1})`, video: null, par: rang === 1 ? 'ia' : 'utilisateur', annulable: rang !== 1, annulee: false }));
 
 async function banc(page: Page, { complet = atelier({ sources: SOURCES }), historique = PASSEES, refus = {}, fiches = {} } = {}) {
 	const demandes = await bancJoue(page, {

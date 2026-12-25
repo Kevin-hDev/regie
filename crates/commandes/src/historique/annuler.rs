@@ -104,7 +104,7 @@ fn annulable(atelier: &Atelier, sources: &Sources, entree: &Entree, relu: &mut R
 }
 
 fn passee(entree: &Entree, annulable: bool) -> ActionPassee {
-    ActionPassee { id: entree.id.clone(), le: entree.le.clone(), quoi: entree.quoi.clone(), video: entree.video.clone(), par: entree.par, annulable }
+    ActionPassee { id: entree.id.clone(), le: entree.le.clone(), quoi: entree.quoi.clone(), video: entree.video.clone(), par: entree.par, annulable, annulee: false }
 }
 
 pub(crate) fn liste(atelier: &Atelier, sources: &Sources) -> Result<Vec<ActionPassee>, Erreur> {

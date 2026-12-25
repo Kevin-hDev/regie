@@ -10,7 +10,7 @@ export const REGLAGE_BARRE = 'Réglage de la barre latérale';
 export const LARGEUR_BARRE = 'Largeur de la barre latérale';
 export const RECHERCHER_PARTOUT = 'Rechercher partout';
 export const TRAVAUX = 'Travaux en cours';
-export const GENRES: Record<GenreTravail, string> = { mesurer: 'Mesure de la vidéo', copie_de_lecture: 'Copie pour la lecture', copie: 'Copie dans le dossier de Régie' };
+export const GENRES: Record<GenreTravail, string> = { mesurer: 'Mesure de la vidéo', copie_de_lecture: 'Copie pour la lecture', copie: 'Copie dans le dossier de Régie', poser_musique: 'Musique posée sur la vidéo', couverture: 'Fabrication de la couverture' };
 export const EN_ATTENTE = 'En attente';
 export const arreter = (nom: string): string => `Arrêter : ${nom}`;
 export const zoom = (palier: number): string => `Zoom ${palier} %`;

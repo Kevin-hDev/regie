@@ -1,4 +1,4 @@
-use crate::{Etape, Id, Retour};
+use crate::{Etape, Fabrique, Id, Musique, Reseau, Retour};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use ts_rs::TS;
@@ -56,6 +56,14 @@ pub struct Fiche {
     pub etape: Etape,
     #[serde(default)]
     pub retours: Vec<Retour>,
+    #[serde(default)]
+    pub musique: Musique,
+    /// Les légendes propres à un réseau. Celle qui vaut pour tous les autres est le fichier désigné comme `legende`.
+    #[serde(default)]
+    pub legendes: BTreeMap<Reseau, String>,
+    /// Un constat, pas un choix : comme les repères, n'entre dans aucune comparaison et survit à une annulation.
+    #[serde(default)]
+    pub fabriques: BTreeMap<Role, Fabrique>,
     pub creee_le: String,
     pub modifiee_le: String,
 }

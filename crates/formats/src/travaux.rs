@@ -1,0 +1,37 @@
+//! Les opérations longues, telles que les écrans les suivent.
+use crate::Id;
+use serde::Serialize;
+use ts_rs::TS;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum GenreTravail {
+    Mesurer,
+    CopieDeLecture,
+    /// Des fichiers venus d'ailleurs, copiés dans l'atelier.
+    Copie,
+    PoserMusique,
+    Couverture,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
+#[serde(tag = "type", rename_all = "snake_case")]
+#[ts(export)]
+pub enum EtatTravail {
+    EnAttente,
+    EnCours { part: f64 },
+    Fini { adresse: Option<String> },
+    Echec { message: String },
+    Arrete,
+}
+
+/// Une opération longue : elle continue pendant qu'on change d'écran, et s'arrête d'un clic.
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct Travail {
+    pub id: Id,
+    pub genre: GenreTravail,
+    pub video: Option<Id>,
+    pub etat: EtatTravail,
+}

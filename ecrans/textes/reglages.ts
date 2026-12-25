@@ -28,7 +28,7 @@ export const NOM_LISTE = 'Nom de la liste';
 export const nomEtapeSaisie = (rang: number): string => `Nom de l'étape ${rang}`;
 export const POUR_SORTIR = 'Pour en sortir';
 export const RIEN_A_AVOIR = 'Rien';
-export const EXIGENCES: Record<Exigence, string> = { video: 'La vidéo', script: 'Le script', couverture: 'La couverture', legende: 'La légende', aucun_retour: 'Aucun retour ouvert' };
+export const EXIGENCES: Record<Exigence, string> = { video: 'La vidéo', script: 'Le script', couverture: 'La couverture', legende: 'La légende', musique: 'La musique', aucun_retour: 'Aucun retour ouvert' };
 export const exigences = (liste: Exigence[]): string => liste.map((une, rang) => (rang === 0 ? EXIGENCES[une] : EXIGENCES[une].toLowerCase())).join(', ') || RIEN_A_AVOIR;
 export const monter = (nom: string): string => `Monter ${nom}`;
 export const descendre = (nom: string): string => `Descendre ${nom}`;

@@ -19,18 +19,43 @@ fn chaque_action_a_sa_reponse() {
 /// ts-rs ne traduit que des types : les limites dont les écrans se servent s'écrivent ici.
 #[test]
 fn les_ecrans_recoivent_les_memes_limites() {
-    let lignes = [
+    let entieres = [
         ("ETAPES_MIN", bornes::ETAPES_MIN),
         ("ETAPES_MAX", bornes::ETAPES_MAX),
+        ("ETIQUETTES_MAX", bornes::ETIQUETTES_MAX),
+        ("ETIQUETTE_CARACTERES", bornes::ETIQUETTE_CARACTERES),
+        ("LEGENDE_CARACTERES", bornes::LEGENDE_CARACTERES),
+        ("LIEN_CARACTERES", bornes::LIEN_CARACTERES),
         ("LISTES_MAX", bornes::LISTES_MAX),
         ("NOM_CARACTERES", bornes::NOM_CARACTERES),
+        ("PARTIES_MAX", bornes::PARTIES_MAX),
+        ("PISTES_MAX", bornes::PISTES_MAX),
+        ("POINTS_VOLUME_MAX", bornes::POINTS_VOLUME_MAX),
+        ("PREUVES_MAX", bornes::PREUVES_MAX),
         ("RECHERCHE_CARACTERES", bornes::RECHERCHE_CARACTERES),
         ("RETOUR_CARACTERES", bornes::RETOUR_CARACTERES),
         ("TROUVAILLES_MAX", bornes::TROUVAILLES_MAX),
     ];
-    let texte: String = lignes.iter().map(|(nom, valeur)| format!("export const {nom} = {valeur};\n")).collect();
+    let reelles = [
+        ("FONDU_MAX_S", bornes::FONDU_MAX_S),
+        ("PARTIE_MIN_S", bornes::PARTIE_MIN_S),
+        ("VITESSE_MAX", bornes::VITESSE_MAX),
+        ("VITESSE_MIN", bornes::VITESSE_MIN),
+        ("VOLUME_MAX_DB", bornes::VOLUME_MAX_DB),
+        ("VOLUME_MIN_DB", bornes::VOLUME_MIN_DB),
+    ];
+    let lignes = entieres.map(|(nom, valeur)| (nom, valeur.to_string())).into_iter().chain(reelles.map(|(nom, valeur)| (nom, valeur.to_string())));
+    let texte: String = lignes.map(|(nom, valeur)| format!("export const {nom} = {valeur};\n")).collect();
     let ici = Config::from_env().out_dir().join("bornes.ts");
     std::fs::write(ici, format!("// Fabriqué par `cargo test -p regie-formats` d'après crates/formats/src/bornes.rs. Ne se modifie pas à la main.\n{texte}")).unwrap();
+}
+
+/// Une table de faits, pas un type : elle s'écrit comme les limites.
+#[test]
+fn les_ecrans_recoivent_la_meme_table_des_licences() {
+    let table = serde_json::to_string_pretty(&Licence::TOUTES.map(Licence::connue)).unwrap();
+    let texte = format!("// Fabriqué par `cargo test -p regie-formats` d'après crates/formats/src/licences.rs. Ne se modifie pas à la main.\nimport type {{ LicenceConnue }} from './LicenceConnue.ts';\n\nexport const LICENCES: LicenceConnue[] = {table};\n");
+    std::fs::write(Config::from_env().out_dir().join("licences.ts"), texte).unwrap();
 }
 
 #[test]
@@ -79,5 +104,5 @@ fn une_fiche_ancienne_ou_plus_recente_se_lit() {
         "version": 1, "id": "a", "revision": 3, "titre": "T", "source": "s", "dossier": "", "etape": { "type": "a_trier" },
         "creee_le": "2026-12-25T03:00:00Z", "modifiee_le": "2026-12-25T03:00:00Z", "venu_du_futur": { "x": 1 }
     })).unwrap();
-    assert!(fiche.retours.is_empty() && fiche.pieces.is_empty());
+    assert!(fiche.retours.is_empty() && fiche.pieces.is_empty() && fiche.musique == Musique::default() && fiche.fabriques.is_empty());
 }

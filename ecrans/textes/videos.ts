@@ -22,9 +22,9 @@ export const FICHIERS: Record<Exclude<EtatFichier, 'present'>, { nom: string; qu
 	en_ecriture: { nom: "En cours d'écriture", quoiFaire: "Le fichier est en train de se créer. Attends la fin de l'export, Régie le relira." },
 };
 
-export const MANQUES: Record<Exigence, string> = { video: 'Vidéo à exporter', script: 'Script à écrire', couverture: 'Couverture à poser', legende: 'Légende à écrire', aucun_retour: 'Retours à traiter' };
+export const MANQUES: Record<Exigence, string> = { video: 'Vidéo à exporter', script: 'Script à écrire', couverture: 'Couverture à poser', legende: 'Légende à écrire', musique: 'Musique à régler', aucun_retour: 'Retours à traiter' };
 /** Dans une phrase : « il manquait : un script, une couverture ». */
-export const PIECES: Record<Exigence, string> = { video: 'la vidéo', script: 'le script', couverture: 'la couverture', legende: 'la légende', aucun_retour: 'des retours à traiter' };
+export const PIECES: Record<Exigence, string> = { video: 'la vidéo', script: 'le script', couverture: 'la couverture', legende: 'la légende', musique: 'la musique', aucun_retour: 'des retours à traiter' };
 
 export const RECHERCHER = 'Rechercher une vidéo';
 export const AFFICHAGE = 'Affichage';

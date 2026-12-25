@@ -1,7 +1,6 @@
 //! Ce que les écrans reçoivent. Calculé à la demande, jamais écrit sur le disque.
-use crate::{Decoupe, Exigence, Fiche, FicheAtelier, Id, ListeEtapes, Modele, Role};
+use crate::{Decoupe, Exigence, Fiche, FicheAtelier, Id, ListeEtapes, Modele, MusiqueVue, Role};
 use serde::Serialize;
-use std::collections::BTreeMap;
 use ts_rs::TS;
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
@@ -142,6 +141,7 @@ pub struct VideoDetail {
     pub fichiers: Vec<FichierVu>,
     /// Vrai si le dossier en a trop pour tout montrer.
     pub tronque: bool,
+    pub musique: MusiqueVue,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
@@ -172,51 +172,6 @@ pub enum TexteEcrit {
     ChangeAilleurs { sur_le_disque: String, empreinte: String },
 }
 
-/// Une vidéo trouvée dans un dossier, avant que rien ne soit enregistré.
-#[derive(Clone, Debug, PartialEq, Serialize, TS)]
-#[ts(export)]
-pub struct VideoProposee {
-    pub titre: String,
-    pub dossier: String,
-    /// Pour l'écran : chemins relatifs au dossier de la vidéo, ou à la source quand une vidéo est un fichier.
-    pub pieces: BTreeMap<Role, String>,
-    pub fichiers: u32,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, TS)]
-#[ts(export)]
-pub struct Proposition {
-    pub nom: String,
-    pub lieu: String,
-    /// La façon de lire retenue, d'office ou par l'utilisateur.
-    pub decoupe: Decoupe,
-    pub videos: Vec<VideoProposee>,
-    /// Vidéos et sons laissés de côté avec cette façon de lire.
-    pub laisses: u32,
-    pub tronque: bool,
-}
-
-/// Où tombe un fichier déposé sur la fenêtre.
-#[derive(Clone, Debug, PartialEq, Serialize, TS)]
-#[serde(tag = "type", rename_all = "snake_case")]
-#[ts(export)]
-pub enum Depot {
-    /// Déjà dans une source. La vidéo est null si elle n'a pas encore de fiche.
-    Connu { nom: String, video: Option<Id> },
-    Dossier { nom: String, lieu: String },
-    /// `dossier` : le lieu de celui qui contient le fichier, prêt à être examiné puis ajouté.
-    Ailleurs { nom: String, lieu: String, dossier: String, genre: Genre },
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, TS)]
-#[ts(export)]
-pub struct Bilan {
-    pub ajoutees: u32,
-    pub retrouvees: u32,
-    pub introuvables: u32,
-    pub sources_absentes: u32,
-}
-
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[ts(export)]
 pub struct Trouvaille {
@@ -227,7 +182,7 @@ pub struct Trouvaille {
     pub extrait: String,
 }
 
-/// Une action qu'on peut encore annuler.
+/// Une action de l'historique, faite ou annulée.
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[ts(export)]
 pub struct ActionPassee {
@@ -237,8 +192,10 @@ pub struct ActionPassee {
     pub quoi: String,
     pub video: Option<Id>,
     pub par: crate::Auteur,
-    /// Faux si la même chose a encore changé depuis.
+    /// Faux si la même chose a encore changé depuis : elle ne s'annule plus, et ne se rétablit plus.
     pub annulable: bool,
+    /// Vrai tant qu'elle peut se rétablir. Une nouvelle action au même endroit fait oublier celles qui sont annulées.
+    pub annulee: bool,
 }
 
 /// Ce que rend toute action qui a changé quelque chose.
@@ -249,33 +206,9 @@ pub struct Fait {
     pub action: Option<Id>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
-#[serde(rename_all = "snake_case")]
-#[ts(export)]
-pub enum GenreTravail {
-    Mesurer,
-    CopieDeLecture,
-    /// Des fichiers venus d'ailleurs, copiés dans l'atelier.
-    Copie,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, TS)]
-#[serde(tag = "type", rename_all = "snake_case")]
-#[ts(export)]
-pub enum EtatTravail {
-    EnAttente,
-    EnCours { part: f64 },
-    Fini { adresse: Option<String> },
-    Echec { message: String },
-    Arrete,
-}
-
-/// Une opération longue : elle continue pendant qu'on change d'écran, et s'arrête d'un clic.
+/// Un fichier écrit là où l'utilisateur l'a demandé.
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[ts(export)]
-pub struct Travail {
-    pub id: Id,
-    pub genre: GenreTravail,
-    pub video: Option<Id>,
-    pub etat: EtatTravail,
+pub struct Exporte {
+    pub nom: String,
 }

@@ -10,5 +10,6 @@ pub enum Evenement {
     /// Ces fiches ont changé ; toutes, si la liste est null.
     Videos { videos: Option<Vec<Id>> },
     Atelier,
+    Bibliotheque,
     Travail { travail: Travail },
 }

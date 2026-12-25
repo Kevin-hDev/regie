@@ -51,10 +51,29 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::LireVersion { video, chemin, version } => Reponse::LireVersion(textes::lire_version(etat.atelier(donnees)?, &video, &chemin, &version)?),
         Action::EcrireTexte { video, chemin, contenu, empreinte } => Reponse::EcrireTexte(textes::ecrire_texte(etat.atelier(donnees)?, &sources, &video, &chemin, &contenu, &empreinte)?),
         Action::CreerTexte { video, nom, role } => Reponse::CreerTexte(textes::creer(etat.atelier(donnees)?, &sources, &video, &nom, role)?),
-        Action::Historique {} => Reponse::Historique(historique::liste(etat.atelier(donnees)?, &sources)?),
+        Action::Historique { .. } => Reponse::Historique(historique::liste(etat.atelier(donnees)?, &sources)?),
         Action::Annuler { action } => Reponse::Annuler(historique::annuler(etat.atelier(donnees)?, &sources, action)?),
+        // Pas encore construites.
+        Action::Retablir { .. }
+        | Action::RevenirA { .. }
+        | Action::Bibliotheque {}
+        | Action::Element { .. }
+        | Action::AjouterElements { .. }
+        | Action::ModifierElement { .. }
+        | Action::RetirerElements { .. }
+        | Action::AjouterPreuves { .. }
+        | Action::RetirerPreuve { .. }
+        | Action::ExporterPreuves { .. }
+        | Action::AjouterReclamation { .. }
+        | Action::ReglerReclamation { .. }
+        | Action::RetirerReclamation { .. }
+        | Action::ChoisirMusique { .. }
+        | Action::ChangerMusique { .. }
+        | Action::PoserMusique { .. }
+        | Action::FabriquerCouverture { .. }
+        | Action::EcrireLegende { .. }
         // Servies par `aiguiller`.
-        Action::EssayerExemple {}
+        | Action::EssayerExemple {}
         | Action::QuitterExemple {}
         | Action::Videos {}
         | Action::Video { .. }

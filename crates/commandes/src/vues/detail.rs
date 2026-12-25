@@ -7,7 +7,7 @@ use crate::horloge::date_de;
 use crate::reconnaitre::{affichable, compose};
 use crate::sources::{relever, Fichier, ENTREES_MAX, NIVEAUX_MAX};
 use crate::Regie;
-use regie_formats::{Decoupe, Erreur, Fiche, FichierVu, Genre, Id, Role, VideoDetail};
+use regie_formats::{Decoupe, Erreur, EtatPose, Fiche, FichierVu, Genre, Id, MusiqueVue, Role, VideoDetail};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
@@ -29,7 +29,8 @@ pub(crate) fn video(regie: &Regie, id: &Id) -> Result<VideoDetail, Erreur> {
     let mut racines = Racines::new(sources);
     let vue = voir(regie, std::slice::from_ref(&fiche), &listes, &mut racines).pop().ok_or_else(video_introuvable)?;
     let (fichiers, tronque) = racines.de(&fiche.source).map_or_else(Default::default, |racine| lister(regie, racine, &fiche, decoupe, &aux_autres));
-    Ok(VideoDetail { vue, fiche, fichiers, tronque })
+    let musique = MusiqueVue { morceaux: Vec::new(), retires: Vec::new(), credits: Vec::new(), depart: None, pose: EtatPose::Jamais };
+    Ok(VideoDetail { vue, fiche, fichiers, tronque, musique })
 }
 
 /// Les fichiers qui ont un rôle, puis les autres dans l'ordre des noms.

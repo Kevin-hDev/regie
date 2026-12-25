@@ -23,7 +23,10 @@ pub const ATELIER_OCTETS: u64 = 32 * 1024 * 1024;
 /// 5 000 vidéos à cinquante retours chacune en demandent 300 Mo.
 pub const ACTION_OCTETS: u64 = 512 * 1024 * 1024;
 pub const VERSIONS_PAR_TEXTE: usize = 20;
+/// Par vidéo, et autant pour ce qui touche plusieurs vidéos, l'atelier ou la bibliothèque.
 pub const ACTIONS_ANNULABLES: usize = 100;
+/// Les dernières vidéos touchées, qui gardent leur historique.
+pub const HISTORIQUES_VIDEOS: usize = 12;
 /// Ce que pèsent ensemble les actions montrées, sans compter la plus récente.
 pub const HISTORIQUE_OCTETS: u64 = 128 * 1024 * 1024;
 pub const DEPOT_FICHIERS: usize = 500;
@@ -31,3 +34,33 @@ pub const CACHE_OCTETS: u64 = 5 * 1024 * 1024 * 1024;
 pub const JOURNAL_OCTETS: u64 = 5 * 1024 * 1024;
 /// Douze heures : au-delà, une seconde donnée par un écran est une erreur.
 pub const INSTANT_MAX_S: f64 = 43_200.0;
+
+pub const ELEMENTS_MAX: usize = 5_000;
+/// Un son ou une image de la bibliothèque.
+pub const ELEMENT_FICHIER_OCTETS: u64 = 2 * 1024 * 1024 * 1024;
+/// Sa fiche : cinquante réclamations de 2 000 caractères y tiennent.
+pub const ELEMENT_OCTETS: u64 = 1024 * 1024;
+/// Toutes les fiches de la bibliothèque ensemble.
+pub const ELEMENTS_OCTETS: u64 = 64 * 1024 * 1024;
+pub const PREUVES_MAX: usize = 20;
+pub const PREUVE_OCTETS: u64 = 50 * 1024 * 1024;
+pub const RECLAMATIONS_MAX: usize = 50;
+pub const ETIQUETTES_MAX: usize = 20;
+pub const ETIQUETTE_CARACTERES: usize = 40;
+pub const LIEN_CARACTERES: usize = 2_000;
+/// Une licence qui finit plus tôt que cela est signalée.
+pub const EXPIRATION_JOURS: u32 = 30;
+
+pub const PISTES_MAX: usize = 8;
+pub const PARTIES_MAX: usize = 60;
+pub const PARTIE_MIN_S: f64 = 0.1;
+pub const POINTS_VOLUME_MIN: usize = 2;
+pub const POINTS_VOLUME_MAX: usize = 20;
+pub const VOLUME_MIN_DB: f64 = -40.0;
+pub const VOLUME_MAX_DB: f64 = 10.0;
+pub const FONDU_MAX_S: f64 = 10.0;
+pub const VITESSE_MIN: f64 = 0.7;
+pub const VITESSE_MAX: f64 = 1.2;
+pub const LEGENDE_CARACTERES: usize = 5_000;
+/// Ce que Régie retient d'un fichier qu'elle a refait plusieurs fois, pour le reconnaître après une annulation.
+pub const FABRIQUE_VERSIONS: usize = 100;
