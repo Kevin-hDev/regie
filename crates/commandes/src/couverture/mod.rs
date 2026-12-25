@@ -3,7 +3,7 @@ mod entete;
 mod instant;
 
 use crate::erreurs::{fichier_introuvable, refus};
-use crate::medias::mesurer;
+use crate::medias::{mesurer, COULEURS_JPEG};
 use crate::programmes::{executer, Echec};
 use crate::sources::dans_le_nuage;
 use crate::Programmes;
@@ -22,8 +22,6 @@ const POINTS_MAX: u64 = 60_000_000;
 const JPEG_OCTETS: usize = 64 * 1024 * 1024;
 const IMAGE_OCTETS: u64 = 512 * 1024 * 1024;
 const DUREE_MAX: Duration = Duration::from_secs(60);
-/// Un JPEG ne dit pas avec quelles couleurs l'écrire : tout le monde le lit avec celles-ci, une vidéo en a souvent d'autres.
-const COULEURS: &str = "out_color_matrix=bt601:out_range=full";
 const PAS_UNE_IMAGE: &str = "Ce fichier n'est pas une image JPEG, PNG ou WebP lisible.";
 
 /// Chemins réels, liens résolus.
@@ -112,7 +110,7 @@ fn filtres(droite: (u32, u32), forme: (u32, u32)) -> String {
     let ecart = |points: u32, voulus: u32| (f64::from(voulus) - f64::from(points) * echelle).abs();
     if ecart(droite.0, largeur) < 1.0 && ecart(droite.1, hauteur) < 1.0 {
         let (l, h) = if echelle < 1.0 { forme } else { droite };
-        return format!("scale={l}:{h}:flags=lanczos:{COULEURS},setsar=1,format=yuvj420p");
+        return format!("scale={l}:{h}:flags=lanczos:{COULEURS_JPEG},setsar=1,format=yuvj420p");
     }
     let (l, h) = a_l_echelle(droite, echelle);
     // Recadré avant d'être agrandi : dans l'autre ordre, une image tout en longueur passerait par une taille démesurée.
@@ -120,7 +118,7 @@ fn filtres(droite: (u32, u32), forme: (u32, u32)) -> String {
     let garde = |points: u32, autant: f64| f64::from(points).min(autant.round()).max(1.0);
     let (cl, ch) = (garde(droite.0, f64::from(droite.1) * rapport), garde(droite.1, f64::from(droite.0) / rapport));
     let flou = largeur.max(hauteur) / 40 + 1;
-    format!("split[a][b];[a]crop={cl}:{ch},scale={largeur}:{hauteur},gblur=sigma={flou}[fond];[b]scale={l}:{h}:flags=lanczos[nette];[fond][nette]overlay=(W-w)/2:(H-h)/2:format=gbrp,scale={COULEURS},setsar=1,format=yuvj420p")
+    format!("split[a][b];[a]crop={cl}:{ch},scale={largeur}:{hauteur},gblur=sigma={flou}[fond];[b]scale={l}:{h}:flags=lanczos[nette];[fond][nette]overlay=(W-w)/2:(H-h)/2:format=gbrp,scale={COULEURS_JPEG},setsar=1,format=yuvj420p")
 }
 
 /// Prise téléphone debout : FFmpeg la redresse, et sa largeur devient sa hauteur.

@@ -9,6 +9,7 @@ mod mesurer;
 mod regards;
 mod veille;
 
+pub(crate) use affiche::COULEURS_JPEG;
 pub(crate) use lecture::preparer;
 pub(crate) use mesurer::mesurer;
 
