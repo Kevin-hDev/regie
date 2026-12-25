@@ -2,10 +2,10 @@
 use super::ecritures::{ecrire, idee, legende, pret, script};
 use super::*;
 use crate::auteur::au_nom_de_l_ia;
-use regie_formats::bornes::ACTIONS_ANNULABLES;
+use regie_formats::bornes::{ACTIONS_ANNULABLES, IA_VERSIONS_PAR_TEXTE};
 use regie_formats::{Auteur, Role};
 
-fn textes_gardes(porte: &Porte) -> Vec<String> {
+pub(super) fn textes_gardes(porte: &Porte) -> Vec<String> {
     let versions = walkdir::WalkDir::new(porte.chemin("Regie/textes")).into_iter().flatten().filter(|e| e.file_type().is_file());
     versions.map(|e| fs::read_to_string(e.path()).unwrap()).collect()
 }
@@ -44,13 +44,18 @@ fn ses_recritures_ne_chassent_pas_le_texte_de_l_utilisateur() {
 }
 
 #[test]
-fn un_texte_remis_comme_avant_ne_laisse_pas_de_version() {
+fn deux_textes_qu_elle_alterne_ne_chassent_pas_celui_de_l_utilisateur() {
     let (porte, id, _) = pret();
-    for _ in 0..3 {
-        porte.lire(ecrire(&porte, &id, "v0/script.txt", "pendant"));
-        porte.lire(ecrire(&porte, &id, "v0/script.txt", "avant"));
+    for texte in ["pendant", "avant"].repeat(12).into_iter().chain(["pendant", "après"]) {
+        porte.lire(ecrire(&porte, &id, "v0/script.txt", texte));
     }
-    assert_eq!(textes_gardes(&porte), Vec::<String>::new());
+    let gardes = textes_gardes(&porte);
+    assert!(gardes.len() <= IA_VERSIONS_PAR_TEXTE && gardes.contains(&"avant".into()), "{gardes:?}");
+    // « après » prolonge le dernier « pendant », de la même minute. Chaque « Annuler » change le texte, jusqu'à celui de l'utilisateur.
+    for attendu in ["avant", "pendant", "avant", "pendant", "avant", "pendant", "avant", "pendant", "avant"] {
+        porte.ok(json!({ "type": "annuler", "action": null }));
+        assert_eq!(script(&porte), attendu);
+    }
 }
 
 /// Soixante écritures par heure retardent la perte sans l'empêcher : l'essai passe par-dessous.

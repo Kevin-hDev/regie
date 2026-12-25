@@ -6,7 +6,8 @@ export const PHRASE = "Une IA installée sur cet ordinateur, comme Claude Code, 
 export const LAISSER = 'Laisser une IA se connecter';
 export const ELLE_PEUT = 'Elle peut';
 export const PEUT = [
-	'Lire tes vidéos, tes retours, tes textes, tes idées et tes chiffres',
+	'Lire tes vidéos : ce qui leur manque, leurs textes, leurs paroles, tes retours et leurs chiffres',
+	'Lire tes idées et tes erreurs à ne plus refaire, et chercher dans ta bibliothèque',
 	'Répondre à un retour et le passer à fait',
 	'Écrire un script, une légende ou une idée',
 	'Noter des chiffres',

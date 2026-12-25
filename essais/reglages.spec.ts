@@ -128,7 +128,8 @@ test('historique, dossier de Régie et fiches mises de côté, en bas de page', 
 	const demandes = await banc(page, { complet: atelier({ sources: SOURCES, exemple: true }), fiches: { illisibles: ['videos/abimee.json'], conflits: ['videos/copie (conflit).json'] } });
 	await page.goto('/#/reglages');
 	const historique = page.getByRole('region', { name: 'Historique' });
-	await expect(historique.getByRole('listitem')).toHaveCount(100);
+	// Le moteur en rend cent de chaque main : l'écran les montre toutes.
+	await expect(historique.getByRole('listitem')).toHaveCount(PASSEES.length);
 	await expect(historique.getByRole('listitem').filter({ hasText: 'Dossier de vidéos ajouté' }).getByRole('button')).toHaveCount(0);
 	await historique.getByRole('button', { name: 'Annuler : Étape changée (1)', exact: true }).click();
 	await expect.poll(() => demandes.at(-1)).toEqual({ type: 'annuler', action: 'h0' });

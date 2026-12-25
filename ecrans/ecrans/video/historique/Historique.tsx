@@ -15,14 +15,12 @@ import { PAR } from '../../../textes/reglages.ts';
 import { jourHeure } from '../../../textes/temps.ts';
 import './historique.css';
 
-const MONTREES = 100;
-
 export function Historique({ video, fermer }: { video: Id; fermer: () => void }) {
 	const { donnees, etat, reessayer } = useLecture({ type: 'historique', video });
 	const { agir, enCours } = useAction();
 	const dire = useAvis();
 	const [erreur, setErreur] = useState<string | null>(null);
-	const passees = (donnees ?? []).slice(0, MONTREES);
+	const passees = donnees ?? [];
 	const annulees = passees.filter(({ annulee }) => annulee);
 	const faites = passees.filter(({ annulee }) => !annulee);
 	const ici = faites[0]?.id;
@@ -64,7 +62,7 @@ export function Historique({ video, fermer }: { video: Id; fermer: () => void })
 			<Zone etat={etat} vide={passees.length === 0} siVide={T.RIEN} reessayer={reessayer}>
 				<div className="historique-video">
 					{annulees.length > 0 && liste(T.ANNULEES, annulees)}
-					{liste(T.FAITES, faites, donnees !== undefined && donnees.length <= MONTREES)}
+					{liste(T.FAITES, faites, true)}
 				</div>
 			</Zone>
 		</Feuille>

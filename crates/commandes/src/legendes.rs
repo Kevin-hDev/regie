@@ -5,7 +5,7 @@ use crate::fiches;
 use crate::historique::{self, Changement, Defaire, Entree};
 use crate::horloge::{millis, millis_de};
 use crate::textes::REGROUPEES_MS;
-use regie_formats::{Erreur, Fait, Fiche, Id, Reseau};
+use regie_formats::{Auteur, Erreur, Fait, Fiche, Id, Reseau};
 
 pub(crate) fn nom(reseau: Reseau) -> &'static str {
     match reseau {
@@ -31,9 +31,12 @@ pub(crate) fn ecrire(atelier: &mut Atelier, video: &Id, reseau: Reseau, texte: S
         return Ok(Fait { action: None });
     }
     let quoi = format!("Légende {} changée", nom(reseau));
+    let voulues = fiche.legendes.clone();
     let changements = vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))];
+    // Ce que fait une IA se dit et s'annule toujours : revenue au départ, son écriture est une action de plus.
+    let revient = |entree: &Entree| matches!(&entree.defaire[..], [Defaire::Fiche { avant: Some(depart), .. }] if depart.legendes == voulues);
     // Les frappes d'une même minute n'en font qu'une, sinon elles chasseraient les autres actions de l'historique.
-    let action = match en_cours(atelier, video, &quoi)? {
+    let action = match en_cours(atelier, video, &quoi)?.filter(|e| e.par == Auteur::Utilisateur || !revient(e)) {
         Some(entree) => historique::prolonger(atelier, entree, changements)?,
         None => historique::inscrire(atelier, Entree::nouvelle(quoi, Some(video.clone()), Vec::new()), changements)?,
     };

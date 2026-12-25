@@ -90,6 +90,18 @@ fn un_texte_remis_comme_avant_ne_laisse_rien_a_annuler() {
     assert_eq!((sur_disque(&banc), banc.fiche(&id).retours.len()), ("avant".into(), 0));
 }
 
+/// Une lettre tapée puis effacée après « Rétablir » : l'action rétablie reste, et le texte d'avant avec elle.
+#[test]
+fn une_lettre_effacee_apres_retablir_garde_le_texte_d_avant() {
+    let (banc, id) = pret(&["après"]);
+    basculer(&banc, "annuler");
+    basculer(&banc, "retablir");
+    for frappe in ["aprèsx", "après"] {
+        ecrire(&banc, &id, frappe).unwrap();
+    }
+    assert_eq!(tout_annuler(&banc, &id), ["avant", "avant"]);
+}
+
 /// Remis comme avant, mais l'écriture rate : ce qui est sur le disque reste annulable.
 #[test]
 fn un_retour_au_depart_rate_garde_son_action() {

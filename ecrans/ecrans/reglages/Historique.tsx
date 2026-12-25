@@ -9,8 +9,6 @@ import { fr } from '../../textes/francais.ts';
 import { AUCUNE_ACTION, HISTORIQUE, PAR, annulerQuoi } from '../../textes/reglages.ts';
 import { jourHeure } from '../../textes/temps.ts';
 
-const MONTREES = 100;
-
 export function Historique() {
 	const { donnees, etat, reessayer } = useLecture({ type: 'historique', video: null });
 	const { annuler } = useAnnulation();
@@ -19,7 +17,7 @@ export function Historique() {
 			<h2>{HISTORIQUE}</h2>
 			<Zone etat={etat} vide={donnees?.length === 0 || donnees === undefined} siVide={AUCUNE_ACTION} reessayer={reessayer}>
 				<ul className="rangees">
-					{donnees?.slice(0, MONTREES).map((action) => (
+					{donnees?.map((action) => (
 						<li key={action.id}>
 							<div className="nom">
 								<span>{fr(action.quoi)}</span>

@@ -94,8 +94,9 @@ pub(super) fn basculer(atelier: &mut Atelier, sources: &Sources, lieu: Lieu, mut
                 let garde = versions::fichier(&video, &chemin, &version);
                 let voulu = empreinte(&lire_morceau(&atelier.racine, &garde, TEXTE_OCTETS as u64)?.ok_or_else(change_ailleurs)?);
                 let gardee = versions::garder(atelier, &video, &chemin, &actuel)?;
-                dehors.push(Dehors { cible, avant: Some(empreinte(&actuel)), apres: Some(voulu.clone()), garde: Some(garde) });
-                inverse.push(Defaire::Texte { video: video.clone(), chemin: chemin.clone(), version: gardee, apres: voulu, avant: Vec::new() });
+                let quitte = empreinte(&actuel);
+                dehors.push(Dehors { cible, avant: Some(quitte.clone()), apres: Some(voulu.clone()), garde: Some(garde) });
+                inverse.push(Defaire::Texte { video: video.clone(), chemin: chemin.clone(), version: gardee, apres: voulu, avant: vec![quitte] });
                 rendue = Some(Rendue::Texte { video, chemin, version });
             }
             Defaire::Cree { video, chemin, .. } => {

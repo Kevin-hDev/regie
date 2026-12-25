@@ -152,8 +152,8 @@ fn inscrire_au_lot(atelier: &Atelier, lot: &mut Lot, inscription: Inscription) -
                 return Ok(None);
             }
             let lieu = Lieu::de(&entree);
-            // L'historique commun mêle des actions sans rapport : une idée d'IA n'a pas à emporter ce que l'utilisateur vient d'annuler ailleurs.
-            if entree.par == Auteur::Utilisateur || lieu.video.is_some() {
+            // Une IA n'emporte pas ce que l'utilisateur vient d'annuler : il doit pouvoir le rétablir.
+            if entree.par == Auteur::Utilisateur {
                 for oubliee in annulees(&atelier.racine, lieu.video.as_ref())? {
                     lot.ecritures.push(Ecriture::d_historique(&oubliee, None));
                 }

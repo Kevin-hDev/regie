@@ -4,6 +4,7 @@ mod degats;
 mod ecritures;
 mod interrupteur;
 mod lectures;
+mod reprises;
 
 use super::*;
 use regie_formats::{AdressePorte, Evenement, PorteIaVue, RetourIa, VERSION_PORTE_IA};

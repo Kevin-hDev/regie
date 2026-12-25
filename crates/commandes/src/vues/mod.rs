@@ -5,7 +5,7 @@ mod detail;
 pub(crate) use detail::video;
 
 use crate::controle::{pret, Examen, Regles};
-use crate::etapes::{a_controler, manquants};
+use crate::etapes::{a_controler, a_ecrire, manquants, Constate};
 use crate::etat::Racines;
 use crate::fabriques::fraicheur::Lecture;
 use crate::medias::{Connu, Demande};
@@ -22,6 +22,11 @@ fn fichier_de(racine: &Path, fiche: &Fiche, role: Role) -> Option<(PathBuf, Meta
     let chemin = chemins::resoudre_dans(racine, &fiche.pieces.get(&role)?.chemin).ok()?;
     let infos = chemin.metadata().ok().filter(|m| m.is_file())?;
     Some((chemin, infos))
+}
+
+/// Désigné mais vide, un script reste à écrire. Absent ou hors d'atteinte, rien ne dit qu'il l'est.
+fn ecrit(racine: Option<&Path>, fiche: &Fiche) -> bool {
+    racine.and_then(|racine| fichier_de(racine, fiche, Role::Script)).is_none_or(|(_, infos)| infos.len() > 0)
 }
 
 /// Ce qui se voit d'un coup d'œil sur le disque, avant toute mesure.
@@ -46,7 +51,8 @@ fn regarder(fiche: &Fiche, racine: Option<&Path>) -> Aspect {
 }
 
 fn assembler(regie: &Regie, examen: Examen<'_>, listes: &[ListeEtapes], aspect: Aspect, connu: Connu) -> VideoVue {
-    let Examen { fiche, pose, .. } = examen;
+    let Examen { fiche, pose, racine, .. } = examen;
+    let constate = Constate { pose, ecrit: a_ecrire(fiche, listes) && ecrit(racine, fiche), prete: a_controler(fiche, listes) && pret(regie, examen) };
     let refaite = || Some(Evenement::Videos { videos: Some(vec![fiche.id.clone()]) });
     VideoVue {
         id: fiche.id.clone(),
@@ -58,7 +64,7 @@ fn assembler(regie: &Regie, examen: Examen<'_>, listes: &[ListeEtapes], aspect: 
         affiche: aspect.couverture.map(|(chemin, trace)| regie.medias.adresse_de(chemin, trace, refaite())).or(connu.affiche),
         retours_ouverts: fiche.retours.iter().filter(|r| r.etat == EtatRetour::Ouvert).count() as u32,
         sorties: fiche.sorties.iter().map(|(&reseau, s)| SortieVue { reseau, prevue_le: s.prevue_le.clone(), sortie_le: s.sortie_le.clone(), lien: s.lien.clone() }).collect(),
-        manque: manquants(fiche, listes, pose, a_controler(fiche, listes) && pret(regie, examen)),
+        manque: manquants(fiche, listes, constate),
         modifiee_le: fiche.modifiee_le.clone(),
     }
 }

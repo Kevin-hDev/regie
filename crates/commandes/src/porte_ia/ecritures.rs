@@ -14,6 +14,14 @@ fn demande_invalide(phrase: &str) -> Erreur {
     refus(CodeErreur::DemandeInvalide, phrase)
 }
 
+/// Une IA ne supprime rien : vider un texte en serait une façon.
+fn rempli(texte: &str) -> Result<(), Erreur> {
+    if texte.trim().is_empty() {
+        return Err(demande_invalide("Ce texte est vide, et une IA n'efface rien. Écris ce qu'il doit dire, ou laisse l'utilisateur le vider dans Régie."));
+    }
+    Ok(())
+}
+
 pub(super) struct Faite {
     /// Son action dans l'historique : de quoi le dire, et l'annuler. `None` : l'utilisateur vient de l'oublier, ou de l'effacer.
     entree: Option<Entree>,
@@ -57,6 +65,7 @@ fn noter(regie: &Regie, action: Action) -> Ecriture {
 }
 
 pub(super) fn retour(regie: &Regie, video: Id, retour: Id, reponse: String, fait: bool) -> Ecriture {
+    rempli(&reponse)?;
     noter(regie, Action::ModifierRetour { video, retour, texte: None, etat: fait.then_some(EtatRetour::Fait), reponse: Some(reponse) })
 }
 
@@ -65,6 +74,7 @@ pub(super) fn idee(regie: &Regie, note: Note) -> Ecriture {
 }
 
 pub(super) fn legende(regie: &Regie, video: Id, reseau: Reseau, texte: String) -> Ecriture {
+    rempli(&texte)?;
     noter(regie, Action::EcrireLegende { video, reseau, texte })
 }
 
@@ -88,6 +98,7 @@ fn designe(regie: &Regie, video: &Id, role: Role) -> Result<Option<String>, Erre
 
 /// Les autres textes d'un dossier, notes ou sources, ne sont pas à récrire : seuls ceux que l'utilisateur a désignés le sont.
 pub(super) fn script(regie: &Regie, video: Id, chemin: String, contenu: String, empreinte: Option<String>) -> Ecriture {
+    rempli(&contenu)?;
     if designe(regie, &video, Role::Script)?.as_ref() != Some(&chemin) && designe(regie, &video, Role::Legende)?.as_ref() != Some(&chemin) {
         return Err(demande_invalide("Une IA n'écrit que dans le script ou la légende d'une vidéo. Demande à l'utilisateur de désigner ce fichier dans Régie."));
     }
@@ -110,6 +121,7 @@ fn ecrire(regie: &Regie, video: Id, chemin: String, contenu: String, lue: String
 
 /// Deux actions : le fichier, puis ce qui s'y écrit. Si la seconde rate, la première s'annule : un script vide ferait croire qu'il est écrit.
 pub(super) fn premier_script(regie: &Regie, video: Id, contenu: String) -> Ecriture {
+    rempli(&contenu)?;
     if designe(regie, &video, Role::Script)?.is_some() {
         return Err(demande_invalide("Cette vidéo a déjà un script. Lis-le avec lire_texte, puis donne son chemin et son empreinte."));
     }

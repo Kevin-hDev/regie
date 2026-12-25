@@ -134,7 +134,7 @@ pub const IA_LIGNE_OCTETS: usize = 1_000_000;
 pub const IA_VIDEOS_PAGE: usize = 100;
 /// Retours ouverts rendus d'un coup.
 pub const IA_RETOURS_MAX: usize = 200;
-/// Récritures d'affilée d'un même texte par une IA : les suivantes prolongent la dernière. Le reste des places est à l'utilisateur.
+/// Récritures d'affilée d'un même texte par une IA : au-delà, les deux plus anciennes n'en font plus qu'une. Le reste des places est à l'utilisateur.
 pub const IA_VERSIONS_PAR_TEXTE: usize = VERSIONS_PAR_TEXTE / 2;
 /// Ce qu'une IA qui boucle peut faire avant de s'arrêter ; tout tient dans ses 100 places de l'historique, donc s'annule.
 pub const IA_ECRITURES_HEURE: usize = 60;

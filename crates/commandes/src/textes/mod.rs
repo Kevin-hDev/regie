@@ -94,22 +94,44 @@ fn oublier(atelier: &Atelier, entree: &Entree) -> Result<(), Erreur> {
 }
 
 /// L'action que cette écriture prolonge, au lieu d'en faire une autre. Une suite d'écritures de Régie en moins d'une minute
-/// n'en fait qu'une, sinon l'enregistrement automatique viderait les 20 versions. Celles d'une IA, au bout de dix, aussi :
-/// en alternant deux textes, elle chasserait celle que l'utilisateur a écrite.
+/// n'en fait qu'une, sinon l'enregistrement automatique viderait les 20 versions.
 fn suite(atelier: &Atelier, video: &Id, chemin: &str, actuelle: &str) -> Result<Option<Entree>, Erreur> {
     let continue_ = |entree: &Entree| entree.defaire.iter().any(|d| matches!(d, Defaire::Texte { video: v, chemin: c, apres, avant, .. } if v == video && c == chemin && (apres == actuelle || avant.iter().any(|a| a == actuelle))));
-    let recente = historique::derniere(atelier)?.filter(|e| continue_(e) && e.par == auteur() && millis().saturating_sub(millis_de(&e.id)) < REGROUPEES_MS);
-    if recente.is_some() || auteur() == Auteur::Utilisateur {
-        return Ok(recente);
+    Ok(historique::derniere(atelier)?.filter(|e| continue_(e) && e.par == auteur() && millis().saturating_sub(millis_de(&e.id)) < REGROUPEES_MS))
+}
+
+/// Une IA garde ses dix dernières récritures d'affilée : au-delà, les deux plus anciennes qui se suivent n'en font plus qu'une.
+/// Sinon, en alternant deux textes, elle chasserait celui de l'utilisateur ; et sa dernière reste entière, pour que
+/// « Annuler » rende le texte d'avant elle.
+fn fondre(atelier: &Atelier, video: &Id, chemin: &str) -> Result<(), Erreur> {
+    let siennes = historique::recritures_d_une_ia(atelier, video, chemin, IA_VERSIONS_PAR_TEXTE)?;
+    if siennes.len() < IA_VERSIONS_PAR_TEXTE {
+        return Ok(());
     }
-    Ok(historique::recriture_d_une_ia(atelier, video, chemin, IA_VERSIONS_PAR_TEXTE)?.filter(continue_))
+    for paire in siennes.windows(2).rev() {
+        let [seconde, premiere] = paire else { continue };
+        let ([Defaire::Texte { apres: dernier, avant: milieu, .. }], [Defaire::Texte { version, apres, avant, .. }]) = (&seconde.defaire[..], &premiere.defaire[..]) else { continue };
+        let Some(debut) = avant.first().filter(|_| milieu.first() == Some(apres)) else { continue };
+        if debut == dernier {
+            // L'une défait l'autre : ensemble, elles n'ont rien à annuler.
+            oublier(atelier, seconde)?;
+            return oublier(atelier, premiere);
+        }
+        // Coupée avant que la seconde s'oublie, tout s'annule encore : la seconde, puis la première depuis le texte du milieu.
+        let defaire = Defaire::Texte { video: video.clone(), chemin: chemin.into(), version: version.clone(), apres: dernier.clone(), avant: vec![debut.clone(), apres.clone()] };
+        historique::reecrire(atelier, &Entree { le: seconde.le.clone(), defaire: vec![defaire], ..premiere.clone() })?;
+        return oublier(atelier, seconde);
+    }
+    Ok(())
 }
 
 /// La version d'avant et l'entrée d'historique, écrites avant le texte.
 /// Rend l'action à oublier une fois le texte écrit, s'il revient à son état de départ : l'annuler ne ferait rien.
 fn noter(atelier: &mut Atelier, video: &Id, chemin: &str, ancien: &[u8], apres: &str) -> Result<Option<Entree>, Erreur> {
     let actuelle = empreinte(ancien);
-    if let Some(mut entree) = suite(atelier, video, chemin, &actuelle)? {
+    let revient = |entree: &Entree| matches!(&entree.defaire[..], [Defaire::Texte { avant, .. }] if avant.first().is_some_and(|a| a == apres));
+    // Ce que fait une IA se dit et s'annule toujours : revenue au départ, son écriture est une action de plus.
+    if let Some(mut entree) = suite(atelier, video, chemin, &actuelle)?.filter(|e| e.par == Auteur::Utilisateur || !revient(e)) {
         for morceau in &mut entree.defaire {
             if let Defaire::Texte { apres: a, avant, .. } = morceau {
                 apres.clone_into(a);
@@ -119,8 +141,10 @@ fn noter(atelier: &mut Atelier, video: &Id, chemin: &str, ancien: &[u8], apres: 
         }
         entree.le = maintenant();
         historique::reecrire(atelier, &entree)?;
-        let revenu = matches!(&entree.defaire[..], [Defaire::Texte { avant, .. }] if avant.first().is_some_and(|a| a == apres));
-        return Ok(revenu.then_some(entree));
+        return Ok(revient(&entree).then_some(entree));
+    }
+    if auteur() == Auteur::Ia {
+        fondre(atelier, video, chemin)?;
     }
     let version = versions::garder(atelier, video, chemin, ancien)?;
     versions::borner(atelier, video, chemin, None)?;
