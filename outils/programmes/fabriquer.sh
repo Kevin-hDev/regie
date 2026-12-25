@@ -94,12 +94,18 @@ fabriquer_whisper() {
 		cmake --build fabrique --config Release --target whisper-cli -j "$coeurs"
 }
 
+# Cherché avant de fabriquer : sans lui, `etrangeres` ne verrait rien et tout passerait pour bon.
+if [ "$machine" != mac ] && ! lecteur=$(command -v objdump || command -v llvm-objdump); then
+	echo "Il manque objdump, ou llvm-objdump, pour contrôler les programmes." >&2
+	exit 1
+fi
+
 # Les bibliothèques demandées par un programme qui ne sont pas celles du système.
 etrangeres() {
 	if [ "$machine" = mac ]; then
 		otool -L "$1" | tail -n +2 | grep -vE '^[[:space:]]+(/usr/lib/|/System/Library/)'
 	else
-		objdump -p "$1" | awk '/DLL Name:/ { print $3 }' |
+		"$lecteur" -p "$1" | awk '/DLL Name:/ { print $3 }' |
 			grep -viE '^(advapi32|bcrypt|gdi32|kernel32|msvcrt|ole32|oleaut32|psapi|secur32|shell32|shlwapi|user32|ws2_32|api-ms-win-[a-z0-9-]+)\.dll$'
 	fi
 }

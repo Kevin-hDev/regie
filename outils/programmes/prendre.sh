@@ -16,13 +16,16 @@ ouvrir() { # archive dossier
 	esac
 }
 
+# Git Bash n'a pas shasum, et les Mac d'avant macOS 15 n'ont pas sha256sum.
+empreinte_de() { if command -v sha256sum > /dev/null; then sha256sum < "$1"; else shasum -a 256 < "$1"; fi | cut -d ' ' -f 1; }
+
 prendre_archive() { # nom version adresse empreinte
 	local archive="$travail/archives/$1-$2-${3##*/}"
 	if [ ! -f "$archive" ]; then
 		curl --disable --proto =https --proto-redir =https --location --fail --silent --show-error --max-filesize 60000000 --output "$archive.partiel" "$3"
 		mv "$archive.partiel" "$archive"
 	fi
-	if [ "$(shasum -a 256 "$archive" | cut -d ' ' -f 1)" != "$4" ]; then
+	if [ "$(empreinte_de "$archive")" != "$4" ]; then
 		echo "Empreinte inattendue pour $1 : ce n'est pas la source prévue, rien n'est fabriqué." >&2
 		exit 1
 	fi
