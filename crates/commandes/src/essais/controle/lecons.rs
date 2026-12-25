@@ -77,11 +77,39 @@ fn celle_que_l_utilisateur_retrouve_se_compte_et_suit_son_annulation() {
     assert!(banc.revenue(&lecon).is_empty());
     basculer(&banc, "retablir");
     assert_eq!(banc.revenue(&lecon), std::slice::from_ref(&id));
-    // Corrigée depuis : elle est bien revenue une fois.
+    // Repris, ou jugé bon sur le même fichier : un clic de trop aussi.
+    for verdict in [None, Some("bon")] {
+        banc.juger(&id, &sujet, verdict, None).unwrap();
+        assert!(banc.revenue(&lecon).is_empty(), "{verdict:?}");
+        basculer(&banc, "annuler");
+        assert_eq!(banc.revenue(&lecon), std::slice::from_ref(&id));
+    }
+    // Laissée exprès, l'erreur y est toujours.
+    banc.juger(&id, &sujet, Some("ecarte"), None).unwrap();
+    assert_eq!(banc.revenue(&lecon), std::slice::from_ref(&id));
+    basculer(&banc, "annuler");
+    // Corrigée dans une autre version : elle est bien revenue une fois.
+    banc.remplacer([film("sain.mp4"), b"\0\0\0\x08free".to_vec()].concat(), 3);
+    banc.regardee(&id);
     banc.juger(&id, &sujet, Some("bon"), None).unwrap();
     assert_eq!((banc.mesuree().restent, banc.revenue(&lecon)), (0, vec![id.clone()]));
     basculer(&banc, "annuler");
     assert_eq!((banc.mesuree().restent, banc.revenue(&lecon)), (1, vec![id]));
+}
+
+#[test]
+fn une_phrase_reecrite_se_regarde_a_nouveau() {
+    let (banc, id) = finie(programmes(), "sain.mp4");
+    let lecon = banc.lecon(json!({ "type": "a_regarder" }));
+    banc.regardee(&id);
+    banc.juger(&id, &json!(Sujet::Lecon { lecon: lecon.clone() }), Some("bon"), None).unwrap();
+    assert_eq!(banc.mesuree().restent, 0);
+    banc.ecrire(Some(&lecon), a_regarder("Les sous-titres passent sous les boutons")).unwrap();
+    assert_eq!(restent(&banc.mesuree()), [(Sujet::Lecon { lecon: lecon.clone() }, vec![Constat::ARegarder])]);
+    // Le reste de la consigne ne change pas ce qu'il y a à regarder.
+    basculer(&banc, "annuler");
+    banc.ecrire(Some(&lecon), json!({ "phrase": "Une erreur", "exemple": { "video": id, "instant_s": 1.0 }, "verification": { "type": "a_regarder" } })).unwrap();
+    assert_eq!(banc.mesuree().restent, 0);
 }
 
 #[test]

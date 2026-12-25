@@ -1,4 +1,5 @@
 //! Le contrôle, sur de vraies vidéos fabriquées ici : une saine, qui est prête, et les mêmes avec un défaut chacune.
+mod annulation;
 mod decisions;
 mod destination;
 mod exemple;

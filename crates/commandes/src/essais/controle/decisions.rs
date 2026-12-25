@@ -80,6 +80,25 @@ fn autre_chose_de_trouve_une_autre_video_ou_d_autres_reseaux_rouvrent_le_point()
 }
 
 #[test]
+fn un_autre_retour_ouvert_rouvre_le_point() {
+    let (banc, id) = finie(programmes(), "sain.mp4");
+    banc.regardee(&id);
+    banc.retour(&id, "Le logo est flou").unwrap();
+    banc.juger(&id, &sujet("retours"), Some("ecarte"), None).unwrap();
+    assert_eq!(banc.mesuree().restent, 0);
+    let premier = banc.fiche(&id).retours[0].id.clone();
+    let changer = |texte: Option<&str>, etat: &str| banc.ok(json!({ "type": "modifier_retour", "video": id, "retour": premier, "texte": texte, "etat": etat, "reponse": null }));
+    let rouvert = [(Sujet::Retours, vec![Constat::RetoursOuverts { nombre: 1 }])];
+    changer(Some("Le logo est flou, et de travers"), "ouvert");
+    assert_eq!(restent(&banc.mesuree()), rouvert);
+    basculer(&banc, "annuler");
+    assert_eq!(banc.mesuree().restent, 0);
+    changer(None, "fait");
+    banc.retour(&id, "Une faute dans le titre").unwrap();
+    assert_eq!(restent(&banc.mesuree()), rouvert);
+}
+
+#[test]
 fn ce_qui_n_a_pas_de_sens_ne_se_decide_pas() {
     let (mut banc, id) = finie(programmes(), "sain.mp4");
     banc.comptes(&[]);

@@ -119,7 +119,13 @@ impl Point {
             false => None,
         };
         let reseaux: Vec<Reseau> = if self.sujet == Sujet::Zones { self.trouves.iter().filter_map(|t| t.0).collect() } else { Vec::new() };
-        serde_json::to_vec(&(constats, repere, reseaux)).ok().map(|octets| empreinte(&octets))
+        // « À regarder » et « un retour ouvert » se ressemblent tous : ces textes disent lequel.
+        let textes: Vec<&str> = match &self.sujet {
+            Sujet::Retours => regards::ouverts(faits.fiche).flat_map(|r| [r.id.as_str(), r.texte.as_str()]).collect(),
+            Sujet::Lecon { lecon } => faits.regles.lecons.iter().filter(|l| l.id == *lecon).map(|l| l.consigne.phrase.as_str()).collect(),
+            _ => Vec::new(),
+        };
+        serde_json::to_vec(&(constats, repere, reseaux, textes)).ok().map(|octets| empreinte(&octets))
     }
 
     fn decision(&self, faits: &Faits<'_>) -> Option<Decision> {

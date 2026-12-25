@@ -74,6 +74,13 @@ pub(crate) fn juger(regie: &Regie, video: Id, sujet: Sujet, verdict: Option<Verd
             noter_revenues(fiche, &atelier.lecons, [lecon.clone()]);
         }
         let decisions = &mut fiche.controle.decisions;
+        // Reprise, ou démentie sur le même fichier : un clic de trop. Démentie sur une autre version, l'erreur a été corrigée, et elle reste comptée.
+        let dementie = |d: &Decision| decidee.as_ref().is_none_or(|n| n.verdict == Verdict::Bon && n.pour == d.pour);
+        if let Sujet::Lecon { lecon } = &sujet {
+            if decisions.iter().any(|d| d.sujet == sujet && d.verdict == Verdict::Present && dementie(d)) {
+                fiche.lecons_vues.remove(lecon);
+            }
+        }
         // La même décision, sur la même chose : seule son heure changerait.
         let deja = |d: &Decision| decidee.as_ref().is_some_and(|n| (&d.sujet, d.verdict, &d.pour, &d.raison) == (&n.sujet, n.verdict, &n.pour, &n.raison));
         if decisions.iter().any(deja) {

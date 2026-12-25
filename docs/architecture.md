@@ -151,8 +151,8 @@ Avant de publier, `crates/commandes/src/controle/` dit ce qui reste à régler, 
 - **Jamais « prête » sans mesure** : le volume est un point de toute vidéo dont le fichier est là, et il ne s'écarte pas tant qu'il n'est pas mesuré. Un son qui va changer (musique à poser) compte comme pas mesuré.
 - **Une mesure par version du fichier** : volume, crête et passages figés viennent d'une seule lecture de FFmpeg, gardée dans le cache. Ouvrir une vidéo en cours la lance ; une liste ne lance rien. Arrêtée ou ratée, elle attend qu'on la redemande.
 - **Le seuil s'applique après la mesure** : elle garde tous les passages figés d'au moins une demi-seconde. *Changer le seuil d'un compte ne remesure rien.*
-- **Une décision porte sur ce qui a été trouvé** : l'empreinte des constats, de la vidéo quand le point en dépend, des réseaux pour les zones. Autre chose de trouvé, et le point se rouvre ; revenu comme avant, la décision vaut de nouveau.
-- **Les erreurs qui reviennent se comptent une fois par vidéo**, corrigées ou non. Celle que la mesure trouve n'est pas un geste : rien dans l'historique, et l'annulation d'un geste ne l'efface pas.
+- **Une décision porte sur ce qui a été trouvé** : l'empreinte des constats, de la vidéo quand le point en dépend, des réseaux pour les zones, des retours ouverts, de la phrase d'une erreur à regarder. Autre chose de trouvé, et le point se rouvre ; revenu comme avant, la décision vaut de nouveau.
+- **Les erreurs qui reviennent se comptent une fois par vidéo**, corrigées ou non. Notée par l'utilisateur, une erreur cesse d'être comptée s'il se reprend, ou la juge bonne sur le même fichier. *Rien n'a pu y être corrigé : c'était un clic de trop.* Celle que la mesure trouve n'est pas un geste : rien dans l'historique, et l'annulation d'un geste ne l'efface pas.
 - **Limite connue** : certains exports (images clés rapprochées, puce de la carte graphique) coupent un long arrêt en morceaux d'une seconde environ, et un seuil plus long ne les voit pas. *Les recoller prendrait un diaporama pour une image figée.*
 
 ## Vérifier
