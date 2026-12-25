@@ -1,0 +1,24 @@
+[package]
+name = "regie-commandes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+regie-formats.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+uuid.workspace = true
+time.workspace = true
+
+# `sync_all` de macOS vide tout le cache du disque à chaque fichier : 300 fiches prenaient 1,4 s au lieu de 0,05 s.
+[target.'cfg(target_os = "macos")'.dependencies]
+rustix.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

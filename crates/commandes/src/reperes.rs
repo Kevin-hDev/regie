@@ -1,0 +1,24 @@
+//! De quoi retrouver un fichier sans le lire en entier : sa taille et l'empreinte de ses deux bouts.
+use regie_formats::Repere;
+use sha2::{Digest, Sha256};
+use std::fs::File;
+use std::io::{Read, Seek, SeekFrom};
+use std::path::Path;
+
+const BOUT: u64 = 64 * 1024;
+
+pub(crate) fn empreinte(octets: &[u8]) -> String {
+    Sha256::digest(octets).iter().map(|o| format!("{o:02x}")).collect()
+}
+
+pub(crate) fn repere(chemin: &Path) -> std::io::Result<Repere> {
+    let mut fichier = File::open(chemin)?;
+    let octets = fichier.metadata()?.len();
+    let mut bouts = Vec::new();
+    (&mut fichier).take(BOUT).read_to_end(&mut bouts)?;
+    if octets > BOUT {
+        fichier.seek(SeekFrom::Start(octets - BOUT.min(octets - BOUT)))?;
+        fichier.take(BOUT).read_to_end(&mut bouts)?;
+    }
+    Ok(Repere { octets, bouts: empreinte(&bouts) })
+}

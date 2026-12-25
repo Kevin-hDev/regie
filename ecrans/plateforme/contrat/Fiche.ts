@@ -16,4 +16,8 @@ revision: number, titre: string, source: Id,
 /**
  * Relatif à la source ; vide si la vidéo est un fichier posé à sa racine.
  */
-dossier: string, pieces: { [key in Role]?: Piece }, etape: Etape, retours: Array<Retour>, creee_le: string, modifiee_le: string, };
+dossier: string, pieces: { [key in Role]?: Piece }, 
+/**
+ * Rôles que l'utilisateur a vidés exprès : jamais redevinés non plus.
+ */
+ecartes: Array<Role>, etape: Etape, retours: Array<Retour>, creee_le: string, modifiee_le: string, };

@@ -1,0 +1,101 @@
+//! Point 4 : une coupure à chaque pas durable d'une écriture, puis la réouverture.
+use super::*;
+use crate::ecriture::coupure;
+
+/// Tous les fichiers de l'atelier sont entiers.
+fn tout_se_lit(banc: &Banc) {
+    for dossier in ["Regie", "Regie/fiches", "Regie/historique"] {
+        for entree in fs::read_dir(banc.chemin(dossier)).unwrap() {
+            let chemin = entree.unwrap().path();
+            if chemin.extension().is_some_and(|e| e == "json") {
+                assert!(serde_json::from_slice::<Value>(&fs::read(&chemin).unwrap()).is_ok(), "{chemin:?}");
+            }
+        }
+    }
+}
+
+/// Coupe au pas 0, puis 1, puis 2… jusqu'à ce que la demande passe. `etat` doit rendre l'ancien ou le neuf.
+fn couper<T: PartialEq + std::fmt::Debug>(preparer: impl Fn() -> (Banc, Value), etat: impl Fn(&Banc) -> T, verifier: impl Fn(&Banc, bool)) -> u32 {
+    let (temoin, demande) = preparer();
+    let ancien = etat(&temoin);
+    temoin.ok(demande);
+    let neuf = etat(&temoin);
+    assert_ne!(ancien, neuf);
+    for pas in 0..200 {
+        let (mut banc, demande) = preparer();
+        coupure::apres(Some(pas));
+        let resultat = banc.agir(demande);
+        coupure::apres(None);
+        banc.relancer();
+        tout_se_lit(&banc);
+        let lu = etat(&banc);
+        assert!(lu == ancien || lu == neuf, "à moitié au pas {pas} : {lu:?}");
+        verifier(&banc, lu == neuf);
+        if resultat.is_ok() {
+            assert_eq!(lu, neuf);
+            return pas;
+        }
+    }
+    unreachable!("la demande ne passe jamais")
+}
+
+fn titres(banc: &Banc) -> Vec<Etape> {
+    let mut lues: Vec<Fiche> = crate::fiches::charger(&banc.chemin("Regie")).unwrap().par_id.into_values().collect();
+    lues.sort_by(|a, b| a.titre.cmp(&b.titre));
+    assert_eq!(lues.len(), 3, "une fiche perdue");
+    lues.into_iter().map(|f| f.etape).collect()
+}
+
+fn entrees(banc: &Banc) -> usize {
+    fs::read_dir(banc.chemin("Regie/historique")).unwrap().count()
+}
+
+#[test]
+fn classer_tout_ou_rien() {
+    let preparer = || {
+        let banc = Banc::pret();
+        let ids = banc.poser_fiches(3);
+        (banc, json!({ "type": "classer", "videos": ids, "etape": { "type": "publiee" } }))
+    };
+    // L'entrée d'historique existe si, et seulement si, le changement est fait.
+    let pas = couper(preparer, titres, |banc, fait| assert_eq!(entrees(banc), if fait { 2 } else { 1 }));
+    assert!(pas >= 8, "trop peu de pas coupés : {pas}");
+}
+
+#[test]
+fn annuler_tout_ou_rien() {
+    let preparer = || {
+        let banc = Banc::pret();
+        let ids = banc.poser_fiches(3);
+        banc.ok(json!({ "type": "classer", "videos": ids, "etape": { "type": "publiee" } }));
+        (banc, json!({ "type": "annuler", "action": null }))
+    };
+    couper(preparer, titres, |banc, fait| assert_eq!(entrees(banc), if fait { 1 } else { 2 }));
+}
+
+#[test]
+fn ecrire_un_texte_jamais_a_moitie() {
+    let preparer = || {
+        let banc = Banc::pret();
+        let id = banc.poser_fiches(1).remove(0);
+        fs::write(banc.chemin("videos/v0/s.txt"), "ancien texte").unwrap();
+        let empreinte = crate::reperes::empreinte(b"ancien texte");
+        (banc, json!({ "type": "ecrire_texte", "video": id, "chemin": "v0/s.txt", "contenu": "nouveau texte, plus long", "empreinte": empreinte }))
+    };
+    couper(preparer, |banc| fs::read_to_string(banc.chemin("videos/v0/s.txt")).unwrap(), |banc, _| {
+        assert_eq!(fs::read_dir(banc.chemin("videos/v0")).unwrap().count(), 1);
+    });
+}
+
+#[test]
+fn une_reprise_ne_recouvre_pas_ce_qu_un_autre_a_change() {
+    let mut banc = Banc::pret();
+    let id = banc.poser_fiches(1).remove(0);
+    // Coupé juste après l'intention, avant la fiche.
+    coupure::apres(Some(2));
+    assert!(banc.agir(json!({ "type": "renommer", "video": id, "titre": "Ici" })).is_err());
+    coupure::apres(None);
+    banc.ailleurs(&id, |f| f.titre = "Là-bas".into());
+    banc.relancer();
+    assert_eq!(banc.fiche(&id).titre, "Là-bas");
+}

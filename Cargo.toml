@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/formats"]
+members = ["crates/formats", "crates/commandes"]
 
 [workspace.package]
 version = "0.1.0"
@@ -19,6 +19,7 @@ uuid = { version = "=1.26.1", features = ["v4"] }
 time = { version = "=0.3.55", features = ["formatting", "parsing"] }
 walkdir = "=2.5.0"
 percent-encoding = "=2.3.2"
+rustix = { version = "=1.1.4", features = ["fs"] }
 tauri = { version = "=2.11.5", features = ["macos-private-api"] }
 tauri-build = { version = "=2.6.3", features = [] }
 

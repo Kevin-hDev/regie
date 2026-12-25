@@ -1,0 +1,123 @@
+//! Points 3 et 6 : codages, fins de ligne, versions, texte changé ailleurs.
+use super::*;
+use crate::horloge::AVANCE_MS;
+use regie_formats::{CodeErreur, TexteEcrit, TexteLu};
+
+fn lire(banc: &Banc, id: &Id, chemin: &str) -> TexteLu {
+    let Reponse::LireTexte(lu) = banc.ok(json!({ "type": "lire_texte", "video": id, "chemin": chemin })) else { unreachable!() };
+    lu
+}
+
+fn ecrire(banc: &Banc, id: &Id, contenu: &str, empreinte: &str) -> Result<TexteEcrit, Erreur> {
+    let demande = json!({ "type": "ecrire_texte", "video": id, "chemin": "v0/s.txt", "contenu": contenu, "empreinte": empreinte });
+    banc.agir(demande).map(|r| match r {
+        Reponse::EcrireTexte(e) => e,
+        autre => unreachable!("{autre:?}"),
+    })
+}
+
+fn pret(octets: &[u8]) -> (Banc, Id) {
+    let banc = Banc::pret();
+    let id = banc.poser_fiches(1).remove(0);
+    fs::write(banc.chemin("videos/v0/s.txt"), octets).unwrap();
+    (banc, id)
+}
+
+#[test]
+fn chaque_codage_revient_dans_son_codage_avec_ses_fins_de_ligne() {
+    let utf16 = |marque: [u8; 2], texte: &str, f: fn(u16) -> [u8; 2]| -> Vec<u8> { marque.into_iter().chain(texte.encode_utf16().flat_map(f)).collect() };
+    for (avant, apres) in [
+        ("é\r\nb".as_bytes().to_vec(), "é\r\nc".as_bytes().to_vec()),
+        ("\u{feff}é\nb".as_bytes().to_vec(), "\u{feff}é\nc".as_bytes().to_vec()),
+        (utf16([0xFF, 0xFE], "é\r\nb", u16::to_le_bytes), utf16([0xFF, 0xFE], "é\r\nc", u16::to_le_bytes)),
+        (utf16([0xFE, 0xFF], "é\nb", u16::to_be_bytes), utf16([0xFE, 0xFF], "é\nc", u16::to_be_bytes)),
+    ] {
+        let (banc, id) = pret(&avant);
+        let lu = lire(&banc, &id, "v0/s.txt");
+        assert_eq!((lu.contenu.as_str(), lu.modifiable), ("é\nb", true));
+        ecrire(&banc, &id, "é\nc", &lu.empreinte).unwrap();
+        assert_eq!(fs::read(banc.chemin("videos/v0/s.txt")).unwrap(), apres);
+    }
+}
+
+#[test]
+fn un_ancien_codage_est_montre_et_jamais_reecrit() {
+    let ancien = b"caf\xe9, l\x92\x9cuvre \xe0 2 \x80";
+    let (banc, id) = pret(ancien);
+    let lu = lire(&banc, &id, "v0/s.txt");
+    assert_eq!((lu.contenu.as_str(), lu.modifiable), ("café, l’œuvre à 2 €", false));
+    assert_eq!(ecrire(&banc, &id, "thé", &lu.empreinte).unwrap_err().code, CodeErreur::FichierIllisible);
+    assert_eq!(fs::read(banc.chemin("videos/v0/s.txt")).unwrap(), ancien);
+}
+
+#[test]
+fn un_texte_change_ailleurs_montre_les_deux_versions() {
+    let (banc, id) = pret(b"avant");
+    let lu = lire(&banc, &id, "v0/s.txt");
+    fs::write(banc.chemin("videos/v0/s.txt"), "d'un autre programme").unwrap();
+    let TexteEcrit::ChangeAilleurs { sur_le_disque, empreinte } = ecrire(&banc, &id, "le mien", &lu.empreinte).unwrap() else { unreachable!() };
+    assert_eq!(sur_le_disque, "d'un autre programme");
+    assert_eq!(fs::read_to_string(banc.chemin("videos/v0/s.txt")).unwrap(), "d'un autre programme");
+    ecrire(&banc, &id, "le mien", &empreinte).unwrap();
+}
+
+#[test]
+fn vingt_versions_au_plus_et_une_seule_par_minute() {
+    let (banc, id) = pret(b"v0");
+    let mut empreinte = lire(&banc, &id, "v0/s.txt").empreinte;
+    let mut taper = |contenu: &str| {
+        let TexteEcrit::Ecrit { empreinte: e } = ecrire(&banc, &id, contenu, &empreinte).unwrap() else { unreachable!() };
+        empreinte = e;
+    };
+    for i in 1..=5 {
+        AVANCE_MS.set(i * 10_000);
+        taper(&format!("frappe {i}"));
+    }
+    assert_eq!(lire(&banc, &id, "v0/s.txt").versions.len(), 1);
+    for i in 1..=25 {
+        AVANCE_MS.set(i * 120_000);
+        taper(&format!("version {i}"));
+    }
+    let versions = lire(&banc, &id, "v0/s.txt").versions;
+    assert_eq!(versions.len(), 20);
+    let Reponse::LireVersion(ancienne) = banc.ok(json!({ "type": "lire_version", "video": id, "chemin": "v0/s.txt", "version": versions[0].id })) else { unreachable!() };
+    assert_eq!(ancienne, "version 24");
+    AVANCE_MS.set(0);
+}
+
+#[test]
+fn une_suite_de_frappes_s_annule_d_un_coup() {
+    let (banc, id) = pret(b"avant");
+    let mut empreinte = lire(&banc, &id, "v0/s.txt").empreinte;
+    for contenu in ["a", "ab", "abc"] {
+        let TexteEcrit::Ecrit { empreinte: e } = ecrire(&banc, &id, contenu, &empreinte).unwrap() else { unreachable!() };
+        empreinte = e;
+    }
+    banc.ok(json!({ "type": "annuler", "action": null }));
+    assert_eq!(fs::read_to_string(banc.chemin("videos/v0/s.txt")).unwrap(), "avant");
+}
+
+#[test]
+fn creer_un_texte_ajoute_txt_et_refuse_les_noms_dangereux() {
+    let (banc, id) = pret(b"deja la");
+    let creer = |nom: &str| banc.agir(json!({ "type": "creer_texte", "video": id, "nom": nom, "role": "script" }));
+    for nom in ["a/b", "a\\b", "..", ".cache", "a<b", "a:b", "quoi?", "CON", "com1.txt", "fin.", "fin ", "s", "s.TXT"] {
+        assert_eq!(code(creer(nom)), CodeErreur::DemandeInvalide, "{nom:?}");
+    }
+    assert_eq!(fs::read_to_string(banc.chemin("videos/v0/s.txt")).unwrap(), "deja la");
+    let Reponse::CreerTexte(cree) = creer("légende").unwrap() else { unreachable!() };
+    assert_eq!(cree.chemin, "v0/légende.txt");
+    assert!(banc.fiche(&id).pieces[&regie_formats::Role::Script].choisi);
+}
+
+#[test]
+fn seuls_les_textes_se_lisent_et_les_autres_fichiers_ne_bougent_pas() {
+    let (banc, id) = pret(b"script");
+    fs::write(banc.chemin("videos/v0/film.mp4"), "image").unwrap();
+    let lu = lire(&banc, &id, "v0/s.txt");
+    assert_eq!(code(banc.agir(json!({ "type": "lire_texte", "video": id, "chemin": "v0/film.mp4" }))), CodeErreur::DemandeInvalide);
+    banc.ok(json!({ "type": "designer", "video": id, "role": "regarder", "chemin": "v0/film.mp4" }));
+    ecrire(&banc, &id, "script neuf", &lu.empreinte).unwrap();
+    assert_eq!(fs::read(banc.chemin("videos/v0/film.mp4")).unwrap(), b"image");
+    assert_eq!(fs::read_dir(banc.chemin("videos/v0")).unwrap().count(), 2);
+}

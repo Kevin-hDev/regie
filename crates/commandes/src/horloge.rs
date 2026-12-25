@@ -1,0 +1,51 @@
+//! L'heure et les identifiants.
+use regie_formats::Id;
+use std::sync::atomic::{AtomicU64, Ordering};
+use time::format_description::well_known::Rfc3339;
+use time::OffsetDateTime;
+
+#[cfg(test)]
+thread_local! { pub(crate) static AVANCE_MS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; }
+
+pub(crate) fn millis() -> u64 {
+    let maintenant = (OffsetDateTime::now_utc().unix_timestamp_nanos() / 1_000_000).max(0) as u64;
+    #[cfg(test)]
+    let maintenant = maintenant + AVANCE_MS.get();
+    maintenant
+}
+
+pub(crate) fn date(millis: u64) -> String {
+    let instant = OffsetDateTime::from_unix_timestamp((millis / 1000) as i64).unwrap_or(OffsetDateTime::UNIX_EPOCH);
+    // Ne peut échouer que hors des années 0 à 9999.
+    instant.format(&Rfc3339).unwrap_or_default()
+}
+
+pub(crate) fn maintenant() -> String {
+    date(millis())
+}
+
+fn en_id(texte: String) -> Id {
+    // Des chiffres hexadécimaux et des tirets, 32 caractères au plus : toujours un `Id` valide.
+    match Id::try_from(texte) {
+        Ok(id) => id,
+        Err(_) => unreachable!("identifiant fabriqué invalide"),
+    }
+}
+
+pub(crate) fn nouvel_id() -> Id {
+    en_id(uuid::Uuid::new_v4().simple().to_string())
+}
+
+/// Un identifiant qui se range dans l'ordre du temps : l'historique et les versions en dépendent.
+pub(crate) fn id_date() -> Id {
+    static DERNIER: AtomicU64 = AtomicU64::new(0);
+    let voulu = millis() * 1000;
+    let precedent = DERNIER.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |d| Some(voulu.max(d + 1)));
+    let rang = voulu.max(precedent.map_or(0, |d| d + 1));
+    let hasard = uuid::Uuid::new_v4().as_u128() as u32;
+    en_id(format!("{rang:016x}-{hasard:08x}"))
+}
+
+pub(crate) fn millis_de(id: &Id) -> u64 {
+    id.as_str().get(..16).and_then(|h| u64::from_str_radix(h, 16).ok()).map_or(0, |rang| rang / 1000)
+}

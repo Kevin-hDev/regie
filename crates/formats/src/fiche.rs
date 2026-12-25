@@ -1,6 +1,6 @@
 use crate::{Etape, Id, Retour};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use ts_rs::TS;
 
 pub const VERSION_FICHE: u32 = 1;
@@ -50,6 +50,9 @@ pub struct Fiche {
     pub dossier: String,
     #[serde(default)]
     pub pieces: BTreeMap<Role, Piece>,
+    /// Rôles que l'utilisateur a vidés exprès : jamais redevinés non plus.
+    #[serde(default)]
+    pub ecartes: BTreeSet<Role>,
     pub etape: Etape,
     #[serde(default)]
     pub retours: Vec<Retour>,

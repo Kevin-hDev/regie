@@ -1,0 +1,71 @@
+//! Une ligne JSON par événement. Jamais de chemin, de nom de fichier, de titre ni de texte de l'utilisateur.
+use crate::ecriture::ecrire;
+use crate::horloge::maintenant;
+use regie_formats::bornes::JOURNAL_OCTETS;
+use regie_formats::Id;
+use serde::Serialize;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+#[derive(Serialize)]
+pub(crate) struct Ligne<'a> {
+    pub op: &'a Id,
+    pub evenement: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub action: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+}
+
+pub(crate) struct Journal {
+    chemin: PathBuf,
+    borne: u64,
+    tour: Mutex<()>,
+}
+
+impl Journal {
+    pub(crate) fn new(donnees: &std::path::Path) -> Self {
+        Self { chemin: donnees.join("journal.jsonl"), borne: JOURNAL_OCTETS, tour: Mutex::new(()) }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn borne_d_essai(mut self, borne: u64) -> Self {
+        self.borne = borne;
+        self
+    }
+
+    /// Une panne du journal ne doit pas faire échouer l'action : elle se dit sur la sortie d'erreur.
+    pub(crate) fn noter(&self, ligne: Ligne<'_>) {
+        let _tour = self.tour.lock().unwrap_or_else(|e| e.into_inner());
+        if let Err(panne) = self.ajouter(&ligne) {
+            eprintln!("journal non écrit : {:?}", panne.kind());
+        }
+    }
+
+    fn ajouter(&self, ligne: &Ligne<'_>) -> std::io::Result<()> {
+        #[derive(Serialize)]
+        struct Datee<'a> {
+            t: String,
+            #[serde(flatten)]
+            ligne: &'a Ligne<'a>,
+        }
+        let mut texte = serde_json::to_vec(&Datee { t: maintenant(), ligne })?;
+        texte.push(b'\n');
+        let taille = fs::metadata(&self.chemin).map_or(0, |m| m.len());
+        if taille + texte.len() as u64 > self.borne {
+            // On garde la fin, à partir d'une ligne entière.
+            let ancien = fs::read(&self.chemin)?;
+            let debut = ancien.len().saturating_sub(self.borne as usize / 2);
+            let coupe = ancien[debut..].iter().position(|&o| o == b'\n').map_or(ancien.len(), |i| debut + i + 1);
+            let mut garde = ancien[coupe..].to_vec();
+            garde.extend_from_slice(&texte);
+            return ecrire(&self.chemin, &garde);
+        }
+        if let Some(dossier) = self.chemin.parent() {
+            fs::create_dir_all(dossier)?;
+        }
+        OpenOptions::new().create(true).append(true).open(&self.chemin)?.write_all(&texte)
+    }
+}

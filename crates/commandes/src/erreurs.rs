@@ -1,0 +1,42 @@
+//! Les refus que plusieurs domaines prononcent, et le détail technique gardé pour le journal.
+use regie_formats::{CodeErreur, Erreur};
+use std::cell::Cell;
+use std::io::ErrorKind;
+
+thread_local! { static DETAIL: Cell<Option<ErrorKind>> = const { Cell::new(None) }; }
+
+pub(crate) fn refus(code: CodeErreur, message: &str) -> Erreur {
+    Erreur::new(code, message)
+}
+
+/// Seule la sorte de la panne va au journal : le message du système peut nommer un fichier.
+pub(crate) fn disque(panne: std::io::Error) -> Erreur {
+    DETAIL.set(Some(panne.kind()));
+    let message = match panne.kind() {
+        ErrorKind::PermissionDenied => "L'ordinateur refuse l'accès à ce dossier. Vérifie les autorisations, puis recommence.",
+        ErrorKind::StorageFull => "Le disque est plein. Libère de la place, puis recommence.",
+        ErrorKind::ReadOnlyFilesystem => "Ce disque est en lecture seule. Choisis un autre emplacement.",
+        _ => "Le disque n'a pas répondu comme prévu. Vérifie qu'il est branché, puis recommence.",
+    };
+    refus(CodeErreur::Disque, message)
+}
+
+pub(crate) fn detail() -> Option<ErrorKind> {
+    DETAIL.take()
+}
+
+pub(crate) fn video_introuvable() -> Erreur {
+    refus(CodeErreur::Introuvable, "Cette vidéo n'est plus là. Reviens à la liste.")
+}
+
+pub(crate) fn fichier_introuvable() -> Erreur {
+    refus(CodeErreur::Introuvable, "Ce fichier n'est plus là. Vérifie qu'il n'a pas été déplacé, puis recommence.")
+}
+
+pub(crate) fn change_ailleurs() -> Erreur {
+    refus(CodeErreur::ChangeAilleurs, "Quelque chose a changé ailleurs entre-temps. Regarde la version actuelle, puis recommence.")
+}
+
+pub(crate) fn trop_recent() -> Erreur {
+    refus(CodeErreur::FichierIllisible, "Ceci vient d'une version plus récente de Régie. Mets Régie à jour pour le modifier.")
+}

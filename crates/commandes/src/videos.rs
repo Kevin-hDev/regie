@@ -1,0 +1,100 @@
+//! Classer, renommer, désigner un fichier, retirer : ce qui touche aux fiches et aux listes.
+use crate::atelier::Atelier;
+use crate::erreurs::{disque, fichier_introuvable, refus};
+use crate::etapes::place;
+use crate::etat::Sources;
+use crate::historique::{inscrire, Changement, Entree};
+use crate::reperes::repere;
+use regie_formats::{CodeErreur, Erreur, Etape, Fait, FicheAtelier, Id, ListeEtapes, Piece, Role};
+use std::collections::BTreeSet;
+
+fn fait(atelier: &mut Atelier, quoi: String, video: Option<Id>, changements: Vec<Changement>) -> Result<Fait, Erreur> {
+    if changements.is_empty() {
+        return Ok(Fait { action: None });
+    }
+    Ok(Fait { action: Some(inscrire(atelier, Entree::nouvelle(quoi, video, Vec::new()), changements)?) })
+}
+
+pub(crate) fn classer(atelier: &mut Atelier, videos: Vec<Id>, etape: Etape) -> Result<Fait, Erreur> {
+    if matches!(etape, Etape::EnCours { .. }) && place(&etape, &atelier.fiche.listes).is_none() {
+        return Err(refus(CodeErreur::DemandeInvalide, "Cette étape n'existe pas. Choisis-en une dans la liste."));
+    }
+    let mut changements = Vec::new();
+    for id in videos.into_iter().collect::<BTreeSet<_>>() {
+        let fiche = atelier.video(&id)?;
+        if fiche.etape != etape {
+            let voulue = regie_formats::Fiche { etape: etape.clone(), ..fiche.clone() };
+            changements.push(Changement::Fiche(id, Some(Box::new(voulue))));
+        }
+    }
+    let nombre = changements.len();
+    let seule = match changements.as_slice() {
+        [Changement::Fiche(id, _)] => Some(id.clone()),
+        _ => None,
+    };
+    let quoi = if nombre == 1 { "Étape changée".into() } else { format!("Étape changée pour {nombre} vidéos") };
+    fait(atelier, quoi, seule, changements)
+}
+
+pub(crate) fn renommer(atelier: &mut Atelier, video: Id, titre: String) -> Result<Fait, Erreur> {
+    let mut fiche = atelier.video(&video)?.clone();
+    let changements = if fiche.titre == titre {
+        Vec::new()
+    } else {
+        fiche.titre = titre;
+        vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))]
+    };
+    fait(atelier, "Titre changé".into(), Some(video), changements)
+}
+
+pub(crate) fn designer(atelier: &mut Atelier, sources: &Sources, video: Id, role: Role, chemin: Option<String>) -> Result<Fait, Erreur> {
+    let mut fiche = atelier.video(&video)?.clone();
+    let avant = fiche.clone();
+    match chemin {
+        Some(chemin) => {
+            let fichier = sources.fichier(&fiche, &chemin)?;
+            if !fichier.is_file() {
+                return Err(fichier_introuvable());
+            }
+            let repere = repere(&fichier).map_err(disque)?;
+            fiche.pieces.insert(role, Piece { chemin, repere, choisi: true });
+            fiche.ecartes.remove(&role);
+        }
+        None => {
+            fiche.pieces.remove(&role);
+            fiche.ecartes.insert(role);
+        }
+    }
+    let changements = if fiche == avant { Vec::new() } else { vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))] };
+    fait(atelier, "Fichier désigné".into(), Some(video), changements)
+}
+
+pub(crate) fn retirer_video(atelier: &mut Atelier, video: Id) -> Result<Fait, Erreur> {
+    atelier.video(&video)?;
+    fait(atelier, "Vidéo retirée".into(), Some(video.clone()), vec![Changement::Fiche(video, None)])
+}
+
+pub(crate) fn changer_listes(atelier: &mut Atelier, listes: Vec<ListeEtapes>) -> Result<Fait, Erreur> {
+    let orphelines = atelier.fiches.par_id.values().filter(|f| matches!(f.etape, Etape::EnCours { .. }) && place(&f.etape, &listes).is_none()).count();
+    if orphelines > 0 {
+        let message = format!("Impossible : {orphelines} vidéo(s) sont encore à une étape que tu retires. Classe-les à une autre étape, puis recommence.");
+        return Err(refus(CodeErreur::DemandeInvalide, &message));
+    }
+    if atelier.fiche.listes == listes {
+        return Ok(Fait { action: None });
+    }
+    let voulu = FicheAtelier { listes, ..atelier.fiche.clone() };
+    fait(atelier, "Étapes modifiées".into(), None, vec![Changement::Atelier(Box::new(voulu))])
+}
+
+/// La source et ses fiches ; aucun fichier de l'utilisateur. Son emplacement reste noté, pour l'annulation.
+pub(crate) fn retirer_source(atelier: &mut Atelier, source: Id) -> Result<Fait, Erreur> {
+    let mut voulu = atelier.fiche.clone();
+    voulu.sources.retain(|s| s.id != source);
+    if voulu.sources.len() == atelier.fiche.sources.len() {
+        return Err(refus(CodeErreur::Introuvable, "Ce dossier de vidéos n'est plus dans la liste."));
+    }
+    let mut changements = vec![Changement::Atelier(Box::new(voulu))];
+    changements.extend(atelier.fiches.par_id.values().filter(|f| f.source == source).map(|f| Changement::Fiche(f.id.clone(), None)));
+    fait(atelier, "Dossier de vidéos retiré".into(), None, changements)
+}
