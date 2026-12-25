@@ -54,9 +54,10 @@ pub(crate) enum Defaire {
 }
 
 impl Defaire {
-    /// La seule vidéo que ce morceau concerne.
+    /// La seule vidéo que ce morceau concerne. Son arrivée et son retrait sont l'affaire de l'atelier : ce ne sont pas des moments où elle revient.
     fn video(&self) -> Option<&Id> {
         match self {
+            Self::Fiche { avant: None, .. } | Self::Fiche { apres: None, .. } => None,
             Self::Fiche { id: video, .. } | Self::Texte { video, .. } | Self::Cree { video, .. } | Self::Efface { video, .. } | Self::Couverture { video, .. } => Some(video),
             Self::Element { .. } | Self::Atelier { .. } => None,
         }

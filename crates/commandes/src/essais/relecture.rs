@@ -55,6 +55,21 @@ fn renomme_deplace_ou_accentue_autrement_un_fichier_est_retrouve_sans_doublon() 
     assert_eq!(banc.historique(), ["Dossier de vidéos ajouté"]);
 }
 
+/// Trouvée seule, elle n'a que cette action à elle : revenir au tout début de son histoire la laisse dans Régie.
+#[test]
+fn revenir_au_debut_ne_retire_pas_une_video_trouvee() {
+    let banc = trois_videos();
+    banc.poser("s/forêt/forêt.mp4", "forêt", 0);
+    assert_eq!(banc.relire().ajoutees, 1);
+    let trouvee = banc.fiches()["forêt"].clone();
+    banc.ok(json!({ "type": "renommer", "video": trouvee.id, "titre": "Neuf" }));
+    banc.ok(json!({ "type": "revenir_a", "video": trouvee.id, "action": null }));
+    assert_eq!(banc.fiche(&trouvee.id).titre, "forêt");
+    // La trouvaille reste une action qu'on annule, avec celles de l'atelier.
+    banc.ok(json!({ "type": "annuler", "action": null }));
+    assert_eq!(banc.fiches().len(), 3);
+}
+
 #[test]
 fn en_vrac_un_fichier_range_dans_un_sous_dossier_est_retrouve() {
     let banc = Banc::sans_source();

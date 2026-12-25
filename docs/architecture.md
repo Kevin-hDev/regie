@@ -89,7 +89,7 @@ L'atelier, un dossier visible choisi par l'utilisateur :
 atelier.json              FicheAtelier : étapes, sources ; 32 Mo au plus
 fiches/<id>.json          Fiche : une par vidéo ; 16 Mo au plus, et 256 Mo pour toutes
 textes/<id>/<cle>/<version>.txt    20 versions par texte ; <cle> = empreinte du chemin
-historique/<id>.json      une par action qui touche plusieurs vidéos, l'atelier ou la bibliothèque ; 100 au plus
+historique/<id>.json      une par action qui touche plusieurs vidéos, l'atelier ou la bibliothèque, ou qui fait entrer ou sortir une vidéo ; 100 au plus
 historique/<video>/<id>.json    celles d'une vidéo : 100 au plus, pour les 12 dernières vidéos touchées
 bibliotheque/<id>.json    Element : un son ou une image ; 1 Mo au plus, et 64 Mo pour tous
 bibliotheque/<id>/<fichier>     le son ou l'image lui-même ; ne change jamais
