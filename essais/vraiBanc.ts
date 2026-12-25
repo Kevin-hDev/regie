@@ -22,6 +22,8 @@ type Profil = 'debug' | 'release';
 export class VraiBanc {
 	readonly racine = realpathSync(mkdtempSync(path.join(tmpdir(), 'regie-essai-')));
 	adresse = '';
+	/** Options du banc en plus, à poser avant `lancer`. */
+	options: string[] = [];
 	#processus: ChildProcess | null = null;
 	#minute = 0;
 	#programme: string;
@@ -66,7 +68,7 @@ export class VraiBanc {
 		const ecoute = existsSync(this.chemin('ecoute')) ? ['--ecoute', this.chemin('ecoute')] : [];
 		// Une corbeille qui n'est qu'un dossier, et une page de téléphone qui n'écoute que cet ordinateur.
 		const dehors = ['--corbeille', this.chemin('corbeille'), '--telephone', '127.0.0.1'];
-		const processus = spawn(this.#programme, ['--donnees', this.chemin('donnees'), '--personnel', this.chemin('perso'), '--choix', this.chemin(choix), '--ecrans', 'dist', ...dehors, ...ecoute], { stdio: ['pipe', 'pipe', 'inherit'] });
+		const processus = spawn(this.#programme, ['--donnees', this.chemin('donnees'), '--personnel', this.chemin('perso'), '--choix', this.chemin(choix), '--ecrans', 'dist', ...dehors, ...ecoute, ...this.options], { stdio: ['pipe', 'pipe', 'inherit'] });
 		this.#processus = processus;
 		this.adresse = await new Promise((pret, rate) => {
 			const minuteur = setTimeout(() => rate(new Error("Le banc n'a pas donné son adresse.")), DEPART_MS);

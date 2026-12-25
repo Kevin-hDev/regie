@@ -21,7 +21,7 @@ export const demarrage = (atelier: object | null) => ({ version_appli: '0.1.0', 
 
 /** De quoi écouter les paroles, prêt : les Réglages le lisent toujours. */
 export const OUTIL: OutilEcoute = { programme: true, telechargeable: true, modele: { nom: 'ggml-large-v3-turbo.bin', octets: 1_624_555_275, source: 'https://huggingface.co/ggerganov/whisper.cpp', licence: 'MIT', etat: { type: 'pret' } } };
-const TOUJOURS_LUS: Reponses = { bibliotheque: [], outil_ecoute: OUTIL };
+const TOUJOURS_LUS: Reponses = { bibliotheque: [], outil_ecoute: OUTIL, porte_ia: { ouverte: false, branchement: null, empechee: null, derniere_le: null } };
 
 /** Une réponse peut être une fonction de l'action ; `refus` donne l'erreur d'une action. Rend les demandes reçues, dans l'ordre. */
 export async function bancJoue(page: Page, reponses: Reponses, refus: { [T in Action['type']]?: Erreur } = {}): Promise<Action[]> {
@@ -32,7 +32,7 @@ export async function bancJoue(page: Page, reponses: Reponses, refus: { [T in Ac
 		demandes.push(action);
 		const erreur = refus[action.type];
 		if (erreur) return route.fulfill({ status: 400, json: erreur });
-		// L'accueil lit toujours la bibliothèque, et les Réglages le modèle : sans importance, sauf quand l'essai en donne un.
+		// L'accueil lit toujours la bibliothèque, et les Réglages le modèle et la porte des IA : sans importance, sauf quand l'essai en donne un.
 		const prevue = reponses[action.type] ?? TOUJOURS_LUS[action.type];
 		return route.fulfill({ json: { type: action.type, donnees: typeof prevue === 'function' ? prevue(action) : prevue } });
 	});

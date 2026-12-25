@@ -4,6 +4,7 @@ import { Zone } from '../../composants/Zone.tsx';
 import { useLecture } from '../../donnees/useLecture.ts';
 import { TITRES } from '../../textes/ecrans.ts';
 import { Comptes } from './Comptes.tsx';
+import { ConnecterIa } from './ConnecterIa.tsx';
 import { DossierRegie } from './DossierRegie.tsx';
 import { Dossiers } from './Dossiers.tsx';
 import { Ecoute } from './Ecoute.tsx';
@@ -22,6 +23,7 @@ export function Reglages() {
 						<Comptes comptes={donnees.atelier.fiche.comptes} />
 						<Etapes listes={donnees.atelier.fiche.listes} vide={donnees.modeles.find(({ modele }) => modele === 'vide')?.liste} />
 						<Ecoute />
+						<ConnecterIa />
 						<DossierRegie demarrage={donnees} />
 						<Historique />
 					</div>

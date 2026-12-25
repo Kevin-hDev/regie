@@ -23,6 +23,10 @@
 .feuille-compte .limites { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--e5); }
 .feuille-compte .reglage { grid-template-columns: 6.5em minmax(0, 1fr) 6.5em; }
 .genre-compte { display: grid; gap: var(--e3); }
+.porte-ia .droits { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--e8); }
+.porte-ia [role='group'] { display: grid; align-content: start; gap: var(--e3); }
+.porte-ia ul { list-style: disc; padding-inline-start: var(--e8); }
+.porte-ia .a-copier { margin: 0; border: var(--trait) solid var(--filet); border-radius: var(--rayon); padding: var(--e4); background: var(--vide-image); font: inherit; font-size: var(--texte-petit); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 @media (max-width: 600px) {
 	.reglages-compte > li { grid-template-columns: minmax(0, 1fr) auto; }
 	.reglages-compte > li > .discret { grid-column: 1; grid-row: 2; }

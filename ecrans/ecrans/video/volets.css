@@ -8,6 +8,7 @@
 .pousse { flex: 1; }
 .par-ia { border: var(--trait) solid var(--filet-fort); border-radius: var(--rond); padding: 0 var(--e3); color: var(--encre-2); }
 .reponse { font-size: var(--texte-petit); }
+.reponse .par-ia { margin-inline-start: var(--e3); white-space: nowrap; }
 .saisie-retour .boutons { justify-content: start; }
 .volet-script, .editeur { display: flex; flex-direction: column; gap: var(--e5); }
 .volet-script { height: 100%; }
