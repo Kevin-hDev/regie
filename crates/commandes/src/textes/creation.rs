@@ -11,12 +11,19 @@ use std::fs::File;
 use std::io::ErrorKind;
 use std::path::Path;
 
+/// Ce que Windows refuse dans un nom de fichier.
+pub(crate) const SIGNES_REFUSES: [char; 9] = ['/', '\\', '<', '>', ':', '"', '|', '?', '*'];
+
 /// Un nom qui marche sur Mac comme sur Windows, puisqu'un atelier passe de l'un à l'autre.
-fn nom_complet(nom: &str) -> Result<String, Erreur> {
+pub(crate) fn nom_permis(nom: &str) -> bool {
     let souche = nom.split('.').next().unwrap_or("").trim_end().to_ascii_uppercase();
     let numerote = |p: &str| souche.strip_prefix(p).is_some_and(|n| matches!(n.as_bytes(), [b'0'..=b'9']) || matches!(n, "¹" | "²" | "³"));
     let reserve = matches!(souche.as_str(), "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$") || numerote("COM") || numerote("LPT");
-    if reserve || nom.contains(['/', '\\', '<', '>', ':', '"', '|', '?', '*']) || nom.chars().any(char::is_control) || nom.starts_with('.') || nom.ends_with(['.', ' ']) {
+    !(reserve || nom.contains(SIGNES_REFUSES) || nom.chars().any(char::is_control) || nom.starts_with('.') || nom.ends_with(['.', ' ']))
+}
+
+fn nom_complet(nom: &str) -> Result<String, Erreur> {
+    if !nom_permis(nom) {
         return Err(refus(CodeErreur::DemandeInvalide, "Ce nom ne peut pas servir pour un fichier. Évite les signes comme / \\ : * ? \" < > |, et ne finis ni par un point ni par une espace."));
     }
     Ok(if super::est_texte(Path::new(nom)) { nom.into() } else { format!("{nom}.txt") })

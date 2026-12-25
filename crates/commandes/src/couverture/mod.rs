@@ -3,7 +3,7 @@ mod entete;
 mod instant;
 
 use crate::erreurs::{fichier_introuvable, refus};
-use crate::medias::{mesurer, COULEURS_JPEG};
+use crate::medias::{mesurer, COULEURS_JPEG, POINTS_MAX};
 use crate::programmes::{executer, Echec};
 use crate::sources::dans_le_nuage;
 use crate::Programmes;
@@ -17,7 +17,6 @@ use std::time::Duration;
 
 const COTE_MAX: f64 = 4096.0;
 const COTE_PODCAST: u32 = 1080;
-const POINTS_MAX: u64 = 60_000_000;
 /// Un JPEG de 4 096 points de côté en fait dix fois moins.
 const JPEG_OCTETS: usize = 64 * 1024 * 1024;
 const IMAGE_OCTETS: u64 = 512 * 1024 * 1024;

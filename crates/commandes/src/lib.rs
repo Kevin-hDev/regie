@@ -143,7 +143,8 @@ impl Regie {
     pub fn montrable(&self, cible: &Cible) -> Result<PathBuf, Erreur> {
         match cible {
             Cible::Video { video, chemin } => self.fichier(video, chemin),
-            Cible::Element { .. } | Cible::Preuve { .. } => Err(erreurs::refus(CodeErreur::Interne, "La bibliothèque n'est pas encore disponible dans Régie.")),
+            Cible::Element { element } => bibliotheque::montrable(self, element, None),
+            Cible::Preuve { element, preuve } => bibliotheque::montrable(self, element, Some(preuve)),
         }
     }
 

@@ -3,7 +3,7 @@ pub(crate) mod codage;
 mod creation;
 pub(crate) mod versions;
 
-pub(crate) use creation::creer;
+pub(crate) use creation::{creer, nom_permis, SIGNES_REFUSES};
 
 use crate::atelier::Atelier;
 use crate::chemins::{lire_borne, lire_morceau};

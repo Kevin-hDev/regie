@@ -12,10 +12,33 @@ use std::path::{Path, PathBuf};
 
 const MORCEAU: usize = 1024 * 1024;
 
-pub(super) struct Depart {
-    chemin: PathBuf,
-    nom: String,
+pub(crate) struct Depart {
+    pub chemin: PathBuf,
+    pub nom: String,
     pub trace: Trace,
+}
+
+/// Ce qui ne se copie pas : chaque domaine a ses mots pour le dire.
+pub(crate) enum Ecart {
+    Absent,
+    /// Un dossier, un tube : rien qui se lise d'un bout à l'autre.
+    PasUnFichier,
+    EnLigne,
+}
+
+impl Depart {
+    pub(crate) fn lire(chemin: PathBuf) -> Result<Self, Ecart> {
+        let infos = chemin.metadata().map_err(|_| Ecart::Absent)?;
+        if !infos.is_file() {
+            return Err(Ecart::PasUnFichier);
+        }
+        if dans_le_nuage(&infos) {
+            return Err(Ecart::EnLigne);
+        }
+        // Un point en tête cacherait la copie, et Régie ne la retrouverait plus.
+        let nom = chemin.file_name().and_then(|n| n.to_str()).map(|n| n.trim_start_matches('.').to_owned()).ok_or(Ecart::Absent)?;
+        Ok(Self { nom, trace: Trace::new(&infos), chemin })
+    }
 }
 
 /// Ce que la copie a posé dans `Videos/`, repris si elle ne va pas au bout.
@@ -34,16 +57,12 @@ pub(super) fn departs(mut chemins: Vec<PathBuf>) -> Result<Vec<Depart>, Erreur> 
     chemins.dedup();
     let mut departs = Vec::with_capacity(chemins.len());
     for chemin in chemins.into_iter().filter(|c| matches!(genre(c), Genre::Video | Genre::Son)) {
-        let infos = chemin.metadata().map_err(|_| fichier_introuvable())?;
-        if !infos.is_file() {
-            continue;
+        match Depart::lire(chemin) {
+            Ok(depart) => departs.push(depart),
+            Err(Ecart::PasUnFichier) => {}
+            Err(Ecart::Absent) => return Err(fichier_introuvable()),
+            Err(Ecart::EnLigne) => return Err(refus(CodeErreur::FichierIllisible, "Un de ces fichiers est resté en ligne. Télécharge-le sur cet ordinateur, puis recommence.")),
         }
-        if dans_le_nuage(&infos) {
-            return Err(refus(CodeErreur::FichierIllisible, "Un de ces fichiers est resté en ligne. Télécharge-le sur cet ordinateur, puis recommence."));
-        }
-        // Un point en tête cacherait la copie, et Régie ne la retrouverait plus.
-        let nom = chemin.file_name().and_then(|n| n.to_str()).map(|n| n.trim_start_matches('.').to_owned()).ok_or_else(fichier_introuvable)?;
-        departs.push(Depart { nom, trace: Trace::new(&infos), chemin });
     }
     if departs.is_empty() {
         return Err(refus(CodeErreur::DemandeInvalide, "Il n'y a ni vidéo ni son à copier. Dépose des fichiers vidéo, ou ajoute leur dossier."));
@@ -51,8 +70,8 @@ pub(super) fn departs(mut chemins: Vec<PathBuf>) -> Result<Vec<Depart>, Erreur> 
     Ok(departs)
 }
 
-/// `avancer` reçoit les octets de chaque morceau, et arrête tout s'il refuse.
-pub(super) fn dupliquer(depart: &Depart, a_cote: &Path, mut avancer: impl FnMut(u64) -> Result<(), Erreur>) -> Result<(), Erreur> {
+/// `suivre` voit passer chaque morceau, et arrête tout s'il refuse.
+pub(crate) fn dupliquer(depart: &Depart, a_cote: &Path, mut suivre: impl FnMut(&[u8]) -> Result<(), Erreur>) -> Result<(), Erreur> {
     let mut source = File::open(&depart.chemin).map_err(disque)?;
     let mut copie = File::create_new(a_cote).map_err(disque)?;
     let mut morceau = vec![0; MORCEAU];
@@ -64,7 +83,7 @@ pub(super) fn dupliquer(depart: &Depart, a_cote: &Path, mut avancer: impl FnMut(
         }
         copie.write_all(&morceau[..lus]).and_then(|()| pas()).map_err(disque)?;
         octets += lus as u64;
-        avancer(lus as u64)?;
+        suivre(&morceau[..lus])?;
     }
     let apres = Trace::new(&source.metadata().map_err(disque)?);
     if apres != depart.trace || octets != depart.trace.octets {
@@ -73,14 +92,18 @@ pub(super) fn dupliquer(depart: &Depart, a_cote: &Path, mut avancer: impl FnMut(
     remettre_au_disque(&copie).map_err(disque)
 }
 
-/// Donne à la copie le premier nom libre : « film.mp4 », « film 2.mp4 »…
-pub(super) fn nommer(depart: &Depart, a_cote: &Path, dossier: &Path) -> io::Result<PathBuf> {
+/// Donne à la copie le nom de l'original, ou le premier libre, et sa date.
+pub(crate) fn nommer(depart: &Depart, a_cote: &Path, dossier: &Path) -> io::Result<PathBuf> {
     // La date d'origine dit quel export est le plus récent. Seulement maintenant : un temporaire à la date ancienne
     // passerait pour un reste abandonné, sur un autre ordinateur qui partage ce dossier.
     File::options().write(true).open(a_cote)?.set_modified(depart.trace.modifie)?;
-    let nom = &depart.nom;
+    nommer_libre(a_cote, &depart.nom, dossier)
+}
+
+/// Sous le premier nom libre : « film.mp4 », « film 2.mp4 »…
+pub(crate) fn nommer_libre(a_cote: &Path, nom: &str, dossier: &Path) -> io::Result<PathBuf> {
     let (souche, extension) = nom.rsplit_once('.').unwrap_or((nom, ""));
-    let premier = std::iter::once(nom.clone());
+    let premier = std::iter::once(nom.to_owned());
     for essai in premier.chain((2..).map(|n| format!("{souche} {n}.{extension}"))).take(VIDEOS_MAX + DEPOT_FICHIERS) {
         let place = dossier.join(essai);
         // Un second nom pour le même fichier : refusé si la place est prise, là où un renommage l'écraserait.

@@ -16,6 +16,7 @@ mod terrain;
 pub(crate) use ajouter::{ajouter, examiner};
 pub(crate) use copier::copier;
 pub(crate) use depot::examiner as examiner_depot;
+pub(crate) use dupliquer::{dupliquer, nommer, nommer_libre, Depart, Ecart};
 pub(crate) use nuage::dans_le_nuage;
 pub(crate) use rapprocher::a_regarder;
 pub(crate) use releve::{relever, Fichier, Trace, ENTREES_MAX, NIVEAUX_MAX};

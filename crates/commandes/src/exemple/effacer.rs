@@ -1,5 +1,5 @@
 //! La seule fonction de Régie qui efface un dossier. Elle ne prend pas de chemin, ne suit aucun lien, et met à part ce que Régie n'a pas écrit.
-use super::place::{vrai_dossier, Marque, Place, Trouve, MARQUE};
+use super::place::{vrai_dossier, Marque, Place, Pose, Trouve, MARQUE};
 use crate::atelier::{PRINCIPAL, SANS_IMPORTANCE};
 use crate::chemins::lire_borne;
 use crate::ecriture::{effacer as effacer_fichier, effacer_dossier, est_temporaire};
@@ -63,18 +63,19 @@ fn a_nous(place: &Place, marque: &Marque, chemin: &Path) -> io::Result<bool> {
         return Ok(true);
     }
     let depuis = |dossier: &Path| Some(chemin.strip_prefix(dossier).ok()?.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/"));
+    let pose = depuis(&place.racine).and_then(|relatif| marque.poses.get(compose(&relatif).as_ref()));
+    // La taille d'abord : on ne lit en entier que ce qui peut être à nous.
+    let intacte = |pose: &Pose| Ok::<_, io::Error>(chemin.metadata()?.len() == pose.octets && empreinte(&fs::read(chemin)?) == pose.empreinte);
     if let Some(relatif) = depuis(&place.atelier) {
-        return ecrit_dans_l_atelier(chemin, &relatif);
+        return pose.map_or_else(|| ecrit_dans_l_atelier(chemin, &relatif), intacte);
     }
     if let Some(relatif) = depuis(&place.ordinateur) {
         return Ok(relatif == reglages::NOM || relatif == journal::NOM || historique::est_une_intention(&relatif));
     }
-    let octets = chemin.metadata()?.len();
     let texte = genre(chemin) == Genre::Texte;
-    match depuis(&place.racine).and_then(|relatif| marque.poses.get(compose(&relatif).as_ref())) {
-        None => Ok(texte && octets == 0),
-        // La taille d'abord : on ne lit en entier que ce qui peut être à nous.
-        Some(pose) => Ok(texte || octets == pose.octets && empreinte(&fs::read(chemin)?) == pose.empreinte),
+    match pose {
+        None => Ok(texte && chemin.metadata()?.len() == 0),
+        Some(pose) => Ok(texte || intacte(pose)?),
     }
 }
 

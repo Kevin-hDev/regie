@@ -1,6 +1,7 @@
 //! Les vidéos vues de près : adresses, mesures, affiches, copies de lecture. Jamais sous le verrou de l'état.
 mod affiche;
 mod connues;
+mod contenu;
 mod file;
 mod jetons;
 mod lecture;
@@ -8,10 +9,12 @@ mod lot;
 mod mesurer;
 mod regards;
 mod veille;
+mod vignette;
 
 pub(crate) use affiche::COULEURS_JPEG;
 pub(crate) use lecture::preparer;
 pub(crate) use mesurer::mesurer;
+pub(crate) use vignette::{Image, POINTS_MAX};
 
 use crate::annonces::Annonces;
 use crate::cache::{cle, Cache};
@@ -28,6 +31,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::Instant;
 use veille::Veille;
+use vignette::Vignettes;
 
 pub(crate) struct Medias {
     jetons: Jetons,
@@ -36,6 +40,7 @@ pub(crate) struct Medias {
     travaux: Arc<Travaux>,
     annonces: Arc<Annonces>,
     memoire: Mutex<Memoire>,
+    vignettes: Mutex<Vignettes>,
     reveil: Condvar,
 }
 
@@ -72,7 +77,7 @@ impl Medias {
         let cache = Cache::new(donnees.join("cache"), CACHE_OCTETS);
         cache.menage();
         let memoire = Memoire { connues: Connues::lire(donnees.join("mesures.json")), file: File::default(), regards: Regards::default(), veille: Veille::default() };
-        Self { jetons: Jetons::default(), cache, programmes, travaux, annonces, memoire: Mutex::new(memoire), reveil: Condvar::new() }
+        Self { jetons: Jetons::default(), cache, programmes, travaux, annonces, memoire: Mutex::new(memoire), vignettes: Mutex::default(), reveil: Condvar::new() }
     }
 
     fn memoire(&self) -> MutexGuard<'_, Memoire> {
@@ -124,6 +129,7 @@ impl Medias {
     /// Après un lot que l'utilisateur a arrêté, rien ne se mesure plus tant qu'il ne relit pas ses dossiers.
     pub(crate) fn reprendre(&self) {
         self.memoire().file.en_pause = false;
+        self.reprendre_les_vignettes();
     }
 
     /// Les travaux sont déjà arrêtés ; il reste la veille.

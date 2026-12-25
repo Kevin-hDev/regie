@@ -1,19 +1,76 @@
 //! `bibliotheque/<id>.json` : la fiche d'un son ou d'une image. Elle s'écrit par `historique`, comme celle d'une vidéo.
+mod ajouter;
+mod alertes;
+mod chantier;
+mod credit;
+mod dossier;
+mod examiner;
+mod exporter;
+mod fichiers;
+mod modifier;
+mod montrer;
+mod noms;
+mod preuves;
+mod recevoir;
+mod reclamations;
+mod retirer;
+mod usages;
+mod voir;
+mod zip;
+
+pub(crate) use ajouter::ajouter;
+pub(crate) use exporter::exporter;
+pub(crate) use fichiers::{dossier, identifiant};
+pub(crate) use modifier::modifier;
+pub(crate) use montrer::montrable;
+pub(crate) use preuves::{ajouter as ajouter_preuves, retirer as retirer_preuve};
+pub(crate) use reclamations::{ajouter as ajouter_reclamation, regler as regler_reclamation, retirer as retirer_reclamation};
+pub(crate) use retirer::retirer;
+pub(crate) use voir::{detail, lister};
+
 use crate::atelier::Atelier;
+use crate::erreurs::refus;
 use crate::fiches::{self, Rangee, Rangees};
-use crate::historique::Defaire;
+use crate::historique::{inscrire, Changement, Defaire, Entree};
 use regie_formats::bornes::{ELEMENTS_MAX, ELEMENTS_OCTETS, ELEMENT_OCTETS};
-use regie_formats::{Element, Erreur, Id, VERSION_ELEMENT};
-use std::path::Path;
+use regie_formats::{CodeErreur, Element, Erreur, Fait, Id, Rayon, VERSION_ELEMENT};
 
 pub(crate) fn chemin(id: &Id) -> String {
     fiches::chemin_de::<Element>(id)
 }
 
 /// Absent : `None`.
-#[cfg_attr(not(test), expect(dead_code, reason = "servira aux actions de la bibliothèque"))]
-pub(crate) fn lire(atelier: &Path, id: &Id) -> Result<Option<Element>, Erreur> {
+#[cfg(test)]
+pub(crate) fn lire(atelier: &std::path::Path, id: &Id) -> Result<Option<Element>, Erreur> {
     fiches::lire(atelier, id)
+}
+
+/// Comme il est dans la mémoire, donc sur le disque.
+fn connu<'a>(atelier: &'a Atelier, id: &Id) -> Result<&'a Element, Erreur> {
+    atelier.elements.par_id.get(id).ok_or_else(|| refus(CodeErreur::Introuvable, "Cet élément n'est plus dans la bibliothèque. Reviens à la liste."))
+}
+
+/// Une action annulable sur un élément ; rien ne s'écrit si `changement` n'a rien changé.
+fn changer(atelier: &mut Atelier, id: &Id, quoi: impl Into<String>, changement: impl FnOnce(&mut Element) -> Result<(), Erreur>) -> Result<Fait, Erreur> {
+    let avant = connu(atelier, id)?;
+    let mut element = avant.clone();
+    changement(&mut element)?;
+    if element == *avant {
+        return Ok(Fait { action: None });
+    }
+    let action = inscrire(atelier, Entree::nouvelle(quoi, None, Vec::new()), vec![Changement::Element(id.clone(), Some(Box::new(element)))])?;
+    Ok(Fait { action })
+}
+
+/// « Musique ajoutée », « 3 images retirées ». `None` : de plusieurs rayons.
+fn phrase(rayon: Option<Rayon>, nombre: usize, participe: &str) -> String {
+    let (un, plusieurs, accord) = match rayon {
+        Some(Rayon::Musique) => ("Musique", "musiques", "e"),
+        Some(Rayon::Bruitage) => ("Bruitage", "bruitages", ""),
+        Some(Rayon::Image) => ("Image", "images", "e"),
+        None => ("Élément", "éléments", ""),
+    };
+    if nombre == 1 { format!("{un} {participe}{accord}") } else { format!("{nombre} {plusieurs} {participe}{accord}s") }
 }
 
 impl Rangee for Element {

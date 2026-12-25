@@ -12,7 +12,7 @@ crates/banc/        jamais livré : les vraies commandes derrière une adresse l
 ecrans/             React ; plateforme/ est la seule porte vers le reste
 ecrans/plateforme/contrat/   types et limites, fabriqués avec `cargo test -p regie-formats` ; ne se modifie pas à la main
 essais/             Playwright, contre le banc
-exemple/            les vidéos de l'exemple, embarquées dans l'appli ; se refont avec `node verifs/fabriquer-exemple.mjs`
+exemple/            les vidéos, les sons et l'image de l'exemple, embarqués dans l'appli ; se refont avec `node verifs/fabriquer-exemple.mjs`
 verifs/             contrôles du dépôt
 ```
 
@@ -107,7 +107,7 @@ L'exemple, dans `Lieux::donnees` lui aussi :
 
 ```
 exemple/exemple-regie.json    la marque : chaque fichier posé, sa taille et son empreinte
-exemple/Regie/                son atelier
+exemple/Regie/                son atelier, avec deux sons et une image dans sa bibliothèque
 exemple/Potager au balcon/    sa source
 exemple/ordinateur/           ses propres réglages, le temps de le fabriquer
 exemple-garde/<date>/         ce que l'utilisateur y avait mis, ou remplacé

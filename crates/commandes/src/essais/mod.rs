@@ -3,7 +3,15 @@ mod annulation;
 mod atelier;
 mod attaques;
 mod bibliotheque;
+mod bibliotheque_ajout;
+mod bibliotheque_arret;
+mod bibliotheque_changer;
+mod bibliotheque_dossier;
+mod bibliotheque_forgee;
+mod bibliotheque_preuves;
+mod bibliotheque_voir;
 mod charge;
+mod collection;
 mod conflits;
 mod copie;
 mod coupures;
@@ -12,6 +20,7 @@ mod couverture;
 mod couvertures;
 mod detail;
 mod exemple;
+mod exemple_bibliotheque;
 mod exemple_efface;
 mod fabrique;
 mod fabriques;
@@ -160,6 +169,11 @@ impl Banc {
     pub(super) fn retour(&self, id: &Id, texte: &str) -> Result<Reponse, Erreur> {
         self.agir(json!({ "type": "ajouter_retour", "video": id, "instant_s": 1.5, "texte": texte, "point": null }))
     }
+}
+
+/// Un élément quelconque, à compléter.
+pub(crate) fn element_type() -> regie_formats::Element {
+    bibliotheque::element("son")
 }
 
 pub(super) fn code(resultat: Result<Reponse, Erreur>) -> regie_formats::CodeErreur {

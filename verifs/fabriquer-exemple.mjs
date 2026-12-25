@@ -1,10 +1,11 @@
-// Fabrique les vidéos et les couvertures de `exemple/` : `node verifs/fabriquer-exemple.mjs [nom de vidéo…]`.
+// Fabrique les vidéos, les couvertures et la bibliothèque de `exemple/` : `node verifs/fabriquer-exemple.mjs [nom de vidéo… | bibliotheque]`.
 // Les textes, eux, s'écrivent à la main dans `exemple/`.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdirSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fabriquerBibliotheque } from './exemple/bibliotheque.mjs';
 import { HAUTEUR, LARGEUR } from './exemple/dessins.mjs';
 import { avecPhotographe, PAR_SECONDE } from './exemple/images.mjs';
 import { arrosage } from './exemple/scenes/arrosage.mjs';
@@ -18,6 +19,7 @@ import { son } from './exemple/son.mjs';
 
 const EXEMPLE = fileURLToPath(new URL('../exemple/', import.meta.url));
 const POIDS_MAX = 6 * 1024 * 1024;
+const BIBLIOTHEQUE = 'bibliotheque';
 
 // `couverture` : la seconde photographiée. `tonique` : la note de départ du son, en hertz.
 const VIDEOS = [
@@ -55,7 +57,7 @@ async function filmer({ sortie, scene, tonique }, prendre) {
 }
 
 const voulues = process.argv.slice(2);
-const inconnues = voulues.filter((nom) => !VIDEOS.some(({ sortie }) => path.basename(sortie, '.mp4') === nom));
+const inconnues = voulues.filter((nom) => nom !== BIBLIOTHEQUE && !VIDEOS.some(({ sortie }) => path.basename(sortie, '.mp4') === nom));
 if (inconnues.length > 0) throw new Error(`Aucune vidéo de ce nom : ${inconnues.join(', ')}.`);
 
 await avecPhotographe(async (prendre) => {
@@ -65,6 +67,7 @@ await avecPhotographe(async (prendre) => {
 		if (video.couverture) writeFileSync(path.join(EXEMPLE, path.dirname(video.sortie), 'couverture.jpg'), await prendre(video.scene, video.couverture, { type: 'jpeg', quality: 84 }));
 		console.log(`${video.sortie} : ${Math.round(statSync(path.join(EXEMPLE, video.sortie)).size / 1024)} Ko`);
 	}
+	if (voulues.length === 0 || voulues.includes(BIBLIOTHEQUE)) await fabriquerBibliotheque(path.join(EXEMPLE, BIBLIOTHEQUE), prendre);
 });
 
 const poids = readdirSync(EXEMPLE, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).reduce((somme, f) => somme + statSync(path.join(f.parentPath, f.name)).size, 0);

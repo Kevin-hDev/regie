@@ -11,6 +11,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 pub(super) const MARQUE: &str = "exemple-regie.json";
+pub(super) const ATELIER: &str = "Regie";
 const VERSION_MARQUE: u32 = 1;
 
 /// Tout est sous `racine`, un chemin fixe : aucune partie n'en vient d'un écran ni d'un fichier.
@@ -28,7 +29,7 @@ pub(crate) struct Place {
 #[derive(Serialize, Deserialize)]
 pub(super) struct Marque {
     version: u32,
-    /// Ce que Régie a posé dans `videos` : chemin relatif à la racine, séparé par des « / ».
+    /// Ce que Régie a posé dans `videos` et dans la bibliothèque : chemin relatif à la racine, séparé par des « / ».
     pub poses: BTreeMap<String, Pose>,
 }
 
@@ -61,7 +62,7 @@ impl Place {
         // Réel, comme tout emplacement que l'utilisateur choisit : c'est entre chemins réels qu'on les compare.
         let donnees = donnees.canonicalize().unwrap_or_else(|_| donnees.to_owned());
         let racine = donnees.join("exemple");
-        Self { garde: donnees.join("exemple-garde"), atelier: racine.join("Regie"), videos: racine.join(super::contenu::NOM), ordinateur: racine.join("ordinateur"), racine }
+        Self { garde: donnees.join("exemple-garde"), atelier: racine.join(ATELIER), videos: racine.join(super::contenu::NOM), ordinateur: racine.join("ordinateur"), racine }
     }
 
     pub(super) fn regarder(&self) -> Result<Trouve, Erreur> {

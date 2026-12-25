@@ -1,4 +1,5 @@
 //! Où en est chaque vidéo quand on arrive dans l'exemple. Les instants et le point montrent ce qu'on voit vraiment dans ces vidéos.
+use super::collection;
 use super::contenu::{ARROSAGE, BASILIC, MENTHE, RADIS, SCRIPT, SEMIS, TOMATES, VACANCES};
 use crate::atelier::Atelier;
 use crate::erreurs::{disque, video_introuvable};
@@ -47,6 +48,7 @@ pub(super) fn remplir(regie: &Regie, videos: &Path) -> Result<(), Erreur> {
         let mut etat = regie.etat()?;
         let atelier = etat.atelier(donnees)?;
         idee(atelier, videos)?;
+        collection::remplir(atelier)?;
         (par_dossier(atelier.fiches.par_id.values()), [etape(atelier, "finition")?, etape(atelier, "tournage-montage")?, etape(atelier, "prete")?])
     };
     let id = |dossier: &str| par_dossier.get(dossier).cloned().ok_or_else(video_introuvable);

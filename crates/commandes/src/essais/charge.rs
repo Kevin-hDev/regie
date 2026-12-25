@@ -74,3 +74,48 @@ fn ouvrir_deux_mille_videos_et_mille_elements_puis_lister_cent_actions() {
     chrono("rétablir", || banc.ok(json!({ "type": "retablir", "action": null })));
     chrono("revenir au début, 100 bascules", || banc.ok(json!({ "type": "revenir_a", "video": ids[0], "action": null })));
 }
+
+/// Lister sous 100 ms, ouvrir une fiche sous 50 ms hors relecture des preuves.
+#[test]
+#[ignore = "mesure, pas une vérification"]
+fn lister_mille_elements_dont_se_servent_deux_mille_videos() {
+    let mut banc = Banc::avec(super::plateau::programmes());
+    fs::create_dir_all(banc.chemin("videos")).unwrap();
+    banc.ajouter("videos", "dossier");
+    let ids = banc.poser_fiches(2000);
+    fs::create_dir_all(banc.chemin("Regie/bibliotheque")).unwrap();
+    let elements: Vec<Id> = (0..1000_u32).map(|i| {
+        // Quatre octets après la fin de l'image : assez pour que chacune soit unique.
+        let (contenu, image) = ([super::collection::image(1), i.to_le_bytes().to_vec()].concat(), i % 4 == 0);
+        let empreinte = crate::reperes::empreinte(&contenu);
+        let id = Id::try_from(empreinte[..40].to_owned()).unwrap();
+        let mut element = super::bibliotheque::element(id.as_str());
+        (element.fichier, element.octets, element.empreinte) = (format!("{i}.png"), contenu.len() as u64, empreinte);
+        element.rayon = if image { regie_formats::Rayon::Image } else { regie_formats::Rayon::Musique };
+        fs::create_dir_all(banc.chemin(&format!("Regie/bibliotheque/{id}"))).unwrap();
+        fs::write(banc.chemin(&format!("Regie/bibliotheque/{id}/{i}.png")), contenu).unwrap();
+        fs::write(banc.chemin(&format!("Regie/bibliotheque/{id}.json")), serde_json::to_vec_pretty(&element).unwrap()).unwrap();
+        id
+    }).collect();
+    for (i, id) in ids.iter().enumerate() {
+        banc.ailleurs(id, |f| (f.musique.choix, f.musique.deja) = (regie_formats::ChoixMusique::DejaDedans, (0..5).map(|j| elements[(i * 7 + j * 131) % 1000].clone()).collect()));
+    }
+    banc.relancer();
+    banc.regie.fermer();
+    banc.regie = ouvrir_avec(banc.dossier.path(), "ordi", super::plateau::programmes());
+    banc.ok(json!({ "type": "demarrage" }));
+    let vus = chrono("bibliothèque, première liste, 250 vignettes à tirer", || banc.bibliotheque());
+    assert!(vus.len() == 1000 && vus.iter().all(|v| v.adresse.is_some()) && vus.iter().map(|v| v.videos).sum::<u32>() == 10_000);
+    chrono("les 250 vignettes", || banc.au_calme());
+    let suivante = Instant::now();
+    let vus = chrono("bibliothèque, liste suivante, vignettes prêtes", || banc.bibliotheque());
+    assert!(cfg!(debug_assertions) || suivante.elapsed().as_millis() < 100, "la bibliothèque dépasse 100 ms");
+    assert_eq!(vus.iter().filter(|v| v.vignette.is_some()).count(), 250);
+    (0..20).for_each(|i| banc.poser(&format!("achats/{i}.pdf"), vec![i as u8; 1024 * 1024], 1));
+    let noms: Vec<String> = (0..20).map(|i| format!("achats/{i}.pdf")).collect();
+    banc.preuves(&elements[0], &noms.iter().map(String::as_str).collect::<Vec<_>>()).unwrap();
+    chrono("une fiche, 20 preuves de 1 Mo lues la première fois", || banc.element(&elements[0]));
+    let fiche = Instant::now();
+    assert_eq!(chrono("une fiche, preuves déjà lues", || banc.element(&elements[0])).videos.len(), 10);
+    assert!(cfg!(debug_assertions) || fiche.elapsed().as_millis() < 50, "une fiche dépasse 50 ms");
+}

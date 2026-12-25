@@ -39,8 +39,8 @@ pub(crate) fn copier(regie: &Regie, lieux: &[String]) -> Result<Bilan, Erreur> {
         let (mut faits, mut posees) = (0, Posees::default());
         for depart in &departs {
             posees.0.push(nom_a_cote(&dossier));
-            dupliquer(depart, &posees.0[posees.0.len() - 1], |octets| {
-                faits += octets;
+            dupliquer(depart, &posees.0[posees.0.len() - 1], |morceau| {
+                faits += morceau.len() as u64;
                 suivi.avancer(faits as f64 / total.max(1) as f64);
                 suivi.continuer()
             })?;

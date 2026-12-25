@@ -1,7 +1,7 @@
 //! Chaque action vers son domaine. Ce qui a changé est annoncé ensuite.
 use crate::etat::Etat;
 use crate::erreurs::refus;
-use crate::{demarrage, exemple, historique, legendes, medias, recherche, retours, sources, textes, videos, vues, Regie};
+use crate::{bibliotheque, demarrage, exemple, historique, legendes, medias, recherche, retours, sources, textes, videos, vues, Regie};
 use regie_formats::{Action, CodeErreur, Erreur, Evenement, Fait, Reponse, Role};
 
 /// Les actions qui lisent des dossiers ou attendent un travail prennent elles-mêmes le verrou, le temps qu'il faut.
@@ -26,6 +26,11 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::ExaminerDepot { lieux } => Reponse::ExaminerDepot(sources::examiner_depot(regie, &lieux)?),
         Action::EssayerExemple {} => Reponse::EssayerExemple(exemple::essayer(regie)?),
         Action::QuitterExemple {} => Reponse::QuitterExemple(exemple::quitter(regie)?),
+        Action::Bibliotheque {} => Reponse::Bibliotheque(bibliotheque::lister(regie)?),
+        Action::Element { element } => Reponse::Element(Box::new(bibliotheque::detail(regie, &element)?)),
+        Action::AjouterElements { rayon, lieux } => Reponse::AjouterElements(bibliotheque::ajouter(regie, rayon, &lieux)?),
+        Action::AjouterPreuves { element, lieux } => Reponse::AjouterPreuves(bibliotheque::ajouter_preuves(regie, &element, &lieux)?),
+        Action::ExporterPreuves { element, lieu } => Reponse::ExporterPreuves(bibliotheque::exporter(regie, &element, &lieu)?),
         courte => return sous_verrou(regie, courte),
     })
 }
@@ -63,25 +68,24 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
             revenue?;
             Reponse::RevenirA(Fait { action: None })
         }
-        // Provisoire, jusqu'à ce que la bibliothèque sache ajouter : rien n'y entre, elle est vide.
-        Action::Bibliotheque {} => Reponse::Bibliotheque(Vec::new()),
+        Action::ModifierElement { element, champ } => Reponse::ModifierElement(bibliotheque::modifier(etat.atelier(donnees)?, &element, champ)?),
+        Action::RetirerElements { elements } => Reponse::RetirerElements(bibliotheque::retirer(etat.atelier(donnees)?, elements)?),
+        Action::RetirerPreuve { element, preuve } => Reponse::RetirerPreuve(bibliotheque::retirer_preuve(etat.atelier(donnees)?, &element, &preuve)?),
+        Action::AjouterReclamation { element, texte, video, reseau } => Reponse::AjouterReclamation(bibliotheque::ajouter_reclamation(etat.atelier(donnees)?, &element, texte, video, reseau)?),
+        Action::ReglerReclamation { element, reclamation, reglee } => Reponse::ReglerReclamation(bibliotheque::regler_reclamation(etat.atelier(donnees)?, &element, &reclamation, reglee)?),
+        Action::RetirerReclamation { element, reclamation } => Reponse::RetirerReclamation(bibliotheque::retirer_reclamation(etat.atelier(donnees)?, &element, &reclamation)?),
         // Pas encore construites.
-        Action::Element { .. }
-        | Action::AjouterElements { .. }
-        | Action::ModifierElement { .. }
-        | Action::RetirerElements { .. }
-        | Action::AjouterPreuves { .. }
-        | Action::RetirerPreuve { .. }
-        | Action::ExporterPreuves { .. }
-        | Action::AjouterReclamation { .. }
-        | Action::ReglerReclamation { .. }
-        | Action::RetirerReclamation { .. }
-        | Action::ChoisirMusique { .. }
+        Action::ChoisirMusique { .. }
         | Action::ChangerMusique { .. }
         | Action::PoserMusique { .. }
         | Action::Onde { .. }
         | Action::FabriquerCouverture { .. }
         // Servies par `aiguiller`.
+        | Action::Bibliotheque {}
+        | Action::Element { .. }
+        | Action::AjouterElements { .. }
+        | Action::AjouterPreuves { .. }
+        | Action::ExporterPreuves { .. }
         | Action::EssayerExemple {}
         | Action::QuitterExemple {}
         | Action::Videos {}
@@ -105,6 +109,7 @@ fn annoncer(etat: &mut Etat, reponse: &Reponse) {
     let evenement = match reponse {
         Reponse::ChangerListes(f) | Reponse::RetirerSource(f) if f.action.is_some() => Evenement::Atelier,
         Reponse::Classer(f) | Reponse::Renommer(f) | Reponse::RetirerVideos(f) | Reponse::AjouterRetour(f) | Reponse::ModifierRetour(f) | Reponse::RetirerRetour(f) | Reponse::EcrireLegende(f) if f.action.is_some() => Evenement::Videos { videos: None },
+        Reponse::ModifierElement(f) | Reponse::RetirerElements(f) | Reponse::RetirerPreuve(f) | Reponse::AjouterReclamation(f) | Reponse::ReglerReclamation(f) | Reponse::RetirerReclamation(f) if f.action.is_some() => Evenement::Bibliotheque,
         // Rendre le choix à Régie change la fiche sans rien laisser à annuler.
         Reponse::Designer(_) | Reponse::CreerTexte(_) | Reponse::EcrireTexte(regie_formats::TexteEcrit::Ecrit { .. }) => Evenement::Videos { videos: None },
         Reponse::Annuler(a) | Reponse::Retablir(a) => {
