@@ -32,13 +32,13 @@ export function VoletFichiers({ detail: { fiche, fichiers, tronque }, regarde }:
 	const video = fiche.id;
 	const designer = (role: Role, chemin: string | null) => agir({ type: 'designer', video, role, chemin }).then((fait) => direAvecAnnuler(role === 'regarder' ? T.CHOIX_NOTE : T.ROLE_CHANGE, fait), signaler);
 	// Le système prend le geste en main : la page ne déplace rien elle-même. Un fichier à la fois.
-	const glisser = (evenement: DragEvent, chemin: string) => { evenement.preventDefault(); plateforme.glisser(video, [chemin]).catch(signaler); };
+	const glisser = (evenement: DragEvent, chemin: string) => { evenement.preventDefault(); plateforme.glisser([{ type: 'video', video, chemin }]).catch(signaler); };
 	const choisi = fiche.pieces.regarder?.choisi === true;
 	// Une vidéo faite d'un seul fichier n'a rien d'autre à reconnaître.
 	const sources = useLecture({ type: 'demarrage' }).donnees?.atelier?.sources;
 	const unDossier = fiche.dossier !== '' && sources?.find(({ id }) => id === fiche.source)?.decoupe === 'dossier';
 	const sections = (fichier: FichierVu) => [
-		{ entrees: [{ cle: 'montrer', texte: T.montrerDans(MAC), faire: () => void plateforme.montrer(video, fichier.chemin).catch(signaler) }] },
+		{ entrees: [{ cle: 'montrer', texte: T.montrerDans(MAC), faire: () => void plateforme.montrer({ type: 'video', video, chemin: fichier.chemin }).catch(signaler) }] },
 		{ titre: T.ROLES_TITRE, entrees: ROLES_POSSIBLES[fichier.genre].map((role) => {
 			const tenu = fiche.pieces[role]?.chemin === fichier.chemin || fichier.role === role;
 			return { cle: role, texte: T.ROLES[role], coche: tenu, faire: () => void designer(role, tenu ? null : fichier.chemin) };

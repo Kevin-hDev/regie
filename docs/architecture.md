@@ -37,8 +37,8 @@ impl Regie {
     pub fn autoriser(&self, lieux: &[PathBuf]) -> Result<Vec<String>, Erreur>;
     /// Le fichier derrière une adresse de média, ou un refus.
     pub fn media(&self, adresse: &str) -> Result<PathBuf, Erreur>;
-    /// Le chemin réel d'un fichier d'une vidéo, pour le montrer ou le glisser dehors.
-    pub fn fichier(&self, video: &Id, chemin: &str) -> Result<PathBuf, Erreur>;
+    /// Le chemin réel de ce que l'utilisateur veut montrer ou glisser dehors : fichier d'une vidéo, morceau ou preuve de la bibliothèque.
+    pub fn montrable(&self, cible: &Cible) -> Result<PathBuf, Erreur>;
     pub fn ecouter(&self, oreille: Box<dyn Fn(Evenement) + Send + Sync>);
     /// Arrête les travaux, attend leur fin (5 s au plus), rend le verrou.
     pub fn fermer(&self);
@@ -62,8 +62,8 @@ interface Plateforme {
   media(adresse: string): string;
   choisirDossier(): Promise<string | null>; // un `lieu` déjà autorisé
   quandDepot(oreille: (lieux: string[]) => void): () => void;
-  montrer(video: Id, chemin: string): Promise<void>;
-  glisser(video: Id, chemins: string[]): Promise<void>;
+  montrer(cible: Cible): Promise<void>;
+  glisser(cibles: Cible[]): Promise<void>;
   ouvrirLien(adresse: string): Promise<void>;
 }
 ```

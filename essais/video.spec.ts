@@ -198,7 +198,7 @@ test('les fichiers : choisir lequel regarder, changer un rôle, montrer, glisser
 	await page.getByRole('button', { name: 'Actions sur script.txt' }).click();
 	await page.getByRole('menuitem', { name: /Montrer dans/ }).click();
 	await page.getByRole('listitem').filter({ hasText: 'affiche.jpg' }).dispatchEvent('dragstart');
-	await expect.poll(() => gestes).toEqual([{ geste: 'montrer', video: 'v1', chemin: 'script.txt' }, { geste: 'glisser', video: 'v1', chemins: ['affiche.jpg'] }]);
+	await expect.poll(() => gestes).toEqual([{ geste: 'montrer', cible: { type: 'video', video: 'v1', chemin: 'script.txt' } }, { geste: 'glisser', cibles: [{ type: 'video', video: 'v1', chemin: 'affiche.jpg' }] }]);
 	expect(joue.demandes.filter(({ type }) => type === 'designer')).toEqual([
 		{ type: 'designer', video: 'v1', role: 'regarder', chemin: 'brouillon.webm' },
 		{ type: 'designer', video: 'v1', role: 'legende', chemin: 'notes.md' },

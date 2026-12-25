@@ -21,8 +21,8 @@ export function creerFenetre(): Plateforme {
 		choisirDossier: () => commande('choisir_dossier'),
 		// L'appli autorise elle-même ce qui est déposé, puis l'annonce : les écrans ne peuvent autoriser aucun chemin.
 		quandDepot: (oreille) => abonner<string[]>('regie-depot', oreille),
-		montrer: (video, chemin) => commande('montrer', { video, chemin }),
-		glisser: (video, chemins) => commande('glisser', { video, chemins }),
+		montrer: (cible) => commande('montrer', { cible }),
+		glisser: (cibles) => commande('glisser', { cibles }),
 		ouvrirLien: (adresse) => commande('ouvrir_lien', { adresse }),
 	};
 }

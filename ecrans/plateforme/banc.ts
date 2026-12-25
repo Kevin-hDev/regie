@@ -55,8 +55,8 @@ export function creerBanc(): Plateforme {
 		media: (adresse) => `/${adresse}`,
 		choisirDossier: () => envoyer('/choisir'),
 		quandDepot: (oreille) => lire<string[]>('depot', oreille),
-		montrer: (video, chemin) => geste('montrer', { video, chemin }),
-		glisser: (video, chemins) => geste('glisser', { video, chemins }),
+		montrer: (cible) => geste('montrer', { cible }),
+		glisser: (cibles) => geste('glisser', { cibles }),
 		ouvrirLien: (adresse) => geste('ouvrir_lien', { adresse }),
 	};
 }

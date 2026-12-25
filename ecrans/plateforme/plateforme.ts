@@ -1,9 +1,9 @@
 // La seule porte des écrans vers le reste : la fenêtre (Tauri) ou le banc d'essai la réalisent.
 import type { Action } from './contrat/Action.ts';
+import type { Cible } from './contrat/Cible.ts';
 import type { CodeErreur } from './contrat/CodeErreur.ts';
 import type { Erreur } from './contrat/Erreur.ts';
 import type { Evenement } from './contrat/Evenement.ts';
-import type { Id } from './contrat/Id.ts';
 import type { Reponse } from './contrat/Reponse.ts';
 
 export type Donnees<T extends Action['type']> = Extract<Reponse, { type: T }>['donnees'];
@@ -16,8 +16,8 @@ export interface Plateforme {
 	/** Un `lieu` déjà autorisé, ou null si la personne renonce. */
 	choisirDossier(): Promise<string | null>;
 	quandDepot(oreille: (lieux: string[]) => void): () => void;
-	montrer(video: Id, chemin: string): Promise<void>;
-	glisser(video: Id, chemins: string[]): Promise<void>;
+	montrer(cible: Cible): Promise<void>;
+	glisser(cibles: Cible[]): Promise<void>;
 	ouvrirLien(adresse: string): Promise<void>;
 }
 

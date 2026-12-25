@@ -1,6 +1,6 @@
 //! La liste fermée de ce que les écrans peuvent appeler. Chaque travail part sur un fil à part.
 use regie_commandes::Regie;
-use regie_formats::{Action, CodeErreur, Erreur, Id, Reponse};
+use regie_formats::{Action, Cible, CodeErreur, Erreur, Reponse};
 use regie_formats::bornes::DEPOT_FICHIERS;
 use std::sync::Arc;
 use tauri::{AppHandle, State, Url, WebviewWindow};
@@ -39,23 +39,23 @@ pub(crate) async fn choisir_dossier(appli: AppHandle, fenetre: WebviewWindow, re
 }
 
 #[tauri::command]
-pub(crate) async fn montrer(video: Id, chemin: String, regie: Porte<'_>) -> Result<(), Erreur> {
+pub(crate) async fn montrer(cible: Cible, regie: Porte<'_>) -> Result<(), Erreur> {
     let regie = regie.inner().clone();
     a_part(move || {
-        let fichier = regie.fichier(&video, &chemin)?;
+        let fichier = regie.montrable(&cible)?;
         tauri_plugin_opener::reveal_item_in_dir(fichier).map_err(|_| refus(CodeErreur::Interne, "Le dossier n'a pas pu être ouvert. Ouvre-le à la main."))
     })
     .await
 }
 
 #[tauri::command]
-pub(crate) async fn glisser(video: Id, chemins: Vec<String>, fenetre: WebviewWindow, regie: Porte<'_>) -> Result<(), Erreur> {
+pub(crate) async fn glisser(cibles: Vec<Cible>, fenetre: WebviewWindow, regie: Porte<'_>) -> Result<(), Erreur> {
     let regie = regie.inner().clone();
     a_part(move || {
-        if chemins.is_empty() || chemins.len() > DEPOT_FICHIERS {
+        if cibles.is_empty() || cibles.len() > DEPOT_FICHIERS {
             return Err(refus(CodeErreur::DemandeInvalide, "Glisse moins de fichiers à la fois."));
         }
-        let fichiers = chemins.iter().map(|c| regie.fichier(&video, c)).collect::<Result<Vec<_>, _>>()?;
+        let fichiers = cibles.iter().map(|cible| regie.montrable(cible)).collect::<Result<Vec<_>, _>>()?;
         crate::glisser::commencer(&fenetre, fichiers)
     })
     .await

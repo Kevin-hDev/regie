@@ -38,7 +38,7 @@ use annonces::Annonces;
 use etat::Etat;
 use journal::{Journal, Ligne};
 use medias::Medias;
-use regie_formats::{Action, CodeErreur, Erreur, Evenement, Id, Reponse};
+use regie_formats::{Action, Cible, CodeErreur, Erreur, Evenement, Id, Reponse};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -129,8 +129,16 @@ impl Regie {
         self.medias.fichier(adresse).ok_or_else(|| erreurs::refus(CodeErreur::Introuvable, "Ce média n'est plus disponible. Rouvre la vidéo."))
     }
 
-    /// Le chemin réel d'un fichier d'une vidéo, pour le montrer ou le glisser dehors.
-    pub fn fichier(&self, video: &Id, chemin: &str) -> Result<PathBuf, Erreur> {
+    /// Le chemin réel de ce que l'utilisateur veut montrer ou glisser dehors.
+    pub fn montrable(&self, cible: &Cible) -> Result<PathBuf, Erreur> {
+        match cible {
+            Cible::Video { video, chemin } => self.fichier(video, chemin),
+            Cible::Element { .. } | Cible::Preuve { .. } => Err(erreurs::refus(CodeErreur::Interne, "La bibliothèque n'est pas encore disponible dans Régie.")),
+        }
+    }
+
+    /// Le chemin réel d'un fichier d'une vidéo.
+    pub(crate) fn fichier(&self, video: &Id, chemin: &str) -> Result<PathBuf, Erreur> {
         let mut etat = self.etat()?;
         let sources = etat.sources();
         let atelier = etat.atelier(&self.lieux.donnees)?;

@@ -32,7 +32,8 @@ test("un banc muet donne une erreur qu'on peut retenter", async () => {
 test('les gestes de la machine sont notés au banc et les médias restent sur la même adresse', async () => {
 	const recu = repondre(200, null);
 	const banc = creerBanc();
-	await banc.montrer('v1', 'video.mp4');
-	assert.deepEqual(recu, [['/geste', { geste: 'montrer', video: 'v1', chemin: 'video.mp4' }]]);
+	const cible = { type: 'video', video: 'v1', chemin: 'video.mp4' } as const;
+	await banc.montrer(cible);
+	assert.deepEqual(recu, [['/geste', { geste: 'montrer', cible }]]);
 	assert.equal(banc.media('m/abc'), '/m/abc');
 });
