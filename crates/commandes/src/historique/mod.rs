@@ -5,6 +5,7 @@ mod dehors;
 mod dossiers;
 mod intention;
 mod liste;
+mod paroles;
 mod revenir;
 mod verifier;
 
@@ -20,9 +21,10 @@ use crate::chemins::{morceau, Sorte};
 use crate::couvertures::Version;
 use crate::erreurs::disque;
 use crate::horloge::{id_date, maintenant};
+use crate::paroles::Geste;
 use crate::reperes::empreinte;
 use appliquer::{appliquer, Inscription};
-use regie_formats::{Auteur, Element, Erreur, Fiche, FicheAtelier, Id, Piece};
+use regie_formats::{Auteur, Element, Erreur, Fiche, FicheAtelier, Id, Paroles, Phrase, Piece};
 use serde::{Deserialize, Serialize};
 
 pub(crate) const VERSION_ENTREE: u32 = 1;
@@ -34,6 +36,7 @@ pub(crate) enum Changement {
     /// `None` : il sort de la bibliothèque.
     Element(Id, Option<Box<Element>>),
     Atelier(Box<FicheAtelier>),
+    Paroles(Id, Geste),
 }
 
 /// De quoi défaire : l'état d'avant, et l'empreinte de l'état d'après.
@@ -68,6 +71,10 @@ pub(crate) enum Defaire {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         devinee: Option<Piece>,
     },
+    /// Une écoute : elles changent toutes. `None` : jamais écoutée.
+    Paroles { video: Id, avant: Option<Box<Paroles>>, apres: Option<String> },
+    /// Une correction. `apres` absente : la phrase s'en est allée ; `rang` : la place où la remettre.
+    Phrase { video: Id, rang: usize, avant: Option<Phrase>, apres: Option<Phrase> },
 }
 
 impl Defaire {
@@ -75,7 +82,7 @@ impl Defaire {
     fn video(&self) -> Option<&Id> {
         match self {
             Self::Fiche { avant: None, .. } | Self::Fiche { apres: None, .. } => None,
-            Self::Fiche { id: video, .. } | Self::Texte { video, .. } | Self::Cree { video, .. } | Self::Efface { video, .. } | Self::Couverture { video, .. } => Some(video),
+            Self::Fiche { id: video, .. } | Self::Texte { video, .. } | Self::Cree { video, .. } | Self::Efface { video, .. } | Self::Couverture { video, .. } | Self::Paroles { video, .. } | Self::Phrase { video, .. } => Some(video),
             Self::Element { .. } | Self::Atelier { .. } => None,
         }
     }

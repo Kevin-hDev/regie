@@ -27,7 +27,7 @@ pub(super) fn fabriquer(place: &Place, version_appli: &str) -> Result<BTreeMap<I
 
     // Une Régie à part, sans programmes : celle de l'utilisateur garde son atelier et ses réglages jusqu'à ce que tout soit prêt.
     let lieux = Lieux { donnees: place.ordinateur.clone(), personnel: place.racine.clone() };
-    let regie = Regie::ouvrir(lieux, Programmes { ffmpeg: None, ffprobe: None }, version_appli)?;
+    let regie = Regie::ouvrir(lieux, Programmes::default(), version_appli)?;
     let [atelier, videos] = [&place.atelier, &place.videos].map(|lieu| regie.autoriser(std::slice::from_ref(lieu)).map(|mut l| l.remove(0)));
     regie.agir(Action::ChoisirAtelier { lieu: atelier?, modele: Modele::VideoCourte })?;
     collection::poser(place)?;

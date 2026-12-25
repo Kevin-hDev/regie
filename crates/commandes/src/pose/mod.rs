@@ -6,7 +6,7 @@ mod jonction;
 mod melange;
 mod mixage;
 pub(crate) mod niveau;
-mod place;
+pub(crate) mod place;
 mod plan;
 mod preparer;
 mod son;

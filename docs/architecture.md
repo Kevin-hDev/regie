@@ -27,10 +27,13 @@ pub struct Lieux {
     /// Où proposer le premier atelier.
     pub personnel: PathBuf,
 }
-pub struct Programmes { pub ffmpeg: Option<PathBuf>, pub ffprobe: Option<PathBuf> }
+/// Un programme absent se nomme dans le refus de ce qui en a besoin.
+pub struct Programmes { pub ffmpeg: Option<PathBuf>, pub ffprobe: Option<PathBuf>, pub whisper: Option<PathBuf>, pub curl: Option<PathBuf> }
 
 impl Regie {
     pub fn ouvrir(lieux: Lieux, programmes: Programmes, version_appli: &str) -> Result<Self, Erreur>;
+    /// Un modèle d'écoute minuscule, pour les essais et le banc. Aucune action ne le permet.
+    pub fn avec_modele(self, attendu: ModeleAttendu) -> Self;
     /// Vérifie la demande, l'exécute, rend la réponse qui porte le même nom.
     pub fn agir(&self, action: Action) -> Result<Reponse, Erreur>;
     /// Un dossier ou des fichiers que l'utilisateur vient de choisir ou de déposer. Rend les `lieu` à redonner dans une action.
@@ -131,7 +134,7 @@ exemple-garde/<date>/         ce que l'utilisateur y avait mis, ou remplacé
 4. **Chemins** : relatif, sans `..`, résolu liens compris, puis comparé à la source ou à l'atelier. Un dossier jamais passé par `autoriser` est refusé. L'atelier peut venir de quelqu'un d'autre : chacun de ses morceaux passe par `chemins::morceau`, qui refuse un lien ou une autre sorte de fichier ; seule la racine peut être un lien, puisque l'utilisateur l'a choisie.
 5. **Fichiers de l'utilisateur** : jamais modifiés, sauf un texte qu'il modifie dans l'appli. À côté de ses vidéos, Régie fabrique deux fichiers, `<nom>-finale.mp4` (`.m4a` pour un podcast) et `<nom>-couverture.jpg`, et ne remplace que ceux-là, tant que leur contenu est l'une des versions qu'elle y a écrites (`Fabrique::empreintes`). Changés par un autre programme, ils sont à l'utilisateur : la version suivante prend un autre nom. Un seul endroit efface un dossier entier, `exemple/effacer.rs` : il ne reçoit aucun chemin, ne suit aucun lien et refuse un dossier sans marque. Il n'efface que ce que Régie a écrit : dans l'atelier de l'exemple, ce qui porte la place et le nom exacts d'un de ses fichiers ; à côté des vidéos, les fichiers de la marque restés tels quels, les textes de la marque même retouchés, et les textes vides ; partout, les fichiers du système (`.DS_Store`…). Tout le reste part dans `exemple-garde/`, `Videos/` compris, et l'appli dit où. *L'utilisateur a pu supprimer l'original depuis.*
 6. **Lecture tolérante** : champ inconnu ignoré, champ manquant rempli par défaut, fichier illisible mis de côté et signalé. Une `version` plus récente que l'appli : lecture seule, et on le dit. Un fichier de l'atelier ou un texte se lit par `chemins::lire_borne` : fichier ordinaire vérifié avant de l'ouvrir, et taille bornée. Une fiche, `atelier.json` ou une action de l'historique qui dépasse ce que Régie peut écrire (`formats/verifier.rs`) compte pour illisible : signalée ou passée, jamais écrasée.
-7. **Programmes** : arguments en liste, durée bornée, arrêtables, `-nostdin -protocol_whitelist file,pipe`.
+7. **Programmes** : arguments en liste, durée bornée, arrêtables, dans `programmes.rs` seulement. FFmpeg : `-nostdin -protocol_whitelist file,pipe`. `curl` est le seul à toucher au réseau : `--disable` d'abord, pour ignorer les réglages de l'utilisateur, puis `https` seulement, renvois compris.
 8. **Travaux longs** : tous dans un même registre, qui sait les arrêter et attendre leur fin.
 9. **Erreurs** : une phrase simple qui dit pourquoi et quoi faire. Le détail va au journal, avec l'identifiant de l'opération, sans chemin ni nom de fichier.
 10. **Bibliothèque** : un élément porte les 40 premiers caractères de l'empreinte de son fichier : le même fichier ajouté deux fois, ici ou sur un autre ordinateur, est le même élément. Retirer un élément ou une preuve n'efface que sa fiche : l'annulation retrouve le fichier. Régie dit ce que la licence notée exige, jamais « tu as le droit ». La recherche générale trouve un élément par son titre, son auteur et ses étiquettes, après les vidéos ; `TROUVAILLES_MAX` borne l'ensemble.
@@ -165,11 +168,14 @@ Avant de publier, `crates/commandes/src/controle/` dit ce qui reste à régler, 
 
 `whisper-cli` écoute la vidéo sur l'ordinateur : ni le son ni le texte ne partent ailleurs.
 
-- **Rien sans un clic** : ni écoute, ni téléchargement, et la taille du modèle est dite avant. Il se télécharge avec le `curl` du système, en `https` seulement, et reprend après une coupure ; déjà sur l'ordinateur, il se choisit. Il ne sert qu'une fois son empreinte vérifiée. *Elle garde de tout ce que le réseau peut abîmer ou remplacer, sans brique réseau à entretenir.*
+- **Rien sans un clic** : ni écoute, ni téléchargement, et la taille du modèle est dite avant. Il se télécharge avec le `curl` du système, en `https` seulement, et reprend après une coupure ; déjà sur l'ordinateur, il se choisit. Il ne prend son nom qu'une fois son empreinte vérifiée. *Elle garde de tout ce que le réseau peut abîmer ou remplacer, sans brique réseau à entretenir.* Ensuite, seule sa taille est regardée. *Le relire à chaque ouverture prendrait 1,6 Go.* L'adresse, la taille et l'empreinte sont ensemble, dans `ModeleAttendu`.
+- **Une écoute à la fois sur l'ordinateur**, un téléchargement ou un choix de modèle à la fois. Ses deux fichiers de passage (le son, le résultat) sont dans `modeles/` sous un nom fixe, et `whisper-cli` ne reçoit que des noms, depuis ce dossier. *Sous Windows, un accent dans le nom du compte se perdrait en route.* L'écoute suivante retire ce qu'un arrêt brutal y a laissé.
 - **On écoute la vidéo sans la musique de Régie**, et les paroles gardent le repère du fichier écouté. S'il change, le texte reste, et l'écran dit qu'il vient de la version d'avant.
+- **Les mots se lisent dans le texte du segment**, les jetons ne donnent que leurs instants (`paroles/lire.rs`). *`whisper-cli` peut couper une lettre entre deux jetons, et son fichier n'est alors plus de l'UTF-8.*
 - **Corriger une phrase** renvoie le texte que l'écran montrait (`avant`) : s'il n'est plus le même, la correction est refusée (`change_ailleurs`). Les mots inchangés gardent leur instant, les nouveaux se partagent le temps laissé entre leurs voisins.
-- **Réécouter remplace tout, et s'annule** : l'action garde les paroles d'avant, corrections comprises. *Des corrections faites à la main ne se refont pas.*
+- **Réécouter remplace tout, et s'annule** : l'action garde les paroles d'avant, corrections comprises, telles qu'elles sont au moment d'écrire. Une correction ne garde que sa phrase et sa place. *Des corrections faites à la main ne se refont pas.*
 - **Le modèle invente dans les silences** : une phrase sans lettre ni chiffre, ou entièrement dans un silence, est retirée. Limite connue : sur de la musique seule, rien ne le voit.
+- **Des sous-titres coupés à chaque pause**, puis à la ponctuation, puis au milieu (`paroles/sous_titres.rs`, bornes `SOUS_TITRE_*`), jamais deux à la fois. L'export ne remplace aucun fichier.
 - **Des langues qui séparent les mots par une espace** seulement, pour l'instant (`Langue`).
 
 ## Les sorties, les chiffres et les idées

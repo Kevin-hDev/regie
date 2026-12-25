@@ -7,7 +7,7 @@ use regie_formats::{Depot, EtatPose, Role};
 
 /// Une source, déjà posée, sans FFmpeg.
 fn posee(decoupe: &str, depart: &str) -> (Banc, Id) {
-    let banc = Banc::avec(Programmes { ffmpeg: None, ffprobe: None });
+    let banc = Banc::avec(Programmes::default());
     banc.poser(depart, media("film.mp4"), 0);
     banc.ajouter("videos", decoupe);
     ranger(&banc, "calme");

@@ -8,7 +8,7 @@ use crate::horloge::id_date;
 use crate::reconnaitre::{compose, genre};
 use crate::reperes::empreinte;
 use crate::textes::versions::est_une_version;
-use crate::{bibliotheque, couvertures, fiches, historique, journal, reglages, verrou};
+use crate::{bibliotheque, couvertures, fiches, historique, journal, paroles, reglages, verrou};
 use regie_formats::bornes::ACTION_OCTETS;
 use regie_formats::{CodeErreur, Erreur, Genre, Id};
 use serde::Deserialize;
@@ -28,10 +28,12 @@ pub(super) fn place_prise() -> Erreur {
     refus(CodeErreur::DemandeInvalide, "Régie range son exemple dans un dossier nommé « exemple », à côté de ses réglages. Il y en a déjà un qu'elle n'a pas créé, et elle n'y touche pas. Déplace-le ou renomme-le, puis recommence.")
 }
 
-/// Une fiche et une action portent leur propre identifiant : un fichier de l'utilisateur qui en aurait le nom ne l'a pas.
+/// Une fiche et une action portent leur propre identifiant, des paroles celui de leur vidéo : un fichier de l'utilisateur qui en
+/// aurait le nom ne l'a pas.
 #[derive(Deserialize)]
 struct Signe {
-    id: Id,
+    id: Option<Id>,
+    video: Option<Id>,
 }
 
 /// Ce que Régie écrit dans un atelier, à la place et sous le nom exacts qu'elle lui donne. `Videos/` n'en est pas : ce qu'on y
@@ -48,10 +50,14 @@ fn ecrit_dans_l_atelier(chemin: &Path, relatif: &str) -> io::Result<bool> {
         return Ok(true);
     }
     let id = relatif.rsplit('/').next().and_then(|nom| Id::try_from(nom.strip_suffix(".json")?.to_owned()).ok());
-    let Some(id) = id.filter(|id| relatif == fiches::chemin(id) || relatif == bibliotheque::chemin(id) || historique::est_une_action(relatif, id)) else { return Ok(false) };
+    let Some(id) = id else { return Ok(false) };
+    let dites = relatif == paroles::chemin(&id);
+    if !(dites || relatif == fiches::chemin(&id) || relatif == bibliotheque::chemin(&id) || historique::est_une_action(relatif, &id)) {
+        return Ok(false);
+    }
     match lire_borne(chemin, ACTION_OCTETS) {
         Err(panne) if panne.kind() == ErrorKind::FileTooLarge => Ok(false),
-        lu => Ok(serde_json::from_slice::<Signe>(&lu?).is_ok_and(|signe| signe.id == id)),
+        lu => Ok(serde_json::from_slice::<Signe>(&lu?).is_ok_and(|signe| if dites { signe.video } else { signe.id } == Some(id))),
     }
 }
 

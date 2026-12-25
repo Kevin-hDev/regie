@@ -1,4 +1,4 @@
-//! Où sont FFmpeg et ffprobe, pour la fenêtre et pour le banc.
+//! Où sont les programmes dont Régie se sert, pour la fenêtre et pour le banc.
 use std::env;
 use std::path::PathBuf;
 

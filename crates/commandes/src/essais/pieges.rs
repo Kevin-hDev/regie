@@ -138,8 +138,8 @@ fn un_lien_pose_pendant_que_l_atelier_est_ouvert_ne_mene_nulle_part() {
 }
 
 #[test]
-fn un_lien_a_la_place_de_la_bibliotheque_ou_des_couvertures_ne_mene_nulle_part() {
-    for morceau in ["bibliotheque", "couvertures"] {
+fn un_lien_a_la_place_de_la_bibliotheque_des_couvertures_ou_des_paroles_ne_mene_nulle_part() {
+    for morceau in ["bibliotheque", "couvertures", "paroles"] {
         let (banc, _) = pret();
         detourner(&banc, morceau, |i| format!("0{i:03}.json"));
         let avant = banc.photo("dehors");

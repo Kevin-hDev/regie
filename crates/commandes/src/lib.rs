@@ -12,6 +12,7 @@ mod couverture;
 mod couvertures;
 mod demarrage;
 mod ecriture;
+mod emporter;
 mod erreurs;
 mod etapes;
 mod etat;
@@ -26,7 +27,9 @@ mod journal;
 mod lecons;
 mod legendes;
 mod medias;
+mod modele_ecoute;
 mod musique;
+mod paroles;
 mod pose;
 mod programmes;
 mod recherche;
@@ -49,6 +52,8 @@ use controle::Analyses;
 use etat::Etat;
 use journal::{Journal, Ligne};
 use medias::Medias;
+use modele_ecoute::Modele;
+pub use modele_ecoute::ModeleAttendu;
 pub use reconnaitre::extensions;
 use regie_formats::{Action, Cible, CodeErreur, Erreur, Evenement, Id, Reponse};
 use std::path::PathBuf;
@@ -65,9 +70,13 @@ pub struct Lieux {
     pub personnel: PathBuf,
 }
 
+#[derive(Default)]
 pub struct Programmes {
     pub ffmpeg: Option<PathBuf>,
     pub ffprobe: Option<PathBuf>,
+    /// `whisper-cli`, de whisper.cpp.
+    pub whisper: Option<PathBuf>,
+    pub curl: Option<PathBuf>,
 }
 
 pub struct Regie {
@@ -82,6 +91,7 @@ pub struct Regie {
     travaux: Arc<Travaux>,
     medias: Arc<Medias>,
     analyses: Arc<Analyses>,
+    modele: Arc<Modele>,
 }
 
 impl Regie {
@@ -98,7 +108,14 @@ impl Regie {
         let annonces = Arc::new(Annonces::default());
         let travaux = Arc::new(Travaux::new(Arc::clone(&annonces), Arc::clone(&journal)));
         let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces)));
-        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default() })
+        let modele = Arc::new(Modele::new(ModeleAttendu::default(), &lieux.donnees, Arc::clone(&medias), Arc::clone(&annonces)));
+        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele })
+    }
+
+    /// Un autre modèle que celui de Régie : minuscule, pour les essais et le banc. Aucune action ne le permet.
+    pub fn avec_modele(mut self, attendu: ModeleAttendu) -> Self {
+        self.modele = Arc::new(Modele::new(attendu, &self.lieux.donnees, Arc::clone(&self.medias), Arc::clone(&self.annonces)));
+        self
     }
 
     fn etat(&self) -> Result<MutexGuard<'_, Etat>, Erreur> {

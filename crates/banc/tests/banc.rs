@@ -189,7 +189,7 @@ fn un_media_par_plage() {
     let fichier = dossier.path().join("a.mp4");
     std::fs::write(&fichier, "0123456789").unwrap();
     let lieux = Lieux { donnees: dossier.path().join("donnees"), personnel: dossier.path().into() };
-    let regie = Arc::new(Regie::ouvrir(lieux, Programmes { ffmpeg: None, ffprobe: None }, "0").unwrap());
+    let regie = Arc::new(Regie::ouvrir(lieux, Programmes::default(), "0").unwrap());
     let (ecoute, port) = ecouter_sur(0).unwrap();
     let banc = Banc::new(regie, Box::new(move |a| (a == "m/jeton").then(|| fichier.clone())), port, None, None, None);
     std::thread::spawn(move || servir(ecoute, Arc::new(banc)));

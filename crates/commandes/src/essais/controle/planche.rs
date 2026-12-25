@@ -85,7 +85,7 @@ fn sans_video_ou_sans_programme_elle_dit_pourquoi() {
     fs::rename(banc.chemin("lac.mp4"), banc.chemin("clips/lac/lac.mp4")).unwrap();
     let dossier = tempfile::tempdir().unwrap();
     let (sans_place, _) = ffmpeg_sans_place(dossier.path());
-    for (faux, attendu) in [(Programmes { ffmpeg: None, ffprobe: None }, CodeErreur::ProgrammeAbsent), (sans_place, CodeErreur::Disque)] {
+    for (faux, attendu) in [(Programmes::default(), CodeErreur::ProgrammeAbsent), (sans_place, CodeErreur::Disque)] {
         banc.regie.fermer();
         banc.regie = ouvrir_avec(banc.dossier.path(), "ordi", faux);
         banc.ok(json!({ "type": "demarrage" }));

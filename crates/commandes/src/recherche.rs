@@ -1,7 +1,8 @@
-//! Retrouver une vidéo par son titre, ou par une phrase de son script ou de sa légende ; un élément de la bibliothèque par son
-//! titre, son auteur ou une étiquette. Sans accents ni majuscules.
+//! Retrouver une vidéo par son titre, par une phrase de son script ou de sa légende, ou par ce qui y est dit ; un élément de la
+//! bibliothèque par son titre, son auteur ou une étiquette. Sans accents ni majuscules.
 use crate::chemins::{lire_borne, resoudre_dans};
 use crate::etat::Racines;
+use crate::paroles;
 use crate::reconnaitre::plier;
 use crate::sources::dans_le_nuage;
 use crate::textes::{codage::decoder, est_texte};
@@ -14,6 +15,8 @@ use std::ops::Range;
 const TEXTE_MAX: u64 = 2 * 1024 * 1024;
 const AVANT: usize = 40;
 const APRES: usize = 120;
+/// Un mot courant est dit cent fois : une seule vidéo cacherait toutes les autres.
+const PHRASES_PAR_VIDEO: usize = 5;
 
 fn plie(texte: &str) -> String {
     let mut rendu = String::with_capacity(texte.len());
@@ -55,13 +58,13 @@ fn lire(racines: &mut Racines, fiche: &Fiche, chemin: &str) -> Option<String> {
     lire_borne(&fichier, TEXTE_MAX).ok().map(|octets| decoder(&octets).contenu)
 }
 
-// ponytail: relit les textes à chaque recherche ; un index quand des milliers de scripts la rendront lente.
+// ponytail: relit les textes et les paroles à chaque recherche ; un index quand des milliers de scripts la rendront lente.
 pub(crate) fn rechercher(regie: &Regie, texte: &str) -> Result<Vec<Trouvaille>, Erreur> {
-    let (mut fiches, mut elements, sources) = {
+    let (racine, mut fiches, mut elements, sources) = {
         let mut etat = regie.etat()?;
         let sources = etat.sources();
         let atelier = etat.atelier(&regie.lieux.donnees)?;
-        (atelier.fiches.par_id.values().cloned().collect::<Vec<_>>(), atelier.elements.par_id.values().cloned().collect::<Vec<_>>(), sources)
+        (atelier.racine.clone(), atelier.fiches.par_id.values().cloned().collect::<Vec<_>>(), atelier.elements.par_id.values().cloned().collect::<Vec<_>>(), sources)
     };
     let aiguille = plie(texte.trim());
     if aiguille.is_empty() {
@@ -77,11 +80,21 @@ pub(crate) fn rechercher(regie: &Regie, texte: &str) -> Result<Vec<Trouvaille>, 
         let contenu = lire(&mut racines, fiche, chemin)?;
         Some(trouvaille(fiche, Some(chemin), extrait(&contenu, passage(&contenu, &aiguille)?)))
     });
+    let dites = fiches.iter().flat_map(|fiche| {
+        // Illisibles, elles se diront en ouvrant la vidéo.
+        let phrases = paroles::lire(&racine, &fiche.id).ok().flatten().map(|p| p.phrases).unwrap_or_default();
+        let aiguille = &aiguille;
+        phrases.into_iter().filter_map(move |phrase| {
+            let texte = phrase.texte();
+            let extrait = extrait(&texte, passage(&texte, aiguille)?);
+            Some(Trouvaille::Parole { video: fiche.id.clone(), titre: fiche.titre.clone(), instant_s: phrase.debut_s, extrait })
+        }).take(PHRASES_PAR_VIDEO)
+    });
     let dans_la_bibliotheque = elements.iter().filter_map(|element| {
         let extrait = correspond(element, &aiguille)?.clone();
         Some(Trouvaille::Element { element: element.id.clone(), titre: element.titre.clone(), rayon: element.rayon, extrait })
     });
-    Ok(titres.chain(dans_les_textes).chain(dans_la_bibliotheque).take(TROUVAILLES_MAX).collect())
+    Ok(titres.chain(dans_les_textes).chain(dites).chain(dans_la_bibliotheque).take(TROUVAILLES_MAX).collect())
 }
 
 /// Le premier des mots d'un élément où se trouve ce qu'on cherche.

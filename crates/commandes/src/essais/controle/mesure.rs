@@ -94,18 +94,18 @@ fn fermer_pendant_la_mesure_l_arrete_et_elle_reprend_a_l_ouverture_suivante() {
 fn sans_ffmpeg_ou_ratee_elle_le_dit_et_la_video_n_est_pas_prete() {
     let dossier = tempfile::tempdir().unwrap();
     let ffprobe = programmes().ffprobe;
-    let (banc, id) = finie(Programmes { ffmpeg: None, ffprobe: ffprobe.clone() }, "sain.mp4");
+    let (banc, id) = finie(Programmes { ffmpeg: None, ffprobe: ffprobe.clone(), ..Default::default() }, "sain.mp4");
     assert_eq!(banc.mesuree().analyse, EtatAnalyse::Ratee);
     jamais_prete(&banc, &id);
     assert_eq!(analyser(&banc, &id).unwrap_err().code, CodeErreur::ProgrammeAbsent);
-    let (banc, id) = finie(Programmes { ffmpeg: None, ffprobe: None }, "sain.mp4");
+    let (banc, id) = finie(Programmes::default(), "sain.mp4");
     assert_eq!(banc.mesuree().analyse, EtatAnalyse::Ratee);
     jamais_prete(&banc, &id);
 
     // Un programme qui échoue, ou qui dit avoir réussi sans rien mesurer.
     for (i, lignes) in ["exit 1", "exit 0"].into_iter().enumerate() {
         let faux = script(&dossier.path().join(format!("ffmpeg{i}")), lignes);
-        let (banc, id) = finie(Programmes { ffmpeg: Some(faux), ffprobe: ffprobe.clone() }, "sain.mp4");
+        let (banc, id) = finie(Programmes { ffmpeg: Some(faux), ffprobe: ffprobe.clone(), ..Default::default() }, "sain.mp4");
         assert_eq!(banc.mesuree().analyse, EtatAnalyse::Ratee, "{lignes}");
         (0..3).for_each(|_| drop(banc.mesuree()));
         assert_eq!(mesures(&banc).len(), 1, "elle ne repart pas seule");

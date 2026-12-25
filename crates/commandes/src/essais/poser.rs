@@ -129,7 +129,7 @@ fn chaque_refus_dit_pourquoi_avant_de_lancer_quoi_que_ce_soit() {
 
 #[test]
 fn un_programme_absent_se_dit_tout_de_suite() {
-    let (banc, id) = regle(Programmes { ffmpeg: None, ffprobe: None });
+    let (banc, id) = regle(Programmes::default());
     assert_eq!(banc.lancer_la_pose(&id).unwrap_err().code, CodeErreur::ProgrammeAbsent);
     assert_eq!(banc.travaux().len(), 0);
 }

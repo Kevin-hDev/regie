@@ -22,7 +22,7 @@ fn lancer() -> Result<(), String> {
         personnel: dossier("--personnel").ok_or("--personnel manque")?,
     };
     let port = donnes.get("--port").map_or(Ok(0), |p| p.parse::<u16>()).map_err(|_| "--port n'est pas un numéro")?;
-    let programmes = Programmes { ffmpeg: regie_medias::trouver("ffmpeg"), ffprobe: regie_medias::trouver("ffprobe") };
+    let programmes = Programmes { ffmpeg: regie_medias::trouver("ffmpeg"), ffprobe: regie_medias::trouver("ffprobe"), whisper: regie_medias::trouver("whisper-cli"), curl: regie_medias::trouver("curl") };
     let regie = Arc::new(Regie::ouvrir(lieux, programmes, env!("CARGO_PKG_VERSION")).map_err(|e| e.to_string())?);
     let (ecoute, port) = ecouter_sur(port).map_err(|e| format!("port impossible à ouvrir : {e}"))?;
     let medias = regie.clone();

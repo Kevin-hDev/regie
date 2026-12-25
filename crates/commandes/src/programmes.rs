@@ -7,6 +7,7 @@ use std::path::Path;
 use std::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{sync_channel, Receiver, RecvTimeoutError, SyncSender};
+use std::sync::{Arc, Mutex};
 use std::thread::Builder;
 use std::time::{Duration, Instant};
 
@@ -53,23 +54,39 @@ pub(crate) fn arrete() -> Erreur {
 
 impl Programmes {
     pub(crate) fn ffmpeg(&self) -> Result<Command, Erreur> {
-        let mut commande = commande(self.ffmpeg.as_deref())?;
+        let mut commande = commande(self.ffmpeg.as_deref()).ok_or_else(absent)?;
         commande.args(["-hide_banner", "-nostdin", "-y"]);
         Ok(preparer(commande))
     }
 
     /// `ffprobe` n'a pas d'option `-nostdin` ; son entrée est fermée de toute façon.
     pub(crate) fn ffprobe(&self) -> Result<Command, Erreur> {
-        commande(self.ffprobe.as_deref()).map(preparer)
+        commande(self.ffprobe.as_deref()).map(preparer).ok_or_else(absent)
     }
+
+    pub(crate) fn whisper(&self) -> Result<Command, Erreur> {
+        commande(self.whisper.as_deref()).ok_or_else(whisper_absent)
+    }
+
+    pub(crate) fn curl(&self) -> Result<Command, Erreur> {
+        commande(self.curl.as_deref()).ok_or_else(curl_absent)
+    }
+}
+
+pub(crate) fn whisper_absent() -> Erreur {
+    refus(CodeErreur::ProgrammeAbsent, "Il manque whisper.cpp, le programme qui écoute les paroles. Installe-le, puis relance Régie.")
+}
+
+pub(crate) fn curl_absent() -> Erreur {
+    refus(CodeErreur::ProgrammeAbsent, "Il manque curl, le programme qui télécharge. Choisis le modèle parmi tes fichiers, ou installe curl, puis relance Régie.")
 }
 
 fn absent() -> Erreur {
     refus(CodeErreur::ProgrammeAbsent, "Il manque FFmpeg, le programme qui lit et convertit les vidéos. Installe-le, puis relance Régie.")
 }
 
-fn commande(programme: Option<&Path>) -> Result<Command, Erreur> {
-    programme.map(Command::new).ok_or_else(absent)
+fn commande(programme: Option<&Path>) -> Option<Command> {
+    programme.map(Command::new)
 }
 
 /// Une vidéo piégée ne peut ni appeler le réseau ni ouvrir autre chose que des fichiers.
@@ -114,7 +131,17 @@ enum Nouvelle {
 }
 
 /// Nourri et lu au fil de l'eau, sans rien garder : c'est à `sortie` de borner ce qu'elle accepte. Rend la fin de ses plaintes.
-pub(crate) fn executer_en_flux(mut commande: Command, duree_max: Duration, arret: &AtomicBool, mut entree: Entree<'_>, sortie: &mut dyn FnMut(&[u8]) -> Result<(), Echec>) -> Result<String, Echec> {
+pub(crate) fn executer_en_flux(commande: Command, duree_max: Duration, arret: &AtomicBool, entree: Entree<'_>, sortie: &mut dyn FnMut(&[u8]) -> Result<(), Echec>) -> Result<String, Echec> {
+    mener(commande, duree_max, arret, entree, sortie, &mut |_| Ok(()))
+}
+
+/// Un programme qui ne dit son avancée que dans ses plaintes, ou dans la taille de ce qu'il écrit : `guet` voit la fin de ses
+/// plaintes vingt fois par seconde, et l'arrête s'il refuse. Ce qu'il dit d'autre se perd.
+pub(crate) fn executer_en_guettant(commande: Command, duree_max: Duration, arret: &AtomicBool, guet: &mut dyn FnMut(&[u8]) -> Result<(), Echec>) -> Result<(), Echec> {
+    mener(commande, duree_max, arret, None, &mut |_| Ok(()), guet).map(drop)
+}
+
+fn mener(mut commande: Command, duree_max: Duration, arret: &AtomicBool, mut entree: Entree<'_>, sortie: &mut dyn FnMut(&[u8]) -> Result<(), Echec>, guet: &mut dyn FnMut(&[u8]) -> Result<(), Echec>) -> Result<String, Echec> {
     commande.stdin(if entree.is_some() { Stdio::piped() } else { Stdio::null() }).stdout(Stdio::piped()).stderr(Stdio::piped());
     #[cfg(windows)]
     {
@@ -128,11 +155,13 @@ pub(crate) fn executer_en_flux(mut commande: Command, duree_max: Duration, arret
     let (Some(dit), Some(plaint)) = (enfant.0.stdout.take(), enfant.0.stderr.take()) else { return Err(Echec::Refuse) };
     // Chaque tube a son fil : ce fil-ci ne lit ni n'écrit jamais dans un tube, qui pourrait le retenir après un arrêt.
     let (envoi, reception) = sync_channel(4);
-    let plaintes = garder_la_fin(plaint)?;
+    let (plaintes, tout_lu) = garder_la_fin(plaint)?;
+    let lire = || plaintes.lock().unwrap_or_else(|e| e.into_inner());
     let mut bouche = enfant.0.stdin.take().map(|tube| nourrir(tube, envoi.clone())).transpose()?;
     ecouter(dit, envoi)?;
     loop {
         doit_finir()?;
+        guet(&lire())?;
         match reception.recv_timeout(REGARD) {
             Ok(Nouvelle::Dit(morceau)) => sortie(&morceau)?,
             Ok(Nouvelle::AFaim) => {
@@ -155,7 +184,8 @@ pub(crate) fn executer_en_flux(mut commande: Command, duree_max: Duration, arret
         std::thread::sleep(Duration::from_millis(2));
     };
     // Un programme lancé par le programme pourrait garder ce tube ouvert : on ne l'attend pas pour toujours.
-    let plaintes = String::from_utf8_lossy(&plaintes.recv_timeout(Duration::from_secs(1)).unwrap_or_default()).into_owned();
+    let _lu_ou_pas = tout_lu.recv_timeout(Duration::from_secs(1));
+    let plaintes = String::from_utf8_lossy(&lire()).into_owned();
     if fin.success() {
         return Ok(plaintes);
     }
@@ -189,19 +219,26 @@ fn nourrir(mut tube: ChildStdin, envoi: SyncSender<Nouvelle>) -> io::Result<Sync
     Ok(donner)
 }
 
+/// Elles se lisent pendant que le programme tourne encore.
+type Plaintes = Arc<Mutex<Vec<u8>>>;
+
 /// La fin et pas le début : c'est là que FFmpeg dit pourquoi il échoue, et qu'il écrit ses mesures. Lu en même temps que
 /// le reste : un programme dont personne ne lit les plaintes finit par se bloquer.
-fn garder_la_fin(mut plaint: ChildStderr) -> io::Result<Receiver<Vec<u8>>> {
-    let (dire, plaintes) = sync_channel(1);
+fn garder_la_fin(mut plaint: ChildStderr) -> io::Result<(Plaintes, Receiver<()>)> {
+    let (dire, tout_lu) = sync_channel(1);
+    let plaintes = Arc::new(Mutex::new(Vec::new()));
+    let gardees = Arc::clone(&plaintes);
     Builder::new().spawn(move || {
-        let (mut fin, mut morceau) = (Vec::new(), vec![0; MORCEAU]);
+        let mut morceau = vec![0; MORCEAU];
         while let Ok(lus @ 1..) = plaint.read(&mut morceau) {
+            let mut fin = gardees.lock().unwrap_or_else(|e| e.into_inner());
             fin.extend_from_slice(&morceau[..lus]);
-            fin.drain(..fin.len().saturating_sub(PLAINTES_MAX));
+            let trop = fin.len().saturating_sub(PLAINTES_MAX);
+            fin.drain(..trop);
         }
-        dire.send(fin)
+        dire.send(())
     })?;
-    Ok(plaintes)
+    Ok((plaintes, tout_lu))
 }
 
 /// Rend ce que dit un programme ligne par ligne, où que tombent les morceaux.

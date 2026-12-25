@@ -18,7 +18,7 @@ use std::sync::Arc;
 const RECETTE: &str = "lecture 1";
 /// Le petit côté à 1080 au plus, les deux côtés pairs comme H.264 l'exige.
 const FILTRE: &str = "scale=w='if(gt(iw,ih),-2,min(1080,trunc(iw/2)*2))':h='if(gt(iw,ih),min(1080,trunc(ih/2)*2),-2)'";
-pub(super) const ILLISIBLE: &str = "Ce fichier ne se lit pas : il est abîmé, ou pas fini d'écrire. Vérifie-le dans un autre lecteur.";
+pub(crate) const ILLISIBLE: &str = "Ce fichier ne se lit pas : il est abîmé, ou pas fini d'écrire. Vérifie-le dans un autre lecteur.";
 
 /// Une vidéo ou un son qu'on peut lire en entier : là, et pas resté en ligne.
 pub(super) fn ouvrir(regie: &Regie, video: &Id, relatif: &str) -> Result<(PathBuf, Trace), Erreur> {

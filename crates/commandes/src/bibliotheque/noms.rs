@@ -16,7 +16,7 @@ fn raccourcir(texte: &str, octets: usize) -> &str {
     &texte[..fin]
 }
 
-pub(super) fn nettoyer(nom: &str) -> String {
+pub(crate) fn nettoyer(nom: &str) -> String {
     // FFmpeg lit « vue %03d.png » comme une suite d'images, et chercherait « vue 001.png ».
     let sain = |c: char| if c.is_control() || c == '%' || SIGNES_REFUSES.contains(&c) { '_' } else { c };
     let propre: String = compose(nom).chars().filter(|c| !retourne(*c)).map(sain).collect();

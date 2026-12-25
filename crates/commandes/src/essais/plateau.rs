@@ -9,7 +9,7 @@ const FFMPEG: &str = "/opt/homebrew/bin/ffmpeg";
 const FFPROBE: &str = "/opt/homebrew/bin/ffprobe";
 
 pub(super) fn programmes() -> Programmes {
-    Programmes { ffmpeg: Some(FFMPEG.into()), ffprobe: Some(FFPROBE.into()) }
+    Programmes { ffmpeg: Some(FFMPEG.into()), ffprobe: Some(FFPROBE.into()), ..Default::default() }
 }
 
 pub(super) fn fabriquer(sortie: &Path, arguments: &str) {
@@ -48,7 +48,7 @@ pub(super) fn script(place: &Path, lignes: &str) -> PathBuf {
 pub(super) fn ffmpeg_sans_fin(dossier: &Path) -> (Programmes, PathBuf) {
     let numero = dossier.join("numero");
     let faux = script(&dossier.join("ffmpeg"), &format!("for sortie; do :; done\n[ \"$sortie\" = - ] || echo debut > \"$sortie\"\necho $$ > '{}'\nexec sleep 60", numero.display()));
-    (Programmes { ffmpeg: Some(faux), ffprobe: Some(FFPROBE.into()) }, numero)
+    (Programmes { ffmpeg: Some(faux), ffprobe: Some(FFPROBE.into()), ..Default::default() }, numero)
 }
 
 /// FFprobe, mais qui se bloque après `sains` appels, tant que le fichier `bloque` existe. Il note alors son numéro.
@@ -59,7 +59,7 @@ pub(super) fn ffprobe_blocable(dossier: &Path, sains: usize) -> (Programmes, Pat
     let appels = dossier.join("appels");
     let lignes = format!("echo un >> '{0}'\nif [ -e '{1}' ] && [ $(wc -l < '{0}') -gt {sains} ]; then echo $$ > '{2}'; exec sleep 60; fi\nexec {FFPROBE} \"$@\"", appels.display(), bloque.display(), numero.display());
     let faux = script(&dossier.join("ffprobe"), &lignes);
-    (Programmes { ffmpeg: Some(FFMPEG.into()), ffprobe: Some(faux) }, bloque, numero)
+    (Programmes { ffmpeg: Some(FFMPEG.into()), ffprobe: Some(faux), ..Default::default() }, bloque, numero)
 }
 
 /// Le vrai FFmpeg, qui attend tant que le fichier `bloque` existe : de quoi changer quelque chose pendant qu'il travaille.
@@ -68,7 +68,7 @@ pub(super) fn ffmpeg_retenu(dossier: &Path) -> (Programmes, PathBuf, PathBuf) {
     let (bloque, numero) = (dossier.join("bloque"), dossier.join("numero"));
     let lignes = format!("echo $$ > '{}'\nwhile [ -e '{}' ]; do sleep 0.02; done\nexec {FFMPEG} \"$@\"", numero.display(), bloque.display());
     let faux = script(&dossier.join("ffmpeg"), &lignes);
-    (Programmes { ffmpeg: Some(faux), ffprobe: Some(FFPROBE.into()) }, bloque, numero)
+    (Programmes { ffmpeg: Some(faux), ffprobe: Some(FFPROBE.into()), ..Default::default() }, bloque, numero)
 }
 
 /// Un FFmpeg qui trouve toujours le disque plein, et qui compte ses essais.
@@ -76,7 +76,7 @@ pub(super) fn ffmpeg_retenu(dossier: &Path) -> (Programmes, PathBuf, PathBuf) {
 pub(super) fn ffmpeg_sans_place(dossier: &Path) -> (Programmes, PathBuf) {
     let essais = dossier.join("essais");
     let faux = script(&dossier.join("ffmpeg"), &format!("echo un >> '{}'\necho 'No space left on device' >&2\nexit 1", essais.display()));
-    (Programmes { ffmpeg: Some(faux), ffprobe: Some(FFPROBE.into()) }, essais)
+    (Programmes { ffmpeg: Some(faux), ffprobe: Some(FFPROBE.into()), ..Default::default() }, essais)
 }
 
 #[cfg(unix)]

@@ -2,6 +2,7 @@
 use super::dehors::Dehors;
 use super::dossiers::{annulees, Lieu};
 use super::intention::{executer, Ecriture, Intention};
+use super::paroles;
 use super::{json, trace_atelier, Changement, Defaire, Entree};
 use crate::atelier::{self, lire_fiche_atelier, Atelier, PRINCIPAL};
 use crate::chemins::poids;
@@ -113,6 +114,11 @@ pub(super) fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, ins
                 lot.ecritures.push(Ecriture::new(&atelier.racine, PRINCIPAL.into(), Some(atelier::en_texte(&apres)?))?);
                 lot.defaire.push(Defaire::Atelier { apres: trace_atelier(&apres)?, avant: Box::new(sur_disque) });
                 atelier_apres = Some(apres);
+            }
+            Changement::Paroles(video, geste) => {
+                let (ecriture, defaire) = paroles::poser(&atelier.racine, video, geste)?;
+                lot.ecritures.push(ecriture);
+                lot.defaire.push(defaire);
             }
         }
     }

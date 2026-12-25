@@ -12,6 +12,7 @@ use crate::erreurs::{change_ailleurs, ranger_plus_tard, refus, trop_recent};
 use crate::etat::Sources;
 use crate::fiches::{self, Rangee};
 use crate::horloge::id_date;
+use crate::paroles::Geste;
 use crate::reperes::{empreinte, repere};
 use crate::sources::dans_le_nuage;
 use crate::textes::versions;
@@ -106,6 +107,9 @@ pub(super) fn basculer(atelier: &mut Atelier, sources: &Sources, lieu: Lieu, mut
                 dehors.push(Dehors { cible, avant: None, apres: Some(empreinte(b"")), garde: None });
                 inverse.push(Defaire::Cree { video, chemin, apres: empreinte(b"") });
             }
+            Defaire::Paroles { video, avant, .. } => changements.push(Changement::Paroles(video, Geste::Tout(avant))),
+            // Ce qui était après devient ce qu'on remplace.
+            Defaire::Phrase { video, rang, avant, apres } => changements.push(Changement::Paroles(video, Geste::Phrase { rang, avant: apres, apres: avant })),
             Defaire::Couverture { video, chemin, avant, apres, devinee } => couverture = Some((video, chemin, avant, apres, devinee)),
         }
     }

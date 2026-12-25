@@ -7,10 +7,11 @@ use crate::chemins::{poids, resoudre};
 use crate::couvertures;
 use crate::etat::Sources;
 use crate::fiches::{self, Rangee};
+use crate::paroles::{self, place, trace};
 use crate::reperes::empreinte;
 use crate::textes::{self, est_texte, versions};
 use regie_formats::bornes::{ELEMENTS_OCTETS, FICHES_OCTETS, TEXTE_OCTETS};
-use regie_formats::{Element, Fiche, Id};
+use regie_formats::{Element, Fiche, Id, Paroles, VERSION_PAROLES};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -21,12 +22,14 @@ pub(super) struct Relu {
     /// Par chemin dans l'atelier. `None` : illisible, donc jamais annulable.
     fiches: BTreeMap<String, Option<Option<String>>>,
     atelier: Option<Option<String>>,
+    /// Par vidéo : ses corrections, l'une après l'autre, regardent le même fichier.
+    paroles: BTreeMap<Id, Option<Option<Paroles>>>,
 }
 
 impl Relu {
     /// Toutes les fiches et toute la bibliothèque y tiennent : une seule action a pu les changer toutes.
     pub(super) fn rien() -> Self {
-        Self { reste: FICHES_OCTETS + ELEMENTS_OCTETS, fiches: BTreeMap::new(), atelier: None }
+        Self { reste: FICHES_OCTETS + ELEMENTS_OCTETS, fiches: BTreeMap::new(), atelier: None, paroles: BTreeMap::new() }
     }
 
     fn intacte<T: Rangee>(&mut self, atelier: &Path, id: &Id, avant: Option<&T>, apres: &Option<String>) -> bool {
@@ -39,6 +42,17 @@ impl Relu {
     fn atelier(&mut self, atelier: &Atelier) -> Option<&String> {
         let relire = || lire_fiche_atelier(&atelier.racine).and_then(|f| trace_atelier(&f)).ok();
         self.atelier.get_or_insert_with(relire).as_ref()
+    }
+
+    /// `None` : illisibles, d'une version plus récente, ou d'une vidéo qui n'est plus là. On n'y touche pas.
+    fn paroles(&mut self, atelier: &Atelier, video: &Id) -> Option<Option<&Paroles>> {
+        let Self { reste, paroles, .. } = self;
+        let relire = || {
+            atelier.video(video).ok()?;
+            *reste = reste.checked_sub(poids(&atelier.racine, &paroles::chemin(video)).unwrap_or(0))?;
+            paroles::modifiables(&atelier.racine, video).ok()
+        };
+        paroles.entry(video.clone()).or_insert_with(relire).as_ref().map(Option::as_ref)
     }
 }
 
@@ -81,5 +95,10 @@ pub(super) fn annulable(atelier: &Atelier, sources: &Sources, entree: &Entree, r
         Defaire::Cree { video, chemin, .. } => encore_vide(atelier, sources, video, chemin, relu).is_some(),
         Defaire::Efface { video, chemin } => est_texte(Path::new(chemin)) && place_libre(atelier, sources, video, chemin).is_some(),
         Defaire::Couverture { video, chemin, avant, apres, .. } => relu.reste > 0 && couvertures::remplacable(atelier, sources, video, chemin, [avant.as_ref(), apres.as_ref()], &mut relu.reste).is_some(),
+        Defaire::Paroles { video, avant, apres } => {
+            let a_leur_place = avant.as_ref().is_none_or(|p| p.video == *video && p.version <= VERSION_PAROLES && p.verifier().is_ok());
+            a_leur_place && relu.paroles(atelier, video).is_some_and(|p| p.map(trace).transpose().is_ok_and(|t| t == *apres))
+        }
+        Defaire::Phrase { video, rang, avant, apres } => relu.paroles(atelier, video).flatten().is_some_and(|p| place(p, *rang, apres.as_ref(), avant.as_ref()).is_some()),
     })
 }

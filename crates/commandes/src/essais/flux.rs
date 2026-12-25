@@ -1,6 +1,6 @@
 //! Un programme nourri et lu au fil de l'eau : rien ne s'accumule, rien ne se bloque, rien ne reste derrière.
 use super::plateau::{script, vivant};
-use crate::programmes::{executer, executer_en_flux, Echec};
+use crate::programmes::{executer, executer_en_flux, executer_en_guettant, Echec};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -57,6 +57,18 @@ fn un_arret_se_voit_tout_de_suite_meme_quand_le_tube_est_plein() {
     });
     assert!(demande < Duration::from_millis(100), "{demande:?}");
     assert!(!vivant(&numero));
+}
+
+/// whisper ne dit son avancée que dans ses plaintes : elles se lisent pendant qu'il tourne, et ce qu'on y voit peut l'arrêter.
+#[test]
+fn ses_plaintes_se_lisent_en_route_et_peuvent_l_arreter() {
+    let dossier = tempfile::tempdir().unwrap();
+    let numero = dossier.path().join("numero");
+    let bavard = programme(dossier.path(), &format!("echo $$ > '{}'\nhead -c 200000 /dev/zero\necho 'progress =  15%' >&2\nexec sleep 60", numero.display()));
+    let rendu = executer_en_guettant(bavard, LONGTEMPS, &JAMAIS, &mut |plaintes| if plaintes.ends_with(b"15%\n") { Err(Echec::Refuse) } else { Ok(()) });
+    assert!(matches!(rendu, Err(Echec::Refuse)), "{rendu:?}");
+    assert!(!vivant(&numero));
+    executer_en_guettant(programme(dossier.path(), "exit 0"), LONGTEMPS, &JAMAIS, &mut |_| Ok(())).unwrap();
 }
 
 #[test]

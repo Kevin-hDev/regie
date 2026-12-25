@@ -153,7 +153,7 @@ fn les_mesures_arretees_ne_reprennent_qu_a_la_relecture_et_n_oublient_personne()
 
 #[test]
 fn ffmpeg_desinstalle_pendant_que_regie_tourne_se_dit_et_ne_juge_aucune_video() {
-    let banc = Banc::avec(Programmes { ffmpeg: Some("/parti/ffmpeg".into()), ffprobe: Some("/parti/ffprobe".into()) });
+    let banc = Banc::avec(Programmes { ffmpeg: Some("/parti/ffmpeg".into()), ffprobe: Some("/parti/ffprobe".into()), ..Default::default() });
     banc.poser("clips/lac/film.mp4", media("film.mp4"), 1);
     banc.ajouter("clips", "dossier");
     let travail = banc.preparer("lac", "lac/film.mp4").unwrap();

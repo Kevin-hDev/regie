@@ -18,7 +18,7 @@ mod vignette;
 pub(crate) use affiche::COULEURS_JPEG;
 pub(crate) use analyse::{a_une_image, Analyse};
 pub(crate) use contenu::{empreinte_lue, empreinte_retenue, retenir_empreinte};
-pub(crate) use lecture::preparer;
+pub(crate) use lecture::{preparer, ILLISIBLE};
 pub(crate) use mesurer::mesurer;
 pub(crate) use onde::onde;
 pub(crate) use vignette::{Image, POINTS_MAX};

@@ -1,7 +1,7 @@
 //! Chaque action vers son domaine. Ce qui a changé est annoncé ensuite.
 use crate::etat::Etat;
 use crate::erreurs::refus;
-use crate::{bibliotheque, comptes, controle, couverture, demarrage, exemple, historique, lecons, legendes, medias, musique, pose, recherche, retours, sources, textes, videos, vues, Regie};
+use crate::{bibliotheque, comptes, controle, couverture, demarrage, exemple, historique, lecons, legendes, medias, modele_ecoute, musique, paroles, pose, recherche, retours, sources, textes, videos, vues, Regie};
 use regie_formats::{Action, CodeErreur, Erreur, Evenement, Fait, Reponse, Role};
 
 /// Les actions qui lisent des dossiers ou attendent un travail prennent elles-mêmes le verrou, le temps qu'il faut.
@@ -38,6 +38,13 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::Planche { video } => Reponse::Planche(controle::planche(regie, &video)?),
         Action::Juger { video, sujet, verdict, pour, raison } => Reponse::Juger(controle::juger(regie, video, sujet, verdict, pour, raison)?),
         Action::Vouloir { video, passage, voulu } => Reponse::Vouloir(controle::vouloir(regie, video, passage, voulu)?),
+        Action::Paroles { video } => Reponse::Paroles(paroles::voir(regie, &video)?),
+        Action::Ecouter { video, langue } => Reponse::Ecouter(paroles::ecouter(regie, video, langue)?),
+        Action::ExporterSousTitres { video, format, lieu } => Reponse::ExporterSousTitres(paroles::exporter(regie, &video, format, &lieu)?),
+        Action::OutilEcoute {} => Reponse::OutilEcoute(regie.modele.outil()),
+        Action::TelechargerModele {} => Reponse::TelechargerModele(modele_ecoute::telecharger(regie)?),
+        Action::ChoisirModele { lieu } => Reponse::ChoisirModele(modele_ecoute::choisir(regie, &lieu)?),
+        Action::EffacerModele {} => Reponse::EffacerModele(modele_ecoute::effacer(regie)?),
         courte => return sous_verrou(regie, courte),
     })
 }
@@ -88,9 +95,12 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::Lecons {} => Reponse::Lecons(lecons::lister(etat.atelier(donnees)?)),
         Action::EcrireLecon { lecon, consigne } => Reponse::EcrireLecon(lecons::ecrire(etat.atelier(donnees)?, lecon, consigne)?),
         Action::RetirerLecon { lecon } => Reponse::RetirerLecon(lecons::retirer(etat.atelier(donnees)?, &lecon)?),
-        // Provisoire : disparaît avec le moteur des paroles (tranche 4).
-        Action::Paroles { .. } | Action::Ecouter { .. } | Action::CorrigerPhrase { .. } | Action::ExporterSousTitres { .. } | Action::OutilEcoute {} | Action::TelechargerModele {} | Action::ChoisirModele { .. } | Action::EffacerModele {} => {
-            return Err(refus(CodeErreur::Interne, "Les paroles ne sont pas encore prêtes dans cette version de Régie."));
+        Action::CorrigerPhrase { video, phrase, avant, texte } => {
+            let fait = paroles::corriger(etat.atelier(donnees)?, video.clone(), &phrase, &avant, &texte)?;
+            if fait.action.is_some() {
+                etat.annonces.push(Evenement::Videos { videos: Some(vec![video]) });
+            }
+            Reponse::CorrigerPhrase(fait)
         }
         // Provisoire : disparaît avec le moteur des sorties et des idées (tranche 5).
         Action::Planifier { .. } | Action::Constater { .. } | Action::NoterChiffres { .. } | Action::RetirerChiffres { .. } | Action::Chiffres {} | Action::Idees {} | Action::EcrireIdee { .. } | Action::RetirerIdees { .. } | Action::Rattacher { .. } | Action::CreerVideo { .. } => {
@@ -122,7 +132,14 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         | Action::Juger { .. }
         | Action::Vouloir { .. }
         | Action::Analyser { .. }
-        | Action::Planche { .. } => return Err(refus(CodeErreur::Interne, "Régie n'a pas pu faire cette action. Relance-la, puis recommence.")),
+        | Action::Planche { .. }
+        | Action::Paroles { .. }
+        | Action::Ecouter { .. }
+        | Action::ExporterSousTitres { .. }
+        | Action::OutilEcoute {}
+        | Action::TelechargerModele {}
+        | Action::ChoisirModele { .. }
+        | Action::EffacerModele {} => return Err(refus(CodeErreur::Interne, "Régie n'a pas pu faire cette action. Relance-la, puis recommence.")),
     };
     annoncer(etat, &reponse);
     Ok(reponse)

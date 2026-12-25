@@ -112,7 +112,7 @@ fn demandee_deux_fois_en_meme_temps_le_fichier_ne_se_lit_qu_une_fois() {
     fs::write(&bloque, "").unwrap();
     let appels = outils.path().join("appels");
     let compte = script(&outils.path().join("compte"), &format!("echo un >> '{}'\nexec '{}' \"$@\"", appels.display(), vrais.ffmpeg.unwrap().display()));
-    let banc = banc(Programmes { ffmpeg: Some(compte), ffprobe: vrais.ffprobe });
+    let banc = banc(Programmes { ffmpeg: Some(compte), ffprobe: vrais.ffprobe, ..Default::default() });
     banc.ajouter("clips", "dossier");
     banc.au_calme();
     std::thread::scope(|fils| {

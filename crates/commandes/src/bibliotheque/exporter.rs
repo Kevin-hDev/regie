@@ -5,15 +5,15 @@ use super::noms::nettoyer;
 use super::zip::Zip;
 use super::{connu, usages};
 use crate::chemins::lire_borne;
-use crate::ecriture::{effacer_les_restes, nom_a_cote, pas, remettre_au_disque, retirer_temporaire};
+use crate::ecriture::{pas, remettre_au_disque};
+use crate::emporter::emporter;
 use crate::erreurs::{disque, refus};
 use crate::horloge::maintenant;
 use crate::reperes::empreinte;
-use crate::sources::nommer_libre;
 use crate::travaux::Suivi;
 use crate::Regie;
 use regie_formats::bornes::PREUVE_OCTETS;
-use regie_formats::{CodeErreur, Element, Erreur, Exporte, GenreTravail, Id, Reclamation, VideoLiee};
+use regie_formats::{CodeErreur, Element, Erreur, Exporte, Id, Reclamation, VideoLiee};
 use std::collections::BTreeSet;
 use std::fs::File;
 use std::path::{Path, PathBuf};
@@ -42,16 +42,7 @@ pub(crate) fn exporter(regie: &Regie, id: &Id, lieu: &str) -> Result<Exporte, Er
     if !dossier.is_dir() {
         return Err(refus(CodeErreur::DemandeInvalide, "Choisis un dossier où ranger les preuves."));
     }
-    regie.travaux.sur_place(GenreTravail::Copie, |suivi| {
-        effacer_les_restes(&dossier).map_err(disque)?;
-        let a_cote = nom_a_cote(&dossier);
-        let nom = matiere.ecrire(&a_cote, suivi).and_then(|()| {
-            let nom = nettoyer(&format!("Preuves - {}.zip", matiere.element.titre));
-            pas().and_then(|()| nommer_libre(&a_cote, &nom, &dossier)).map_err(disque)
-        });
-        retirer_temporaire(&a_cote);
-        Ok(Exporte { nom: nom?.file_name().unwrap_or_default().to_string_lossy().into_owned() })
-    })
+    emporter(&regie.travaux, &dossier, &format!("Preuves - {}.zip", matiere.element.titre), |a_cote, suivi| matiere.ecrire(a_cote, suivi))
 }
 
 impl Matiere {

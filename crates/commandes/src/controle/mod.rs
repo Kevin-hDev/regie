@@ -17,6 +17,7 @@ mod essais;
 pub(crate) use analyses::Analyses;
 pub(crate) use decisions::{juger, vouloir};
 pub(crate) use faits::Regles;
+pub(crate) use fichier::{absent, ouvrir as ouvrir_le_fichier};
 pub(crate) use mesure::analyser;
 pub(crate) use ouvrir::{ouvrir, planche, pret, Examen};
 

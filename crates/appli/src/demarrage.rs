@@ -41,7 +41,7 @@ fn ouvrir(appli: &AppHandle) -> Result<(), Erreur> {
         // Pas « Documents » : macOS en demande l'accès, et iCloud ou OneDrive le synchronisent souvent.
         personnel: chemins.home_dir().map_err(|_| sans_dossier())?,
     };
-    let programmes = Programmes { ffmpeg: regie_medias::trouver("ffmpeg"), ffprobe: regie_medias::trouver("ffprobe") };
+    let programmes = Programmes { ffmpeg: regie_medias::trouver("ffmpeg"), ffprobe: regie_medias::trouver("ffprobe"), whisper: regie_medias::trouver("whisper-cli"), curl: regie_medias::trouver("curl") };
     let regie = Arc::new(Regie::ouvrir(lieux, programmes, env!("CARGO_PKG_VERSION"))?);
     let annonce = appli.clone();
     regie.ecouter(Box::new(move |evenement| {

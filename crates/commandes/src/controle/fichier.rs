@@ -5,7 +5,7 @@ use crate::erreurs::{fichier_introuvable, refus};
 use crate::pose::fiche::depart;
 use crate::sources::{dans_le_nuage, Trace};
 use regie_formats::{ChoixMusique, CodeErreur, Erreur, EtatFichier, EtatPose, Fiche, Role};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Musique posée ici mais pas à jour : la vidéo de départ, dont seul le son va changer.
 fn choisi(fiche: &Fiche, pose: EtatPose) -> Option<&str> {
@@ -17,8 +17,13 @@ fn choisi(fiche: &Fiche, pose: EtatPose) -> Option<&str> {
 }
 
 pub(super) fn trouver(examen: Examen<'_>) -> Result<(PathBuf, Trace), EtatFichier> {
-    let relatif = choisi(examen.fiche, examen.pose).ok_or(EtatFichier::Aucun)?;
-    let chemin = resoudre_dans(examen.racine.ok_or(EtatFichier::SourceAbsente)?, relatif).map_err(|_| EtatFichier::Introuvable)?;
+    ouvrir(examen.racine, choisi(examen.fiche, examen.pose))
+}
+
+/// `racine` : le dossier de la source, résolu, ou rien si elle est débranchée.
+pub(crate) fn ouvrir(racine: Option<&Path>, relatif: Option<&str>) -> Result<(PathBuf, Trace), EtatFichier> {
+    let relatif = relatif.ok_or(EtatFichier::Aucun)?;
+    let chemin = resoudre_dans(racine.ok_or(EtatFichier::SourceAbsente)?, relatif).map_err(|_| EtatFichier::Introuvable)?;
     match chemin.metadata().ok().filter(|m| m.is_file()) {
         None => Err(EtatFichier::Introuvable),
         Some(infos) if dans_le_nuage(&infos) => Err(EtatFichier::DansLeNuage),
@@ -27,7 +32,7 @@ pub(super) fn trouver(examen: Examen<'_>) -> Result<(PathBuf, Trace), EtatFichie
 }
 
 /// Pour une action qui a besoin de lui tout de suite.
-pub(super) fn absent(etat: EtatFichier) -> Erreur {
+pub(crate) fn absent(etat: EtatFichier) -> Erreur {
     match etat {
         EtatFichier::Aucun => refus(CodeErreur::Introuvable, "Cette vidéo n'a pas encore de fichier. Ajoute-le, puis recommence."),
         EtatFichier::SourceAbsente => refus(CodeErreur::SourceAbsente, "Le dossier de cette vidéo n'est pas là. Branche le disque, ou désigne à nouveau le dossier."),

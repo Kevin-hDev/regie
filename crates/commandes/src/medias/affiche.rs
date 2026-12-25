@@ -43,7 +43,7 @@ mod essais {
         let film = dossier.path().join("film.mp4");
         let fait = Command::new(FFMPEG).args(["-v", "error", "-f", "lavfi", "-i", "color=c=0xC83214:s=320x240:d=0.2,format=gbrp,scale=out_color_matrix=bt709:out_range=limited,format=yuv420p"]).args(["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:v", "libx264", "-qp", "4"]).arg(&film).status().unwrap();
         assert!(fait.success());
-        let programmes = Programmes { ffmpeg: Some(FFMPEG.into()), ffprobe: None };
+        let programmes = Programmes { ffmpeg: Some(FFMPEG.into()), ffprobe: None, ..Default::default() };
         let affiche = tirer(&Cache::new(dossier.path().join("cache"), 1 << 20), &programmes, "une", &film, 0.2, &AtomicBool::new(false)).unwrap();
         let point = Command::new(FFMPEG).args(["-v", "error", "-i"]).arg(affiche).args(["-vf", "scale=1:1", "-pix_fmt", "rgb24", "-f", "rawvideo", "pipe:1"]).output().unwrap().stdout;
         assert!(point.len() == 3 && point.iter().zip([200_u8, 50, 20]).all(|(lu, voulu)| lu.abs_diff(voulu) <= 6), "{point:?}");

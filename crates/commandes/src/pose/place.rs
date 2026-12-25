@@ -8,7 +8,7 @@ use std::path::Path;
 const MARGE: u64 = 64 * 1024 * 1024;
 
 /// `besoins` : les octets à écrire dans chaque dossier. Deux dossiers du même disque se partagent sa place.
-pub(super) fn verifier(besoins: &[(&Path, u64)]) -> Result<(), Erreur> {
+pub(crate) fn verifier(besoins: &[(&Path, u64)]) -> Result<(), Erreur> {
     for (dossier, _) in besoins {
         let ensemble = besoins.iter().filter(|(autre, _)| meme_disque(dossier, autre)).map(|(_, octets)| octets).sum::<u64>();
         if libre(dossier).is_some_and(|libre| libre < ensemble.saturating_add(MARGE)) {

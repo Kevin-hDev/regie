@@ -80,7 +80,7 @@ fn la_video_change_pendant_la_pose() {
 /// Hors de ce que la fabrication surveille elle-même : avant qu'elle commence, ou après qu'elle a fini.
 #[test]
 fn la_video_change_juste_avant_l_ecriture() {
-    let (banc, id) = regle(Programmes { ffmpeg: None, ffprobe: None });
+    let (banc, id) = regle(Programmes::default());
     let changer = || fs::write(banc.chemin(DEPART), "remontée entre-temps").unwrap();
     let echec = Pose::de(&banc.regie, id.clone()).finir_apres("neuve", changer).unwrap_err();
     assert_eq!((echec.code, banc.chemin(FINALE).exists()), (CodeErreur::ChangeAilleurs, false));
@@ -120,7 +120,7 @@ fn regie_se_ferme_pendant_la_pose() {
 /// Coupée à chaque écriture, puis Régie rouverte. `avant` : ce qui était déjà là.
 fn coupee_partout(avant: impl Fn(&Banc, &Id)) {
     for pas in 0.. {
-        let (mut banc, id) = regle(Programmes { ffmpeg: None, ffprobe: None });
+        let (mut banc, id) = regle(Programmes::default());
         avant(&banc, &id);
         let (choisie, historique) = (banc.fiche(&id).pieces.remove(&Role::Finale).filter(|p| p.choisi), actions(&banc, None).len());
         let ancienne = fs::read_to_string(banc.chemin(FINALE)).ok();

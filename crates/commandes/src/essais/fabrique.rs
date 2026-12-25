@@ -8,7 +8,7 @@ use walkdir::WalkDir;
 impl Banc {
     /// Un atelier ouvert, sans aucune source.
     pub(super) fn sans_source() -> Self {
-        Self::avec(Programmes { ffmpeg: None, ffprobe: None })
+        Self::avec(Programmes::default())
     }
 
     pub(super) fn avec(programmes: Programmes) -> Self {

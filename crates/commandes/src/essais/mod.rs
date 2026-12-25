@@ -35,6 +35,8 @@ mod medias;
 mod musique;
 mod onde;
 mod parcours;
+#[cfg(unix)]
+mod paroles;
 mod pesee;
 #[cfg(unix)]
 mod pieges;
@@ -73,7 +75,7 @@ pub(super) struct Banc {
 }
 
 pub(super) fn ouvrir(dossier: &Path, ordinateur: &str) -> Regie {
-    ouvrir_avec(dossier, ordinateur, Programmes { ffmpeg: None, ffprobe: None })
+    ouvrir_avec(dossier, ordinateur, Programmes::default())
 }
 
 pub(super) fn ouvrir_avec(dossier: &Path, ordinateur: &str, programmes: Programmes) -> Regie {
