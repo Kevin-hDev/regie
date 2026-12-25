@@ -30,6 +30,18 @@ for (const forme of ['vertical', 'horizontal', 'carre', 'son'] as const) {
 	});
 }
 
+for (const [etape, rubrique] of [[{ type: 'a_trier' }, /^À trier/], [{ type: 'en_cours', liste: 'l', etape: 'montage' }, /^À finir/], [{ type: 'publiee' }, 'Publiées'], [{ type: 'abandonnee' }, 'Toutes']] as const) {
+	test(`la barre allume la rubrique où se trouve la vidéo : ${etape.type}`, async ({ page }) => {
+		const video = detail('vertical');
+		video.vue.etape = video.fiche.etape = etape;
+		await banc(page, { video });
+		await page.goto('/#/video/v1');
+		const allumee = page.getByRole('navigation').locator('[aria-current]');
+		await expect(allumee).toHaveCount(1);
+		await expect(allumee).toHaveText(rubrique);
+	});
+}
+
 test('au clavier seul : lire, R, un point, enregistrer, retrouver le retour et y revenir', async ({ page }) => {
 	const video = detail('vertical');
 	const joue = await banc(page, { video: () => video, videos: [video.vue], ajouter_retour: (action: { instant_s: number; texte: string; point: { x: number; y: number } | null }) => {

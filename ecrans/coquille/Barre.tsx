@@ -2,7 +2,7 @@ import { useEffect, type KeyboardEvent as Touche, type MouseEvent } from 'react'
 import { compter } from '../donnees/comptes.ts';
 import { useLecture } from '../donnees/useLecture.ts';
 import { RUBRIQUES } from '../textes/coquille.ts';
-import { ACCUEIL, FAMILLES, REGLAGES, type Rubrique } from './rubriques.ts';
+import { ACCUEIL, FAMILLES, REGLAGES, rubriqueDe, type Rubrique } from './rubriques.ts';
 import { aller, lien, lireRoute, remplacer } from './route.ts';
 import { TravauxEnCours } from './TravauxEnCours.tsx';
 import './barre.css';
@@ -34,8 +34,10 @@ function surFleche(evenement: Touche<HTMLElement>, quandEntrer: () => void): voi
 	passage = lireRoute(vers).chemin;
 }
 
-export function Barre({ rubrique, flottante, quandFerme, quandClic, quandEntrer }: { rubrique: string; flottante: boolean; quandFerme: () => void; quandClic: (evenement: MouseEvent) => void; quandEntrer: () => void }) {
-	const comptes = compter(useLecture({ type: 'videos' }).donnees ?? []);
+export function Barre({ chemin, flottante, quandFerme, quandClic, quandEntrer }: { chemin: string; flottante: boolean; quandFerme: () => void; quandClic: (evenement: MouseEvent) => void; quandEntrer: () => void }) {
+	const videos = useLecture({ type: 'videos' }).donnees;
+	const comptes = compter(videos ?? []);
+	const rubrique = rubriqueDe(chemin, videos);
 	useEffect(() => {
 		if (!flottante) return;
 		const surTouche = ({ key }: KeyboardEvent) => { if (key === 'Escape') quandFerme(); };

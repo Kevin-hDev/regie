@@ -13,7 +13,7 @@ import './coquille.css';
 
 const rubriqueOuverte = () => document.querySelector<HTMLElement>('.barre a[aria-current]');
 
-export function Coquille({ chemin, rubrique, apresLancement, children }: { chemin: string; rubrique: string; apresLancement: boolean; children: ReactNode }) {
+export function Coquille({ chemin, apresLancement, children }: { chemin: string; apresLancement: boolean; children: ReactNode }) {
 	const etroit = useEtroit();
 	const [garde, setGarde] = useState(() => lirePreference('barre') !== false);
 	const [tiroir, setTiroir] = useState(false);
@@ -67,7 +67,7 @@ export function Coquille({ chemin, rubrique, apresLancement, children }: { chemi
 				<BoutonIcone icone={ArrowLeft} nom={PRECEDENT} onClick={() => history.back()} />
 				<BoutonIcone icone={ArrowRight} nom={SUIVANT} onClick={() => history.forward()} />
 			</div>
-			{ouverte && <Barre rubrique={rubrique} flottante={etroit} quandFerme={rester} quandClic={clicRubrique} quandEntrer={rester} />}
+			{ouverte && <Barre chemin={chemin} flottante={etroit} quandFerme={rester} quandClic={clicRubrique} quandEntrer={rester} />}
 			<div className="corps" ref={contenu} onKeyDown={versLaBarre}>{children}</div>
 			{/* Un repère de page autour de la poignée, sans boîte : le lecteur d'écran ne la trouve pas hors de tout repère. */}
 			{!etroit && garde && (

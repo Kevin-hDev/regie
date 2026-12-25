@@ -49,7 +49,7 @@ export function App() {
 	}
 	return (
 		<>
-			<Coquille apresLancement={lancement.current} chemin={route.chemin} rubrique={route.chemin.startsWith('video/') ? 'videos/finir' : route.chemin}><EcranDe route={route} /></Coquille>
+			<Coquille apresLancement={lancement.current} chemin={route.chemin}><EcranDe route={route} /></Coquille>
 			<Raccourcis />
 			<Depot />
 		</>
