@@ -23,7 +23,7 @@ crc32fast.workspace = true
 rustix.workspace = true
 
 [dev-dependencies]
-tempfile = "3"
+tempfile = "=3.27.0"
 
 [lints]
 workspace = true

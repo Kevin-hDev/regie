@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 
 # Rust recopie dans le programme le chemin de chaque source, donc le nom de la personne qui le fabrique.
 export RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=cargo --remap-path-prefix=$(rustc --print sysroot)=rust --remap-path-prefix=$PWD=regie"
-cargo tauri build --config crates/appli/tauri.livraison.conf.json --bundles app,dmg
+cargo tauri build --config crates/appli/tauri.livraison.conf.json --bundles app,dmg -- --locked
 
 appli=target/release/bundle/macos/Régie.app
 if grep -rlaF -e "$HOME" -e "$PWD" "$appli"; then

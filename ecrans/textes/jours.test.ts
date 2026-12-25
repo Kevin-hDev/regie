@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ajouterJours, ajouterMois, deplacerAu, estJour, instantDe, jourVoisin, joursAffiches, lundiDe } from './jours.ts';
-import { cleJour } from './temps.ts';
 
-// Lu à chaque date : l'essai vaut pour l'heure de Paris, quelle que soit celle de l'ordinateur.
+// L'essai vaut pour l'heure de Paris, quelle que soit celle de l'ordinateur. Avant de charger les textes : ils la retiennent en s'ouvrant.
 process.env.TZ = 'Europe/Paris';
+const { ajouterJours, ajouterMois, deplacerAu, estJour, instantDe, jourVoisin, joursAffiches, lundiDe } = await import('./jours.ts');
+const { cleJour } = await import('./temps.ts');
 
 test('un jour écrit de travers n’en est pas un', () => {
 	for (const texte of ['2026-02-31', '2026-13-01', '2026-1-1', 'demain', '', null, '9999-01-01']) assert.equal(estJour(texte), false, String(texte));

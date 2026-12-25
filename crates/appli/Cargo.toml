@@ -24,7 +24,7 @@ tauri-plugin-single-instance.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
-tempfile = "3"
+tempfile = "=3.27.0"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2.workspace = true

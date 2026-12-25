@@ -16,7 +16,7 @@ const MEDIAS_PERMIS = [/^exemple\//, /^docs\/images\//, /^crates\/appli\/icons\/
 /** @returns {string[]} ce qui est privé dans ce fichier */
 export function chercher(nom, contenu, mots) {
 	const trouves = [];
-	if (MEDIA.test(nom)) return MEDIAS_PERMIS.some((permis) => permis.test(nom)) ? [] : [`${nom} : média hors de l'exemple`];
+	if (MEDIA.test(nom) && !MEDIAS_PERMIS.some((permis) => permis.test(nom))) trouves.push(`${nom} : média hors de l'exemple`);
 	const texte = `${nom}\n${contenu}`.replace(PUBLIC, '');
 	for (const [quoi, regle] of REGLES) if (regle.test(texte)) trouves.push(`${nom} : ${quoi}`);
 	const bas = texte.toLowerCase();
@@ -24,15 +24,22 @@ export function chercher(nom, contenu, mots) {
 	return trouves;
 }
 
+/** Les textes cachés dans un média (titre, auteur, fichier de départ). Moins de huit lettres de suite, ce sont des octets au hasard. */
+const dedans = (nom) => (readFileSync(nom, 'latin1').match(/[\x20-\x7e\xa0-\xff]{8,}/g) ?? []).join('\n');
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
 	const git = (...suite) => execFileSync('git', suite, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 	const liste = git('rev-parse', '--git-path', 'info/mots-prives.txt').trim();
 	const mots = existsSync(liste) ? readFileSync(liste, 'utf8').split('\n').map((mot) => mot.trim()).filter(Boolean) : [];
+	if (mots.length === 0) {
+		console.error(`Rien de privé : pas de mots à refuser. Écris-les dans ${liste}, un par ligne ; sans eux, ce contrôle laisserait tout passer.`);
+		process.exit(1);
+	}
 	const fichiers = git('ls-files', '-z', '--cached', '--others', '--exclude-standard').split('\0').filter((nom) => nom && existsSync(nom));
-	const trouves = fichiers.flatMap((nom) => chercher(nom, MEDIA.test(nom) || /\.(?:woff2|icns|ico)$/.test(nom) ? '' : readFileSync(nom, 'utf8'), mots));
+	const trouves = fichiers.flatMap((nom) => chercher(nom, MEDIA.test(nom) || /\.(?:woff2|icns|ico)$/.test(nom) ? dedans(nom) : readFileSync(nom, 'utf8'), mots));
 	if (trouves.length > 0) {
 		console.error(`Rien de privé : ${trouves.length} problème(s)\n${trouves.join('\n')}`);
 		process.exit(1);
 	}
-	console.log(`Rien de privé : ${fichiers.length} fichiers vus, ${mots.length === 0 ? 'liste de mots absente, règles générales seulement' : `${mots.length} mots refusés`}.`);
+	console.log(`Rien de privé : ${fichiers.length} fichiers vus, ${mots.length} mots refusés.`);
 }

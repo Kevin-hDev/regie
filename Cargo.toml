@@ -34,7 +34,7 @@ tauri-build = { version = "=2.6.3", features = [] }
 tauri-plugin-dialog = "=2.7.3"
 tauri-plugin-opener = "=2.5.4"
 tauri-plugin-single-instance = "=2.4.4"
-objc2 = { version = "0.6", features = ["exception"] }
+objc2 = { version = "=0.6.4", features = ["exception"] }
 objc2-foundation = { version = "=0.3.2", features = ["NSArray", "NSError", "NSFileManager", "NSGeometry", "NSString", "NSURL"] }
 objc2-app-kit = { version = "=0.3.2", features = ["NSApplication", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSEvent", "NSImage", "NSPasteboard", "NSResponder", "NSView", "NSWindow", "NSWorkspace"] }
 # Les versions que Tauri emploie déjà.

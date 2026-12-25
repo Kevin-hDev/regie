@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuse un commit qui porte quelque chose de privé. À brancher une fois par copie du dépôt : git config core.hooksPath outils/crochets
+exec node verifs/rien-de-prive.mjs

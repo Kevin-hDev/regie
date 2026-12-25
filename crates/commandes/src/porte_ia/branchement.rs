@@ -6,6 +6,9 @@ use std::path::Path;
 const DEPLACEE: &str = "Range d'abord Régie dans le dossier Applications, puis relance-la.";
 const ILLISIBLE: &str = "Le dossier où est Régie a un nom que les IA ne savent pas lire. Range-la ailleurs, puis relance-la.";
 
+/// Ce que PowerShell et l'invite de commandes remplacent même entre guillemets ; PowerShell prend aussi les guillemets courbes pour des droits.
+const INTERPRETES: [char; 6] = ['$', '`', '%', '“', '”', '„'];
+
 /// Sinon, la phrase qui dit pourquoi aucune IA ne pourrait se brancher.
 pub(super) fn pour(programme: &Path, porte: &Path) -> Result<Branchement, String> {
     // Un Mac lance une appli tout juste téléchargée depuis un dossier au hasard, qui n'existe plus au lancement suivant.
@@ -13,7 +16,7 @@ pub(super) fn pour(programme: &Path, porte: &Path) -> Result<Branchement, String
         return Err(DEPLACEE.into());
     }
     // Un saut de ligne dans un chemin copié ferait deux commandes dans un terminal.
-    let absolu = |chemin: &Path| std::path::absolute(chemin).ok()?.into_os_string().into_string().ok().filter(|c| !c.contains(char::is_control));
+    let absolu = |chemin: &Path| std::path::absolute(chemin).ok()?.into_os_string().into_string().ok().filter(|c| !c.contains(char::is_control) && !(cfg!(windows) && c.contains(INTERPRETES)));
     let (programme, porte) = absolu(programme).zip(absolu(porte)).ok_or(ILLISIBLE)?;
     let reglage = json!({ "mcpServers": { "regie": { "command": programme, "args": ["--ia", porte] } } });
     Ok(Branchement {
@@ -43,6 +46,16 @@ mod essais {
         assert_eq!(String::from_utf8(relue.stdout).unwrap().lines().collect::<Vec<_>>(), attendus);
         let reglage: serde_json::Value = serde_json::from_str(&branchement.reglage).unwrap();
         assert_eq!(reglage, json!({ "mcpServers": { "regie": { "command": programme, "args": ["--ia", porte] } } }));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn un_chemin_que_le_terminal_transformerait_ne_se_copie_pas() {
+        let porte = Path::new(r"C:\donnees\porte.json");
+        assert!(pour(Path::new(r"C:\Program Files\Régie\regie.exe"), porte).is_ok());
+        for dossier in ["$(calc)", "`a", "%TEMP%", "a” calc “"] {
+            assert_eq!(pour(&Path::new(r"C:\").join(dossier).join("regie.exe"), porte), Err(ILLISIBLE.into()), "{dossier}");
+        }
     }
 
     #[test]

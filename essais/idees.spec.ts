@@ -92,7 +92,7 @@ test('modifier, ouvrir le lien, puis retirer et annuler', async ({ page }) => {
 	expect(envoyees(joue, 'ecrire_idee')).toMatchObject([{ idee: 'i1', note: { phrase: 'Réparer une chaise en cinq minutes' } }]);
 	const gestes: unknown[] = [];
 	await page.route('**/geste', (route) => { gestes.push(route.request().postDataJSON()); return route.fulfill({ body: '' }); });
-	await choisir(page, 'Réparer une chaise en cinq minutes', 'Ouvrir le lien');
+	await choisir(page, 'Réparer une chaise en cinq minutes', 'Ouvrir le lien (exemple.test)');
 	await expect.poll(() => gestes).toEqual([{ geste: 'ouvrir_lien', adresse: 'https://exemple.test/chaise' }]);
 	await actions(page, 'Ranger un atelier minuscule').click();
 	await expect(page.getByRole('menuitem', { name: 'Ouvrir le lien' })).toHaveCount(0);

@@ -39,7 +39,7 @@ export function UneIdee({ idee, videos, chiffres, accroches, ajouter }: Props) {
 		{ cle: 'video', texte: T.EN_FAIRE_UNE_VIDEO, faire: () => setFeuille('video') },
 		{ cle: 'rattacher', texte: T.RATTACHER, faire: () => setFeuille('rattacher') },
 	];
-	if (lien !== '') premieres.push({ cle: 'lien', texte: T.OUVRIR_LE_LIEN, faire: () => void plateforme.ouvrirLien(lien).catch(direLErreur) });
+	if (lien !== '') premieres.push({ cle: 'lien', texte: T.ouvrirLeLien(lien), faire: () => void plateforme.ouvrirLien(lien).catch(direLErreur) });
 	const sections = [
 		{ entrees: premieres },
 		{ entrees: [{ cle: 'modifier', texte: T.MODIFIER_COURT, faire: () => setFeuille('modifier') }, { cle: 'retirer', texte: T.RETIRER, faire: retirer }] },

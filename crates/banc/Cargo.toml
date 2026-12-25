@@ -12,13 +12,13 @@ regie-medias.workspace = true
 dunce.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-http-body-util = "0.1"
-hyper = { version = "1", features = ["http1", "server"] }
-hyper-util = { version = "0.1", features = ["tokio"] }
-tokio = { version = "1", features = ["net", "rt-multi-thread", "sync", "time"] }
+http-body-util = "=0.1.5"
+hyper = { version = "=1.11.1", features = ["http1", "server"] }
+hyper-util = { version = "=0.1.20", features = ["tokio"] }
+tokio = { version = "=1.53.1", features = ["net", "rt-multi-thread", "sync", "time"] }
 
 [dev-dependencies]
-tempfile = "3"
+tempfile = "=3.27.0"
 
 [lints]
 workspace = true

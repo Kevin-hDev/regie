@@ -12,6 +12,8 @@ test('ce qui est privé est attrapé', () => {
 	assert.equal(chercher('a.md', 'Chez DUPONT', ['dupont']).length, 1);
 	assert.equal(chercher('dupont.md', '', ['dupont']).length, 1);
 	assert.equal(chercher('ecrans/film.mp4', '', []).length, 1);
+	assert.equal(chercher('exemple/dupont.mp4', '', ['dupont']).length, 1);
+	assert.equal(chercher('exemple/film.mp4', `titre ${PERSONNE}`, []).length, 1);
 });
 
 test('ce qui est public passe', () => {

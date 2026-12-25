@@ -43,7 +43,11 @@ export const RATTACHEE: Record<GenreIdee, string> = { idee: 'Vidéo rattachée �
 export const ETAIT_RATTACHEE: Record<GenreIdee, string> = { idee: "Elle venait d'une autre, qui n'y est plus rattachée.", accroche: "Elle commençait par une autre, qui n'y est plus rattachée." };
 export const DETACHER = "Détacher d'une vidéo";
 export const DETACHEE = 'Vidéo détachée.';
-export const OUVRIR_LE_LIEN = 'Ouvrir le lien';
+/** Une IA a pu noter ce lien : on dit quel site il ouvre. D'un nom trop long on garde la fin, la seule partie qui dit chez qui on va. */
+export const ouvrirLeLien = (lien: string): string => {
+	const site = URL.canParse(lien) ? new URL(lien).host : lien;
+	return `Ouvrir le lien (${site.length > 40 ? `…${site.slice(-39)}` : site})`;
+};
 export const MODIFIER_COURT = 'Modifier';
 export const RETIRER = 'Retirer';
 export const VIDEOS = 'Vidéos';
