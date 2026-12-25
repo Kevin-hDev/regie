@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 
 const IMAGES = 12;
 const LARGEUR = 54;
+const VIDEOS_GARDEES = 20;
 const gardees = new Map<string, string[]>();
 
 const evenement = (video: HTMLVideoElement, nom: string, arret: AbortSignal) => new Promise<void>((suite, refuser) => {
@@ -28,6 +29,7 @@ async function prendre(adresse: string, arret: AbortSignal, montrer: (images: st
 			montrer([...images]);
 		}
 		gardees.set(adresse, images);
+		if (gardees.size > VIDEOS_GARDEES) gardees.delete(gardees.keys().next().value!);
 	} finally {
 		video.removeAttribute('src');
 		video.load();

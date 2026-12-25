@@ -10,4 +10,3 @@
 .grille > li[aria-selected='true'] .affiche { box-shadow: 0 0 0 var(--e1) var(--fond), 0 0 0 calc(var(--e1) + var(--anneau)) var(--accent); }
 .grille > li:hover .affiche { filter: brightness(1.12); }
 .fin-de-liste { height: var(--trait); }
-@media (max-width: 600px) { .liste > li { padding-block: var(--e4); } }

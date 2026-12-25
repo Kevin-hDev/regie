@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export const VITESSES = [0.5, 1, 1.5, 2];
-// Les vidéos du projet font 30 images par seconde.
+// ponytail: un pas d'image suppose 30 images par seconde ; prendre la cadence mesurée quand le contrat la donne.
 export const IMAGE_S = 1 / 30;
 
 export type Lecteur = {

@@ -1,6 +1,6 @@
 // Joue les musiques choisies en même temps que la vidéo, et les garde calées sur elle.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { pistesEntendues, type Partie, type Piste } from '../../../formats/musique.mjs';
+import { pistesEntendues, type Partie, type Piste } from './mixage.ts';
 import type { Lecteur } from '../lecteur/useLecteur.ts';
 import { sortieDuSon } from './contexte.ts';
 import { cleEtire, lacherEtires, lireEtire, lireMorceau } from './ondes.ts';

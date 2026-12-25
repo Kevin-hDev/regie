@@ -1,0 +1,11 @@
+// Ce que « ? » montre, et le geste « / » qui mène à la recherche.
+const SUR_MAC = /Mac/.test(globalThis.navigator?.userAgent ?? '');
+const COMMANDE = SUR_MAC ? '⌘' : 'Ctrl';
+
+export const RACCOURCIS: { titre: string; touches: [touches: string[], effet: string][] }[] = [
+	{ titre: 'Partout', touches: [[['/'], 'Rechercher'], [['Échap'], 'Fermer, ou effacer la recherche'], [['↑', '↓'], "Passer d'une ligne à l'autre"], [['Entrée'], 'Ouvrir la vidéo choisie'], [[COMMANDE, 'Z'], 'Annuler la dernière action'], [['?'], 'Montrer cette liste'], [[COMMANDE, '+'], "Agrandir l'appli"], [[COMMANDE, '−'], "Réduire l'appli"], [[COMMANDE, '0'], 'Revenir à la taille réelle']] },
+	{ titre: 'Dans la barre de gauche', touches: [[['↑', '↓'], 'Changer de rubrique'], [['Début', 'Fin'], 'Aller à la première ou à la dernière rubrique'], [['→', 'Entrée'], "Aller dans l'écran"], [['←'], 'Revenir à la barre depuis une liste']] },
+	{ titre: 'Dans une vidéo', touches: [[['Espace'], 'Lire ou mettre en pause'], [['←', '→'], "Reculer ou avancer d'une image"], [['Maj', '←', '→'], "Reculer ou avancer d'une seconde"], [['J'], 'Revenir deux secondes en arrière'], [['K'], 'Mettre en pause'], [['L'], 'Lire, puis accélérer'], [['R'], 'Écrire un retour à cet instant']] },
+];
+
+export const chercher = (): void => document.querySelector<HTMLInputElement>('[data-recherche]')?.focus();

@@ -1,8 +1,10 @@
 import { useEffect, type KeyboardEvent as Touche, type MouseEvent } from 'react';
-import { EtatSynchro } from '../synchro/EtatSynchro.tsx';
+import { compter } from '../donnees/comptes.ts';
+import { useLecture } from '../donnees/useLecture.ts';
+import { RUBRIQUES } from '../textes/coquille.ts';
 import { ACCUEIL, FAMILLES, REGLAGES, type Rubrique } from './rubriques.ts';
 import { aller, lien, lireRoute, remplacer } from './route.ts';
-import { useComptes } from './useComptes.ts';
+import { TravauxEnCours } from './TravauxEnCours.tsx';
 import './barre.css';
 
 function Ligne({ rubrique: { chemin, nom, icone: Icone }, choisie, compte = 0 }: { rubrique: Rubrique; choisie: boolean; compte?: number }) {
@@ -33,7 +35,7 @@ function surFleche(evenement: Touche<HTMLElement>, quandEntrer: () => void): voi
 }
 
 export function Barre({ rubrique, flottante, quandFerme, quandClic, quandEntrer }: { rubrique: string; flottante: boolean; quandFerme: () => void; quandClic: (evenement: MouseEvent) => void; quandEntrer: () => void }) {
-	const comptes = useComptes();
+	const comptes = compter(useLecture({ type: 'videos' }).donnees ?? []);
 	useEffect(() => {
 		if (!flottante) return;
 		const surTouche = ({ key }: KeyboardEvent) => { if (key === 'Escape') quandFerme(); };
@@ -43,16 +45,16 @@ export function Barre({ rubrique, flottante, quandFerme, quandClic, quandEntrer 
 	return (
 		<>
 			{flottante && <div className="voile" onClick={quandFerme} />}
-			<nav className="barre defile" aria-label="Rubriques" data-flottante={flottante || undefined} onClick={quandClic} onKeyDown={(evenement) => surFleche(evenement, quandEntrer)}>
+			<nav className="barre defile" aria-label={RUBRIQUES} data-flottante={flottante || undefined} onClick={quandClic} onKeyDown={(evenement) => surFleche(evenement, quandEntrer)}>
 				<div className="haut" data-tauri-drag-region />
 				<Ligne rubrique={ACCUEIL} choisie={rubrique === ACCUEIL.chemin} />
 				{FAMILLES.map(({ nom, rubriques }) => (
 					<div key={nom} role="group" aria-label={nom}>
 						<p aria-hidden>{nom}</p>
-						{rubriques.map((une) => <Ligne key={une.chemin} rubrique={une} choisie={rubrique === une.chemin} compte={comptes[une.chemin]} />)}
+						{rubriques.filter((une) => !une.siBesoin || comptes[une.compte!] > 0 || rubrique === une.chemin).map((une) => <Ligne key={une.chemin} rubrique={une} choisie={rubrique === une.chemin} compte={une.compte && comptes[une.compte]} />)}
 					</div>
 				))}
-				<div className="bas"><EtatSynchro /><Ligne rubrique={REGLAGES} choisie={rubrique === REGLAGES.chemin} /></div>
+				<div className="bas"><TravauxEnCours /><Ligne rubrique={REGLAGES} choisie={rubrique === REGLAGES.chemin} /></div>
 			</nav>
 		</>
 	);

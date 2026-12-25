@@ -10,5 +10,4 @@
 .tableau tbody th { position: sticky; left: 0; z-index: 1; background: var(--fond); max-width: calc(var(--inspecteur) * 1.1); }
 .tableau thead th:first-child { left: 0; z-index: 3; }
 .tableau tbody tr:nth-child(odd) > * { background-image: linear-gradient(var(--rayure), var(--rayure)); }
-@media (max-width: 600px) { .tableau tbody th { max-width: calc(var(--menu-l) * .75); } }
 .tableau tbody th a { display: block; line-height: var(--ligne-tableau); }

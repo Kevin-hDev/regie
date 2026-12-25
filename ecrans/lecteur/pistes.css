@@ -24,7 +24,3 @@
 .a-poser { position: absolute; inset: 0; display: grid; place-items: center; border: var(--trait-point) dashed var(--manque-trait); border-radius: inherit; color: var(--manque); font-weight: 500; }
 .balayage { position: absolute; inset: 0; touch-action: pan-y; }
 .pistes-large[data-agrandi] :is(.graduations, .balayage, .piste .rail) { touch-action: pan-x pan-y; }
-@media (max-width: 600px) { .pistes { max-height: none; padding: var(--e2) 0 var(--e2) var(--e6); } .pistes-defile { padding-inline-end: var(--e6); } .piste.voix, .piste.image, .piste.couverture { display: none; } }
-@media (max-width: 600px) { .regle { height: var(--commande); } span.repere { pointer-events: none; } }
-/* Au téléphone, il ne reste que des pistes de musique : le haut-parleur suffit à dire laquelle, et le rail gagne la place du nom. */
-@media (max-width: 600px) { .piste-nom .coupe { position: absolute; clip-path: inset(50%); } }

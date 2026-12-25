@@ -1,29 +1,26 @@
-// La fenêtre : barre latérale repliable sur ordinateur et tablette, cinq onglets en bas sur téléphone.
-import { ArrowLeft, ArrowRight, Ellipsis, PanelLeft } from 'lucide-react';
+// La fenêtre : barre latérale repliable ; quand elle est étroite, la barre passe devant l'écran.
+import { ArrowLeft, ArrowRight, PanelLeft } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { BoutonIcone } from '../composants/Bouton.tsx';
 import { Poignee } from '../composants/Poignee.tsx';
 import { lirePreference, noterPreference } from '../donnees/preferences.ts';
 import { Barre } from './Barre.tsx';
-import { CoquilleContexte } from './Ecran.tsx';
 import { entrerDansEcran } from './entrer.ts';
 import { lien } from './route.ts';
-import { TOUTES } from './rubriques.ts';
-import { useEcran } from './useEcran.ts';
+import { useEtroit } from './useEtroit.ts';
+import { LARGEUR_BARRE, MONTRER, PRECEDENT, REGLAGE_BARRE, REPLIER, SUIVANT } from '../textes/coquille.ts';
 import './coquille.css';
-
-const ONGLETS = ['accueil', 'videos/finir', 'calendrier', 'chiffres'].map((chemin) => TOUTES.find((rubrique) => rubrique.chemin === chemin)!);
 
 const rubriqueOuverte = () => document.querySelector<HTMLElement>('.barre a[aria-current]');
 
 export function Coquille({ chemin, rubrique, children }: { chemin: string; rubrique: string; children: ReactNode }) {
-	const { telephone, tablette } = useEcran();
+	const etroit = useEtroit();
 	const [garde, setGarde] = useState(() => lirePreference('barre') !== false);
 	const [tiroir, setTiroir] = useState(false);
 	const contenu = useRef<HTMLDivElement>(null);
-	const ouverte = tablette ? tiroir : garde;
+	const ouverte = etroit ? tiroir : garde;
 	const basculer = () => {
-		if (tablette) return setTiroir(!tiroir);
+		if (etroit) return setTiroir(!tiroir);
 		noterPreference('barre', !garde);
 		setGarde(!garde);
 	};
@@ -63,32 +60,20 @@ export function Coquille({ chemin, rubrique, children }: { chemin: string; rubri
 	};
 
 	return (
-		<CoquilleContexte value={telephone ? null : { ouverte, basculer }}>
-			<div className="appli" data-barre={!telephone && !tablette && garde}>
-				{!telephone && (
-					<div className="fenetre" data-tauri-drag-region>
-						<BoutonIcone icone={PanelLeft} nom={ouverte ? 'Replier la barre' : 'Montrer la barre'} aria-expanded={ouverte} onClick={basculer} />
-						<BoutonIcone icone={ArrowLeft} nom="Précédent" onClick={() => history.back()} />
-						<BoutonIcone icone={ArrowRight} nom="Suivant" onClick={() => history.forward()} />
-					</div>
-				)}
-				{!telephone && ouverte && <Barre rubrique={rubrique} flottante={tablette} quandFerme={rester} quandClic={clicRubrique} quandEntrer={rester} />}
-				<div className="corps" ref={contenu} onKeyDown={versLaBarre}>{children}</div>
-				{/* Un repère de page autour de la poignée, sans boîte : le lecteur d'écran ne la trouve pas hors de tout repère. */}
-				{!telephone && !tablette && garde && (
-					<section className="bord-barre" data-passe aria-label="Réglage de la barre latérale">
-						<Poignee nom="Largeur de la barre latérale" garde="barre" variable="--barre" zone=".barre" vers="droite" min={140} max={320} />
-					</section>
-				)}
-				{telephone && (
-					<nav className="onglets" aria-label="Rubriques" onClick={clicRubrique}>
-						{ONGLETS.map(({ chemin: vers, nom, icone: Icone }) => (
-							<a key={vers} href={lien(vers)} aria-current={(vers.startsWith('videos') ? rubrique.startsWith('videos') : rubrique === vers) ? 'page' : undefined}><Icone className="icone" aria-hidden /><span>{vers.startsWith('videos') ? 'Vidéos' : nom}</span></a>
-						))}
-						<a href={lien('plus')} aria-current={['plus', 'catalogue', 'musiques', 'reglages'].includes(rubrique) ? 'page' : undefined}><Ellipsis className="icone" aria-hidden /><span>Plus</span></a>
-					</nav>
-				)}
+		<div className="appli" data-barre={!etroit && garde}>
+			<div className="fenetre" data-tauri-drag-region>
+				<BoutonIcone icone={PanelLeft} nom={ouverte ? REPLIER : MONTRER} aria-expanded={ouverte} onClick={basculer} />
+				<BoutonIcone icone={ArrowLeft} nom={PRECEDENT} onClick={() => history.back()} />
+				<BoutonIcone icone={ArrowRight} nom={SUIVANT} onClick={() => history.forward()} />
 			</div>
-		</CoquilleContexte>
+			{ouverte && <Barre rubrique={rubrique} flottante={etroit} quandFerme={rester} quandClic={clicRubrique} quandEntrer={rester} />}
+			<div className="corps" ref={contenu} onKeyDown={versLaBarre}>{children}</div>
+			{/* Un repère de page autour de la poignée, sans boîte : le lecteur d'écran ne la trouve pas hors de tout repère. */}
+			{!etroit && garde && (
+				<section className="bord-barre" data-passe aria-label={REGLAGE_BARRE}>
+					<Poignee nom={LARGEUR_BARRE} garde="barre" variable="--barre" zone=".barre" vers="droite" min={140} max={320} />
+				</section>
+			)}
+		</div>
 	);
 }

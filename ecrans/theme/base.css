@@ -17,11 +17,6 @@ a { color: var(--accent-texte); }
 .discret { color: var(--encre-2); }
 .petit { font-size: var(--texte-petit); }
 .coupe { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Au doigt, pas de survol pour lire la suite : un titre prend deux lignes, et l'en-tête s'écrit en entier. */
-@media (max-width: 600px) {
-	b.coupe, .nom > .coupe { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
-	h1.coupe, h2.coupe, p.coupe { white-space: normal; overflow-wrap: anywhere; }
-}
 .fin { text-align: end; }
 .texte-libre { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.45; user-select: text; }
 .defile { overflow: auto; }
@@ -37,7 +32,7 @@ a { color: var(--accent-texte); }
 }
 /* La place de la barre est prise d'avance, sur la marge du volet : une recherche qui raccourcit la liste ne décale rien. */
 @supports selector(::-webkit-scrollbar) {
-	@media (hover: hover) and (pointer: fine) and (min-width: 600.02px) {
+	@media (hover: hover) and (pointer: fine) {
 		.defile:is(.gauche, .volet, .detail, .apercu) { --gouttiere: var(--defilement); scrollbar-gutter: stable; }
 	}
 }

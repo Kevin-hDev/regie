@@ -1,7 +1,6 @@
-// Les musiques posées sous la voix, telles que montage/son/poser_musique.py les fabrique : mêmes places, mêmes vitesses,
-// mêmes volumes, mêmes fondus. Sert à l'écoute et à l'essai de fidélité (tests/ecran/fidelite.spec.ts).
-import { BORD_S, finDe, gainA } from '../../../formats/mixage.mjs';
-import { pistesEntendues, type Partie, type Piste } from '../../../formats/musique.mjs';
+// Les musiques posées sous la voix, telles que le fichier final les fabrique : mêmes places, mêmes vitesses,
+// mêmes volumes, mêmes fondus. Sert à l'écoute.
+import { BORD_S, finDe, gainA, pistesEntendues, type Partie, type Piste } from './mixage.ts';
 
 /** etire : le son est déjà à la vitesse de la partie, sa hauteur gardée. */
 export type SonDePartie = { tampon: AudioBuffer; etire: boolean };

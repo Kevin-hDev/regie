@@ -1,17 +1,13 @@
 // Lire un son de Régie, et en tirer une forme d'onde. Un son décodé pèse lourd (environ 20 Mo par minute) : on en garde six,
 // de quoi reprendre les morceaux d'une vidéo sans les relire.
+import { lireOctets } from '../plateforme/octets.ts';
 import { etirer } from './etirer.ts';
 
 const FREQUENCE = 48_000;
 const GARDES = 6;
 export const BARRES = 260;
-/** Au-delà, décoder toute la bande son prendrait trop de mémoire sur un téléphone. */
-export const DUREE_MAX_ONDE_S = 300;
-
 export async function decoder(adresse: string, arret?: AbortSignal): Promise<AudioBuffer> {
-	const reponse = await fetch(adresse, { signal: arret });
-	if (!reponse.ok) throw new Error(`Son introuvable (${reponse.status})`);
-	return new OfflineAudioContext(2, 1, FREQUENCE).decodeAudioData(await reponse.arrayBuffer());
+	return new OfflineAudioContext(2, 1, FREQUENCE).decodeAudioData(await lireOctets(adresse, arret));
 }
 
 const gardes = new Map<string, Promise<AudioBuffer>>();

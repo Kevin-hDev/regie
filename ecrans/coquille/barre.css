@@ -1,5 +1,5 @@
 .barre { padding: 0 var(--e5) var(--e4) var(--e4); display: flex; flex-direction: column; }
-.barre[data-flottante] { width: var(--barre); position: fixed; inset: 0 auto 0 0; z-index: 8; box-shadow: var(--ombre-flottante); }
+.barre[data-flottante] { width: var(--barre); position: fixed; inset: 0 auto 0 0; z-index: 8; box-shadow: var(--ombre-flottante); background: var(--cadre-opaque); }
 .voile { position: fixed; inset: 0; z-index: 7; background: var(--voile); }
 .barre [role='group'] > p { font-size: var(--texte-petit); font-weight: 500; color: var(--encre-3); padding: var(--e7) var(--e4) var(--e2); }
 .barre a { display: flex; align-items: center; gap: var(--e3); height: var(--ligne-barre); padding: 0 var(--e4); border-radius: var(--rayon); font-weight: 500; color: inherit; text-decoration: none; flex: none; }
@@ -10,3 +10,5 @@
 .barre a[aria-current] { background: var(--choisi); }
 .barre em { margin-inline-start: auto; font-style: normal; font-weight: 400; font-size: var(--texte-petit); color: var(--encre-3); }
 .barre .bas { margin-top: auto; padding-top: var(--e7); display: grid; gap: var(--e2); }
+.travaux li { display: flex; align-items: center; gap: var(--e3); padding-inline-start: var(--e4); font-size: var(--texte-petit); color: var(--encre-2); }
+.travaux em { margin-inline-start: auto; font-style: normal; color: var(--encre-3); }

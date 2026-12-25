@@ -12,10 +12,7 @@
 .commandes .lire { color: var(--encre-forte); }
 .commandes .lire .icone { fill: currentColor; }
 .commandes p { white-space: nowrap; }
-@media (max-width: 600px) {
-	.scene { padding-top: var(--e4); }
-}
-/* Lecteur étroit (téléphone, volets élargis, zoom) : les boutons passent avant l'instant. */
+/* Lecteur étroit (volets élargis, zoom) : les boutons passent avant l'instant. */
 @container (max-width: 30em) {
 	.commandes { padding: 0 var(--e4); grid-template-columns: auto 1fr; }
 	.commandes p { display: none; }

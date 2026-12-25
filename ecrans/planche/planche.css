@@ -1,0 +1,10 @@
+.planche { height: 100dvh; background: var(--fond); padding: var(--e9); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e10); align-content: start; }
+.planche > section { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--menu-l), 1fr)); gap: var(--e8); align-items: start; }
+.planche > section > h2 { grid-column: 1 / -1; }
+.cas { display: grid; gap: var(--e4); align-content: start; justify-items: start; padding: var(--e6); border: var(--trait) solid var(--filet); border-radius: var(--rayon-moyen); }
+.cas.large { grid-column: 1 / -1; justify-items: stretch; }
+.cas > h3 { color: var(--encre-2); font-size: var(--texte-petit); }
+.rangee { display: flex; flex-wrap: wrap; gap: var(--e4); align-items: center; }
+.boite-reglee { display: grid; grid-template-columns: var(--apercu) minmax(0, 1fr); height: calc(var(--affiche-rayon) * 1.5); }
+.boite-reglee > .zone-reglee { grid-area: 1 / 1; background: var(--champ); }
+.boite-reglee > .poignee { grid-area: 1 / 1; }

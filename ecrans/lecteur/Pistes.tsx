@@ -1,6 +1,5 @@
 // Les pistes sous la vidéo : une règle en secondes, une tête de lecture, et un rail par piste.
 import { useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
-import { useEcran } from '../coquille/useEcran.ts';
 import { fr } from '../textes/francais.ts';
 import { duree, horloge } from '../textes/temps.ts';
 import { useInstant } from './useInstant.ts';
@@ -60,8 +59,6 @@ function Tete({ lecteur, zoom, cadre }: { lecteur: Lecteur; zoom: number; cadre:
 
 function Regle({ lecteur, reperes, zoom }: { lecteur: Lecteur; reperes: Repere[]; zoom: number }) {
 	const { dureeS } = lecteur;
-	// Au doigt, des repères si serrés ne se visent pas : la liste des retours, dessous, y mène.
-	const { telephone } = useEcran();
 	const instant = useInstant(lecteur, 0.1);
 	const surTouche = (evenement: KeyboardEvent) => {
 		const pas = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10, Home: -dureeS, End: dureeS }[evenement.key];
@@ -72,9 +69,9 @@ function Regle({ lecteur, reperes, zoom }: { lecteur: Lecteur; reperes: Repere[]
 	return (
 		<div className="regle">
 			<div className="graduations" role="slider" tabIndex={0} aria-label="Instant de la vidéo" aria-valuemin={0} aria-valuemax={Math.round(dureeS)} aria-valuenow={Math.round(instant)} aria-valuetext={fr(duree(instant, { dixieme: true }))} onKeyDown={surTouche} {...balayer(lecteur)}>
-				{graduations(dureeS, (telephone ? 5 : 10) * zoom).map((graduation) => <span key={graduation} style={{ left: partDe(graduation, dureeS) }}>{horloge(graduation)}</span>)}
+				{graduations(dureeS, 10 * zoom).map((graduation) => <span key={graduation} style={{ left: partDe(graduation, dureeS) }}>{horloge(graduation)}</span>)}
 			</div>
-			{reperes.map(({ cle, instantS, nom, ouvert, aller }) => telephone ? <span key={cle} className="repere" data-ouvert={ouvert || undefined} style={{ left: partDe(instantS, dureeS) }} aria-hidden><i /></span> : <button key={cle} type="button" className="repere" data-ouvert={ouvert || undefined} style={{ left: partDe(instantS, dureeS) }} aria-label={fr(nom)} onClick={aller}><i aria-hidden /></button>)}
+			{reperes.map(({ cle, instantS, nom, ouvert, aller }) => <button key={cle} type="button" className="repere" data-ouvert={ouvert || undefined} style={{ left: partDe(instantS, dureeS) }} aria-label={fr(nom)} onClick={aller}><i aria-hidden /></button>)}
 		</div>
 	);
 }

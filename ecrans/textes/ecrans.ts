@@ -1,0 +1,14 @@
+// Les titres des écrans, repris par la barre latérale.
+export const TITRES = {
+	accueil: 'Accueil',
+	aTrier: 'À trier',
+	finir: 'À finir',
+	toutes: 'Toutes',
+	publiees: 'Publiées',
+	retours: 'Retours',
+	reglages: 'Réglages',
+	video: 'Vidéo',
+	recherche: 'Recherche',
+	lancement: 'Bienvenue dans Régie',
+};
+export const GROUPES = { videos: 'Vidéos', suivi: 'Suivi' };

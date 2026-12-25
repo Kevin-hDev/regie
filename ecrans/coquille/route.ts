@@ -22,7 +22,6 @@ export function useRoute(): Route {
 
 export const lien = (chemin: string): string => `#/${chemin}`;
 
-/** L'identifiant contient un « ~ » et parfois rien d'autre de spécial : il s'écrit tel quel. */
 export const lienVideo = (id: string, onglet?: string): string => lien(`video/${encodeURIComponent(id)}${onglet === undefined ? '' : `?onglet=${onglet}`}`);
 
 export const aller = (adresse: string): void => { location.hash = adresse; };
@@ -44,7 +43,17 @@ export function noterParametres(changements: Record<string, string | null>): voi
 	remplacer(`${lien(chemin)}${suite === '' ? '' : `?${suite}`}`);
 }
 
+/** L'identifiant d'une adresse `video/<id>`. Une adresse tapée de travers ne doit pas casser la page. */
+export function idVideo(chemin: string): string {
+	try {
+		return decodeURIComponent(chemin.slice('video/'.length));
+	} catch {
+		return '';
+	}
+}
+
 let dejaNavigue = false;
-addEventListener('hashchange', () => { dejaNavigue = true; });
+// Absent sous `node --test`.
+globalThis.addEventListener?.('hashchange', () => { dejaNavigue = true; });
 /** Revient d'où l'on vient ; ouvert par un lien direct, l'écran mène à la rubrique donnée. */
 export const revenir = (secours: string): void => (dejaNavigue ? history.back() : aller(lien(secours)));

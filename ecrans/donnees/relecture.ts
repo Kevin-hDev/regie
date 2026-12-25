@@ -1,0 +1,27 @@
+// Ce que Régie annonce d'elle-même décide de ce qui se relit. Le contenu en place reste affiché pendant ce temps.
+import type { QueryClient } from '@tanstack/react-query';
+import type { Evenement } from '../plateforme/contrat/Evenement.ts';
+import type { Travail } from '../plateforme/contrat/Travail.ts';
+
+const TRAVAUX_MAX = 100;
+
+export const ajouterTravail = (travaux: Travail[], travail: Travail): Travail[] =>
+	[...travaux.filter(({ id }) => id !== travail.id), travail].slice(-TRAVAUX_MAX);
+
+export function relire(client: QueryClient, evenement: Evenement): void {
+	const invalider = (...cle: string[]) => void client.invalidateQueries({ queryKey: cle });
+	switch (evenement.type) {
+		case 'videos':
+			// null : tout a pu changer.
+			if (evenement.videos === null) return void client.invalidateQueries();
+			for (const cle of ['videos', 'historique', 'rechercher']) invalider(cle);
+			for (const id of evenement.videos) invalider('video', id);
+			return;
+		case 'atelier':
+			for (const cle of ['demarrage', 'videos', 'video']) invalider(cle);
+			return;
+		case 'travail':
+			// Une liste pas encore lue arrivera à jour : rien à y poser.
+			client.setQueryData<Travail[]>(['travaux'], (avant) => avant && ajouterTravail(avant, evenement.travail));
+	}
+}
