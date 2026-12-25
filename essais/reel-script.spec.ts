@@ -1,5 +1,5 @@
 // Le script d'une vidéo sur le vrai disque : l'écrire, le relire, et ne rien écraser de ce qui a changé ailleurs.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 import { bouton } from './videoDonnees.ts';
@@ -46,4 +46,48 @@ test('un script s’écrit, se relit après rechargement, et montre les deux ver
 	expect(Object.keys(apres)).toEqual(Object.keys(avant));
 	expect(Object.keys(apres).filter((nom) => apres[nom] !== avant[nom])).toEqual([SCRIPT]);
 	expect(erreurs).toEqual([]);
+});
+
+for (const [cas, tape] of [['', null], [', avec la phrase qu’on tapait', 'Bonjour. Ma phrase en cours.']] as const) {
+	test(`un script renommé sur le disque pendant qu’il est ouvert : l’écran suit son nouveau nom${cas}`, async ({ page, reel }) => {
+		reel.film('Films/Pain/montage.mp4');
+		reel.texte(SCRIPT, 'Bonjour.');
+		reel.texte('Films/Pain/a-lire.md', 'Des notes.');
+		await reel.preparer('Films', 'dossier');
+		const video = await reel.id('Pain');
+		await page.goto(`${reel.adresse}/#/video/${video}?onglet=script`);
+		await expect(zone(page)).toHaveValue('Bonjour.');
+		if (tape !== null) await zone(page).fill(tape);
+		const nouveau = reel.chemin('Films/Pain/texte final.txt');
+		renameSync(reel.chemin(SCRIPT), nouveau);
+		// N'importe quel geste sur la vidéo la fait relire.
+		await reel.agir<'ajouter_retour'>({ type: 'ajouter_retour', video, instant_s: 1, texte: 'Un retour.', point: null });
+		await expect(page.getByRole('textbox', { name: 'Contenu de texte final.txt' })).toHaveValue(tape ?? 'Bonjour.');
+		await expect(etatDit(page)).toHaveText('Enregistré');
+		await capture(page, tape === null ? 'reel-script-renomme' : 'reel-script-renomme-en-tapant');
+		await sansFauteGrave(page);
+		expect(readFileSync(nouveau, 'utf8')).toBe(tape ?? 'Bonjour.');
+	});
+}
+
+test('un script renommé en pleine frappe : pas une lettre ne tombe à côté', async ({ page, reel }) => {
+	reel.film('Films/Pain/montage.mp4');
+	reel.texte(SCRIPT, 'Bonjour.');
+	reel.texte('Films/Pain/a-lire.md', 'Des notes.');
+	await reel.preparer('Films', 'dossier');
+	const video = await reel.id('Pain');
+	await page.goto(`${reel.adresse}/#/video/${video}?onglet=script`);
+	await zone(page).fill('Bonjour.');
+	await page.keyboard.press('ControlOrMeta+ArrowDown');
+	const phrase = ' un deux trois quatre cinq six sept huit neuf dix onze douze treize.';
+	const frappe = page.keyboard.type(phrase, { delay: 40 });
+	await expect(zone(page)).toHaveValue(/trois/);
+	const nouveau = reel.chemin('Films/Pain/texte final.txt');
+	renameSync(reel.chemin(SCRIPT), nouveau);
+	await reel.agir<'ajouter_retour'>({ type: 'ajouter_retour', video, instant_s: 1, texte: 'Un retour.', point: null });
+	await frappe;
+	const suivi = page.getByRole('textbox', { name: 'Contenu de texte final.txt' });
+	await expect(suivi).toHaveValue(`Bonjour.${phrase}`);
+	await expect(suivi).toBeFocused();
+	await expect.poll(() => readFileSync(nouveau, 'utf8')).toBe(`Bonjour.${phrase}`);
 });

@@ -30,7 +30,7 @@ export function Saisie({ retours, image }: { retours: Retours; /** Faux : rien Ã
 	return (
 		<div ref={cadre} className="saisie-retour">
 			<h3>{fr(brouillon.id === null ? T.nouveauRetour(instant) : T.correction(instant))}</h3>
-			<Champ nom={T.A_CHANGER} valeur={brouillon.texte} quand={(texte) => retours.changer({ ...brouillon, texte })} lignes={4} max={RETOUR_CARACTERES} auClavier={surTouche} erreur={erreur} aide={T.AIDE_SAISIE} />
+			<Champ nom={T.A_CHANGER} valeur={brouillon.texte} quand={(texte) => retours.changer({ ...brouillon, texte })} lignes={4} max={RETOUR_CARACTERES} auClavier={surTouche} erreur={erreur} aide={T.AIDE_SAISIE} fige={enCours} />
 			{image && brouillon.id === null && (
 				<p className="discret petit">
 					{fr(brouillon.point ? T.ENDROIT_MONTRE : T.TOUCHER)}{' '}

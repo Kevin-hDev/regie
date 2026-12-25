@@ -4,13 +4,13 @@ import { EFFACER_RECHERCHE, RECHERCHER } from '../textes/composants.ts';
 import { fr } from '../textes/francais.ts';
 import './champ.css';
 
-type Props = { nom: string; valeur: string; quand: (valeur: string) => void; aide?: string; erreur?: string | null; lignes?: number; max?: number; exemple?: string; auClavier?: (evenement: KeyboardEvent) => void; focus?: boolean; type?: InputHTMLAttributes<HTMLInputElement>['type'] };
+type Props = { nom: string; valeur: string; quand: (valeur: string) => void; aide?: string; erreur?: string | null; lignes?: number; max?: number; exemple?: string; auClavier?: (evenement: KeyboardEvent) => void; focus?: boolean; /** Ce qui est écrit est en train de partir : plus rien ne s'y tape. */ fige?: boolean; type?: InputHTMLAttributes<HTMLInputElement>['type'] };
 
 /** Une saisie avec son nom au-dessus, son aide et son erreur dessous. lignes : plusieurs lignes de texte. */
-export function Champ({ nom, valeur, quand, aide, erreur = null, lignes, max, exemple, auClavier, focus, type = 'text' }: Props) {
+export function Champ({ nom, valeur, quand, aide, erreur = null, lignes, max, exemple, auClavier, focus, fige, type = 'text' }: Props) {
 	const id = useId();
 	const commun = {
-		id, value: valeur, maxLength: max, placeholder: exemple && fr(exemple), autoFocus: focus, onKeyDown: auClavier,
+		id, value: valeur, maxLength: max, placeholder: exemple && fr(exemple), autoFocus: focus, readOnly: fige, onKeyDown: auClavier,
 		'aria-invalid': erreur !== null || undefined, 'aria-describedby': aide || erreur ? `${id}-aide` : undefined,
 		onChange: ({ target }: { target: { value: string } }) => quand(target.value),
 	};

@@ -36,7 +36,9 @@ export function Raccourcis() {
 			// Dans un champ, ces touches écrivent, et Ctrl ou ⌘ Z défait la frappe.
 			if (evenement.defaultPrevented || altKey || (target instanceof Element && target.closest(SAISIES) !== null) || document.querySelector('dialog[open]') !== null) return;
 			const commande = metaKey || ctrlKey;
-			const faire = commande ? (key === 'z' && !shiftKey ? () => annuler(null) : undefined) : { '?': () => setOuverts(true), '/': chercher }[key];
+			// Un « Annuler » à l'écran dit ce qu'il défait : la touche ne défait pas autre chose.
+			const defaire = () => { const propose = document.querySelector<HTMLElement>('.avis .annuler'); if (propose) propose.click(); else annuler(null); };
+			const faire = commande ? (key === 'z' && !shiftKey ? defaire : undefined) : { '?': () => setOuverts(true), '/': chercher }[key];
 			if (faire === undefined) return;
 			evenement.preventDefault();
 			faire();

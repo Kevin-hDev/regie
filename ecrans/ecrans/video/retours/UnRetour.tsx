@@ -27,7 +27,7 @@ export function UnRetour({ retour, retours }: { retour: Retour; retours: Retours
 				<Etat {...T.ETATS[retour.etat]} />
 				{retour.par === 'ia' && <span className="par-ia">{T.PAR_IA}</span>}
 				<span className="pousse" />
-				{ouvert && <BoutonIcone icone={Check} nom={T.FAIT} onClick={({ currentTarget }) => void retours.passer(retour, 'fait', null, garderClavier(currentTarget, [ligne.current!.querySelector<HTMLElement>('.bouton-menu')]))} />}
+				{ouvert && <BoutonIcone icone={Check} nom={T.FAIT} onClick={({ currentTarget }) => void retours.passer(retour, 'fait', garderClavier(currentTarget, [ligne.current!.querySelector<HTMLElement>('.bouton-menu')]))} />}
 				<Menu nom={T.ACTIONS} icone={Ellipsis} sections={[{ entrees: [
 					geste(T.CORRIGER, () => retours.corriger(retour)),
 					...(ouvert ? [geste(T.FAIT_AVEC, () => setRepondre(true)), geste(T.CLORE, () => void retours.passer(retour, 'clos'))] : [geste(T.ROUVRIR, () => void retours.passer(retour, 'ouvert'))]),
@@ -35,7 +35,7 @@ export function UnRetour({ retour, retours }: { retour: Retour; retours: Retours
 				] }]} />
 			</div>
 			{retour.reponse !== null && <p className="reponse texte-libre"><span className="discret">{fr(`${T.REPONSE} : `)}</span>{retour.reponse}</p>}
-			{repondre && <Reponse fermer={() => setRepondre(false)} valider={(reponse) => void retours.passer(retour, 'fait', reponse)} />}
+			{repondre && <Reponse enCours={retours.enCours} fermer={() => setRepondre(false)} valider={(reponse) => retours.repondre(retour, reponse)} />}
 		</li>
 	);
 }

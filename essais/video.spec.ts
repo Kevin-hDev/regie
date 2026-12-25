@@ -245,6 +245,24 @@ test('absente, pas de fichier, en panne : chaque état a ses mots', async ({ pag
 	await capture(page, 'video-erreur');
 });
 
+test('revenir par la flèche sur une vidéo retirée entre-temps le dit, avec un lien vers la liste', async ({ page }) => {
+	const refus: Parameters<typeof banc>[2] = {};
+	const joue = await banc(page, { video: detail('vertical', { retours: RETOURS }) }, refus);
+	await page.goto('/#/video/v1');
+	await jouer(page);
+	await page.goto('/#/videos/toutes');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Toutes');
+	refus.video = { code: 'introuvable', message: 'Cette vidéo n’est plus là. Reviens à la liste.', reessayable: false };
+	await joue.annoncer({ type: 'videos', videos: ['v1'] });
+	await page.goBack();
+	await expect(page.getByText(/n.est plus dans Régie/)).toBeVisible();
+	await expect(page.locator('video')).toHaveCount(0);
+	await capture(page, 'video-retiree');
+	await sansFauteGrave(page);
+	await page.getByRole('link', { name: /Voir toutes/ }).click();
+	await expect(page).toHaveURL(/videos\/toutes/);
+});
+
 for (const [fichier, mots] of [['introuvable', /déplacé ou effacé/], ['source_absente', /Branche le disque/], ['en_ecriture', /fin de l.export/]] as const) {
 	test(`fichier ${fichier} : dit quoi faire, sans lecteur cassé`, async ({ page }) => {
 		const video = detail();

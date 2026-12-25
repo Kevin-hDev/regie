@@ -103,3 +103,33 @@ test('une lecture refusée par le navigateur se dit, avec quoi faire', async ({ 
 	await page.keyboard.press('Space');
 	await expect(page.locator('.avis')).toContainText('Appuie sur le bouton Lire');
 });
+
+for (const [cas, avant] of [['au début', 0], ['plus loin', 3]] as const) {
+	test(`le fichier change pendant un déplacement, ${cas} : l’instant affiché est celui de l’image`, async ({ page }) => {
+		await ouvrir(page);
+		await jouer(page);
+		if (avant > 0) {
+			await page.evaluate((instant) => { document.querySelector('video')!.currentTime = instant; }, avant);
+			await expect.poll(async () => (await lecture(page)).instant).toBe(avant);
+		}
+		// Dans la même tâche : le déplacement n'a pas le temps de finir.
+		await page.evaluate(() => {
+			document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true, cancelable: true }));
+			document.querySelector('video')!.src = '/m/horizontal.webm';
+		});
+		await expect.poll(() => page.evaluate(() => { const video = document.querySelector('video')!; return video.videoWidth === 640 && !video.seeking && video.readyState >= 2; })).toBe(true);
+		const { instant } = await lecture(page);
+		await expect(page.locator('.commandes .instant')).toHaveText(`0:0${Math.floor(instant)},0`);
+		expect(instant).toBe(avant + 5);
+	});
+}
+
+test('quitter la vidéo lâche son fichier : il ne continue pas à se charger', async ({ page }) => {
+	await ouvrir(page);
+	await jouer(page);
+	const video = (await page.locator('video').elementHandle())!;
+	await page.goto('/#/reglages');
+	await expect(page.locator('video')).toHaveCount(0);
+	// 0 : le navigateur n'a plus rien à lire (NETWORK_EMPTY).
+	await expect.poll(() => video.evaluate((quittee) => (quittee as HTMLVideoElement).networkState)).toBe(0);
+});

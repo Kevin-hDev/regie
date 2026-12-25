@@ -28,8 +28,8 @@ export function useLecture<T extends TypeLecture>(action: Lecture<T>, { actif = 
 		queryKey: cleDe(action),
 		queryFn: () => plateforme.agir<T>(action),
 		enabled: actif,
-		// Pendant la frappe, les trouvailles d'avant restent ; ailleurs, une autre clé est un autre contenu.
-		placeholderData: (action as Lecture).type === 'rechercher' ? keepPreviousData : undefined,
+		// Pendant la frappe, les trouvailles d'avant restent, et le texte d'un fichier renommé aussi ; ailleurs, une autre clé est un autre contenu.
+		placeholderData: ['rechercher', 'lire_texte'].includes((action as Lecture).type) ? keepPreviousData : undefined,
 	});
 	const lent = useLent(isFetching);
 	return { donnees: data, etat: { confirme: data !== undefined && !isPlaceholderData, lent, erreur: error }, reessayer: () => void refetch() };

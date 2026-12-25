@@ -9,8 +9,9 @@ import { Finition } from './Finition.tsx';
 
 export function Video({ id, parametres }: { id: string; parametres: URLSearchParams }) {
 	const { donnees, etat, reessayer } = useLecture({ type: 'video', video: id });
-	if (donnees !== undefined) return <Finition key={id} detail={donnees} etat={etat} reessayer={reessayer} parametres={parametres} />;
+	// D'abord : la vidéo d'avant reste en mémoire, mais plus aucun geste n'y répond.
 	const retiree = etat.erreur?.code === 'introuvable';
+	if (donnees !== undefined && !retiree) return <Finition key={id} detail={donnees} etat={etat} reessayer={reessayer} parametres={parametres} />;
 	return (
 		<Ecran titre={TITRES.video}>
 			{retiree

@@ -42,7 +42,8 @@ export function useLecteur({ dureeConnue, imagesParS = null, avecImage }: Fichie
 				format: video.videoWidth > 0 ? video.videoWidth / video.videoHeight : 9 / 16,
 			});
 			if (!video.paused && image === 0) image = requestAnimationFrame(boucle);
-			if (video.readyState >= 1) dernier.current = { instant: video.currentTime, lisait: !video.paused && !video.ended };
+			// À 1, un nouveau fichier est encore à zéro : le noter perdrait l'instant à reprendre.
+			if (video.readyState >= 2) dernier.current = { instant: video.currentTime, lisait: !video.paused && !video.ended };
 			prevenir();
 		};
 		const arrive = () => {
@@ -53,7 +54,11 @@ export function useLecteur({ dureeConnue, imagesParS = null, avecImage }: Fichie
 		};
 		const charge = () => {
 			const { instant, lisait } = dernier.current;
-			if (instant > 0.05) video.currentTime = Math.min(instant, video.duration);
+			// Un déplacement coupé par le changement de fichier ne finit jamais : il se refait sur le nouveau.
+			const vise = Math.min(suivante.current ?? cible.current ?? instant, video.duration);
+			suivante.current = null;
+			cible.current = vise > 0.05 ? vise : null;
+			if (cible.current !== null) video.currentTime = cible.current;
 			if (lisait) video.play().catch(() => relire());
 			relire();
 		};
@@ -73,6 +78,8 @@ export function useLecteur({ dureeConnue, imagesParS = null, avecImage }: Fichie
 			cible.current = null;
 			suivante.current = null;
 			video.pause();
+			// Sortie de l'écran avec sa source, le navigateur continuerait à la charger.
+			if (!video.isConnected) { video.removeAttribute('src'); video.load(); }
 		};
 	}, [video, prevenir, avecImage]);
 

@@ -1,9 +1,10 @@
 import { X } from 'lucide-react';
-import { createContext, use, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { createPortal } from 'react-dom';
+import { createContext, use, useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type ReactNode, type RefObject } from 'react';
+import { createPortal, flushSync } from 'react-dom';
 import { ANNULER, FERMER } from '../textes/composants.ts';
 import { fr } from '../textes/francais.ts';
 import { BoutonIcone } from './Bouton.tsx';
+import { garderClavier } from './clavier.ts';
 import { useFenetreDevant } from './fenetres.ts';
 import './avis.css';
 
@@ -31,9 +32,15 @@ export function FournirAvis({ children }: { children: ReactNode }) {
 	const [survole, setSurvole] = useState(false);
 	const rang = useRef(0);
 	const couche = useRef<HTMLDivElement>(null);
+	/** Ce qui avait le clavier avant qu'il entre dans l'avis. */
+	const venuDe = useRef<HTMLElement | null>(null);
 	const dire = useCallback<Dire>((texte, options = {}) => setMessage({ rang: ++rang.current, texte, ...options }), []);
 	const devant = useFenetreDevant();
-	const fermer = () => { setSurvole(false); setMessage(null); };
+	const fermer = () => {
+		const rendre = couche.current && garderClavier(couche.current, [venuDe.current, devant]);
+		flushSync(() => { setSurvole(false); setMessage(null); });
+		rendre?.();
+	};
 
 	useEffect(() => {
 		// La fenêtre qui portait l'avis vient de se fermer : il se repose juste après, sur la page.
@@ -42,16 +49,21 @@ export function FournirAvis({ children }: { children: ReactNode }) {
 	}, [message, devant]);
 	useEffect(() => {
 		if (message === null || survole || message.erreur || message.reste) return;
-		const minuteur = setTimeout(() => setMessage(null), message.annuler ? DUREE_ANNULER_MS : DUREE_MS);
+		const minuteur = setTimeout(fermer, message.annuler ? DUREE_ANNULER_MS : DUREE_MS);
 		return () => clearTimeout(minuteur);
 	}, [message, survole]);
+
+	const surFocus = ({ relatedTarget, currentTarget }: FocusEvent) => {
+		setSurvole(true);
+		if (!currentTarget.contains(relatedTarget as Node | null)) venuDe.current = relatedTarget as HTMLElement | null;
+	};
 
 	return (
 		<Avis value={dire}>
 			{children}
 			<p className="lu-seulement" role="status">{message && fr(message.texte)}</p>
 			{message && createPortal(
-				<div ref={couche} popover="manual" className="avis" data-erreur={message.erreur || undefined} onPointerEnter={() => setSurvole(true)} onPointerLeave={() => setSurvole(false)} onFocus={() => setSurvole(true)} onBlur={() => setSurvole(false)}>
+				<div ref={couche} popover="manual" className="avis" data-erreur={message.erreur || undefined} onPointerEnter={() => setSurvole(true)} onPointerLeave={() => setSurvole(false)} onFocus={surFocus} onBlur={() => setSurvole(false)}>
 					<span>{fr(message.texte)}</span>
 					{/* Fermé d'abord : annuler peut à son tour dire quelque chose. */}
 					{message.annuler && <button type="button" className="annuler" onClick={() => { fermer(); message.annuler?.(); }}>{ANNULER}</button>}

@@ -129,6 +129,99 @@ test('un refus garde le texte et dit pourquoi', async ({ page }) => {
 	await expect(zone(page)).toHaveValue(`${SCRIPT} Gardé`);
 });
 
+test('une relecture ratée le dit sur une ligne, sans prendre la place du texte', async ({ page }) => {
+	const refus: Parameters<typeof banc>[2] = {};
+	const joue = await banc(page, { video: detail(), ...disque().reponses }, refus);
+	await page.goto('/#/video/v1?onglet=script');
+	await expect(zone(page)).toHaveValue(SCRIPT);
+	const hauteur = async () => (await zone(page).boundingBox())!.height;
+	const avant = await hauteur();
+	refus.lire_texte = { code: 'interne', message: 'Régie n’a pas pu lire ce texte.', reessayable: false };
+	await joue.annoncer({ type: 'videos', videos: ['v1'] });
+	const bandeau = page.locator('.volet-script .bandeau');
+	await expect(bandeau).toContainText('Régie n’a pas pu lire ce texte.');
+	await capture(page, 'script-relecture-ratee');
+	await sansFauteGrave(page);
+	const { height } = (await bandeau.boundingBox())!;
+	expect(height).toBeLessThan(90);
+	expect(avant - (await hauteur())).toBeLessThan(height + 20);
+});
+
+test('un script qu’on vient de créer reste ouvert avant même d’être dans la liste', async ({ page }) => {
+	const cree = { chemin: 'suite.txt', nom: 'suite.txt', genre: 'texte', octets: 0, modifie_le: '2026-03-04T10:20:00Z', role: null, adresse: null };
+	const joue = await banc(page, { video: detail(), creer_texte: cree, lire_texte: ({ chemin }: { chemin: string }) => ({ contenu: `Dans ${chemin}`, empreinte: chemin, modifiable: true, versions: [] }) });
+	await page.goto('/#/video/v1?onglet=script');
+	await expect(zone(page)).toHaveValue('Dans script.txt');
+	await bouton(page, 'Nouveau script').click();
+	await bouton(page, 'Créer').click();
+	const suite = page.getByRole('textbox', { name: 'Contenu de suite.txt' });
+	await expect(suite).toHaveValue('Dans suite.txt');
+	const relues = () => joue.demandes.filter(({ type }) => type === 'video').length;
+	const avant = relues();
+	await joue.annoncer({ type: 'videos', videos: ['v1'] });
+	await expect.poll(relues).toBeGreaterThan(avant);
+	await expect(suite).toHaveValue('Dans suite.txt');
+});
+
+/** Un script et des notes, puis le script disparaît du dossier ; chaque écriture d'un texte de `refuses` échoue. */
+async function perdreLeScript(page: Page, preparer: () => Promise<void>, refuses: string[] = []) {
+	const video = detail();
+	const joue = await banc(page, {
+		video: () => video, videos: [video.vue],
+		lire_texte: ({ chemin }: { chemin: string }) => ({ contenu: `Dans ${chemin}`, empreinte: chemin, modifiable: true, versions: [] }),
+		ecrire_texte: ({ chemin, empreinte }: Ecriture & { chemin: string }) => (chemin === empreinte ? { type: 'ecrit', empreinte } : { type: 'change_ailleurs', sur_le_disque: `Dans ${chemin}`, empreinte: chemin }),
+	});
+	await page.route('**/agir', (route) => {
+		const { type, chemin } = route.request().postDataJSON() as { type: string; chemin?: string };
+		return type === 'ecrire_texte' && refuses.includes(chemin!) ? route.fulfill({ status: 400, json: { code: 'interne', message: 'Le disque est plein.', reessayable: false } }) : route.fallback();
+	});
+	await page.goto('/#/video/v1?onglet=script');
+	await expect(zone(page)).toHaveValue('Dans script.txt');
+	await preparer();
+	video.fichiers = video.fichiers.filter(({ chemin }) => chemin !== 'script.txt');
+	delete video.fiche.pieces.script;
+	await joue.annoncer({ type: 'videos', videos: ['v1'] });
+	return joue;
+}
+const notes = (page: Page) => page.getByRole('textbox', { name: 'Contenu de notes.md' });
+
+test('le script ouvert disparaît du dossier : l’écran passe au texte qui reste', async ({ page }) => {
+	const joue = await perdreLeScript(page, async () => {});
+	await expect(notes(page)).toHaveValue('Dans notes.md');
+	expect(joue.demandes.filter(({ type }) => type === 'ecrire_texte')).toEqual([]);
+});
+
+test('le script disparaît avec une phrase pas encore enregistrée : elle reste à l’écran, et n’écrase pas l’autre texte', async ({ page }) => {
+	await perdreLeScript(page, async () => {
+		await zone(page).fill('Ma phrase.');
+		await expect(page.getByText('Le disque est plein.')).toBeVisible();
+	}, ['script.txt']);
+	await expect(page.getByRole('region', { name: 'Ta version' })).toContainText('Ma phrase.');
+	await expect(page.getByRole('region', { name: 'La version du disque' })).toContainText('Dans notes.md');
+	await capture(page, 'script-disparu-conflit');
+	await page.reload();
+	await expect(page.getByRole('region', { name: 'Ta version' })).toContainText('Ma phrase.');
+});
+
+test('deux textes pas encore enregistrés : aucun n’efface l’autre, et le menu mène au second', async ({ page }) => {
+	await perdreLeScript(page, async () => {
+		const choix = page.getByRole('button', { name: /^Texte ouvert/ });
+		await choix.click();
+		await page.getByRole('menuitemradio', { name: 'notes.md' }).click();
+		await notes(page).fill('Mes notes.');
+		await expect(page.getByText('Le disque est plein.')).toBeVisible();
+		await choix.click();
+		await page.getByRole('menuitemradio', { name: 'script.txt' }).click();
+		await zone(page).fill('Ma phrase.');
+		await expect(page.getByText('Le disque est plein.')).toBeVisible();
+	}, ['script.txt', 'notes.md']);
+	await expect(page.getByRole('button', { name: 'Texte ouvert : script.txt' })).toBeVisible();
+	await expect(zone(page)).toHaveValue('Ma phrase.');
+	await page.getByRole('button', { name: /^Texte ouvert/ }).click();
+	await page.getByRole('menuitemradio', { name: 'notes.md' }).click();
+	await expect(notes(page)).toHaveValue('Mes notes.');
+});
+
 test('lecture seule, avec l’explication', async ({ page }) => {
 	await banc(page, { video: detail(), lire_texte: { contenu: SCRIPT, empreinte: 'e', modifiable: false, versions: [] } });
 	await page.goto('/#/video/v1?onglet=script');

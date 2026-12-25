@@ -83,6 +83,26 @@ test('un travail met la liste à jour sans rien relire', () => {
 	client.clear();
 });
 
+test('un travail annoncé pendant une lecture de la liste, la première ou une autre, n’est pas perdu', async () => {
+	const travail: Travail = { id: 't', genre: 'mesurer', video: null, etat: { type: 'en_cours', part: 0.2 } };
+	const fini: Travail = { ...travail, etat: { type: 'fini', adresse: null } };
+	for (const dejaLu of [undefined, [travail]]) {
+		const client = creerClient();
+		if (dejaLu) client.setQueryData(['travaux'], dejaLu);
+		let encours = [travail];
+		const arrivees: (() => void)[] = [];
+		const lire = () => { const lu = encours; return new Promise<Travail[]>((arriver) => arrivees.push(() => arriver(lu))); };
+		const quitter = new QueryObserver(client, { queryKey: ['travaux'], queryFn: lire }).subscribe(() => {});
+		if (dejaLu) relire(client, { type: 'videos', videos: null });
+		encours = [fini];
+		relire(client, { type: 'travail', travail: fini });
+		for (let tour = 0; tour < 5; tour += 1) { arrivees.shift()?.(); await new Promise(setImmediate); }
+		assert.deepEqual(client.getQueryData(['travaux']), [fini]);
+		quitter();
+		client.clear();
+	}
+});
+
 test('reprise : seulement si Régie le permet, deux fois au plus', () => {
 	const erreur = (reessayable: boolean) => new ErreurRegie({ code: 'occupe', message: 'x', reessayable });
 	assert.equal(reprendre(0, erreur(true)), true);

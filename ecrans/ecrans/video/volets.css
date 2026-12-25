@@ -1,4 +1,4 @@
-.volet-retours, .saisie-retour, .volet-script, .editeur, .volet-fichiers { display: grid; align-content: start; gap: var(--e5); }
+.volet-retours, .saisie-retour, .volet-fichiers { display: grid; align-content: start; gap: var(--e5); }
 .volet-retours .ecrire { justify-self: stretch; justify-content: center; }
 .volet-retours li { padding: var(--e3) 0; border-bottom: var(--trait) solid var(--filet); }
 .volet-retours li[data-montre] { background: var(--rayure); }
@@ -9,9 +9,11 @@
 .par-ia { border: var(--trait) solid var(--filet-fort); border-radius: var(--rond); padding: 0 var(--e3); color: var(--encre-2); }
 .reponse { font-size: var(--texte-petit); }
 .saisie-retour .boutons { justify-content: start; }
-.volet-script { height: 100%; grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
+.volet-script, .editeur { display: flex; flex-direction: column; gap: var(--e5); }
+.volet-script { height: 100%; }
+/* Le texte, ou la phrase qui le remplace, prend la place que le bandeau d'une relecture ratée laisse. */
+.volet-script > :is(.editeur, .message) { flex: 1; min-height: 0; }
 .choix-texte, .barre-texte, .mise-de-cote, .choix-fait { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--e3); }
-.editeur { display: flex; flex-direction: column; min-height: 0; }
 .editeur > textarea { flex: 1; min-height: 10rem; width: 100%; resize: none; border: var(--trait) solid var(--filet); border-radius: var(--rayon); background: var(--vide-image); padding: var(--e5); line-height: 1.55; }
 .conflit { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--e4); }
 .conflit > .bandeau { grid-column: 1 / -1; padding-inline: var(--e3); }

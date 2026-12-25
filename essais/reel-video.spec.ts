@@ -40,6 +40,31 @@ test('un retour posé à une seconde précise, marqué fait, puis annulé', asyn
 	expect(erreurs).toEqual([]);
 });
 
+test('la correction commencée d’un retour qu’on retire devient un nouveau retour, sans rien perdre', async ({ page, reel }) => {
+	reel.film('Films/Pain/montage.webm', 'vertical.webm');
+	await reel.preparer('Films', 'dossier');
+	const video = await reel.id('Pain');
+	await reel.agir<'ajouter_retour'>({ type: 'ajouter_retour', video, instant_s: 1, texte: 'Premier.', point: null });
+	await page.goto(`${reel.adresse}/#/video/${video}`);
+	await jouer(page);
+	const choisir = async (nom: string) => {
+		await page.getByRole('button', { name: 'Actions sur ce retour' }).click();
+		await page.getByRole('menuitem', { name: nom }).click();
+	};
+	await choisir('Modifier le texte');
+	await page.keyboard.type(' Avec une précision.');
+	await page.keyboard.press('Escape');
+	await choisir('Retirer');
+	await expect(page.locator('.avis')).toContainText('Retour retiré');
+	await bouton(page, 'Reprendre ton retour à 0:01,0').click();
+	await expect(page.getByRole('heading', { name: 'Ton retour à 0:01,0' })).toBeVisible();
+	await expect(page.getByRole('textbox', { name: /Ce qu.il faut changer/ })).toHaveValue('Premier. Avec une précision.');
+	// Le texte est repris, pas effacé : l'avis ne dit pas le contraire.
+	await expect(page.locator('.avis')).not.toContainText('Texte effacé');
+	await page.keyboard.press('Enter');
+	await expect.poll(async () => (await reel.fiche('Pain')).retours).toMatchObject([{ instant_s: 1, texte: 'Premier. Avec une précision.', etat: 'ouvert' }]);
+});
+
 test('un fichier que le navigateur refuse : la copie se prépare, puis se lit ; un H.264 se lit tel quel', async ({ page, reel }) => {
 	reel.film('Films/Jardin/montage.mp4');
 	reel.film('Films/Camera/brut.mov', 'prores.mov');

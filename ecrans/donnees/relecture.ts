@@ -42,7 +42,8 @@ export function relire(client: QueryClient, evenement: Evenement): void {
 			for (const cle of ['demarrage', 'videos', 'video', 'historique', 'rechercher']) invalider(cle);
 			return;
 		case 'travail':
-			// Une liste pas encore lue arrivera à jour : rien à y poser.
 			client.setQueryData<Travail[]>(['travaux'], (avant) => avant && ajouterTravail(avant, evenement.travail));
+			// Une lecture partie avant l'annonce rendrait la liste d'avant.
+			if (client.isFetching({ queryKey: ['travaux'] }) > 0) invalider('travaux');
 	}
 }

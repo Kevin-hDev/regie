@@ -9,7 +9,5 @@ export const creerClient = (): QueryClient => new QueryClient({
 		// Rien ne vient d'Internet : sans « always », une coupure de réseau mettrait les lectures en pause.
 		// Jamais périmé : ce sont les annonces de Régie qui font relire.
 		queries: { retry: reprendre, staleTime: Infinity, refetchOnWindowFocus: false, networkMode: 'always' },
-		// Une écriture rejouée pourrait se faire deux fois.
-		mutations: { retry: false, networkMode: 'always' },
 	},
 });
