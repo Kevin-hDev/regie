@@ -63,7 +63,12 @@ fn ouvrir(appli: &AppHandle) -> Result<(), Erreur> {
     regie.chercher_version();
     appli.manage(regie);
     appli.manage(fermeture);
-    let montree = appli.get_webview_window("main").map(|f| f.show());
+    let montree = appli.get_webview_window("main").map(|f| {
+        // Les écrans dessinent la barre du haut et ses trois boutons (BoutonsFenetre.tsx).
+        #[cfg(windows)]
+        f.set_decorations(false)?;
+        f.show()
+    });
     match montree {
         Some(Ok(())) => Ok(()),
         _ => Err(panne("La fenêtre de Régie ne s'affiche pas. Redémarre l'ordinateur, puis relance l'appli.")),

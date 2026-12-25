@@ -2,6 +2,7 @@
 import type { Evenement } from './contrat/Evenement.ts';
 import type { Reponse } from './contrat/Reponse.ts';
 import { enErreur, type Plateforme } from './plateforme.ts';
+import { SUR_MAC } from './surMac.ts';
 
 const INJOIGNABLE = "Le banc d'essai ne répond pas. Vérifie qu'il tourne.";
 
@@ -47,7 +48,7 @@ export function creerBanc(): Plateforme {
 		}
 		oreille(valeur);
 	});
-	const geste = (nom: string, details: Record<string, unknown>) => envoyer<void>('/geste', { geste: nom, ...details });
+	const geste = (nom: string, details: Record<string, unknown> = {}) => envoyer<void>('/geste', { geste: nom, ...details });
 
 	return {
 		agir: async (action) => (await envoyer<Reponse>('/agir', action)).donnees as never,
@@ -59,5 +60,6 @@ export function creerBanc(): Plateforme {
 		montrer: (cible) => geste('montrer', { cible }),
 		glisser: (cibles) => geste('glisser', { cibles }),
 		ouvrirLien: (adresse) => geste('ouvrir_lien', { adresse }),
+		boutons: SUR_MAC ? null : { reduire: () => geste('reduire'), agrandir: () => geste('agrandir'), fermer: () => geste('fermer') },
 	};
 }

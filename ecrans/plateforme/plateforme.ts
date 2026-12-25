@@ -22,6 +22,8 @@ export interface Plateforme {
 	montrer(cible: Cible): Promise<void>;
 	glisser(cibles: Cible[]): Promise<void>;
 	ouvrirLien(adresse: string): Promise<void>;
+	/** null sur Mac, où le système dessine les boutons de la fenêtre. */
+	boutons: { reduire(): Promise<void>; agrandir(): Promise<void>; fermer(): Promise<void> } | null;
 }
 
 export class ErreurRegie extends Error {

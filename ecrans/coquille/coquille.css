@@ -7,6 +7,9 @@
 .fenetre { position: absolute; z-index: 9; top: var(--ecart); left: var(--feux-gauche); height: var(--outils); display: flex; align-items: center; gap: var(--e1); }
 .appli[data-barre='false'] { --avant-titre: calc(var(--feux-gauche) + var(--commandes)); }
 .appli:not(:has(> .fenetre)) { --avant-titre: var(--feux-gauche); }
+/* Windows : trois boutons à droite, et un fond plein, car le système ne floute pas ce qu'il y a derrière. */
+.feux { position: absolute; z-index: 9; top: var(--ecart); right: calc(var(--ecart) + var(--e7)); height: var(--outils); display: flex; align-items: center; gap: var(--e1); }
+.appli:has(> .feux) { --feux-gauche: calc(var(--ecart) + var(--e4)); --feux-droite: var(--commandes); background: var(--cadre-opaque); }
 .outils { padding-inline-end: calc(var(--e7) + var(--feux-droite)) !important; }
 .outils { display: flex; align-items: center; gap: var(--e5); min-height: calc(var(--outils) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) var(--e7) 0 var(--avant-titre, var(--e9)); z-index: 4; }
 .outils .titre { flex: 1 1 auto; }

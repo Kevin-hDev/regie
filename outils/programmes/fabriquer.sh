@@ -52,7 +52,8 @@ if [ "$machine" = linux ]; then
 	pour_x264=(--host="$croise" --cross-prefix="$croise-")
 	pour_dav1d=(--cross-file "package/crossfiles/$croise.meson")
 	pour_lame=(--host="$croise")
-	pour_ffmpeg=(--arch=x86_64 --target-os=mingw32 --cross-prefix="$croise-" --pkg-config=pkg-config --extra-ldflags=-static)
+	# Un compilateur croisé ne lit pas LIBRARY_PATH ; ce chemin court ne dit rien de cette machine.
+	pour_ffmpeg=(--arch=x86_64 --target-os=mingw32 --cross-prefix="$croise-" --pkg-config=pkg-config --extra-ldflags='-static -L../racine/lib')
 fi
 
 fabriquer_x264() {
@@ -74,9 +75,9 @@ fabriquer_dav1d() {
 
 # lavfi : l'entrée des sons et des images fabriqués, que FFmpeg range parmi les appareils.
 fabriquer_ffmpeg() {
-	./configure "${pour_ffmpeg[@]}" --enable-gpl --enable-libx264 --enable-libmp3lame --enable-libdav1d --enable-zlib \
+	{ ./configure "${pour_ffmpeg[@]}" --enable-gpl --enable-libx264 --enable-libmp3lame --enable-libdav1d --enable-zlib \
 		--pkg-config-flags=--static --disable-autodetect --disable-network --disable-ffplay --disable-doc --disable-debug \
-		--disable-indevs --disable-outdevs --enable-indev=lavfi &&
+		--disable-indevs --disable-outdevs --enable-indev=lavfi || { tail -n 20 ffbuild/config.log && false; }; } &&
 		make -j "$coeurs" "ffmpeg$fin" "ffprobe$fin"
 }
 
@@ -142,6 +143,7 @@ if [ "$machine" != windows ]; then
 	licence "x264 $(version x264)" x264/COPYING
 	licence "LAME $(version lame)" lame/COPYING
 	licence "dav1d $(version dav1d)" dav1d/COPYING
+	if [ "$machine" = linux ]; then licence "mingw-w64" /usr/share/doc/mingw-w64-common/copyright; fi
 fi
 if [ "$machine" != linux ]; then
 	etape whisper.cpp fabriquer_whisper

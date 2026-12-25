@@ -5,6 +5,7 @@ import { BoutonIcone } from '../composants/Bouton.tsx';
 import { Poignee } from '../composants/Poignee.tsx';
 import { lirePreference, noterPreference } from '../donnees/preferences.ts';
 import { Barre } from './Barre.tsx';
+import { BoutonsFenetre } from './BoutonsFenetre.tsx';
 import { entrerDansEcran } from './entrer.ts';
 import { lien } from './route.ts';
 import { useEtroit } from './useEtroit.ts';
@@ -75,6 +76,7 @@ export function Coquille({ chemin, apresLancement, children }: { chemin: string;
 					<Poignee nom={LARGEUR_BARRE} garde="barre" variable="--barre" zone=".barre" vers="droite" min={140} max={320} />
 				</section>
 			)}
+			<BoutonsFenetre />
 		</div>
 	);
 }
