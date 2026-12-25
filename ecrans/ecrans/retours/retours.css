@@ -4,7 +4,7 @@
 .tete-video h2 { font-size: var(--texte); }
 /* La hauteur est gardée d'avance : la page ne saute pas quand le détail arrive. */
 .ses-retours { min-height: calc(var(--reserve) * var(--commande)); padding-top: var(--e3); }
-.ses-retours li { display: grid; grid-template-columns: 5em minmax(0, 1fr) auto; gap: var(--e4); align-items: start; padding: var(--e2) 0; }
+.ses-retours li { display: grid; grid-template-columns: 5em minmax(0, 1fr) auto auto; gap: var(--e4); align-items: start; padding: var(--e2) 0; }
 .ses-retours .par-ia { margin-inline-start: var(--e3); border: var(--trait) solid var(--filet-fort); border-radius: var(--rond); padding: 0 var(--e3); font-size: var(--texte-mini); color: var(--encre-2); }
 .ses-retours a { display: inline-flex; align-items: center; min-height: var(--commande); }
 .ses-retours p { align-self: center; }

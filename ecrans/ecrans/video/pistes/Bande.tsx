@@ -1,5 +1,5 @@
 // La bande du temps d'une vidéo : son image, sa voix, sa musique et sa couverture, sous les outils de montage.
-import { useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Infobulle } from '../../../composants/Infobulle.tsx';
 import { sensDuZoom } from '../../../coquille/zoom.ts';
 import { useAnnulation } from '../../../donnees/useAnnulation.ts';
@@ -22,13 +22,13 @@ import { PistesMusique } from './PistesMusique.tsx';
 import './bande.css';
 
 type Props = {
-	detail: VideoDetail; lecteur: Lecteur; reperes: Repere[]; musique: MusiqueVideo; adresses: ReadonlyMap<Id, string>; cadre: Cadre; gestes: GestesMontage;
+	detail: VideoDetail; lecteur: Lecteur; reperes: Repere[]; marques: ReactNode; musique: MusiqueVideo; adresses: ReadonlyMap<Id, string>; cadre: Cadre; gestes: GestesMontage;
 	/** Celui qu'on regarde. */ fichier: FichierVu;
 	/** null : elles ne sont pas prêtes, ou le fichier n'en a pas. */ images: string[] | null;
 	voix: { coupee: boolean; couper: () => void }; montrerPartie: (id: Id) => void; ouvrirVolet: (volet: 'musique' | 'couverture') => void; ouvrirHistorique: () => void;
 };
 
-export function Bande({ detail, lecteur, reperes, musique, adresses, cadre, gestes, fichier, images, voix, montrerPartie, ouvrirVolet, ouvrirHistorique }: Props) {
+export function Bande({ detail, lecteur, reperes, marques, musique, adresses, cadre, gestes, fichier, images, voix, montrerPartie, ouvrirVolet, ouvrirHistorique }: Props) {
 	const plateforme = usePlateforme();
 	const { aller } = useAnnulation();
 	const [zoom, setZoom] = useState(1);
@@ -47,7 +47,7 @@ export function Bande({ detail, lecteur, reperes, musique, adresses, cadre, gest
 	const railVide = (piece: 'musique' | 'couverture', texte: string) =>
 		<button type="button" className={manque(piece) ? 'dans-rail a-poser' : 'dans-rail'} onClick={() => ouvrirVolet(piece)}><span>{manque(piece) ? MANQUES[piece] : texte}</span></button>;
 	return (
-		<Pistes lecteur={lecteur} reperes={reperes} zoom={zoom} surTouche={surTouche}
+		<Pistes lecteur={lecteur} reperes={reperes} marques={marques} zoom={zoom} surTouche={surTouche}
 			outils={<Outils aller={(sens) => aller(sens, fiche.id)} ouvrirHistorique={ouvrirHistorique} gestes={gestes} choisi={musique.choisi !== null} zoom={zoom} agrandir={setZoom} />}>
 			{fichier.genre === 'video' && (
 				<Piste nom={T.PISTE_IMAGE} className="image" style={{ '--images': IMAGES } as CSSProperties}>

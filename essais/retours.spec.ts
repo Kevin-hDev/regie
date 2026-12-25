@@ -56,7 +56,7 @@ test('« fait » au clavier : la ligne part, le clavier passe à la suivante, pu
 		await expect(page.locator('.avis')).toBeVisible();
 		await joue.annoncer({ type: 'videos', videos: [video] });
 		await expect(ligne(parti)).toHaveCount(0);
-		await expect(ligne(suivant).getByRole('button')).toBeFocused();
+		await expect(ligne(suivant).getByRole('button', { name: 'Marquer comme fait' })).toBeFocused();
 	}
 	await page.keyboard.press('Enter');
 	await expect.poll(() => joue.demandes.filter(({ type }) => type === 'modifier_retour').length).toBe(3);

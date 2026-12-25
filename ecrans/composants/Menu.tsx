@@ -1,15 +1,19 @@
 import { Check, ChevronDown, type LucideIcon } from 'lucide-react';
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { fr } from '../textes/francais.ts';
 import { placer } from './flottant.ts';
+import { Infobulle } from './Infobulle.tsx';
 import './menu.css';
 
 export type Entree = { cle: string; texte: string; coche?: boolean; faire: () => void };
 export type Section = { titre?: string; entrees: Entree[]; unSeul?: boolean };
-type Props = { nom: string; texte?: string; icone?: LucideIcon; sections: Section[]; actif?: boolean };
+type Props = {
+	nom: string; texte?: string; icone?: LucideIcon; sections: Section[]; actif?: boolean;
+	/** Un bouton d'une autre allure, posé dans un dessin. */ classe?: string; style?: CSSProperties; /** Son nom au survol et au clavier. */ bulle?: boolean; /** En plus d'ouvrir le menu. */ auClic?: () => void;
+};
 
 /** Un bouton qui ouvre des choix. coche absente : une action ; présente : un choix, seul (unSeul) ou combinable. */
-export function Menu({ nom, texte, icone: Icone, sections, actif = false }: Props) {
+export function Menu({ nom, texte, icone: Icone, sections, actif = false, classe, style, bulle = false, auClic }: Props) {
 	const id = useId();
 	const bouton = useRef<HTMLButtonElement>(null);
 	const couche = useRef<HTMLDivElement>(null);
@@ -38,12 +42,15 @@ export function Menu({ nom, texte, icone: Icone, sections, actif = false }: Prop
 		if (!garder) { couche.current?.hidePopover(); bouton.current?.focus(); }
 		faire();
 	};
+	const declencheur = (
+		<button ref={bouton} type="button" className={classe ?? `bouton-menu ${texte ? '' : 'seul'}`} style={style} data-actif={actif || undefined} popoverTarget={id} aria-haspopup="menu" aria-expanded={ouvert} aria-label={fr(texte && texte !== nom ? `${nom} : ${texte}` : nom)} onClick={auClic}>
+			{Icone && <Icone className="icone" aria-hidden />}
+			{texte && <><span className="coupe">{fr(texte)}</span><ChevronDown className="icone petite" aria-hidden /></>}
+		</button>
+	);
 	return (
 		<>
-			<button ref={bouton} type="button" className={`bouton-menu ${texte ? '' : 'seul'}`} data-actif={actif || undefined} popoverTarget={id} aria-haspopup="menu" aria-expanded={ouvert} aria-label={fr(texte && texte !== nom ? `${nom} : ${texte}` : nom)}>
-				{Icone && <Icone className="icone" aria-hidden />}
-				{texte && <><span className="coupe">{fr(texte)}</span><ChevronDown className="icone petite" aria-hidden /></>}
-			</button>
+			{bulle ? <Infobulle texte={nom}>{declencheur}</Infobulle> : declencheur}
 			<div ref={couche} id={id} popover="auto" role="menu" aria-label={fr(nom)} className="menu defile" onBeforeToggle={avantBascule} onToggle={surBascule} onKeyDown={surTouche}>
 				{sections.map(({ titre, entrees: choix, unSeul = false }, rang) => (
 					<div key={titre ?? rang} role="group" aria-label={titre && fr(titre)}>

@@ -82,7 +82,7 @@ export function useRetours(video: string, retours: Retour[], lecteur: Lecteur) {
 	return {
 		liste, brouillon, ouverte, erreur, enCours,
 		montre: liste.find(({ id }) => id === montre) ?? null,
-		ecrire, corriger, changer, jeter, enregistrer, passer, repondre, retirer, montrer, fermer: () => fermer(),
+		video, ecrire, corriger, changer, jeter, enregistrer, passer, repondre, retirer, montrer, fermer: () => fermer(),
 	};
 }
 export type Retours = ReturnType<typeof useRetours>;

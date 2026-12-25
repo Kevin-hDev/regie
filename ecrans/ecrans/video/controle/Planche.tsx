@@ -1,0 +1,66 @@
+// Des images de la vidéo sous les boutons d'un réseau, pour dire si quelque chose y est caché.
+import { useState, type CSSProperties } from 'react';
+import { Bouton } from '../../../composants/Bouton.tsx';
+import { Capsule } from '../../../composants/Capsule.tsx';
+import { Feuille } from '../../../composants/Feuille.tsx';
+import { Zone } from '../../../composants/Zone.tsx';
+import { useLecture } from '../../../donnees/useLecture.ts';
+import { usePlateforme } from '../../../plateforme/contexte.tsx';
+import type { Compte } from '../../../plateforme/contrat/Compte.ts';
+import type { ImagePlanche } from '../../../plateforme/contrat/ImagePlanche.ts';
+import { RESEAUX } from '../../../plateforme/contrat/reseaux.ts';
+import type { Reseau } from '../../../plateforme/contrat/Reseau.ts';
+import type { Verdict } from '../../../plateforme/contrat/Verdict.ts';
+import type { VideoDetail } from '../../../plateforme/contrat/VideoDetail.ts';
+import { nomReseau } from '../../../textes/controle.ts';
+import { RESEAUX as NOMS, fr } from '../../../textes/francais.ts';
+import * as T from '../../../textes/zones.ts';
+import { fichierRegarde, traceDe } from '../regarde.ts';
+import { ZonesCachees, zonesDe } from './ZonesCachees.tsx';
+
+/** `PLANCHE_IMAGES` du moteur, que le contrat ne donne pas à l'écran : les places à garder avant la réponse. */
+const IMAGES = 12;
+const CONNUS = RESEAUX.filter(({ zones }) => zones.length > 0);
+
+function Vignette({ image, reseau }: { image: ImagePlanche | undefined; reseau: Reseau }) {
+	const plateforme = usePlateforme();
+	return (
+		<figure>
+			<div className="vignette">{image && <><img src={plateforme.media(image.adresse)} alt={fr(T.imageA(image.instant_s))} /><ZonesCachees reseau={reseau} /></>}</div>
+			<figcaption className="discret">{image ? fr(T.imageA(image.instant_s)) : '\u00a0'}</figcaption>
+		</figure>
+	);
+}
+
+type Props = { detail: VideoDetail; compte: Compte | null; vises: Reseau[]; enCours: boolean; fermer: () => void; juger: (verdict: Verdict) => Promise<boolean>; poser: (reseau: Reseau) => void };
+
+export function Planche({ detail, compte, vises, enCours, fermer, juger, poser }: Props) {
+	const choix = [...CONNUS].sort((un, autre) => Number(vises.includes(autre.reseau)) - Number(vises.includes(un.reseau)));
+	const [reseau, setReseau] = useState<Reseau>(choix[0].reseau);
+	const fichier = fichierRegarde(detail);
+	const { donnees: images, etat, reessayer } = useLecture({ type: 'planche', video: detail.fiche.id }, { trace: fichier === null ? undefined : traceDe(fichier) });
+	const { reserve, lu_le } = CONNUS.find((connu) => connu.reseau === reseau)!;
+	const inconnus = vises.filter((vise) => zonesDe(vise).length === 0);
+	const attend = images === undefined && etat.erreur === null;
+	const { mesures } = detail.vue;
+	const format = mesures?.largeur && mesures.hauteur ? mesures.largeur / mesures.hauteur : 9 / 16;
+	const renoncer = () => { if (!enCours) fermer(); };
+	const dire = async (verdict: Verdict) => { if (await juger(verdict)) fermer(); };
+	return (
+		<Feuille large titre={T.TITRE} quandFerme={renoncer} actions={<>
+			<Bouton onClick={() => poser(reseau)}>{T.POSER}</Bouton>
+			<Bouton disabled={attend} enCours={enCours} onClick={() => void dire('present')}>{T.QUELQUE_CHOSE}</Bouton>
+			<Bouton genre="fort" disabled={attend} enCours={enCours} onClick={() => void dire('bon')}>{T.RIEN_DE_CACHE}</Bouton>
+		</>}>
+			<p className="discret">{fr(T.AIDE)}</p>
+			<Capsule nom={T.RESEAU} valeur={reseau} quand={setReseau} choix={choix.map((connu) => ({ valeur: connu.reseau, texte: NOMS[connu.reseau] }))} />
+			<Zone etat={etat} vide={images === undefined && etat.erreur !== null || images?.length === 0} siVide={T.AUCUNE_IMAGE} reessayer={reessayer}>
+				<div className="planche" aria-busy={attend || undefined} style={{ '--format': format } as CSSProperties}>
+					{Array.from({ length: images?.length ?? IMAGES }, (_, rang) => <Vignette key={rang} image={images?.[rang]} reseau={reseau} />)}
+				</div>
+			</Zone>
+			<p className="discret petit">{fr(`${reserve} ${T.luLe(lu_le)}`)}</p>
+			{inconnus.length > 0 && <p className="discret petit">{fr(T.sansZones(inconnus.map((vise) => nomReseau(vise, compte)).join(', ')))}</p>}
+		</Feuille>
+	);
+}

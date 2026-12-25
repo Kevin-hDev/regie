@@ -9,9 +9,10 @@ export const TITRES = {
 	musiques: 'Musiques',
 	bruitages: 'Bruitages',
 	images: 'Images',
+	erreurs: 'Erreurs à ne plus refaire',
 	reglages: 'Réglages',
 	video: 'Vidéo',
 	recherche: 'Recherche',
 	lancement: 'Bienvenue dans Régie',
 };
-export const GROUPES = { videos: 'Vidéos', suivi: 'Suivi', atelier: 'Atelier' };
+export const GROUPES = { videos: 'Vidéos', suivi: 'Suivi', atelier: 'Atelier', outils: 'Outils' };

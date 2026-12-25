@@ -22,9 +22,11 @@ export function poserEtape(client: QueryClient, ids: Id[], etape: Etape): void {
 	client.setQueryData<VideoVue[]>(['videos'], (avant) => avant?.map((video) => (classees.has(video.id) ? { ...video, etape } : video)));
 }
 
-/** Sans clé : tout, sauf les ondes. Leur clé porte déjà la date du fichier : rien d'autre ne les change, et en redemander une à un disque parti échouerait. */
+const TIRES_DU_FICHIER = ['onde', 'planche'];
+
+/** Sans clé : tout, sauf ce qui se tire du fichier. Sa clé porte déjà la date du fichier : rien d'autre ne le change, et le redemander à un disque parti échouerait. */
 function perimer(client: QueryClient, queryKey?: string[]): void {
-	const concernee = ({ queryKey: [quoi] }: Query) => quoi !== 'onde';
+	const concernee = ({ queryKey: [quoi] }: Query) => !TIRES_DU_FICHIER.includes(String(quoi));
 	// La bibliothèque garde la toute première lecture d'une clé, même partie avant le changement annoncé : elle se refait dès qu'elle arrive.
 	const premieres = client.getQueryCache().findAll({ queryKey, fetchStatus: 'fetching', predicate: (lecture) => concernee(lecture) && lecture.state.data === undefined });
 	void client.invalidateQueries({ queryKey, predicate: concernee });
@@ -38,11 +40,11 @@ export function relire(client: QueryClient, evenement: Evenement): void {
 		case 'videos':
 			// null : tout a pu changer.
 			if (evenement.videos === null) return perimer(client);
-			for (const cle of ['videos', 'historique', 'rechercher', ...BIBLIOTHEQUE]) invalider(cle);
+			for (const cle of ['videos', 'historique', 'rechercher', 'lecons', ...BIBLIOTHEQUE]) invalider(cle);
 			for (const id of evenement.videos) invalider('video', id);
 			return;
 		case 'atelier':
-			for (const cle of ['demarrage', 'videos', 'video', 'historique', 'rechercher', ...BIBLIOTHEQUE]) invalider(cle);
+			for (const cle of ['demarrage', 'videos', 'video', 'historique', 'rechercher', 'lecons', ...BIBLIOTHEQUE]) invalider(cle);
 			return;
 		case 'bibliotheque':
 			// La vidéo ouverte montre les titres, les crédits et les alertes de ses morceaux ; la recherche trouve les éléments.

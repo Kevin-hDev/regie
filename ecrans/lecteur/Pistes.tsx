@@ -59,7 +59,7 @@ function Tete({ lecteur, zoom, cadre }: { lecteur: Lecteur; zoom: number; cadre:
 	return <div ref={tete} className="tete" aria-hidden />;
 }
 
-function Regle({ lecteur, reperes, zoom }: { lecteur: Lecteur; reperes: Repere[]; zoom: number }) {
+function Regle({ lecteur, reperes, marques, zoom }: { lecteur: Lecteur; reperes: Repere[]; marques: ReactNode; zoom: number }) {
 	const { dureeS } = lecteur;
 	const instant = useInstant(lecteur, 0.1);
 	const surTouche = (evenement: KeyboardEvent) => {
@@ -76,6 +76,7 @@ function Regle({ lecteur, reperes, zoom }: { lecteur: Lecteur; reperes: Repere[]
 				{graduations(dureeS, 10 * zoom).map((graduation) => <span key={graduation} style={{ left: partDe(graduation, dureeS) }}>{horloge(graduation, { long: dureeS >= 3600 })}</span>)}
 			</div>
 			{reperes.map(({ cle, instantS, nom, ouvert, aller }) => <button key={cle} type="button" className="repere" data-ouvert={ouvert || undefined} style={{ left: partDe(instantS, dureeS) }} aria-label={fr(nom)} onClick={aller}><i aria-hidden /></button>)}
+			{marques}
 		</div>
 	);
 }
@@ -85,8 +86,8 @@ export function Piste({ nom, commande, className = '', children, ...reste }: Pro
 	return <div className={`piste ${className}`} {...reste}><span className="piste-nom">{commande}<span className="coupe">{fr(nom)}</span></span><div className="rail">{children}</div></div>;
 }
 
-type PropsPistes = { lecteur: Lecteur; reperes: Repere[]; /** 1 : toute la vidéo tient dans la largeur. */ zoom?: number; outils?: ReactNode; surTouche?: (evenement: KeyboardEvent) => void; children: ReactNode };
-export function Pistes({ lecteur, reperes, zoom = 1, outils, surTouche, children }: PropsPistes) {
+type PropsPistes = { lecteur: Lecteur; reperes: Repere[]; /** Ce qui se pose d'autre sur la règle du temps. */ marques?: ReactNode; /** 1 : toute la vidéo tient dans la largeur. */ zoom?: number; outils?: ReactNode; surTouche?: (evenement: KeyboardEvent) => void; children: ReactNode };
+export function Pistes({ lecteur, reperes, marques, zoom = 1, outils, surTouche, children }: PropsPistes) {
 	const bande = useRef<HTMLElement>(null);
 	const cadre = useRef<HTMLDivElement>(null);
 	// Les commandes du lecteur sont juste au-dessus de la bande : un avis les laisse libres aussi.
@@ -96,7 +97,7 @@ export function Pistes({ lecteur, reperes, zoom = 1, outils, surTouche, children
 			{outils}
 			<div ref={cadre} className="pistes-defile">
 				<div className="pistes-large" data-agrandi={zoom > 1 || undefined} style={{ '--zoom-pistes': zoom } as CSSProperties}>
-					<div className="piste haut"><span className="piste-nom" /><Regle lecteur={lecteur} reperes={reperes} zoom={zoom} /></div>
+					<div className="piste haut"><span className="piste-nom" /><Regle lecteur={lecteur} reperes={reperes} marques={marques} zoom={zoom} /></div>
 					{children}
 					<div className="couche-tete" aria-hidden><Tete lecteur={lecteur} zoom={zoom} cadre={cadre} /></div>
 				</div>

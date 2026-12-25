@@ -1,0 +1,12 @@
+.erreurs-notees { max-width: 52rem; padding: var(--e4) var(--e9) var(--e10); }
+.erreurs-notees > li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--e6); align-items: start; padding: var(--e6) 0; border-bottom: var(--trait) solid var(--filet); }
+.erreur-notee { display: grid; gap: var(--e2); justify-items: start; min-width: 0; }
+.erreurs-notees :is(.phrase, a, p) { overflow-wrap: anywhere; }
+.erreurs-notees .etat { min-height: var(--commande); }
+.erreurs-notees [data-repos] .phrase { color: var(--encre-2); }
+.feuille-erreur { display: grid; gap: var(--e6); }
+@media (max-width: 600px) {
+	.erreurs-notees { padding-inline: var(--e6); }
+	.erreurs-notees > li { grid-template-columns: minmax(0, 1fr) auto; }
+	.erreur-notee { grid-column: 1 / -1; }
+}

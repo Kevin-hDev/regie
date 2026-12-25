@@ -10,12 +10,16 @@ import { useLecteur } from '../../lecteur/useLecteur.ts';
 import { useTouches } from '../../lecteur/useTouches.ts';
 import { usePlateforme } from '../../plateforme/contexte.tsx';
 import type { Id } from '../../plateforme/contrat/Id.ts';
+import type { Reseau } from '../../plateforme/contrat/Reseau.ts';
 import type { VideoDetail } from '../../plateforme/contrat/VideoDetail.ts';
 import { useMelange } from '../../son/useMelange.ts';
 import { retourA } from '../../textes/retours.ts';
 import { horloge } from '../../textes/temps.ts';
 import * as T from '../../textes/video.ts';
 import { FICHIERS } from '../../textes/videos.ts';
+import { Figes } from './controle/Figes.tsx';
+import { VoletControle } from './controle/VoletControle.tsx';
+import { ZonesCachees } from './controle/ZonesCachees.tsx';
 import { VoletCouverture } from './couverture/VoletCouverture.tsx';
 import { EcranVideo } from './EcranVideo.tsx';
 import { VoletFichiers } from './fichiers/VoletFichiers.tsx';
@@ -49,6 +53,7 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 	const onglet: Onglet = estOnglet(demande) ? demande : premier;
 	const choisirOnglet = (nom: Onglet) => noterParametres({ onglet: nom });
 	const [historique, setHistorique] = useState(false);
+	const [zones, setZones] = useState<Reseau | null>(null);
 
 	const musique = useMusique(detail, onglet === 'musique');
 	const pose = usePose(fiche.id);
@@ -92,11 +97,21 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 		noterParametres({ retour: null });
 	}, [voulu, lecteur.pret, lecteur.panne]);
 
+	const montrer = (secondes: number) => { lecteur.pause(); lecteur.aller(secondes); };
+	// Un exemple d'erreur mène à sa seconde, même dans la vidéo déjà ouverte.
+	const instant = parametres.get('instant');
+	useEffect(() => {
+		if (instant === null || (adresse !== null && !lecteur.pret && !lecteur.panne)) return;
+		if (Number.isFinite(Number(instant))) montrer(Number(instant));
+		noterParametres({ instant: null });
+	}, [instant, adresse, lecteur.pret, lecteur.panne]);
+
 	const { brouillon, ouverte, montre } = retours;
 	const saisi = ouverte && brouillon !== null && brouillon.id === null;
 	const point = ouverte ? brouillon?.point : montre?.point;
 	const rendre = () => document.querySelector<HTMLTextAreaElement>('.saisie-retour textarea')?.focus();
 	const reperes = retours.liste.map((retour) => ({ cle: retour.id, instantS: retour.instant_s, nom: retourA(horloge(retour.instant_s), retour.texte), ouvert: retour.etat === 'ouvert', aller: () => { choisirOnglet('retours'); retours.montrer(retour); } }));
+	const figes = detail.controle?.figes ?? [];
 	const absence = <Message texte={FICHIERS[vue.fichier === 'present' ? 'aucun' : vue.fichier].quoiFaire} />;
 
 	return (
@@ -106,6 +121,7 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 				illisible={<Illisible travail={copie.travail} erreur={copie.erreur} preparer={copie.preparer} arreter={copie.arreter} recharger={lecteur.recharger} />}
 				quandTouche={saisi && !son ? (ou) => { retours.changer({ ...brouillon, point: ou }); rendre(); } : undefined}>
 				{lisible && !son && point && <PointImage point={point} deplacer={saisi ? (ou) => retours.changer({ ...brouillon, point: ou }) : undefined} rendre={rendre} />}
+				{lisible && !son && zones !== null && <ZonesCachees reseau={zones} />}
 			</Lecteur>
 			<aside className="inspecteur" aria-label={T.INSPECTEUR}>
 				<Onglets volet={volet} onglet={onglet} retours={vue.retours_ouverts} choisir={(nom) => { if (nom === 'musique') musique.choisir(null); choisirOnglet(nom); }} />
@@ -114,6 +130,7 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 					{onglet === 'couverture' && <VoletCouverture video={fiche.id} lecteur={lecteur} avecImage={lisible && avecImage && lecteur.pret} format={avecImage ? (mesures?.largeur && mesures.hauteur ? mesures.largeur / mesures.hauteur : lecteur.format) : null} posee={couverture} />}
 					{onglet === 'legende' && <VoletLegende detail={detail} />}
 					{onglet === 'retours' && <VoletRetours retours={retours} lisible={lisible} image={lisible && !son} />}
+					{onglet === 'controle' && <VoletControle detail={detail} ouvrirVolet={choisirOnglet} montrer={lisible ? montrer : null} zones={zones} poserZones={setZones} />}
 					{onglet === 'script' && <VoletScript detail={detail} demande={parametres.get('fichier')} />}
 					{onglet === 'fichiers' && (fichiers.length === 0 && !enPlace ? <Bandeau texte={FICHIERS[vue.fichier === 'present' ? 'aucun' : vue.fichier].quoiFaire} /> : <VoletFichiers detail={detail} regarde={fichier?.chemin ?? null} />)}
 				</div>
@@ -121,7 +138,7 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 			<Poignee nom={T.LARGEUR_VOLET} garde="inspecteur" variable="--inspecteur" zone=".inspecteur" vers="gauche" min={260} max={520} />
 			{lisible && fichier !== null && (
 				<>
-					<Bande detail={detail} lecteur={lecteur} reperes={reperes} musique={musique} adresses={adresses} cadre={cadre} gestes={gestes} fichier={fichier} images={images}
+					<Bande detail={detail} lecteur={lecteur} reperes={reperes} marques={!son && figes.length > 0 && <Figes video={fiche.id} figes={figes} dureeS={lecteur.dureeS} montrer={montrer} />} musique={musique} adresses={adresses} cadre={cadre} gestes={gestes} fichier={fichier} images={images}
 						voix={{ coupee: voixCoupee, couper: () => setVoixCoupee(!voixCoupee) }} montrerPartie={(id) => { musique.choisir(id); choisirOnglet('musique'); }} ouvrirVolet={choisirOnglet} ouvrirHistorique={() => setHistorique(true)} />
 					<Poignee nom={T.HAUTEUR_PISTES} garde="pistes" variable="--pistes-haut" zone=".pistes" vers="haut" min={120} max={560} />
 				</>

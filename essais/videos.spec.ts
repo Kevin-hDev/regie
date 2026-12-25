@@ -360,3 +360,13 @@ test('déposer un dossier : on montre ce qu’il contient avant de l’ajouter',
 	await expect(feuille).toHaveCount(0);
 	expect(demandes.at(-1)).toMatchObject({ type: 'ajouter_source' });
 });
+
+test('le filtre « il manque » propose le contrôle à passer', async ({ page }) => {
+	await banc(page, [video(1, { titre: 'Sans contrôle', manque: [{ quoi: 'controle', etape: 'finition', maintenant: true }] }), video(2, { titre: 'Contrôlée' })]);
+	await page.goto('/#/videos/toutes');
+	await expect(page.getByText('Contrôlée')).toBeVisible();
+	await page.getByRole('button', { name: 'Filtres' }).press('Enter');
+	await page.getByRole('menuitemcheckbox', { name: 'Contrôle à passer' }).press('Enter');
+	await expect(page.getByText('Contrôlée')).toHaveCount(0);
+	await expect(page.getByText('Sans contrôle').first()).toBeVisible();
+});

@@ -3,6 +3,7 @@ import { RechercheGlobale } from '../../coquille/RechercheGlobale.tsx';
 import { Zone } from '../../composants/Zone.tsx';
 import { useLecture } from '../../donnees/useLecture.ts';
 import { TITRES } from '../../textes/ecrans.ts';
+import { Comptes } from './Comptes.tsx';
 import { DossierRegie } from './DossierRegie.tsx';
 import { Dossiers } from './Dossiers.tsx';
 import { Etapes } from './Etapes.tsx';
@@ -17,6 +18,7 @@ export function Reglages() {
 				{donnees?.atelier && (
 					<div className="reglages">
 						<Dossiers sources={donnees.atelier.sources} />
+						<Comptes comptes={donnees.atelier.fiche.comptes} />
 						<Etapes listes={donnees.atelier.fiche.listes} vide={donnees.modeles.find(({ modele }) => modele === 'vide')?.liste} />
 						<DossierRegie demarrage={donnees} />
 						<Historique />

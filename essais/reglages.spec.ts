@@ -171,3 +171,12 @@ test('entre 2 et 12 étapes : au bord, la commande disparaît', async ({ page })
 	await expect(etapes.getByRole('button', { name: /^Retirer l'étape Courte/ })).toHaveCount(0);
 	await expect(etapes.getByRole('button', { name: 'Ajouter une étape' })).toHaveCount(1);
 });
+
+test('« Le contrôle passé » se demande à la sortie d’une étape, au clavier', async ({ page }) => {
+	const demandes = await banc(page);
+	await page.goto('/#/reglages');
+	await page.getByRole('region', { name: 'Étapes' }).getByRole('button', { name: /^Pour en sortir \(Finition\)/ }).press('Enter');
+	await page.getByRole('menuitemcheckbox', { name: 'Le contrôle passé' }).press('Enter');
+	await expect.poll(() => changees(demandes).length).toBe(1);
+	expect(changees(demandes)[0].listes[0].etapes[3]).toMatchObject({ nom: 'Finition', exigences: ['couverture', 'legende', 'controle'] });
+});

@@ -20,7 +20,7 @@ export function MenuFiltres({ vue, filtres, listes, sources }: { vue: Vue; filtr
 	const sections: Section[] = [
 		...(vue === 'finir' || vue === 'toutes' ? listes.map((liste) => ({ titre: listes.length > 1 ? `${FILTRE_ETAPE} : ${liste.nom}` : FILTRE_ETAPE, entrees: liste.etapes.map(({ id, nom }) => etape(`${liste.id}:${id}`, nom)) })) : []),
 		...(vue === 'toutes' ? [{ entrees: (['a_trier', 'publiee', 'abandonnee'] as const).map((type) => etape(type, ETAPES_FIXES[type])) }] : []),
-		...(vue === 'finir' || vue === 'toutes' ? [{ titre: FILTRE_MANQUE, entrees: (['video', 'script', 'couverture', 'legende'] as const).map((quoi) => ({ cle: quoi, texte: MANQUES[quoi], coche: filtres.manque.includes(quoi), faire: () => basculer('manque', filtres.manque, quoi) })) }] : []),
+		...(vue === 'finir' || vue === 'toutes' ? [{ titre: FILTRE_MANQUE, entrees: (['video', 'script', 'couverture', 'legende', 'controle'] as const).map((quoi) => ({ cle: quoi, texte: MANQUES[quoi], coche: filtres.manque.includes(quoi), faire: () => basculer('manque', filtres.manque, quoi) })) }] : []),
 		{ entrees: [{ cle: 'retours', texte: RETOURS_OUVERTS, coche: filtres.retours, faire: () => noterParametres({ retours: filtres.retours ? null : 'oui' }) }] },
 		...(sources.length > 1 ? [{ titre: FILTRE_DOSSIER, unSeul: true, entrees: [dossier(null, TOUS_LES_DOSSIERS), ...sources.map(({ id, nom }) => dossier(id, nom))] }] : []),
 		...(nombre === 0 ? [] : [{ entrees: [{ cle: 'effacer', texte: RETIRER_FILTRES, faire: effacerFiltres }] }]),

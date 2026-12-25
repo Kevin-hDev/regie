@@ -1,4 +1,4 @@
-// Les volets de la vidéo : les quatre du montage côte à côte, les deux autres dans un menu à côté.
+// Les volets de la vidéo : les quatre du montage côte à côte, les trois autres dans un menu à côté.
 import { Ellipsis } from 'lucide-react';
 import { Capsule } from '../../composants/Capsule.tsx';
 import { Menu } from '../../composants/Menu.tsx';
@@ -7,7 +7,7 @@ import * as T from '../../textes/video.ts';
 
 export type Onglet = keyof typeof T.ONGLETS;
 const COTE_A_COTE = ['musique', 'couverture', 'retours', 'legende'] as const;
-const AU_MENU = ['script', 'fichiers'] as const;
+const AU_MENU = ['controle', 'script', 'fichiers'] as const;
 const A_FAIRE = ['musique', 'couverture', 'legende'] as const;
 export const estOnglet = (nom: string | null): nom is Onglet => nom !== null && Object.hasOwn(T.ONGLETS, nom);
 

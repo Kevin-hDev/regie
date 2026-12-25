@@ -8,6 +8,7 @@ import { useLecture } from './donnees/useLecture.ts';
 import { Accueil } from './ecrans/accueil/Accueil.tsx';
 import { Bibliotheque } from './ecrans/bibliotheque/Bibliotheque.tsx';
 import { rayonDe } from './ecrans/bibliotheque/rayons.ts';
+import { Erreurs } from './ecrans/erreurs/Erreurs.tsx';
 import { AtelierRefuse } from './ecrans/lancement/AtelierRefuse.tsx';
 import { Lancement } from './ecrans/lancement/Lancement.tsx';
 import { Recherche } from './ecrans/recherche/Recherche.tsx';
@@ -24,6 +25,7 @@ function EcranDe({ route: { chemin, parametres } }: { route: Route }) {
 		if (estVue(vue)) return <Videos key={vue} vue={vue} />;
 	}
 	if (chemin === 'retours') return <Retours />;
+	if (chemin === 'erreurs') return <Erreurs />;
 	if (chemin === 'reglages') return <Reglages />;
 	if (chemin === 'recherche') return <Recherche texte={parametres.get('q') ?? ''} />;
 	const rayon = rayonDe(chemin);

@@ -19,6 +19,8 @@
 .inspecteur > .volet { padding: var(--e6); }
 .titre-ligne { display: flex; align-items: center; gap: var(--e2); }
 .titre-saisi { width: 100%; border: var(--trait) solid var(--filet-fort); border-radius: var(--rayon); background: var(--vide-image); padding: var(--e2) var(--e4); }
+.vers-controle { color: var(--accent-texte); text-align: start; }
+.vers-controle:hover { text-decoration: underline; }
 .voisines { display: flex; }
 .voisines button:disabled { opacity: .35; }
 .point-image { position: absolute; z-index: 2; width: var(--prise); height: var(--prise); margin: calc(var(--prise) / -2) 0 0 calc(var(--prise) / -2); border: var(--anneau) solid var(--manque); border-radius: 50%; box-shadow: var(--ombre-poignee); pointer-events: none; }

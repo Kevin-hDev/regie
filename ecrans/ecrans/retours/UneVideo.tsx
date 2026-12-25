@@ -1,5 +1,5 @@
 // Une vidéo et ses retours ouverts. Son détail n'est lu que lorsqu'elle approche de l'écran.
-import { Check } from 'lucide-react';
+import { Check, ShieldAlert } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Affiche } from '../../composants/Affiche.tsx';
 import { useAvis } from '../../composants/Avis.tsx';
@@ -14,14 +14,17 @@ import { usePlateforme } from '../../plateforme/contexte.tsx';
 import type { Retour } from '../../plateforme/contrat/Retour.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
+import { NE_PLUS_REFAIRE } from '../../textes/erreurs.ts';
 import { fr } from '../../textes/francais.ts';
 import * as T from '../../textes/retours.ts';
 import { horloge } from '../../textes/temps.ts';
+import { NePlusRefaire } from '../erreurs/NePlusRefaire.tsx';
 
 const auRetour = (video: string, retour: string) => lien(`video/${encodeURIComponent(video)}?onglet=retours&retour=${encodeURIComponent(retour)}`);
 
 export function UneVideo({ video }: { video: VideoVue }) {
 	const [vue, setVue] = useState(false);
+	const [refaire, setRefaire] = useState<Retour | null>(null);
 	const approche = useCallback((element: HTMLElement | null) => {
 		if (element === null) return;
 		const veille = new IntersectionObserver(([{ isIntersecting }]) => { if (isIntersecting) { setVue(true); veille.disconnect(); } }, { rootMargin: '300px' });
@@ -35,7 +38,7 @@ export function UneVideo({ video }: { video: VideoVue }) {
 	const dire = useAvis();
 	const fait = async (retour: Retour, bouton: HTMLElement) => {
 		// Le retour suivant est peut-être celui d'une autre vidéo.
-		const tous = [...document.querySelectorAll<HTMLElement>('.ses-retours li button')];
+		const tous = [...document.querySelectorAll<HTMLElement>('.ses-retours li .fait')];
 		const rang = tous.indexOf(bouton);
 		const rendre = garderClavier(bouton, [tous[rang + 1], tous[rang - 1]]);
 		try {
@@ -61,12 +64,14 @@ export function UneVideo({ video }: { video: VideoVue }) {
 									<span className="instant">{horloge(retour.instant_s)}</span>
 								</a>
 								<p className="texte-libre">{retour.texte}{retour.par === 'ia' && <span className="par-ia">{T.PAR_IA}</span>}</p>
-								<BoutonIcone icone={Check} nom={T.FAIT} onClick={({ currentTarget }) => void fait(retour, currentTarget)} />
+								<BoutonIcone icone={ShieldAlert} nom={NE_PLUS_REFAIRE} onClick={() => setRefaire(retour)} />
+								<BoutonIcone icone={Check} className="fait" nom={T.FAIT} onClick={({ currentTarget }) => void fait(retour, currentTarget)} />
 							</li>
 						))}
 					</ul>
 				</Zone>
 			</div>
+			{refaire && <NePlusRefaire depart={{ phrase: refaire.texte, exemple: { video: video.id, instant_s: refaire.instant_s }, verification: { type: 'a_regarder' } }} fermer={() => setRefaire(null)} />}
 		</li>
 	);
 }

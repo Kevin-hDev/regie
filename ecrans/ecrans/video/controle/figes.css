@@ -1,0 +1,9 @@
+/* Leur propre ligne, sous les secondes : une marque de retour et une image arrêtée au même instant s'attrapent toutes les deux. */
+.regle:has(.figes) { height: calc(2 * var(--prise)); }
+.regle:has(.figes) :is(.graduations, .repere) { bottom: auto; height: var(--prise); }
+.figes { position: absolute; inset: auto 0 0; height: var(--prise); }
+.fige { position: absolute; top: var(--e1); bottom: var(--e1); display: grid; place-items: center start; overflow: hidden; border: var(--trait) solid var(--manque-trait); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--manque) 18%, var(--pistes)); color: var(--manque); }
+.fige:hover { background: color-mix(in srgb, var(--manque) 32%, var(--pistes)); }
+.fige .icone { width: var(--icone-petite); height: var(--icone-petite); margin-inline-start: var(--e2); }
+.fige[data-actif] { opacity: .5; }
+.fige[data-actif]:is(:hover, :focus-visible) { opacity: 1; }

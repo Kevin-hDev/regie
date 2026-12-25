@@ -24,6 +24,9 @@ export const lien = (chemin: string): string => `#/${chemin}`;
 
 export const lienVideo = (id: string, onglet?: string, fichier?: string): string => lien(`video/${encodeURIComponent(id)}${onglet === undefined ? '' : `?onglet=${onglet}`}${fichier === undefined ? '' : `&fichier=${encodeURIComponent(fichier)}`}`);
 
+/** La vidéo, placée à cette seconde. */
+export const lienInstant = (id: string, secondes: number): string => `${lienVideo(id)}?instant=${secondes}`;
+
 export const aller = (adresse: string): void => { location.hash = adresse; };
 
 /** Change d'écran à la place du pas en cours du retour arrière. */

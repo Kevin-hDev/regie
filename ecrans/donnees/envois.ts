@@ -4,7 +4,7 @@ import type { Id } from '../plateforme/contrat/Id.ts';
 
 const files = new Map<Id, Promise<unknown>>();
 
-/** video null : aucune en particulier, ça part tout de suite. */
+/** video null : aucune en particulier, ça part tout de suite. Les comptes, écrits d'un bloc, ont aussi leur file (`useComptes`). */
 export function aSonTour<T>(video: Id | null, faire: () => Promise<T>): Promise<T> {
 	if (video === null) return faire();
 	const tour = (files.get(video) ?? Promise.resolve()).then(faire);

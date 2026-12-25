@@ -15,3 +15,15 @@
 .saisie { flex: 1 1 10rem; min-height: var(--commande); padding: 0 var(--e4); border: var(--trait) solid var(--filet); border-radius: var(--rayon); background: transparent; }
 .prise { display: flex; cursor: grab; color: var(--encre-3); touch-action: none; }
 .vide-rond { width: var(--commande); }
+.comptes { display: grid; gap: var(--e8); }
+.reglages-compte > li { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) auto; }
+.reglages-compte > li > * { min-width: 0; overflow-wrap: anywhere; }
+.reglages-compte .interrupteur > span { min-width: 0; }
+.feuille-compte { display: grid; gap: var(--e6); }
+.feuille-compte .limites { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--e5); }
+.feuille-compte .reglage { grid-template-columns: 6.5em minmax(0, 1fr) 6.5em; }
+.genre-compte { display: grid; gap: var(--e3); }
+@media (max-width: 600px) {
+	.reglages-compte > li { grid-template-columns: minmax(0, 1fr) auto; }
+	.reglages-compte > li > .discret { grid-column: 1; grid-row: 2; }
+}

@@ -5,7 +5,9 @@ import { BoutonIcone } from '../../../composants/Bouton.tsx';
 import { chezLesVoisines, garderClavier } from '../../../composants/clavier.ts';
 import { Etat } from '../../../composants/Etat.tsx';
 import { Menu } from '../../../composants/Menu.tsx';
+import { NePlusRefaire } from '../../erreurs/NePlusRefaire.tsx';
 import type { Retour } from '../../../plateforme/contrat/Retour.ts';
+import { NE_PLUS_REFAIRE } from '../../../textes/erreurs.ts';
 import { fr } from '../../../textes/francais.ts';
 import * as T from '../../../textes/retours.ts';
 import { horloge } from '../../../textes/temps.ts';
@@ -14,6 +16,7 @@ import type { Retours } from './useRetours.ts';
 
 export function UnRetour({ retour, retours }: { retour: Retour; retours: Retours }) {
 	const [repondre, setRepondre] = useState(false);
+	const [refaire, setRefaire] = useState(false);
 	const ligne = useRef<HTMLLIElement>(null);
 	const ouvert = retour.etat === 'ouvert';
 	const geste = (texte: string, faire: () => void) => ({ cle: texte, texte, faire });
@@ -31,11 +34,13 @@ export function UnRetour({ retour, retours }: { retour: Retour; retours: Retours
 				<Menu nom={T.ACTIONS} icone={Ellipsis} sections={[{ entrees: [
 					geste(T.CORRIGER, () => retours.corriger(retour)),
 					...(ouvert ? [geste(T.FAIT_AVEC, () => setRepondre(true)), geste(T.CLORE, () => void retours.passer(retour, 'clos'))] : [geste(T.ROUVRIR, () => void retours.passer(retour, 'ouvert'))]),
+					geste(NE_PLUS_REFAIRE, () => setRefaire(true)),
 					geste(T.RETIRER, () => void retours.retirer(retour, garderClavier(ligne.current!, [...chezLesVoisines(ligne.current!, '.bouton-menu'), document.querySelector<HTMLElement>('.volet-retours .ecrire')]))),
 				] }]} />
 			</div>
 			{retour.reponse !== null && <p className="reponse texte-libre"><span className="discret">{fr(`${T.REPONSE} : `)}</span>{retour.reponse}</p>}
 			{repondre && <Reponse enCours={retours.enCours} fermer={() => setRepondre(false)} valider={(reponse) => retours.repondre(retour, reponse)} />}
+			{refaire && <NePlusRefaire depart={{ phrase: retour.texte, exemple: { video: retours.video, instant_s: retour.instant_s }, verification: { type: 'a_regarder' } }} fermer={() => setRefaire(false)} />}
 		</li>
 	);
 }

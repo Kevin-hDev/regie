@@ -7,29 +7,14 @@ import { Menu } from '../../composants/Menu.tsx';
 import { useTirer } from '../../composants/useTirer.ts';
 import { useAction } from '../../donnees/useAction.ts';
 import { useAnnulation } from '../../donnees/useAnnulation.ts';
-import { ETAPES_MAX, ETAPES_MIN, LISTES_MAX, NOM_CARACTERES } from '../../plateforme/contrat/bornes.ts';
+import { ETAPES_MAX, ETAPES_MIN, LISTES_MAX } from '../../plateforme/contrat/bornes.ts';
 import type { Exigence } from '../../plateforme/contrat/Exigence.ts';
 import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
 import { fr } from '../../textes/francais.ts';
 import { AIDE_ETAPES, AJOUTER_ETAPE, AJOUTER_LISTE, AU_MOINS, AU_PLUS, ETAPES, ETAPES_CHANGEES, EXIGENCES, NOM_LISTE, NOUVELLE_ETAPE, NOUVELLE_LISTE, POUR_SORTIR, descendre, exigences, monter, nomEtapeSaisie, retirerEtape, retirerListe } from '../../textes/reglages.ts';
 import { basculerExigence, changerEtapes, changerListe, deplacer } from './modifierListes.ts';
-
-/** Un nom qui s'enregistre en quittant le champ ou avec Entrée ; vide, il revient à ce qu'il était. Échap aussi. */
-function Saisie({ nom, valeur, quand }: { nom: string; valeur: string; quand: (valeur: string) => void }) {
-	return (
-		<input className="saisie" type="text" autoComplete="off" maxLength={NOM_CARACTERES} aria-label={fr(nom)} defaultValue={valeur}
-			onBlur={({ target }) => {
-				const saisi = target.value.trim();
-				if (saisi === '') target.value = valeur;
-				else if (saisi !== valeur) quand(saisi);
-			}}
-			onKeyDown={({ key, currentTarget }) => {
-				if (key === 'Escape') currentTarget.value = valeur;
-				if (key === 'Enter' || key === 'Escape') currentTarget.blur();
-			}} />
-	);
-}
+import { Saisie } from './Saisie.tsx';
 
 /** `vide` : la liste de départ que Régie propose pour une nouvelle liste. */
 export function Etapes({ listes, vide }: { listes: ListeEtapes[]; vide: ListeEtapes | undefined }) {
@@ -72,7 +57,7 @@ export function Etapes({ listes, vide }: { listes: ListeEtapes[]; vide: ListeEta
 			{listes.map((liste) => (
 				<div className="liste-etapes" key={liste.id} role="group" aria-label={fr(liste.nom)}>
 					<div className="liste-tete">
-						<Saisie key={`${liste.nom}-${refus}`} nom={NOM_LISTE} valeur={liste.nom} quand={(nom) => changer(changerListe(listes, liste.id, (avant) => ({ ...avant, nom })))} />
+						<Saisie nom={NOM_LISTE} valeur={liste.nom} refus={refus} quand={(nom) => changer(changerListe(listes, liste.id, (avant) => ({ ...avant, nom })))} />
 						{listes.length > 1 && <BoutonIcone icone={Trash2} nom={retirerListe(liste.nom)} onClick={({ currentTarget }) => retirer(currentTarget.closest('.liste-etapes')!, listes.filter(({ id }) => id !== liste.id))} />}
 					</div>
 					<ol className="rangees">
@@ -85,7 +70,7 @@ export function Etapes({ listes, vide }: { listes: ListeEtapes[]; vide: ListeEta
 							return (
 								<li key={etape.id} data-cible={`${liste.id}:${rang}`} data-vise={tirage?.sur === `${liste.id}:${rang}` || undefined}>
 									<span className="prise" aria-hidden onPointerDown={(evenement) => prendre(evenement, { liste: liste.id, rang })}><GripVertical className="icone petite" /></span>
-									<Saisie key={`${etape.nom}-${refus}`} nom={nomEtapeSaisie(rang + 1)} valeur={etape.nom} quand={(nom) => changer(changerEtapes(listes, liste.id, (etapes) => etapes.map((une) => (une.id === etape.id ? { ...une, nom } : une))))} />
+									<Saisie nom={nomEtapeSaisie(rang + 1)} valeur={etape.nom} refus={refus} quand={(nom) => changer(changerEtapes(listes, liste.id, (etapes) => etapes.map((une) => (une.id === etape.id ? { ...une, nom } : une))))} />
 									<Menu nom={`${POUR_SORTIR} (${etape.nom})`} texte={exigences(etape.exigences)}
 										sections={[{ titre: POUR_SORTIR, entrees: (Object.keys(EXIGENCES) as Exigence[]).map((une) => ({ cle: une, texte: EXIGENCES[une], coche: etape.exigences.includes(une), faire: () => changer(changerEtapes(listes, liste.id, (etapes) => etapes.map((autre) => (autre.id === etape.id ? { ...autre, exigences: basculerExigence(autre.exigences, une) } : autre)))) })) }]} />
 									{rang > 0 ? <BoutonIcone icone={ArrowUp} className="fleche" nom={monter(etape.nom)} onClick={({ currentTarget }) => bouger(rang - 1, currentTarget)} /> : <span className="vide-rond" />}

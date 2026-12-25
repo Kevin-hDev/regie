@@ -7,18 +7,20 @@ import { useAvis } from '../../composants/Avis.tsx';
 import { Infobulle } from '../../composants/Infobulle.tsx';
 import { Menu } from '../../composants/Menu.tsx';
 import { Ecran } from '../../coquille/Ecran.tsx';
-import { aller, lienVideo } from '../../coquille/route.ts';
+import { aller, lienVideo, noterParametres } from '../../coquille/route.ts';
 import { useAction } from '../../donnees/useAction.ts';
 import { useAnnulation } from '../../donnees/useAnnulation.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
 import { NOM_CARACTERES } from '../../plateforme/contrat/bornes.ts';
 import type { VideoDetail } from '../../plateforme/contrat/VideoDetail.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
+import { OUVRIR } from '../../textes/controle.ts';
 import { fr } from '../../textes/francais.ts';
 import * as T from '../../textes/video.ts';
 import { nomEtape } from '../../textes/videos.ts';
 import { sectionsEtapes, useClassement } from '../videos/classement.ts';
 import { CLE_ORDRE } from '../videos/ordre.ts';
+import { reponseDe } from './controle/reponse.ts';
 
 /** L'ordre de la liste d'où l'on vient ; à défaut, celui de toutes les vidéos. */
 function ordreVu(id: string, toutes: string[]): string[] {
@@ -69,20 +71,28 @@ function Titre({ video, titre }: { video: string; titre: string }) {
 	);
 }
 
-export function EcranVideo({ detail: { fiche, vue }, children }: { detail: VideoDetail; children: ReactNode }) {
+/** Ce que l'étape demande ; quand elle ne demande plus rien, la réponse du contrôle, qui ouvre son volet. */
+function CeQuiManque({ detail: { fiche, vue, controle } }: { detail: VideoDetail }) {
+	const manque = vue.manque.filter(({ maintenant }) => maintenant).map(({ quoi }) => quoi);
+	if (manque.length > 0) return <p className="coupe">{fr(T.ilManque(manque))}</p>;
+	if (vue.fichier !== 'present' || fiche.etape.type !== 'en_cours' || controle === null) return null;
+	return <Infobulle texte={OUVRIR}><button type="button" className="vers-controle" onClick={() => noterParametres({ onglet: 'controle' })}>{fr(reponseDe(controle).texte)}</button></Infobulle>;
+}
+
+export function EcranVideo({ detail, children }: { detail: VideoDetail; children: ReactNode }) {
+	const { fiche, vue } = detail;
 	const demarrage = useLecture({ type: 'demarrage' }).donnees;
 	const videos = useLecture({ type: 'videos' }).donnees;
 	const listes = demarrage?.atelier?.fiche.listes ?? [];
 	const ordre = ordreVu(fiche.id, videos?.map(({ id }) => id) ?? []);
 	const rang = ordre.indexOf(fiche.id);
-	const manque = vue.manque.filter(({ maintenant }) => maintenant).map(({ quoi }) => quoi);
 	const { classer } = useClassement([vue], listes);
 	const sections = sectionsEtapes(listes, (etape) => void classer([fiche.id], etape), { actuelle: fiche.etape, fins: ['a_trier', 'publiee', 'abandonnee'] });
 	const voisine = (pas: number) => aller(lienVideo(ordre[rang + pas]));
 	const entete = (
 		<>
 			<Titre video={fiche.id} titre={fiche.titre} />
-			{manque.length > 0 && <p className="coupe">{fr(T.ilManque(manque))}</p>}
+			<CeQuiManque detail={detail} />
 		</>
 	);
 	const outils = (

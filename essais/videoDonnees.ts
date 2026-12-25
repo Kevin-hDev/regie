@@ -44,7 +44,7 @@ export type Banc = { demandes: Action[]; annoncer: (evenement: Evenement) => Pro
 export async function banc(page: Page, reponses: Parameters<typeof bancJoue>[1], refus: { [T in Action['type']]?: Erreur } = {}): Promise<Banc> {
 	fabriquer();
 	const vues = typeof reponses.video === 'object' && reponses.video !== null ? [(reponses.video as VideoDetail).vue] : [];
-	const demandes = await bancJoue(page, { demarrage: demarrage(ATELIER), videos: vues, travaux: [], onde: [], bibliotheque: [], historique: [], ...reponses }, refus);
+	const demandes = await bancJoue(page, { demarrage: demarrage(ATELIER), videos: vues, travaux: [], onde: [], bibliotheque: [], historique: [], lecons: [], ...reponses }, refus);
 	await page.route('**/m/**', (route) => {
 		const nom = new URL(route.request().url()).pathname.split('/').at(-1)!;
 		const corps = nom === 'illisible.mp4' ? Buffer.from('pas une video') : readFileSync(`${DOSSIER}/${nom}`);

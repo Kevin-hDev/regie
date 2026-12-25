@@ -8,7 +8,7 @@ import { cleDe } from './cles.ts';
 import { creerClient, reprendre } from './client.ts';
 import { poserEtape, relire } from './relecture.ts';
 
-const CLES = [['demarrage'], ['videos'], ['video', 'a'], ['video', 'a', 'texte', 's.md'], ['video', 'b'], ['historique'], ['rechercher', 'pain'], ['bibliotheque'], ['element', 'e'], ['travaux']];
+const CLES = [['demarrage'], ['videos'], ['video', 'a'], ['video', 'a', 'texte', 's.md'], ['video', 'b'], ['historique'], ['rechercher', 'pain'], ['bibliotheque'], ['element', 'e'], ['travaux'], ['lecons']];
 
 function rempli() {
 	const client = creerClient();
@@ -17,10 +17,10 @@ function rempli() {
 }
 const perimees = (client: ReturnType<typeof creerClient>) => CLES.filter((cle) => client.getQueryState(cle)?.isInvalidated).map((cle) => cle.join('/'));
 
-test('une vidéo qui change relit la liste, sa fiche, ses textes, l’historique, la recherche et où servent les éléments', () => {
+test('une vidéo qui change relit la liste, sa fiche, ses textes, l’historique, la recherche, où servent les éléments et combien de fois une erreur est revenue', () => {
 	const client = rempli();
 	relire(client, { type: 'videos', videos: ['a'] });
-	assert.deepEqual(perimees(client), ['videos', 'video/a', 'video/a/texte/s.md', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e']);
+	assert.deepEqual(perimees(client), ['videos', 'video/a', 'video/a/texte/s.md', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e', 'lecons']);
 	client.clear();
 });
 
@@ -31,20 +31,23 @@ test('la bibliothèque qui change ne relit qu’elle, l’historique, la recherc
 	client.clear();
 });
 
-test('videos null relit tout, sauf l’onde d’un fichier qui n’a pas bougé', () => {
+test('videos null relit tout, sauf l’onde et les images d’un fichier qui n’a pas bougé', () => {
 	const client = rempli();
 	const onde = [...cleDe({ type: 'onde', video: 'a', chemin: 'film.mp4' }), '12 lundi'];
+	const planche = [...cleDe({ type: 'planche', video: 'a' }), '12 lundi'];
 	client.setQueryData(onde, [1]);
+	client.setQueryData(planche, []);
 	relire(client, { type: 'videos', videos: null });
 	assert.equal(perimees(client).length, CLES.length);
 	assert.equal(client.getQueryState(onde)?.isInvalidated, false);
+	assert.equal(client.getQueryState(planche)?.isInvalidated, false);
 	client.clear();
 });
 
-test('atelier relit le démarrage, les vidéos, l’historique, la recherche et la bibliothèque', () => {
+test('atelier relit le démarrage, les vidéos, l’historique, la recherche, la bibliothèque et les erreurs à ne plus refaire', () => {
 	const client = rempli();
 	relire(client, { type: 'atelier' });
-	assert.deepEqual(perimees(client), ['demarrage', 'videos', 'video/a', 'video/a/texte/s.md', 'video/b', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e']);
+	assert.deepEqual(perimees(client), ['demarrage', 'videos', 'video/a', 'video/a/texte/s.md', 'video/b', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e', 'lecons']);
 	client.clear();
 });
 

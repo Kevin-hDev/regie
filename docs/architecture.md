@@ -130,7 +130,7 @@ exemple-garde/<date>/         ce que l'utilisateur y avait mis, ou remplacé
 8. **Travaux longs** : tous dans un même registre, qui sait les arrêter et attendre leur fin.
 9. **Erreurs** : une phrase simple qui dit pourquoi et quoi faire. Le détail va au journal, avec l'identifiant de l'opération, sans chemin ni nom de fichier.
 10. **Bibliothèque** : un élément porte les 40 premiers caractères de l'empreinte de son fichier : le même fichier ajouté deux fois, ici ou sur un autre ordinateur, est le même élément. Retirer un élément ou une preuve n'efface que sa fiche : l'annulation retrouve le fichier. Régie dit ce que la licence notée exige, jamais « tu as le droit ». La recherche générale trouve un élément par son titre, son auteur et ses étiquettes, après les vidéos ; `TROUVAILLES_MAX` borne l'ensemble.
-11. **Écrans** : chaque zone a ses quatre états (vide, en cours, en erreur, avec contenu). Tout se fait au clavier.
+11. **Écrans** : chaque zone a ses quatre états (vide, en cours, en erreur, avec contenu). Tout se fait au clavier. « Prête » ne se décide qu'à un endroit, `ecrans/video/controle/reponse.ts` : un point pas encore vérifié compte comme ce qui manque. Les comptes partent tous ensemble vers le moteur : `ecrans/reglages/useComptes.ts` les relit juste avant chaque envoi, un geste après l'autre.
 
 ## La musique d'une vidéo
 

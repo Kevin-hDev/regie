@@ -10,7 +10,7 @@ const video = (rang: number, etape: VideoVue['etape'], retours_ouverts = 0): Vid
 const EN_COURS = { type: 'en_cours', liste: 'l', etape: 'e' } as const;
 const VIDEOS = [video(1, { type: 'a_trier' }), video(2, EN_COURS, 2), video(3, EN_COURS, 1), video(4, { type: 'publiee' })];
 const TRAVAUX: Travail[] = [{ id: 't', genre: 'mesurer', video: 'v1', etat: { type: 'en_cours', part: 0.4 } }];
-const ATELIER = { fiche: { version: 1, id: 'a', revision: 1, listes: [], sources: [], cree_le: '' }, exemple: false, lieu: 'l', sources: [] };
+const ATELIER = { fiche: { version: 1, id: 'a', revision: 1, listes: [], sources: [], comptes: [], lecons: [], cree_le: '' }, exemple: false, lieu: 'l', sources: [] };
 
 const banc = (page: Page, { atelier = ATELIER as object | null, videos = VIDEOS, travaux = TRAVAUX } = {}) =>
 	bancJoue(page, { demarrage: demarrage(atelier), videos, travaux, annuler: { id: 'x', le: '', quoi: 'Retour ajouté', video: null, par: 'utilisateur', annulable: false } });
@@ -21,7 +21,7 @@ test('la barre montre ses rubriques, leurs nombres et les travaux', async ({ pag
 	const erreurs = suivreErreurs(page);
 	await banc(page);
 	await page.goto('/');
-	await expect(barre(page).getByRole('link')).toHaveText(['Accueil', 'À trier1', 'À finir2', 'Toutes', 'Publiées', 'Retours3', 'Musiques', 'Bruitages', 'Images', 'Réglages']);
+	await expect(barre(page).getByRole('link')).toHaveText(['Accueil', 'À trier1', 'À finir2', 'Toutes', 'Publiées', 'Retours3', 'Musiques', 'Bruitages', 'Images', 'Erreurs à ne plus refaire', 'Réglages']);
 	await expect(barre(page).getByRole('list', { name: 'Travaux en cours' })).toContainText('40');
 	await expect(page.getByRole('heading', { name: 'Accueil' })).toBeVisible();
 	await capture(page, 'coquille-ouverte');
@@ -35,7 +35,7 @@ test('la barre montre ses rubriques, leurs nombres et les travaux', async ({ pag
 test('sans rien à trier ni travail, leurs places disparaissent', async ({ page }) => {
 	await banc(page, { videos: [], travaux: [] });
 	await page.goto('/');
-	await expect(barre(page).getByRole('link')).toHaveText(['Accueil', 'À finir', 'Toutes', 'Publiées', 'Retours', 'Musiques', 'Bruitages', 'Images', 'Réglages']);
+	await expect(barre(page).getByRole('link')).toHaveText(['Accueil', 'À finir', 'Toutes', 'Publiées', 'Retours', 'Musiques', 'Bruitages', 'Images', 'Erreurs à ne plus refaire', 'Réglages']);
 	await expect(page.getByRole('list', { name: 'Travaux en cours' })).toHaveCount(0);
 });
 
