@@ -74,7 +74,7 @@ impl Programmes {
 }
 
 pub(crate) fn whisper_absent() -> Erreur {
-    refus(CodeErreur::ProgrammeAbsent, "Il manque whisper.cpp, le programme qui écoute les paroles. Installe-le, puis relance Régie.")
+    refus(CodeErreur::ProgrammeAbsent, "Il manque whisper.cpp, le programme qui écoute les paroles. Il vient avec Régie : réinstalle-la.")
 }
 
 pub(crate) fn curl_absent() -> Erreur {
@@ -82,7 +82,7 @@ pub(crate) fn curl_absent() -> Erreur {
 }
 
 fn absent() -> Erreur {
-    refus(CodeErreur::ProgrammeAbsent, "Il manque FFmpeg, le programme qui lit et convertit les vidéos. Installe-le, puis relance Régie.")
+    refus(CodeErreur::ProgrammeAbsent, "Il manque FFmpeg, le programme qui lit et convertit les vidéos. Il vient avec Régie : réinstalle-la.")
 }
 
 fn commande(programme: Option<&Path>) -> Option<Command> {

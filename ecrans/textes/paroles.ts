@@ -19,7 +19,7 @@ export const PEUT_SE_TROMPER = "Relis ensuite : l'écoute se trompe parfois, sur
 export const LANGUE = 'Langue parlée';
 export const LANGUE_SEULE = 'Reconnue toute seule';
 export const LANGUES: Record<Langue, string> = { fr: 'Français', en: 'Anglais', es: 'Espagnol', de: 'Allemand', it: 'Italien', pt: 'Portugais', nl: 'Néerlandais', pl: 'Polonais', ro: 'Roumain', tr: 'Turc', ru: 'Russe', uk: 'Ukrainien', ar: 'Arabe', hi: 'Hindi' };
-export const SANS_PROGRAMME = 'Il manque whisper.cpp, le programme qui écoute les paroles. Installe-le, puis relance Régie.';
+export const SANS_PROGRAMME = 'Il manque whisper.cpp, le programme qui écoute les paroles. Il vient avec Régie : réinstalle-la.';
 export const sansEcoute = (empeche: SansEcoute): string => (empeche.type === 'sans_son' ? "Cette vidéo n'a pas de son : il n'y a rien à écouter." : fichierAbsent(empeche.etat));
 
 // Le modèle

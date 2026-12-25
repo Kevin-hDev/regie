@@ -15,7 +15,7 @@ export const REFUS = {
 	sonIllisible: refus('fichier_illisible', "Ce fichier ne se lit pas : il est abîmé, ou pas fini d'écrire. Vérifie-le dans un autre lecteur."),
 	pasUneImage: refus('fichier_illisible', "Ce fichier n'est pas une image JPEG, PNG ou WebP lisible."),
 	dejaPosee: refus('demande_invalide', 'Cette musique est déjà posée, avec ces réglages. Change quelque chose avant de la reposer.'),
-	sansProgramme: refus('programme_absent', 'Il manque whisper.cpp, le programme qui écoute les paroles. Installe-le, puis relance Régie.'),
+	sansProgramme: refus('programme_absent', 'Il manque whisper.cpp, le programme qui écoute les paroles. Il vient avec Régie : réinstalle-la.'),
 	sansModele: refus('introuvable', 'Il manque le modèle qui écoute. Télécharge-le dans Réglages, puis recommence.'),
 	phraseChangee: refus('change_ailleurs', 'Cette phrase a changé entre-temps. Relis-la, puis recommence.'),
 	autreFichier: refus('fichier_illisible', "Ce fichier n'est pas le modèle attendu. Choisis ggml-large-v3-turbo.bin, ou télécharge-le."),

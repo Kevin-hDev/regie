@@ -109,14 +109,14 @@ fn changee_ailleurs_une_ecoute_ne_s_annule_plus() {
 
 #[test]
 fn ce_qui_manque_se_nomme() {
-    let whisper = "Il manque whisper.cpp, le programme qui écoute les paroles. Installe-le, puis relance Régie.";
+    let whisper = "Il manque whisper.cpp, le programme qui écoute les paroles. Il vient avec Régie : réinstalle-la.";
     assert_eq!(refuse(Scene::avec(|p| p.whisper = None).ecouter(), whisper), CodeErreur::ProgrammeAbsent);
     let sans_modele = Scene::sans_modele();
     assert_eq!(refuse(sans_modele.ecouter(), "Il manque le modèle qui écoute. Télécharge-le dans Réglages, puis recommence."), CodeErreur::Introuvable);
     let sans_ffmpeg = Scene::avec(|p| p.ffmpeg = None);
     fs::create_dir_all(sans_ffmpeg.banc.chemin("ordi/modeles")).unwrap();
     fs::write(sans_ffmpeg.modele(""), contenu_du_modele()).unwrap();
-    assert_eq!(refuse(sans_ffmpeg.ecouter(), "Il manque FFmpeg, le programme qui lit et convertit les vidéos. Installe-le, puis relance Régie."), CodeErreur::ProgrammeAbsent);
+    assert_eq!(refuse(sans_ffmpeg.ecouter(), "Il manque FFmpeg, le programme qui lit et convertit les vidéos. Il vient avec Régie : réinstalle-la."), CodeErreur::ProgrammeAbsent);
     // Un programme retiré depuis l'ouverture de Régie.
     let scene = Scene::prete();
     fs::remove_file(scene.faux("whisper-cli")).unwrap();

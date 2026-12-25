@@ -18,6 +18,8 @@ pub enum Evenement {
     Envoi,
     /// La porte des IA s'est ouverte, fermée, ou vient de servir.
     PorteIa,
+    /// Un numéro plus récent vient d'être lu.
+    Version,
     /// Une IA vient d'écrire : de quoi le dire, et l'annuler.
     ParIa { quoi: String, video: Option<Id>, action: Id },
     Travail { travail: Travail },

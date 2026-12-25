@@ -31,6 +31,7 @@ mod retours;
 mod sorties;
 mod travaux;
 mod verifier;
+mod version;
 mod vues;
 
 pub use actions::Action;
@@ -63,4 +64,5 @@ pub use reseaux::*;
 pub use retours::*;
 pub use sorties::*;
 pub use travaux::*;
+pub use version::*;
 pub use vues::*;

@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { Zone } from './composants/Zone.tsx';
 import { AvisIa } from './coquille/AvisIa.tsx';
+import { AvisVersion } from './coquille/AvisVersion.tsx';
 import { Barriere } from './coquille/Barriere.tsx';
 import { Coquille } from './coquille/Coquille.tsx';
 import { Raccourcis } from './coquille/Raccourcis.tsx';
@@ -73,6 +74,7 @@ export function App() {
 			</Coquille>
 			<Raccourcis />
 			<AvisIa />
+			<AvisVersion />
 			<Depot />
 			<FeuilleEnvoi />
 		</>

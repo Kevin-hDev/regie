@@ -60,6 +60,7 @@ fn ouvrir(appli: &AppHandle) -> Result<(), Erreur> {
         .map_err(|_| panne("L'ordinateur n'a plus de quoi lancer Régie. Ferme quelques applis, puis recommence."))?;
     // Une fois la fermeture prête : elle seule referme cette porte.
     regie.reprendre_porte_ia();
+    regie.chercher_version();
     appli.manage(regie);
     appli.manage(fermeture);
     let montree = appli.get_webview_window("main").map(|f| f.show());

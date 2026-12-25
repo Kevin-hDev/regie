@@ -15,7 +15,7 @@ ecrans/             React ; plateforme/ est la seule porte vers le reste
 ecrans/plateforme/contrat/   types et limites, fabriqués avec `cargo test -p regie-formats` ; ne se modifie pas à la main
 essais/             Playwright, contre le banc
 exemple/            les vidéos, les sons et l'image de l'exemple, embarqués dans l'appli ; se refont avec `node verifs/fabriquer-exemple.mjs`
-verifs/             contrôles du dépôt
+verifs/             contrôles du dépôt, et `licences.mjs` qui relève à la construction les licences livrées
 ```
 
 Les dépendances vont dans un seul sens : écrans → appli → commandes → formats. `ia` ne dépend que de `formats`, et `appli` seule s'en sert. *Une IA branchée n'ouvre jamais l'atelier elle-même : elle demande à Régie.*
@@ -42,13 +42,15 @@ impl Regie {
     pub fn avec_programme_ia(self, programme: PathBuf) -> Self;
     /// Une fois au lancement : rouvre la porte des IA si l'utilisateur l'avait laissée ouverte.
     pub fn reprendre_porte_ia(self: &Arc<Self>);
+    /// Une fois au lancement : demande la dernière version, si l'utilisateur le veut. L'appli l'appelle, le banc jamais : un essai ne contacte pas GitHub.
+    pub fn chercher_version(self: &Arc<Self>);
     /// Vérifie la demande, l'exécute, rend la réponse qui porte le même nom.
     pub fn agir(&self, action: Action) -> Result<Reponse, Erreur>;
     /// Un dossier ou des fichiers que l'utilisateur vient de choisir ou de déposer. Rend les `lieu` à redonner dans une action.
     pub fn autoriser(&self, lieux: &[PathBuf]) -> Result<Vec<String>, Erreur>;
     /// Le fichier derrière une adresse de média, ou un refus.
     pub fn media(&self, adresse: &str) -> Result<PathBuf, Erreur>;
-    /// Le chemin réel de ce que l'utilisateur veut montrer ou glisser dehors : fichier d'une vidéo, morceau ou preuve de la bibliothèque.
+    /// Le chemin réel de ce que l'utilisateur veut montrer ou glisser dehors : fichier d'une vidéo, morceau ou preuve de la bibliothèque, journal (`Cible::Journal`, qui se montre mais ne se transforme, ne s'envoie et ne se jette pas : ces gestes traitent des vidéos et des sons).
     pub fn montrable(&self, cible: &Cible) -> Result<PathBuf, Erreur>;
     pub fn ecouter(&self, oreille: Box<dyn Fn(Evenement) + Send + Sync>);
     /// Arrête les travaux, attend leur fin (5 s au plus), rend le verrou.
@@ -252,6 +254,11 @@ IA ⇄ regie --ia <porte.json> (crates/ia)  ⇄  127.0.0.1  ⇄  commandes/porte
 - **Le branchement ne garde rien** : `porte.json` est relu à chaque demande. *Régie se ferme et se rouvre sans que l'utilisateur ait à relancer son IA.*
 - **Deux époques de la norme sont servies**, sans réglage : jusqu'à `2025-11-25`, la conversation s'ouvre par `initialize` ; depuis `2026-07-28`, chaque demande dit sa version. La sortie standard ne porte que des réponses.
 - **`crates/ia/src/outils.json` est écrit à la main**, et un essai le tient égal à `DemandeIa` : noms, champs, obligatoires, valeurs permises.
+
+## La nouvelle version et les licences
+
+- **`commandes/versions.rs` prévient, et ne télécharge ni n'installe rien** : au lancement, une fois par jour au plus, `curl` lit vers quelle adresse la page des versions renvoie. Seule une adresse exacte `…/releases/tag/va.b.c` est crue. *La réponse vient du réseau : rien d'autre que trois nombres ne doit en sortir.* La demande est notée avant de partir, *pour qu'une coupure ne la répète pas à chaque lancement*, et toute panne se tait à l'écran (`version_non_lue` au journal). L'avis (`coquille/AvisVersion.tsx`) suit ce que le moteur a lu, et l'écran retient la version déjà dite : *la recherche part avant que la fenêtre écoute, une annonce seule se perdrait.*
+- **`verifs/licences.mjs` écrit `ecrans/public/licences.txt` à chaque `npm run build`** : les briques réellement liées (`cargo metadata` depuis `regie-appli`, `package-lock.json` sans les outils de développement), la police, les programmes livrés. Une brique sans fichier de licence reçoit le texte de `verifs/licences-types/` ; sans texte type, la construction s'arrête. *Une liste écrite à la main vieillit à la première mise à jour.*
 
 ## Vérifier
 

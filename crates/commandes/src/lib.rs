@@ -50,6 +50,7 @@ mod sources;
 mod textes;
 mod travaux;
 mod verrou;
+mod versions;
 mod videos;
 mod vues;
 
@@ -112,6 +113,7 @@ pub struct Regie {
     envois: Arc<Envois>,
     reseau: Option<Arc<AdresseLocale>>,
     porte_ia: porte_ia::PorteIa,
+    versions: versions::Demande,
 }
 
 impl Regie {
@@ -130,7 +132,7 @@ impl Regie {
         let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces)));
         let modele = Arc::new(Modele::new(ModeleAttendu::default(), &lieux.donnees, Arc::clone(&medias), Arc::clone(&annonces)));
         let envois = Arc::new(Envois::new(Arc::clone(&annonces), Duration::from_secs(ENVOI_S)));
-        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), menage: Arc::default(), corbeille: None, envois, reseau: None, porte_ia: Default::default() })
+        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), menage: Arc::default(), corbeille: None, envois, reseau: None, porte_ia: Default::default(), versions: Default::default() })
     }
 
     /// Un autre modèle que celui de Régie : minuscule, pour les essais et le banc. Aucune action ne le permet.
@@ -160,6 +162,11 @@ impl Regie {
     /// Une fois l'oreille posée : rouvre la porte des IA si l'utilisateur l'a laissée ouverte.
     pub fn reprendre_porte_ia(self: &Arc<Self>) {
         porte_ia::reprendre(self);
+    }
+
+    /// Une fois au lancement : demande à GitHub la dernière version, si l'utilisateur le veut et pas plus d'une fois par jour.
+    pub fn chercher_version(self: &Arc<Self>) {
+        versions::chercher(self);
     }
 
     fn etat(&self) -> Result<MutexGuard<'_, Etat>, Erreur> {
@@ -217,6 +224,7 @@ impl Regie {
         let etat = || self.etat.lock().unwrap_or_else(|e| e.into_inner());
         etat().ferme = true;
         porte_ia::fermer(self, echeance);
+        versions::fermer(self, echeance);
         if !self.travaux.fermer(echeance) {
             self.journal.noter(Ligne { op: &horloge::nouvel_id(), evenement: "travaux_abandonnes", action: None, detail: None });
         }

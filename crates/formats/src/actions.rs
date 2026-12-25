@@ -178,6 +178,10 @@ pub enum Action {
     PorteIa {},
     OuvrirPorteIa { ouverte: bool },
 
+    // Les versions de Régie
+    Version {},
+    ChercherVersions { oui: bool },
+
     ArreterTravail { travail: Id },
     /// La dernière action pas encore annulée si `action` est null.
     Annuler { action: Option<Id> },

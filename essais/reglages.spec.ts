@@ -136,7 +136,7 @@ test('historique, dossier de Régie et fiches mises de côté, en bas de page', 
 	const regie = page.getByRole('region', { name: 'Le dossier de Régie' });
 	await regie.scrollIntoViewIfNeeded();
 	await expect(regie).toContainText('videos/abimee.json');
-	await expect(regie).toContainText('Version 0.1.0');
+	await expect(page.getByRole('region', { name: 'À propos' })).toContainText('Version 0.1.0');
 	await capture(page, 'reglages-bas');
 	await sansFauteGrave(page);
 	await regie.getByRole('button', { name: "Quitter l'exemple" }).click();

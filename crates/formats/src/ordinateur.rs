@@ -1,4 +1,4 @@
-use crate::Id;
+use crate::{Id, Versions};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -15,6 +15,7 @@ pub struct ReglagesOrdinateur {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub exemple: Option<BTreeMap<Id, String>>,
     pub porte_ia: bool,
+    pub versions: Versions,
 }
 
 impl ReglagesOrdinateur {
@@ -30,6 +31,6 @@ impl ReglagesOrdinateur {
 
 impl Default for ReglagesOrdinateur {
     fn default() -> Self {
-        Self { version: VERSION_REGLAGES, atelier: None, sources: BTreeMap::new(), exemple: None, porte_ia: false }
+        Self { version: VERSION_REGLAGES, atelier: None, sources: BTreeMap::new(), exemple: None, porte_ia: false, versions: Versions::default() }
     }
 }

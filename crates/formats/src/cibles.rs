@@ -17,4 +17,6 @@ pub enum Cible {
     Source { source: Id, chemin: String },
     /// Ce qu'un travail de la boîte à outils a fabriqué.
     Ouvrage { travail: Id },
+    /// Le journal de Régie, à montrer à qui aide à comprendre une panne.
+    Journal {},
 }

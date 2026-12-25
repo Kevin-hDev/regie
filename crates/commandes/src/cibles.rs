@@ -3,7 +3,7 @@ use crate::chemins::resoudre;
 use crate::erreurs::{fichier_introuvable, refus};
 use crate::reconnaitre::genre;
 use crate::sources::{dans_le_nuage, Trace};
-use crate::{bibliotheque, Regie};
+use crate::{bibliotheque, journal, Regie};
 use regie_formats::{Cible, CodeErreur, Erreur, Genre};
 use std::path::PathBuf;
 
@@ -27,6 +27,7 @@ pub(crate) fn chemin(regie: &Regie, cible: &Cible) -> Result<PathBuf, Erreur> {
             resoudre(&racine, chemin)
         }
         Cible::Ouvrage { travail } => regie.outils.ouvrage(travail).filter(|c| c.is_file()).ok_or_else(fichier_introuvable),
+        Cible::Journal {} => Some(regie.lieux.donnees.join(journal::NOM)).filter(|c| c.is_file()).ok_or_else(fichier_introuvable),
     }
 }
 

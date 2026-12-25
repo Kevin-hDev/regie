@@ -12,3 +12,5 @@ export const POSER = 'Voir sur la vidéo';
 export const enleverZones = (nom: string): string => `Enlever les zones de ${nom}`;
 export const RIEN_DE_CACHE = "Rien n'est caché";
 export const QUELQUE_CHOSE = 'Quelque chose est caché';
+export const PHRASE_REGLAGES = 'Les réseaux posent leurs boutons et leurs textes sur ta vidéo. Régie connaît leur place et te montre ce qu\'ils cachent, dans le contrôle de chaque vidéo.';
+export const NOTE_REGLAGES = 'Les réseaux déplacent leurs boutons de temps en temps. En cas de doute, regarde ta vidéo dans leur appli.';

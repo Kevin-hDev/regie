@@ -113,6 +113,8 @@ pub enum Reponse {
 
     PorteIa(PorteIaVue),
     OuvrirPorteIa(PorteIaVue),
+    Version(VersionVue),
+    ChercherVersions(VersionVue),
 
     ArreterTravail(Fait),
     /// L'action annulée.

@@ -1,8 +1,8 @@
-// Le dossier de Régie, l'exemple, la version, et les fiches mises de côté.
+// Le dossier de Régie, l'exemple, et les fiches mises de côté.
 import type { Demarrage } from '../../plateforme/contrat/Demarrage.ts';
 import { fr } from '../../textes/francais.ts';
 import { DANS_L_EXEMPLE, fichiersGardes } from '../../textes/lancement.ts';
-import { CONFLITS, DOSSIER_REGIE, ILLISIBLES, version } from '../../textes/reglages.ts';
+import { CONFLITS, DOSSIER_REGIE, ILLISIBLES } from '../../textes/reglages.ts';
 import { QuitterExemple } from '../lancement/QuitterExemple.tsx';
 
 function Fiches({ texte, fiches }: { texte: string; fiches: string[] }) {
@@ -15,7 +15,7 @@ function Fiches({ texte, fiches }: { texte: string; fiches: string[] }) {
 	);
 }
 
-export function DossierRegie({ demarrage: { atelier, version_appli, illisibles, conflits, exemple_garde } }: { demarrage: Demarrage }) {
+export function DossierRegie({ demarrage: { atelier, illisibles, conflits, exemple_garde } }: { demarrage: Demarrage }) {
 	return (
 		<section aria-label={DOSSIER_REGIE}>
 			<h2>{fr(DOSSIER_REGIE)}</h2>
@@ -24,7 +24,6 @@ export function DossierRegie({ demarrage: { atelier, version_appli, illisibles, 
 			{exemple_garde && <p className="petit chemin">{fr(fichiersGardes(exemple_garde))}</p>}
 			<Fiches texte={ILLISIBLES} fiches={illisibles} />
 			<Fiches texte={CONFLITS} fiches={conflits} />
-			<p className="discret petit">{version(version_appli)}</p>
 		</section>
 	);
 }

@@ -73,6 +73,8 @@ mod studio;
 mod textes;
 mod textes_rates;
 mod travaux;
+#[cfg(unix)]
+mod versions;
 mod videos;
 
 use crate::historique::{inscrire, Changement, Entree};

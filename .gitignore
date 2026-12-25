@@ -8,3 +8,6 @@ dist/
 .env.*
 *.pem
 *.key
+
+# Relevé à la construction par verifs/licences.mjs.
+ecrans/public/licences.txt

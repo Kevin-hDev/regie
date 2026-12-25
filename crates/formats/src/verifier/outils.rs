@@ -6,6 +6,8 @@ pub(super) fn cible(cible: &Cible) -> Result<(), Erreur> {
     match cible {
         Cible::Video { chemin: c, .. } | Cible::Source { chemin: c, .. } | Cible::Lieu { lieu: c } => chemin(c),
         Cible::Element { .. } | Cible::Preuve { .. } | Cible::Ouvrage { .. } => Ok(()),
+        // Les outils, l'envoi et le ménage traitent des vidéos et des sons.
+        Cible::Journal {} => Err(refus("Le journal se montre seulement dans son dossier.")),
     }
 }
 

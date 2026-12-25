@@ -3,6 +3,7 @@ import { RechercheGlobale } from '../../coquille/RechercheGlobale.tsx';
 import { Zone } from '../../composants/Zone.tsx';
 import { useLecture } from '../../donnees/useLecture.ts';
 import { TITRES } from '../../textes/ecrans.ts';
+import { APropos } from './APropos.tsx';
 import { Comptes } from './Comptes.tsx';
 import { ConnecterIa } from './ConnecterIa.tsx';
 import { DossierRegie } from './DossierRegie.tsx';
@@ -10,6 +11,8 @@ import { Dossiers } from './Dossiers.tsx';
 import { Ecoute } from './Ecoute.tsx';
 import { Etapes } from './Etapes.tsx';
 import { Historique } from './Historique.tsx';
+import { Journal } from './Journal.tsx';
+import { ZonesReseaux } from './ZonesReseaux.tsx';
 import './reglages.css';
 
 export function Reglages() {
@@ -22,10 +25,13 @@ export function Reglages() {
 						<Dossiers sources={donnees.atelier.sources} />
 						<Comptes comptes={donnees.atelier.fiche.comptes} />
 						<Etapes listes={donnees.atelier.fiche.listes} vide={donnees.modeles.find(({ modele }) => modele === 'vide')?.liste} />
+						<ZonesReseaux />
 						<Ecoute />
 						<ConnecterIa />
 						<DossierRegie demarrage={donnees} />
 						<Historique />
+						<Journal />
+						<APropos version={donnees.version_appli} />
 					</div>
 				)}
 			</Zone>

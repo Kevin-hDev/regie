@@ -7,7 +7,7 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "dev": "vite --config ecrans/vite.config.ts",
-    "build": "vite build --config ecrans/vite.config.ts",
+    "build": "node verifs/licences.mjs && vite build --config ecrans/vite.config.ts",
     "types": "tsc --noEmit",
     "test": "node --test \"ecrans/**/*.test.ts\" \"verifs/*.test.mjs\"",
     "banc": "npm run build && cargo build -q -p regie-banc",

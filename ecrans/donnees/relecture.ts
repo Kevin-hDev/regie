@@ -71,6 +71,9 @@ export function relire(client: QueryClient, evenement: Evenement): void {
 		case 'porte_ia':
 			invalider('porte_ia');
 			return;
+		case 'version':
+			invalider('version');
+			return;
 		// L'avis s'affiche ailleurs ; ce qui a changé s'annonce à part.
 		case 'par_ia':
 			return;
