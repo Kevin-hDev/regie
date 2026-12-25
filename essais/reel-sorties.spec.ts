@@ -91,7 +91,7 @@ test('heure passée : l’accueil demande, un faux lien ne garde rien, le bon la
 		await expect(page.getByText('Ce lien ne commence pas par https://')).toBeVisible();
 	}
 	// Le moteur refuse aussi, sans rien garder, ce que l'écran n'aurait pas arrêté.
-	await expect(reel.agir<'constater'>({ type: 'constater', video, reseau: 'tiktok', le: hier.toISOString().replace('.000', ''), lien: 'pas un lien' })).rejects.toThrow();
+	await expect(reel.agir<'constater'>({ type: 'constater', video, le: hier.toISOString().replace('.000', ''), liens: { tiktok: 'pas un lien' } })).rejects.toThrow(/https/);
 	expect((await sorties(reel)).tiktok).toMatchObject({ sortie_le: null, lien: '' });
 	await champ.fill(LIEN);
 	await bouton(page, 'Noter').click();
@@ -227,7 +227,7 @@ test('une annonce suffit : accueil, calendrier et Programmées suivent sans rech
 	await bouton(page, 'Noter').click();
 	await expect(groupe(page, 'Est-elle en ligne ?')).toHaveCount(0);
 	await expect(groupe(page, 'Dernières sorties').getByRole('listitem')).toContainText(['Pain']);
-	await reel.agir<'constater'>({ type: 'constater', video, reseau: 'tiktok', le: null, lien: '' });
+	await reel.agir<'constater'>({ type: 'constater', video, le: null, liens: { tiktok: '' } });
 	await expect(groupe(page, 'Est-elle en ligne ?').getByRole('listitem')).toHaveCount(1);
 	await expect(groupe(page, 'Dernières sorties')).toHaveCount(0);
 

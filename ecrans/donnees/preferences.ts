@@ -20,6 +20,20 @@ function lireToutes(): Record<string, Valeur> {
 
 export const lirePreference = (nom: string): Valeur | undefined => lireToutes()[nom];
 
+/** Une saisie pas encore envoyée : fermer, changer d'écran ou un refus ne la perd pas. Ses champs restent à vérifier. */
+export function lireSaisie(nom: string): Record<string, unknown> {
+	const lu = lirePreference(nom);
+	if (typeof lu !== 'string') return {};
+	try {
+		return { ...(JSON.parse(lu) as object | null) };
+	} catch (erreur) {
+		console.warn('Saisie illisible', nom, erreur);
+		return {};
+	}
+}
+
+export const noterSaisie = (nom: string, saisie: object | null): void => noterPreference(nom, saisie && JSON.stringify(saisie));
+
 export function noterPreference(nom: string, valeur: Valeur): void {
 	const valeurs = lireToutes();
 	delete valeurs[nom];

@@ -18,7 +18,8 @@ export function useRattacher({ id, note: { genre } }: Idee) {
 			// Relue : `rattacher` écrit les deux origines d'un coup.
 			const { fiche } = await agir({ type: 'video', video });
 			const origine = { idee: fiche.idee, accroche: fiche.accroche, [genre]: attacher ? id : null };
-			direAvecAnnuler(attacher ? T.RATTACHEE[genre] : T.DETACHEE, await agir({ type: 'rattacher', video, ...origine }));
+			const prise = attacher && fiche[genre] !== null && fiche[genre] !== id;
+			direAvecAnnuler(attacher ? `${T.RATTACHEE[genre]}${prise ? ` ${T.ETAIT_RATTACHEE[genre]}` : ''}` : T.DETACHEE, await agir({ type: 'rattacher', video, ...origine }));
 		} catch (cause) {
 			dire(enErreur(cause).message, { erreur: true });
 		}

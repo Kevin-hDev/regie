@@ -14,7 +14,7 @@ fn planifier(id: &Id, reseaux: &[&str], le: Option<&str>) -> Value {
 }
 
 fn constater(id: &Id, reseau: &str, le: Option<&str>) -> Value {
-    json!({ "type": "constater", "video": id, "reseau": reseau, "le": le, "lien": "" })
+    json!({ "type": "constater", "video": id, "le": le, "liens": { reseau: "" } })
 }
 
 fn noter(id: &Id, releve: Option<&Id>, le: &str, vues: u64) -> Value {
@@ -86,7 +86,7 @@ fn une_sortie_constatee_garde_la_date_prevue_et_ne_change_pas_l_etape() {
     banc.ok(planifier(&id, &["tiktok"], Some(LUNDI)));
     let etape = banc.fiche(&id).etape;
     let lien = "https://example.com/1";
-    banc.ok(json!({ "type": "constater", "video": id, "reseau": "tiktok", "le": MARDI, "lien": lien }));
+    banc.ok(json!({ "type": "constater", "video": id, "le": MARDI, "liens": { "tiktok": lien } }));
     let attendue = Sortie { prevue_le: Some(LUNDI.into()), sortie_le: Some(MARDI.into()), lien: lien.into(), releves: Vec::new() };
     assert_eq!((sortie(&banc, &id, Reseau::Tiktok), banc.fiche(&id).etape), (Some(attendue), etape));
     // Notée par erreur : elle redevient prévue.
@@ -175,6 +175,65 @@ fn les_chiffres_de_toutes_les_videos_la_sortie_la_plus_recente_d_abord() {
     let lignes = chiffres(&banc);
     let resume: Vec<_> = lignes.iter().map(|l| (&l.video, l.reseau, l.sortie_le.as_str(), l.dernier.as_ref().and_then(|r| r.chiffres.vues), l.releves)).collect();
     assert_eq!(resume, [(&ids[0], Reseau::Instagram, JEUDI, None, 0), (&ids[1], Reseau::Youtube, MARDI, None, 0), (&ids[0], Reseau::Tiktok, LUNDI, Some(300), 2)]);
+}
+
+/// Un relevé où seuls les J'aime sont notés ne fait pas oublier les vues d'avant.
+#[test]
+fn chaque_mesure_garde_sa_derniere_valeur_notee() {
+    let (banc, id) = pret();
+    banc.ok(constater(&id, "tiktok", Some(LUNDI)));
+    banc.ok(noter(&id, None, LUNDI, 100));
+    banc.ok(noter(&id, None, MARDI, 12_400));
+    banc.ok(json!({ "type": "noter_chiffres", "video": id, "reseau": "tiktok", "releve": null, "le": JEUDI, "chiffres": { "jaime": 310 } }));
+    let ligne = chiffres(&banc).remove(0);
+    assert_eq!(ligne.chiffres, Chiffres { vues: Some(12_400), jaime: Some(310), ..Default::default() });
+    // Le dernier relevé reste tel qu'il a été noté.
+    let dernier = ligne.dernier.unwrap();
+    assert_eq!((dernier.le.as_str(), dernier.chiffres.vues), (JEUDI, None));
+}
+
+/// Une fiche retouchée à la main : la date impossible s'oublie, et tout le reste se lit.
+#[test]
+fn une_date_qui_n_existe_pas_s_oublie_sans_perdre_la_fiche() {
+    let (mut banc, id) = pret();
+    banc.ok(planifier(&id, &["instagram", "youtube"], Some(LUNDI)));
+    banc.ok(constater(&id, "tiktok", Some(LUNDI)));
+    banc.ok(noter(&id, None, MARDI, 100));
+    banc.ok(noter(&id, None, JEUDI, 200));
+    banc.ailleurs(&id, |f| {
+        f.sorties.get_mut(&Reseau::Instagram).unwrap().prevue_le = Some("2026-13-45".into());
+        f.sorties.get_mut(&Reseau::Tiktok).unwrap().releves[0].le = "hier".into();
+        // Une vraie date écrite autrement reste.
+        f.sorties.get_mut(&Reseau::Youtube).unwrap().prevue_le = Some("2026-01-05T18:00:00.250+01:00".into());
+    });
+    banc.relancer();
+    let au_calendrier: Vec<_> = banc.videos()[0].sorties.iter().map(|s| (s.reseau, s.prevue_le.clone())).collect();
+    assert_eq!(au_calendrier, [(Reseau::Tiktok, None), (Reseau::Youtube, Some(LUNDI.into()))]);
+    let ligne = chiffres(&banc).remove(0);
+    assert_eq!((ligne.releves, ligne.chiffres.vues), (1, Some(200)));
+    // Et la fiche se change encore.
+    banc.ok(planifier(&id, &["instagram"], Some(MARDI)));
+    assert_eq!(sortie(&banc, &id, Reseau::Instagram).unwrap().prevue_le.as_deref(), Some(MARDI));
+    assert_eq!(vues(&banc, &id), [Some(200)]);
+}
+
+/// Un seul geste sur plusieurs réseaux : une seule entrée dans l'historique, et tout passe ou rien.
+#[test]
+fn une_mise_en_ligne_sur_plusieurs_reseaux_est_un_seul_geste() {
+    let (banc, id) = pret();
+    let partout = |le: &str| json!({ "type": "constater", "video": id, "le": le, "liens": { "tiktok": "https://example.com/1", "instagram": "" } });
+    let avant = banc.historique().len();
+    banc.ok(partout(LUNDI));
+    assert_eq!(banc.historique().len(), avant + 1);
+    let lien = |reseau| sortie(&banc, &id, reseau).map(|s| (s.sortie_le.unwrap(), s.lien));
+    assert_eq!((lien(Reseau::Tiktok), lien(Reseau::Instagram)), (Some((LUNDI.into(), "https://example.com/1".into())), Some((LUNDI.into(), String::new()))));
+    basculer(&banc, "annuler");
+    assert!(banc.fiche(&id).sorties.is_empty());
+    basculer(&banc, "retablir");
+    // Des chiffres notés sur l'un retiennent les deux.
+    banc.ok(noter(&id, None, MARDI, 10));
+    let retirer_partout = json!({ "type": "constater", "video": id, "le": null, "liens": { "instagram": "", "tiktok": "" } });
+    refuse(&banc, &id, retirer_partout, CodeErreur::DemandeInvalide, "Des chiffres sont notés pour cette sortie. Retire-les d'abord.");
 }
 
 /// Chaque action, faite, défaite, refaite ; refaite à l'identique, elle ne laisse rien dans l'historique.

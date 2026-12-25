@@ -174,7 +174,7 @@ impl Action {
             Self::ExporterSousTitres { lieu, .. } | Self::ChoisirModele { lieu } => chemin(lieu),
             Self::Paroles { .. } | Self::Ecouter { .. } | Self::OutilEcoute {} | Self::TelechargerModele {} | Self::EffacerModele {} => Ok(()),
             Self::Planifier { reseaux, le, .. } => sorties::planifier(reseaux, le.as_deref()),
-            Self::Constater { le, lien, .. } => sorties::constater(le.as_deref(), lien),
+            Self::Constater { le, liens, .. } => sorties::constater(le.as_deref(), liens),
             Self::NoterChiffres { le, chiffres, .. } => sorties::chiffres(le, chiffres),
             Self::EcrireIdee { note, .. } => idees::note(note),
             Self::RetirerIdees { idees } => idees::idees(idees),

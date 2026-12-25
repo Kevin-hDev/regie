@@ -45,11 +45,16 @@ test('minuit appartient au jour qui commence, à l’heure de l’ordinateur', (
 	const minuit = instantDe('2026-12-25', '00:00')!;
 	assert.equal(minuit, '2026-12-24T23:00:00Z');
 	assert.equal(cleJour(minuit), '2026-12-25');
-	assert.equal(cleJour(deplacerAu(minuit, '2027-07-01')), '2027-07-01');
+	assert.equal(cleJour(deplacerAu(minuit, '2027-07-01')!), '2027-07-01');
 });
 
 test('une heure que l’heure d’été saute n’existe pas ce jour-là', () => {
 	assert.equal(instantDe('2027-03-28', '02:30'), null);
 	assert.equal(instantDe('2027-03-28', '03:30'), '2027-03-28T01:30:00Z');
 	assert.equal(instantDe('2026-10-25', '02:30'), '2026-10-25T00:30:00Z');
+});
+
+test('déplacer à une heure que l’heure d’été saute ne se fait pas : elle glisserait d’une heure sans le dire', () => {
+	assert.equal(deplacerAu('2027-03-27T01:30:00Z', '2027-03-28'), null);
+	assert.equal(deplacerAu('2027-03-27T00:30:00Z', '2027-03-28'), '2027-03-28T00:30:00Z');
 });

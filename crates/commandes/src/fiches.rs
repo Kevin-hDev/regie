@@ -36,6 +36,8 @@ pub(crate) trait Rangee: Clone + PartialEq + Serialize + DeserializeOwned {
     /// Le numéro et la date de la dernière écriture.
     fn ecriture(&mut self) -> (&mut u32, &mut String);
     fn verifier(&self) -> Result<(), Erreur>;
+    /// Écarte ce qu'un fichier retouché à la main a d'impossible, plutôt que de perdre la fiche entière.
+    fn reparer(&mut self) {}
     /// Remet en ordre ce que réunir deux ordinateurs a pu mêler.
     fn ranger(&mut self) {}
     /// Ne garde que ce que l'utilisateur a décidé : le reste peut changer sans empêcher d'annuler ce qui précède.
@@ -84,8 +86,11 @@ pub(crate) fn lire<T: Rangee>(atelier: &Path, id: &Id) -> Result<Option<T>, Erre
 pub(crate) fn lire_encore<T: Rangee>(atelier: &Path, id: &Id, reste: &mut u64) -> Result<Option<T>, Erreur> {
     let Some(octets) = lire_morceau(atelier, &chemin_de::<T>(id), T::OCTETS.min(*reste))? else { return Ok(None) };
     *reste -= octets.len() as u64;
-    let lue = serde_json::from_slice(&octets).ok().filter(|valeur: &T| valeur.verifier().is_ok());
-    lue.map(Some).ok_or_else(|| Erreur::new(CodeErreur::FichierIllisible, T::ILLISIBLE))
+    let illisible = || Erreur::new(CodeErreur::FichierIllisible, T::ILLISIBLE);
+    let mut lue: T = serde_json::from_slice(&octets).map_err(|_| illisible())?;
+    lue.verifier().map_err(|_| illisible())?;
+    lue.reparer();
+    Ok(Some(lue))
 }
 
 pub(crate) fn charger<T: Rangee>(atelier: &Path) -> Result<Rangees<T>, Erreur> {

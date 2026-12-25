@@ -63,6 +63,9 @@ export const MESURE = 'Mesure';
 export const VIDEO = 'Vidéo';
 export const SORTIE = 'Sortie';
 export const RELEVE_LE = 'Relevé';
+/** Après une valeur que le dernier relevé n'avait pas. */
+export const ANCIENNE = '*';
+export const ANCIENNE_DIT = "* Cette mesure vient d'un relevé plus ancien.";
 export const AUCUNE_SORTIE = "Aucune vidéo en ligne pour l'instant. Quand une vidéo sort, dis-le dans son onglet « Sorties », puis note ses chiffres.";
 export const RIEN_SUR_LA_PERIODE = 'Aucune sortie sur cette période.';
 export const RIEN_DE_NOTE = "Cette mesure n'est pas encore notée pour ces sorties.";

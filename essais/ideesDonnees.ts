@@ -7,9 +7,9 @@ import type { IdeeVue } from '../ecrans/plateforme/contrat/IdeeVue.ts';
 import type { Note } from '../ecrans/plateforme/contrat/Note.ts';
 import type { Releve } from '../ecrans/plateforme/contrat/Releve.ts';
 import { video } from './donneesEcrans.ts';
-import { MOIS, banc as bancSorties, type Jeu } from './sortiesDonnees.ts';
+import { MOIS, SANS_CHIFFRE, banc as bancSorties, type Jeu } from './sortiesDonnees.ts';
 
-export const releve = (id: string, le: string, vues: number | null, suite: Partial<Releve['chiffres']> = {}, par: Releve['par'] = 'utilisateur'): Releve => ({ id, le, par, chiffres: { vues, jaime: null, commentaires: null, partages: null, enregistrements: null, temps_moyen_s: null, partis_avant_3_s: null, ...suite } });
+export const releve = (id: string, le: string, vues: number | null, suite: Partial<Releve['chiffres']> = {}, par: Releve['par'] = 'utilisateur'): Releve => ({ id, le, par, chiffres: { ...SANS_CHIFFRE, vues, ...suite } });
 
 const idee = (id: string, genre: GenreIdee, phrase: string, rang: number, suite: Partial<Note> = {}, videos: Id[] = []): IdeeVue => ({
 	videos,

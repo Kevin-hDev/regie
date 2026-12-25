@@ -4,6 +4,7 @@ import { noterEnLigne, prevoir } from '../ecrans/donnees/sorties.ts';
 import type { Action } from '../ecrans/plateforme/contrat/Action.ts';
 import type { Compte } from '../ecrans/plateforme/contrat/Compte.ts';
 import type { Id } from '../ecrans/plateforme/contrat/Id.ts';
+import type { Chiffres } from '../ecrans/plateforme/contrat/Chiffres.ts';
 import type { LigneChiffres } from '../ecrans/plateforme/contrat/LigneChiffres.ts';
 import type { Releve } from '../ecrans/plateforme/contrat/Releve.ts';
 import type { Erreur } from '../ecrans/plateforme/contrat/Erreur.ts';
@@ -17,6 +18,7 @@ import { banc as bancVideo, detail, type Banc } from './videoDonnees.ts';
 export const MIDI = '2026-06-17T10:00:00Z';
 export const prevue = (reseau: Reseau, le: string): SortieVue => ({ reseau, prevue_le: le, sortie_le: null, lien: '' });
 export const enLigne = (reseau: Reseau, le: string, lien = ''): SortieVue => ({ reseau, prevue_le: le, sortie_le: le, lien });
+export const SANS_CHIFFRE: Chiffres = { vues: null, jaime: null, commentaires: null, partages: null, enregistrements: null, temps_moyen_s: null, partis_avant_3_s: null };
 const TROIS = ['tiktok', 'instagram', 'youtube'] as const;
 
 const limites = { duree_max_s: null, legende_max: null, hashtags_max: null } as unknown as Compte['reseaux'][Reseau];
@@ -65,13 +67,14 @@ export async function banc(page: Page, videos: VideoVue[], { comptes = [COMPTE],
 			return { ...base, vue, fiche: { ...base.fiche, etape: vue.etape, sorties, ...jeu.origines[id] } };
 		},
 		planifier: ({ video: id, reseaux, le }: Extract<Action, { type: 'planifier' }>) => changer(id, ({ sorties }) => ({ sorties: prevoir(sorties, reseaux, le) })),
-		constater: ({ video: id, reseau, le, lien }: Extract<Action, { type: 'constater' }>) => changer(id, ({ sorties }) => ({ sorties: noterEnLigne(sorties, reseau, le, lien) })),
+		constater: ({ video: id, le, liens }: Extract<Action, { type: 'constater' }>) => changer(id, ({ sorties }) => ({ sorties: noterEnLigne(sorties, le, liens) })),
 		classer: ({ videos: ids, etape }: Extract<Action, { type: 'classer' }>) => { for (const id of ids) changer(id, () => ({ etape })); return { action: 'c1' }; },
 		annuler: { action: null },
 		chiffres: (): LigneChiffres[] => vues.flatMap(({ id, sorties }) => sorties.flatMap(({ reseau, sortie_le }) => {
 			if (sortie_le === null) return [];
-			const tous = [...relevesDe(id, reseau)].sort((a, b) => Date.parse(b.le) - Date.parse(a.le));
-			return [{ video: id, reseau, sortie_le, dernier: tous[0] ?? null, releves: tous.length }];
+			const tous = [...relevesDe(id, reseau)].sort((a, b) => Date.parse(a.le) - Date.parse(b.le));
+			const chiffres = tous.reduce((anciens, { chiffres: lus }) => ({ ...anciens, ...Object.fromEntries(Object.entries(lus).filter(([, valeur]) => valeur !== null)) }), SANS_CHIFFRE);
+			return [{ video: id, reseau, sortie_le, dernier: tous.at(-1) ?? null, chiffres, releves: tous.length }];
 		})).sort((a, b) => Date.parse(b.sortie_le) - Date.parse(a.sortie_le)),
 		noter_chiffres: ({ video: id, reseau, releve, le, chiffres }: Extract<Action, { type: 'noter_chiffres' }>) => {
 			const autresReleves = relevesDe(id, reseau).filter((un) => un.id !== releve);

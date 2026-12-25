@@ -120,8 +120,8 @@ mod essais {
 
     #[test]
     fn un_passage_se_trouve_quel_que_soit_l_accent_et_se_montre_tel_qu_il_est_ecrit() {
-        let texte = "Il était une fois un Cœur brisé par l'E\u{301}TÉ, à la mer.";
-        for (cherche, attendu) in [("coeur BRISE", "Cœur brisé"), ("été,", "E\u{301}TÉ,"), ("a la", "à la")] {
+        let texte = "Il était une fois un Cœur brisé par l'E\u{301}TÉ, à la mer, là où l’on s'aime.";
+        for (cherche, attendu) in [("coeur BRISE", "Cœur brisé"), ("été,", "E\u{301}TÉ,"), ("a la", "à la"), ("ou l'on", "où l’on"), ("s’aime", "s'aime")] {
             assert_eq!(&texte[passage(texte, &plie(cherche)).unwrap()], attendu);
         }
         assert_eq!(passage(texte, "absent"), None);

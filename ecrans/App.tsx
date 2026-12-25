@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { Zone } from './composants/Zone.tsx';
+import { Barriere } from './coquille/Barriere.tsx';
 import { Coquille } from './coquille/Coquille.tsx';
 import { Raccourcis } from './coquille/Raccourcis.tsx';
 import { idVideo, useRoute, type Route } from './coquille/route.ts';
@@ -61,7 +62,9 @@ export function App() {
 	}
 	return (
 		<>
-			<Coquille apresLancement={lancement.current} chemin={route.chemin}><EcranDe route={route} /></Coquille>
+			<Coquille apresLancement={lancement.current} chemin={route.chemin}>
+				<Barriere adresse={`${route.chemin}?${route.parametres}`}><EcranDe route={route} /></Barriere>
+			</Coquille>
 			<Raccourcis />
 			<Depot />
 		</>

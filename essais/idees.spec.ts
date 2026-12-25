@@ -139,7 +139,7 @@ test('rattacher garde l’accroche déjà posée ; détacher ne retire que l’i
 	await choisir(page, 'Ranger un atelier minuscule', 'Rattacher à une vidéo');
 	await fenetre(page).getByRole('textbox').fill('ranger son');
 	await fenetre(page).getByRole('option', { name: /^Ranger son atelier Finition/ }).click();
-	await expect(dansLAvis(page)).toContainText('Vidéo rattachée à cette idée.');
+	await expect(dansLAvis(page)).toContainText("Vidéo rattachée à cette idée. Elle venait d'une autre, qui n'y est plus rattachée.");
 	expect(envoyees(joue, 'rattacher')).toEqual([{ type: 'rattacher', video: 'v3', idee: 'i3', accroche: 'a1' }]);
 	await expect(lignes(page).nth(2).getByRole('link', { name: 'Ranger son atelier' })).toBeVisible();
 	await actions(page, 'Ranger un atelier minuscule').click();
@@ -188,4 +188,53 @@ test('rien de noté, rien avec l’étiquette', async ({ page }) => {
 	await expect(page.getByRole('main')).toContainText('Aucune accroche notée.');
 	await expect(page.getByRole('button', { name: /^Étiquette/ })).toHaveCount(0);
 	await capture(page, 'idees-vide');
+});
+
+test('rattacher une vidéo qui n’avait pas d’idée : rien d’autre à dire', async ({ page }) => {
+	await banc(page);
+	await choisir(page, 'Ranger un atelier minuscule', 'Rattacher à une vidéo');
+	await fenetre(page).getByRole('textbox').fill('pain');
+	await fenetre(page).getByRole('option', { name: 'Le pain sans pétrir Finition' }).click();
+	await expect(dansLAvis(page)).toContainText('Vidéo rattachée à cette idée.');
+	await expect(dansLAvis(page)).not.toContainText('Elle venait');
+});
+
+test('fermer sans noter garde la saisie ; Renoncer et Noter la laissent partir', async ({ page }) => {
+	await banc(page);
+	await bouton(page, 'Ajouter une idée').click();
+	await saisie(page, 'En une phrase').fill('Une idée longue à écrire');
+	await saisie(page, 'Notes').fill('Avec ses détails.');
+	await page.mouse.click(5, 5);
+	await expect(fenetre(page)).toHaveCount(0);
+	await page.reload();
+	await bouton(page, 'Ajouter une idée').click();
+	await expect(saisie(page, 'En une phrase')).toHaveValue('Une idée longue à écrire');
+	await expect(saisie(page, 'Notes')).toHaveValue('Avec ses détails.');
+	await page.keyboard.press('Escape');
+	// Celle qu'on modifie a sa propre saisie.
+	await choisir(page, 'Ranger un atelier minuscule', 'Modifier');
+	await expect(saisie(page, 'En une phrase')).toHaveValue('Ranger un atelier minuscule');
+	await saisie(page, 'Notes').fill('Sous les combles.');
+	await bouton(page, 'Fermer').click();
+	await choisir(page, 'Ranger un atelier minuscule', 'Modifier');
+	await expect(saisie(page, 'Notes')).toHaveValue('Sous les combles.');
+	await bouton(page, 'Renoncer').click();
+	await choisir(page, 'Ranger un atelier minuscule', 'Modifier');
+	await expect(saisie(page, 'Notes')).toHaveValue('');
+	await bouton(page, 'Renoncer').click();
+	await bouton(page, 'Ajouter une idée').click();
+	await bouton(page, 'Noter').click();
+	await expect(dansLAvis(page)).toContainText('Idée notée.');
+	await bouton(page, 'Ajouter une idée').click();
+	await expect(saisie(page, 'En une phrase')).toHaveValue('');
+});
+
+test('trop d’étiquettes : Régie le dit au lieu d’en perdre', async ({ page }) => {
+	const joue = await banc(page);
+	await bouton(page, 'Ajouter une idée').click();
+	await saisie(page, 'En une phrase').fill('Une idée');
+	await saisie(page, 'Étiquettes').fill(Array.from({ length: 21 }, (_, rang) => `e${rang}`).join(', '));
+	await bouton(page, 'Noter').click();
+	await expect(fenetre(page)).toContainText('20 étiquettes au plus, de 40 caractères chacune.');
+	expect(envoyees(joue, 'ecrire_idee')).toEqual([]);
 });

@@ -170,3 +170,22 @@ test('tous les relevés : corriger, retirer, puis annuler', async ({ page }) => 
 	await page.locator('.avis').getByRole('button', { name: 'Annuler' }).click();
 	await expect.poll(() => envoyees(joue, 'annuler')).toHaveLength(1);
 });
+
+test('une mesure absente du dernier relevé garde sa dernière valeur, marquée et expliquée', async ({ page }) => {
+	const sansJaime = { ...releves, v3: { tiktok: [...RELEVES.v3.tiktok, releve('r7', '2026-06-17T09:30:00Z', null, { partages: 5 })] } };
+	await banc(page, VIDEOS, { adresse: 'chiffres', releves: sansJaime });
+	const rangee = rangees(page).filter({ hasText: 'Ranger son atelier' });
+	await expect(rangee).toContainText(/12\s400\*/);
+	await expect(rangee.getByRole('cell', { name: '5', exact: true })).toBeVisible();
+	await expect(page.getByRole('main')).toContainText("* Cette mesure vient d'un relevé plus ancien.");
+	await expect(points(page)).toHaveCount(2);
+	await sansFauteGrave(page);
+	await capture(page, 'chiffres-plus-anciens');
+});
+
+test('deux relevés à la même minute : le dernier noté passe devant', async ({ page }) => {
+	const minute = '2026-06-16T10:00:00Z';
+	await banc(page, VIDEOS, { adresse: 'video/v3?onglet=sorties', releves: { v3: { tiktok: [releve('r1', minute, 100), releve('r2', minute, 200)] } } });
+	await expect(tiktok(page)).toContainText('200 vues');
+	await expect(tiktok(page)).not.toContainText('100 vues');
+});

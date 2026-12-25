@@ -103,7 +103,7 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
             Reponse::CorrigerPhrase(fait)
         }
         Action::Planifier { video, reseaux, le } => Reponse::Planifier(sorties::planifier(etat.atelier(donnees)?, &video, reseaux, le)?),
-        Action::Constater { video, reseau, le, lien } => Reponse::Constater(sorties::constater(etat.atelier(donnees)?, &video, reseau, le, lien)?),
+        Action::Constater { video, le, liens } => Reponse::Constater(sorties::constater(etat.atelier(donnees)?, &video, le, liens)?),
         Action::NoterChiffres { video, reseau, releve, le, chiffres } => Reponse::NoterChiffres(sorties::noter_chiffres(etat.atelier(donnees)?, &video, reseau, releve, le, chiffres)?),
         Action::RetirerChiffres { video, reseau, releve } => Reponse::RetirerChiffres(sorties::retirer_chiffres(etat.atelier(donnees)?, &video, reseau, &releve)?),
         Action::Chiffres {} => Reponse::Chiffres(sorties::chiffres(etat.atelier(donnees)?)),

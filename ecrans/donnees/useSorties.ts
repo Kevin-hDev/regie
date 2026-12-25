@@ -8,16 +8,14 @@ import { enErreur } from '../plateforme/plateforme.ts';
 import * as T from '../textes/sorties.ts';
 import { aSonTour } from './envois.ts';
 import { poserSorties } from './relecture.ts';
-import { noterEnLigne, prevoir } from './sorties.ts';
+import { noterEnLigne, prevoir, type Liens } from './sorties.ts';
 import { useAction } from './useAction.ts';
 import { useAnnulation } from './useAnnulation.ts';
-
-export type Constat = { reseau: Reseau; /** null : elle n'est pas en ligne. */ le: string | null; lien: string };
 
 export function useSorties() {
 	const client = useQueryClient();
 	const { agir } = useAction();
-	const { annuler } = useAnnulation();
+	const { direAvecAnnuler } = useAnnulation();
 	const dire = useAvis();
 	/** Les vidéos dont un changement n'a pas encore sa réponse. */
 	const [enRoute, setEnRoute] = useState<Id[]>([]);
@@ -30,19 +28,13 @@ export function useSorties() {
 			setEnRoute((avant) => avant.toSpliced(avant.indexOf(video), 1));
 		}
 	};
-	const direFait = (texte: string, actions: (Id | null)[]) => {
-		const [derniere, ...avant] = actions.filter((action) => action !== null).reverse();
-		// Un geste sur trois réseaux fait trois actions : un seul « Annuler » les défait, la dernière d'abord.
-		const defaire = (action: Id, [suivante, ...reste]: Id[]): void => annuler(action, suivante === undefined ? undefined : () => defaire(suivante, reste));
-		if (derniere !== undefined) dire(texte, { annuler: () => defaire(derniere, avant) });
-	};
 
 	/** `le` null : ces réseaux quittent le calendrier. Rend faux quand Régie refuse, et le dit. */
 	const planifier = (video: Id, reseaux: Reseau[], le: string | null): Promise<boolean> => suivre(video, async () => {
 		try {
-			const { action } = await aSonTour(video, () => agir({ type: 'planifier', video, reseaux, le }));
+			const fait = await aSonTour(video, () => agir({ type: 'planifier', video, reseaux, le }));
 			poserSorties(client, video, (sorties) => prevoir(sorties, reseaux, le));
-			direFait(le === null ? T.RETIREE : T.prevue(le, Date.now()), [action]);
+			direAvecAnnuler(le === null ? T.RETIREE : T.prevue(le, Date.now()), fait);
 			return true;
 		} catch (cause) {
 			dire(enErreur(cause).message, { erreur: true });
@@ -50,22 +42,17 @@ export function useSorties() {
 		}
 	});
 
-	/** Un réseau après l'autre. Rend ceux qui sont notés : au premier refus, les suivants ne partent pas. */
-	const constater = (video: Id, constats: Constat[]): Promise<Reseau[]> => suivre(video, async () => {
-		const notes: Reseau[] = [];
-		const actions: (Id | null)[] = [];
+	/** `le` null : elle n'est pas en ligne sur ces réseaux. Rend faux quand Régie refuse, et le dit. */
+	const constater = (video: Id, le: string | null, liens: Liens): Promise<boolean> => suivre(video, async () => {
 		try {
-			for (const { reseau, le, lien } of constats) {
-				actions.push((await aSonTour(video, () => agir({ type: 'constater', video, reseau, le, lien }))).action);
-				poserSorties(client, video, (sorties) => noterEnLigne(sorties, reseau, le, lien));
-				notes.push(reseau);
-			}
-			direFait(constats.every(({ le }) => le === null) ? T.DEDITE : T.notee(notes), actions);
+			const fait = await aSonTour(video, () => agir({ type: 'constater', video, le, liens }));
+			poserSorties(client, video, (sorties) => noterEnLigne(sorties, le, liens));
+			direAvecAnnuler(le === null ? T.DEDITE : T.notee(Object.keys(liens) as Reseau[]), fait);
+			return true;
 		} catch (cause) {
-			const { message } = enErreur(cause);
-			dire(notes.length === 0 ? message : T.noteeEnPartie(notes, message), { erreur: true });
+			dire(enErreur(cause).message, { erreur: true });
+			return false;
 		}
-		return notes;
 	});
 
 	return { planifier, constater, enRoute };

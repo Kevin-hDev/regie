@@ -2,7 +2,7 @@ use super::bibliotheque::{jour, lien};
 use super::finition::entre;
 use super::{noms_courts, refus};
 use crate::{bornes::*, Chiffres, Erreur, Fiche, Reseau};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// « 2026-12-25T10:30:00Z », et cet instant existe.
 pub(super) fn instant(texte: &str) -> Result<(), Erreur> {
@@ -18,15 +18,18 @@ pub(super) fn instant(texte: &str) -> Result<(), Erreur> {
 }
 
 pub(super) fn planifier(reseaux: &BTreeSet<Reseau>, le: Option<&str>) -> Result<(), Erreur> {
-    if reseaux.is_empty() {
-        return Err(refus("Choisis au moins un réseau."));
-    }
+    au_moins_un(reseaux.len())?;
     le.map_or(Ok(()), instant)
 }
 
-pub(super) fn constater(le: Option<&str>, adresse: &str) -> Result<(), Erreur> {
+pub(super) fn constater(le: Option<&str>, liens: &BTreeMap<Reseau, String>) -> Result<(), Erreur> {
+    au_moins_un(liens.len())?;
     le.map_or(Ok(()), instant)?;
-    lien(adresse)
+    liens.values().try_for_each(|adresse| lien(adresse))
+}
+
+fn au_moins_un(reseaux: usize) -> Result<(), Erreur> {
+    if reseaux == 0 { Err(refus("Choisis au moins un réseau.")) } else { Ok(()) }
 }
 
 pub(super) fn chiffres(le: &str, chiffres: &Chiffres) -> Result<(), Erreur> {

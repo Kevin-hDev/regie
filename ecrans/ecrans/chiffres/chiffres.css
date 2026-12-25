@@ -16,3 +16,4 @@
 .lecture-point[data-gauche] { transform: translateX(-100%); margin-inline-start: calc(-1 * var(--e5)); }
 .lecture-point b { color: var(--encre-forte); font-size: var(--texte); }
 .chiffres .tableau { overflow-y: visible; border-top: var(--trait) solid var(--filet); }
+.chiffres .note { padding: var(--e5) var(--e6) var(--e7); }

@@ -27,6 +27,20 @@ test('la plus proche d’abord ; une vidéo toute en ligne n’y est pas ; Entr�
 	await expect(page).toHaveURL(/video\/v3\?onglet=sorties/);
 });
 
+test('choisies à plusieurs : « En ligne » ne se propose pas, il ne noterait aucune sortie', async ({ page }) => {
+	await banc(page, MOIS, { adresse: 'videos/programmees' });
+	const lignes = page.getByRole('main').getByRole('option');
+	await lignes.first().click();
+	await lignes.nth(1).click({ modifiers: ['ControlOrMeta'] });
+	const barre = page.getByRole('toolbar', { name: 'Actions' });
+	await expect(barre.getByRole('button', { name: 'Abandonnée' })).toBeVisible();
+	await expect(barre.getByRole('button', { name: 'En ligne' })).toHaveCount(0);
+	await page.getByRole('link', { name: /^Toutes/ }).click();
+	await lignes.first().click();
+	await lignes.nth(1).click({ modifiers: ['ControlOrMeta'] });
+	await expect(barre.getByRole('button', { name: 'En ligne' })).toBeVisible();
+});
+
 test('sans sortie prévue : pas de nombre dans la barre, et l’écran dit quoi faire', async ({ page }) => {
 	await banc(page, [video(1)], { adresse: 'videos/programmees' });
 	await expect(page.getByText('Aucune sortie prévue.')).toBeVisible();
@@ -45,7 +59,7 @@ test('accueil : l’heure passée se règle sur place, puis la question s’en v
 	await bouton(page, 'Noter').click();
 	await expect(question).toHaveCount(0);
 	await expect(groupe(page, 'Dernières sorties').getByRole('listitem').first()).toContainText('Trois nœuds');
-	expect(demandes.filter(({ type }) => type === 'constater')).toEqual([{ type: 'constater', video: 'v2', reseau: 'tiktok', le: '2026-06-17T07:00:00Z', lien: 'https://exemple.test/v2' }]);
+	expect(demandes.filter(({ type }) => type === 'constater')).toEqual([{ type: 'constater', video: 'v2', le: '2026-06-17T07:00:00Z', liens: { tiktok: 'https://exemple.test/v2' } }]);
 });
 
 test('accueil : ou bien elle se déplace, et rejoint les sept jours', async ({ page }) => {

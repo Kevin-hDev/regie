@@ -43,6 +43,12 @@ export function prevoir(sorties: SortieVue[], reseaux: Reseau[], le: string | nu
 	const autres = sorties.filter(({ reseau }) => !reseaux.includes(reseau));
 	return [...autres, ...reseaux.map((reseau) => ({ sortie_le: null, lien: '', ...sorties.find((une) => une.reseau === reseau), reseau, prevue_le: le }))].filter(({ prevue_le, sortie_le }) => prevue_le !== null || sortie_le !== null);
 }
-/** Ce réseau en ligne depuis ce moment ; null : il ne l'est pas. */
-export const noterEnLigne = (sorties: SortieVue[], reseau: Reseau, le: string | null, lien: string): SortieVue[] =>
-	[...sorties.filter((une) => une.reseau !== reseau), { prevue_le: null, ...sorties.find((une) => une.reseau === reseau), reseau, sortie_le: le, lien }].filter(({ prevue_le, sortie_le }) => prevue_le !== null || sortie_le !== null);
+
+/** Le lien de la vidéo sur chaque réseau dont on parle ; vide : pas noté. */
+export type Liens = { [reseau in Reseau]?: string };
+/** Ces réseaux en ligne depuis ce moment ; null : ils ne le sont pas. */
+export function noterEnLigne(sorties: SortieVue[], le: string | null, liens: Liens): SortieVue[] {
+	const autres = sorties.filter(({ reseau }) => liens[reseau] === undefined);
+	const dites = (Object.keys(liens) as Reseau[]).map((reseau) => ({ prevue_le: null, ...sorties.find((une) => une.reseau === reseau), reseau, sortie_le: le, lien: liens[reseau] ?? '' }));
+	return [...autres, ...dites].filter(({ prevue_le, sortie_le }) => prevue_le !== null || sortie_le !== null);
+}

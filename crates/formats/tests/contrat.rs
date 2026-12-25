@@ -171,9 +171,10 @@ fn une_sortie_a_une_vraie_date_et_des_chiffres_possibles() {
         assert!(refusee(planifier(json!(faux), json!(["tiktok"]))), "acceptée : {faux}");
     }
 
-    let constater = |lien: &str| json!({ "type": "constater", "video": "a", "reseau": "x", "le": "2026-12-25T10:30:00Z", "lien": lien });
+    let constater = |lien: &str| json!({ "type": "constater", "video": "a", "le": "2026-12-25T10:30:00Z", "liens": { "x": lien } });
     assert!(!refusee(constater("")) && !refusee(constater("https://exemple.fr/v/1")));
     assert!(refusee(constater("javascript:alert(1)")));
+    assert!(refusee(json!({ "type": "constater", "video": "a", "le": null, "liens": {} })));
 
     let noter = |chiffres: serde_json::Value| json!({ "type": "noter_chiffres", "video": "a", "reseau": "x", "releve": null, "le": "2026-12-25T10:30:00Z", "chiffres": chiffres });
     assert!(!refusee(noter(json!({ "vues": 0 }))), "zéro est un chiffre");

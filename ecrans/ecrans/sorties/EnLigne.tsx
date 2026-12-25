@@ -6,7 +6,8 @@ import { ChampDate } from '../../composants/ChampDate.tsx';
 import { Interrupteur } from '../../composants/Interrupteur.tsx';
 import { LIEN } from '../../donnees/lien.ts';
 import { MINUTE_MS } from '../../donnees/useMaintenant.ts';
-import { useSorties, type Constat } from '../../donnees/useSorties.ts';
+import type { Liens } from '../../donnees/sorties.ts';
+import { useSorties } from '../../donnees/useSorties.ts';
 import { LIEN_CARACTERES } from '../../plateforme/contrat/bornes.ts';
 import type { Compte } from '../../plateforme/contrat/Compte.ts';
 import type { Reseau } from '../../plateforme/contrat/Reseau.ts';
@@ -34,12 +35,7 @@ export function EnLigne({ video, reseaux, dit, compte = null, quandFerme }: Prop
 	const [faux, setFaux] = useState<Partial<Moment> & { liens?: Reseau[]; aucun?: boolean }>({});
 	const changer = (reseau: Reseau, suite: Partial<Ligne>) => { setLignes((avant) => avant.map((une) => (une.reseau === reseau ? { ...une, ...suite } : une))); setFaux({}); };
 
-	const noter = async (constats: Constat[]) => {
-		const notes = await constater(video.id, constats);
-		if (notes.length === constats.length) return quandFerme();
-		// Ce qui est passé ne repart pas.
-		setLignes((avant) => avant.filter(({ reseau }) => !notes.includes(reseau)));
-	};
+	const noter = async (le: string | null, liens: Liens) => { if (await constater(video.id, le, liens)) quandFerme(); };
 	const envoyer = () => {
 		const lu = lireMoment(ecrit, 'passe');
 		const dites = lignes.filter(({ oui }) => oui).map(({ reseau, lien }) => ({ reseau, lien: lien.trim() }));
@@ -47,11 +43,11 @@ export function EnLigne({ video, reseaux, dit, compte = null, quandFerme }: Prop
 		const heure = 'le' in lu && Date.parse(lu.le) > Date.now() + MINUTE_MS ? { heure: T.FUTUR } : {};
 		const erreurs = { ...('faux' in lu ? lu.faux : heure), ...(liens.length > 0 && { liens }), ...(dites.length === 0 && { aucun: true }) };
 		if ('faux' in lu || Object.keys(erreurs).length > 0) return setFaux(erreurs);
-		void noter(dites.map((dite) => ({ ...dite, le: lu.le })));
+		void noter(lu.le, Object.fromEntries(dites.map(({ reseau, lien }) => [reseau, lien])));
 	};
 	return (
 		<FeuilleSortie titre={corrige ? T.corrigerSur(nomReseau(reseaux[0], compte)) : T.DIRE_EN_LIGNE} video={video} bouton={corrige ? T.CORRIGER : T.NOTER} enCours={enCours} envoyer={envoyer} quandFerme={quandFerme}
-			geste={corrige && <Bouton className="a-gauche" enCours={enCours} onClick={() => void noter([{ reseau: reseaux[0], le: null, lien: '' }])}>{T.PAS_EN_LIGNE}</Bouton>}>
+			geste={corrige && <Bouton className="a-gauche" enCours={enCours} onClick={() => void noter(null, { [reseaux[0]]: '' })}>{T.PAS_EN_LIGNE}</Bouton>}>
 			<ChampDate nom={T.SORTIE_LE} sens="passe" valeur={ecrit} quand={(suite) => { setEcrit((avant) => ({ ...avant, ...suite })); setFaux({}); }} faux={faux} fige={enCours} />
 			{lignes.map(({ reseau, oui, lien }) => {
 				const nom = nomReseau(reseau, compte);

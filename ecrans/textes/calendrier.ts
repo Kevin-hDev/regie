@@ -11,6 +11,7 @@ export const AUJOURDHUI = "Aujourd'hui";
 export const AVANT: Record<Periode, string> = { mois: 'Mois précédent', semaine: 'Semaine précédente' };
 export const APRES: Record<Periode, string> = { mois: 'Mois suivant', semaine: 'Semaine suivante' };
 export const VIDE = 'Aucune sortie au calendrier. Clique sur un jour, ou sur « Poser une vidéo », pour choisir ce qui sort et quand.';
+export const HEURE_SAUTEE = "Cette heure n'existe pas ce jour-là : les horloges avancent d'une heure. Ouvre la vidéo pour choisir une autre heure.";
 export const EN_LIGNE_FIGEE = 'Cette vidéo est déjà en ligne : sa sortie ne se déplace pas ici. Corrige-la dans son onglet « Sorties ».';
 
 const SEMAINE = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });

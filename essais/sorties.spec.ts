@@ -67,7 +67,7 @@ test('l’heure passée : Régie demande, le lien faux est refusé, puis la vid�
 	await saisie(page, 'Lien sur TikTok').fill(' https://exemple.test/v2 ');
 	await page.keyboard.press('Enter');
 	await expect(ligne(page, 'tiktok')).toContainText("En ligne depuis aujourd'hui à 9 h 00");
-	expect(envoyees(joue, 'constater')).toEqual([{ type: 'constater', video: 'v2', reseau: 'tiktok', le: '2026-06-17T07:00:00Z', lien: 'https://exemple.test/v2' }]);
+	expect(envoyees(joue, 'constater')).toEqual([{ type: 'constater', video: 'v2', le: '2026-06-17T07:00:00Z', liens: { tiktok: 'https://exemple.test/v2' } }]);
 	await expect(page.getByText('Tout ce qui était prévu est en ligne.')).toBeVisible();
 	await capture(page, 'sorties-a-classer');
 	await bouton(page, 'Classer en ligne').click();
@@ -75,7 +75,7 @@ test('l’heure passée : Régie demande, le lien faux est refusé, puis la vid�
 	expect(envoyees(joue, 'classer')).toEqual([{ type: 'classer', videos: ['v2'], etape: { type: 'publiee' } }]);
 });
 
-test('en ligne sur deux réseaux d’un coup : deux notes, un seul « Annuler »', async ({ page }) => {
+test('en ligne sur deux réseaux d’un coup : une seule demande, un seul « Annuler »', async ({ page }) => {
 	const joue = await ouvrir(page, 'v1');
 	await bouton(page, 'Elle est en ligne : TikTok').click();
 	const feuille = page.getByRole('dialog');
@@ -91,9 +91,9 @@ test('en ligne sur deux réseaux d’un coup : deux notes, un seul « Annuler »
 	await expect(ligne(page, 'instagram')).toContainText("Elle était prévue aujourd'hui à 17 h 30.");
 	await expect(ligne(page, 'youtube')).toContainText('Prévue');
 	await expect(page.getByText('Tout ce qui était prévu est en ligne.')).toHaveCount(0);
-	expect(envoyees(joue, 'constater')).toHaveLength(2);
+	expect(envoyees(joue, 'constater')).toEqual([{ type: 'constater', video: 'v1', le: '2026-06-17T10:00:00Z', liens: { tiktok: '', instagram: '' } }]);
 	await page.locator('.avis').getByRole('button', { name: 'Annuler' }).click();
-	await expect.poll(() => envoyees(joue, 'annuler').length).toBe(2);
+	await expect.poll(() => envoyees(joue, 'annuler').length).toBe(1);
 });
 
 test('une heure à venir ne peut pas être « en ligne »', async ({ page }) => {
@@ -118,7 +118,7 @@ test('corriger : le lien se copie, la sortie se dédit', async ({ page, context 
 	await bouton(page, "Elle n'est pas en ligne").click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(ligne(page, 'tiktok')).not.toContainText('En ligne');
-	expect(envoyees(joue, 'constater')).toEqual([{ type: 'constater', video: 'v3', reseau: 'tiktok', le: null, lien: '' }]);
+	expect(envoyees(joue, 'constater')).toEqual([{ type: 'constater', video: 'v3', le: null, liens: { tiktok: '' } }]);
 });
 
 test('déplacer un seul réseau, puis le retirer au clavier : le clavier reste sur sa ligne', async ({ page }) => {

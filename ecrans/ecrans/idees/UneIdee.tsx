@@ -52,7 +52,7 @@ export function UneIdee({ idee, videos, chiffres, accroches, ajouter }: Props) {
 				{notes !== '' && <p className="notes texte-libre discret petit">{notes}</p>}
 				{etiquettes.length > 0 && <p className="discret petit">{etiquettes.join(' · ')}</p>}
 				{videos.map((video) => {
-					const vues = chiffres.flatMap(({ video: la, reseau, dernier }) => (la === video.id && dernier?.chiffres.vues != null ? [T.vuesSur(dernier.chiffres.vues, reseau)] : []));
+					const vues = chiffres.flatMap(({ video: la, reseau, chiffres: { vues: vus } }) => (la === video.id && vus !== null ? [T.vuesSur(vus, reseau)] : []));
 					return (
 						<p key={video.id} className="petit">
 							<a href={lienVideo(video.id)}>{fr(video.titre)}</a>

@@ -1,11 +1,11 @@
 //! Quand une vidéo sort, et ce qu'elle y fait. Tout vient de l'utilisateur, et tout est dans la fiche de la vidéo.
 use crate::atelier::Atelier;
 use crate::erreurs::refus;
-use crate::horloge::{date, millis, nouvel_id};
+use crate::horloge::{date, millis, nouvel_id, relue};
 use crate::videos::changer;
 use regie_formats::bornes::RELEVES_MAX;
 use regie_formats::{Auteur, Chiffres, CodeErreur, Erreur, Fait, Fiche, Id, LigneChiffres, Releve, Reseau, Sortie};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// L'horloge de cet ordinateur peut retarder un peu sur celle qui a donné la date.
 const TOLERANCE_MS: u64 = 60_000;
@@ -29,6 +29,24 @@ pub(crate) fn ranger(fiche: &mut Fiche) {
     fiche.sorties.retain(|_, sortie| *sortie != Sortie::default());
 }
 
+/// L'ordre des relevés tient à la façon d'écrire leur date, et une date impossible arrêterait les écrans.
+pub(crate) fn reparer(fiche: &mut Fiche) {
+    let id = &fiche.id;
+    let dater = |le: &str| {
+        let bonne = relue(le);
+        if bonne.is_none() {
+            eprintln!("Date impossible écartée d'une fiche : {id:?}");
+        }
+        bonne
+    };
+    for sortie in fiche.sorties.values_mut() {
+        sortie.prevue_le = sortie.prevue_le.as_deref().and_then(dater);
+        sortie.sortie_le = sortie.sortie_le.as_deref().and_then(dater);
+        sortie.releves.retain_mut(|releve| dater(&releve.le).map(|le| releve.le = le).is_some());
+    }
+    ranger(fiche);
+}
+
 fn changer_les_sorties(atelier: &mut Atelier, video: &Id, quoi: &str, changement: impl FnOnce(&mut Fiche) -> Result<(), Erreur>) -> Result<Fait, Erreur> {
     changer(atelier, video, quoi, |fiche| changement(fiche).map(|()| ranger(fiche)))
 }
@@ -46,17 +64,19 @@ pub(crate) fn planifier(atelier: &mut Atelier, video: &Id, reseaux: BTreeSet<Res
     })
 }
 
-pub(crate) fn constater(atelier: &mut Atelier, video: &Id, reseau: Reseau, le: Option<String>, lien: String) -> Result<Fait, Erreur> {
+pub(crate) fn constater(atelier: &mut Atelier, video: &Id, le: Option<String>, liens: BTreeMap<Reseau, String>) -> Result<Fait, Erreur> {
     let quoi = if le.is_some() { "Mise en ligne notée" } else { "Mise en ligne retirée" };
     changer_les_sorties(atelier, video, quoi, |fiche| {
-        let sortie = fiche.sorties.entry(reseau).or_default();
         if le.as_deref().is_some_and(futur) {
             return Err(invalide("Cette date n'est pas encore passée. Note-la comme une sortie prévue."));
         }
-        if le.is_none() && !sortie.releves.is_empty() {
-            return Err(invalide("Des chiffres sont notés pour cette sortie. Retire-les d'abord."));
+        for (reseau, lien) in liens {
+            let sortie = fiche.sorties.entry(reseau).or_default();
+            if le.is_none() && !sortie.releves.is_empty() {
+                return Err(invalide("Des chiffres sont notés pour cette sortie. Retire-les d'abord."));
+            }
+            (sortie.sortie_le, sortie.lien) = (le.clone(), lien);
         }
-        (sortie.sortie_le, sortie.lien) = (le, lien);
         Ok(())
     })
 }
@@ -93,9 +113,8 @@ pub(crate) fn retirer_chiffres(atelier: &mut Atelier, video: &Id, reseau: Reseau
 /// Toutes les sorties en ligne, la plus récente d'abord.
 pub(crate) fn chiffres(atelier: &Atelier) -> Vec<LigneChiffres> {
     let ligne = |video: &Id, reseau: Reseau, sortie: &Sortie| {
-        // Retouchée à la main, une fiche peut ne plus être dans l'ordre.
-        let dernier = sortie.releves.iter().max_by(|a, b| a.le.cmp(&b.le)).cloned();
-        Some(LigneChiffres { video: video.clone(), reseau, sortie_le: sortie.sortie_le.clone()?, dernier, releves: sortie.releves.len() as u32 })
+        let chiffres = sortie.releves.iter().fold(Chiffres::default(), |anciens, releve| releve.chiffres.completes(anciens));
+        Some(LigneChiffres { video: video.clone(), reseau, sortie_le: sortie.sortie_le.clone()?, chiffres, dernier: sortie.releves.last().cloned(), releves: sortie.releves.len() as u32 })
     };
     let mut lignes: Vec<_> = atelier.fiches.par_id.values().flat_map(|f| f.sorties.iter().filter_map(|(r, s)| ligne(&f.id, *r, s))).collect();
     lignes.sort_by(|a, b| b.sortie_le.cmp(&a.sortie_le));

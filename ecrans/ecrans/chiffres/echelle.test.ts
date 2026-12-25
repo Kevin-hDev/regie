@@ -15,3 +15,8 @@ test('un écart énorme passe par dix, là seulement où c’est permis', () => 
 	assert.deepEqual(echelleDe([100, 120, 50000], compte).graduations, [100, 1000, 10000, 100000]);
 	assert.equal(echelleDe([1, 2, 90], { entier: false, permisParDix: false }).parDix, false);
 });
+
+test('un zéro n’a pas de place sur une échelle par dix : elle reste droite', () => {
+	const { parDix, graduations } = echelleDe([0, 100, 50000], compte);
+	assert.deepEqual([parDix, graduations[0]], [false, 0]);
+});

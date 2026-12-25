@@ -10,13 +10,13 @@ function pasRond(brut: number, entier: boolean): number {
 	return entier ? Math.max(1, pas) : pas;
 }
 
-/** `entier` : des vues ne se comptent pas à moitié. `permisParDix` : quand une sortie dépasse de loin les autres, chaque trait vaut dix fois le précédent, sinon toutes les autres s'écrasent en bas. */
+/** `entier` : des vues ne se comptent pas à moitié. `permisParDix` : quand une sortie dépasse de loin les autres, chaque trait vaut dix fois le précédent, sinon toutes les autres s'écrasent en bas. Sauf avec un zéro, qui n'a pas de place sur une telle échelle. */
 export function echelleDe(valeurs: number[], { entier, permisParDix }: { entier: boolean; permisParDix: boolean }): Echelle {
 	const haut = Math.max(...valeurs, 0);
 	if (haut === 0) return { graduations: [0, 1], place: () => 0, parDix: false };
 	const triees = [...valeurs].sort((a, b) => a - b);
 	const milieu = triees[Math.floor(triees.length / 2)];
-	if (permisParDix && milieu > 0 && haut / milieu > ECART_ENORME) {
+	if (permisParDix && triees[0] > 0 && haut / milieu > ECART_ENORME) {
 		const [debut, fin] = [Math.floor(Math.log10(Math.max(1, triees[0]))), Math.ceil(Math.log10(haut))];
 		return { graduations: Array.from({ length: fin - debut + 1 }, (_, rang) => 10 ** (debut + rang)), place: (valeur) => (Math.log10(Math.max(valeur, 10 ** debut)) - debut) / (fin - debut), parDix: true };
 	}

@@ -1,4 +1,5 @@
 // Les mots des idées et des accroches.
+import { ETIQUETTE_CARACTERES, ETIQUETTES_MAX } from '../plateforme/contrat/bornes.ts';
 import type { GenreIdee } from '../plateforme/contrat/GenreIdee.ts';
 import type { Reseau } from '../plateforme/contrat/Reseau.ts';
 import { phrase } from './chiffres.ts';
@@ -27,6 +28,7 @@ export const PHRASE_VIDE = 'Écris au moins une phrase.';
 export const NOTES = 'Notes (facultatif)';
 export const ETIQUETTES = 'Étiquettes (facultatif)';
 export const ETIQUETTES_AIDE = 'Sépare-les par des virgules.';
+export const TROP_D_ETIQUETTES = `${ETIQUETTES_MAX} étiquettes au plus, de ${ETIQUETTE_CARACTERES} caractères chacune.`;
 export const LIEN = 'Lien (facultatif)';
 export const NOTER = 'Noter';
 export const ENREGISTRER = 'Enregistrer';
@@ -37,6 +39,8 @@ export const actions = (phrase: string): string => `Actions : ${phrase}`;
 export const EN_FAIRE_UNE_VIDEO = 'En faire une vidéo';
 export const RATTACHER = 'Rattacher à une vidéo';
 export const RATTACHEE: Record<GenreIdee, string> = { idee: 'Vidéo rattachée à cette idée.', accroche: 'Vidéo rattachée à cette accroche.' };
+/** La vidéo avait déjà une autre origine de ce genre. */
+export const ETAIT_RATTACHEE: Record<GenreIdee, string> = { idee: "Elle venait d'une autre, qui n'y est plus rattachée.", accroche: "Elle commençait par une autre, qui n'y est plus rattachée." };
 export const DETACHER = "Détacher d'une vidéo";
 export const DETACHEE = 'Vidéo détachée.';
 export const OUVRIR_LE_LIEN = 'Ouvrir le lien';

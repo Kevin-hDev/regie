@@ -93,7 +93,7 @@ export function Videos({ vue }: { vue: Vue }) {
 						: <Liste key={forme} nom={VUES[vue]} defile grille={forme === 'grille'} elements={visibles} cle={({ id }) => id} selection={selection} quandSelection={setChoix} {...commun}
 							rendu={(video) => (forme === 'grille' ? <CarteVideo video={video} listes={listes} /> : vue === 'programmees' ? <LigneSortie sortie={prochaine(video)!} maintenant={maintenant} /> : <LigneVideo video={video} listes={listes} />)} />}
 				</Zone>
-				{selection.size > 0 && !apercu && <BarreSelection ids={[...selection]} listes={listes} classer={classer} retirer={retirer} enCours={enCours} />}
+				{selection.size > 0 && !apercu && <BarreSelection ids={[...selection]} listes={listes} programmees={vue === 'programmees'} classer={classer} retirer={retirer} enCours={enCours} />}
 			</div>
 			{apercu && <Apercu video={choisie} listes={listes} ouvrir={ouvrir} classer={classer} retirer={retirer} />}
 			{apercu && <Poignee nom={LARGEUR_APERCU} garde="apercu" variable="--apercu" zone=".apercu" vers="gauche" min={220} max={520} />}

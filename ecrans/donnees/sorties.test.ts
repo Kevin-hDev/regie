@@ -50,8 +50,8 @@ test('prévoir déplace ces réseaux-là et garde les autres ; null les retire',
 });
 
 test('noter en ligne garde l’heure prévue ; se dédire la rend', () => {
-	const notee = noterEnLigne([prevue('tiktok', MIDI)], 'tiktok', SOIR, 'https://exemple.test');
+	const notee = noterEnLigne([prevue('tiktok', MIDI)], SOIR, { tiktok: 'https://exemple.test' });
 	assert.deepEqual(notee, [{ reseau: 'tiktok', prevue_le: MIDI, sortie_le: SOIR, lien: 'https://exemple.test' }]);
-	assert.deepEqual(noterEnLigne(notee, 'tiktok', null, ''), [prevue('tiktok', MIDI)]);
-	assert.deepEqual(noterEnLigne(noterEnLigne([], 'x', SOIR, ''), 'x', null, ''), []);
+	assert.deepEqual(noterEnLigne(notee, null, { tiktok: '' }), [prevue('tiktok', MIDI)]);
+	assert.deepEqual(noterEnLigne(noterEnLigne([], SOIR, { x: '', tiktok: '' }), null, { x: '', tiktok: '' }), []);
 });

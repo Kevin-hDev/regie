@@ -1,6 +1,6 @@
 use crate::{ChampElement, Chiffres, ChoixMusique, Compte, Consigne, Decoupe, DepartCouverture, EtatRetour, Etape, FormatSousTitres, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Passage, Piste, Point, Rayon, Reseau, Role, Sujet, Verdict};
 use serde::Deserialize;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use ts_rs::TS;
 
 /// Tout ce qu'on peut demander à Régie. Rien d'autre n'existe : un nom inconnu ou un champ en trop est refusé.
@@ -133,9 +133,9 @@ pub enum Action {
     // Les sorties et leurs chiffres
     /// `le` null : ces sorties quittent le calendrier. Refusé pour un réseau où la vidéo est déjà en ligne.
     Planifier { video: Id, reseaux: BTreeSet<Reseau>, le: Option<String> },
-    /// L'utilisateur dit qu'elle est en ligne, ou corrige sa date ou son lien. `le` null : elle ne l'est pas ; refusé tant
-    /// que des chiffres y sont notés. Ne change pas son étape.
-    Constater { video: Id, reseau: Reseau, le: Option<String>, lien: String },
+    /// L'utilisateur dit qu'elle est en ligne sur ces réseaux, ou corrige sa date ou ses liens ; un lien vide n'est pas noté.
+    /// `le` null : elle ne l'est pas ; refusé tant que des chiffres y sont notés. Ne change pas son étape.
+    Constater { video: Id, le: Option<String>, liens: BTreeMap<Reseau, String> },
     /// `releve` null : un nouveau.
     NoterChiffres { video: Id, reseau: Reseau, releve: Option<Id>, le: String, chiffres: Chiffres },
     RetirerChiffres { video: Id, reseau: Reseau, releve: Id },

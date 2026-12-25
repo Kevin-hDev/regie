@@ -60,5 +60,3 @@ export const prevue = (le: string, maintenant: number): string => `Sortie prévu
 export const RETIREE = 'Sortie retirée du calendrier.';
 export const notee = (reseaux: Reseau[]): string => `C'est noté : en ligne sur ${nomsReseaux(reseaux)}.`;
 export const DEDITE = "C'est noté : elle n'est pas en ligne.";
-/** Le premier réseau est passé, le suivant est refusé. */
-export const noteeEnPartie = (reseaux: Reseau[], cause: string): string => `${notee(reseaux)} Pour la suite : ${cause}`;

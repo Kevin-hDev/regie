@@ -15,6 +15,8 @@ pub(crate) fn plier(c: char, mut recevoir: impl FnMut(char)) {
         'œ' | 'Œ' => "oe".chars().for_each(recevoir),
         'æ' | 'Æ' => "ae".chars().for_each(recevoir),
         _ if c.is_whitespace() => recevoir(' '),
+        // Le téléphone et le traitement de texte écrivent la courbe, le clavier la droite.
+        '’' | 'ʼ' => recevoir('\''),
         _ => decompose_canonical(c, |d| {
             if !is_combining_mark(d) {
                 d.to_lowercase().for_each(&mut recevoir);

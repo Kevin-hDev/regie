@@ -3,7 +3,7 @@ use regie_formats::Id;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::SystemTime;
 use time::format_description::well_known::Rfc3339;
-use time::OffsetDateTime;
+use time::{OffsetDateTime, UtcOffset};
 
 #[cfg(test)]
 thread_local! { pub(crate) static AVANCE_MS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; }
@@ -28,6 +28,12 @@ pub(crate) fn maintenant() -> String {
 /// L'instant d'une date écrite par `date` ; `None` si elle a été retouchée à la main.
 pub(crate) fn instant(date: &str) -> Option<SystemTime> {
     OffsetDateTime::parse(date, &Rfc3339).ok().map(SystemTime::from)
+}
+
+/// Une date retouchée à la main, écrite comme `date` les écrit ; `None` si elle n'existe pas.
+pub(crate) fn relue(le: &str) -> Option<String> {
+    let instant = OffsetDateTime::parse(le, &Rfc3339).ok()?.checked_to_offset(UtcOffset::UTC)?;
+    instant.replace_nanosecond(0).ok()?.format(&Rfc3339).ok()
 }
 
 pub(crate) fn date_de(instant: SystemTime) -> String {

@@ -4,7 +4,7 @@ import { useAvis } from '../../composants/Avis.tsx';
 import { useTirer } from '../../composants/useTirer.ts';
 import { cleSortie, type Sortie } from '../../donnees/sorties.ts';
 import type { useSorties } from '../../donnees/useSorties.ts';
-import { EN_LIGNE_FIGEE } from '../../textes/calendrier.ts';
+import { EN_LIGNE_FIGEE, HEURE_SAUTEE } from '../../textes/calendrier.ts';
 import { fr } from '../../textes/francais.ts';
 import { deplacerAu, jourVoisin, joursAffiches, memeMois, midi, type Jour, type Periode } from '../../textes/jours.ts';
 import { cleJour, jourCourt } from '../../textes/temps.ts';
@@ -48,6 +48,7 @@ export function Grille({ sorties, jour, periode, maintenant, montrer, poser, pla
 	const deplacer = async ({ video, le, reseaux }: Sortie, vers: Jour, auClavier = false) => {
 		if (enRoute.includes(video.id) || cleJour(le) === vers) return;
 		const suivant = deplacerAu(le, vers);
+		if (suivant === null) return dire(HEURE_SAUTEE, { erreur: true });
 		if (await planifier(video.id, reseaux, suivant) && auClavier) suivre(vers, cleSortie(video.id, suivant, false));
 	};
 	const { tirage, prendre } = useTirer<Sortie>((sortie, cible) => void deplacer(sortie, cible));

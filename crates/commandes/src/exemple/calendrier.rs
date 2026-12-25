@@ -24,7 +24,7 @@ pub(super) fn remplir(regie: &Regie, prete: &Id, publiee: &Id) -> Result<(), Err
     let heure = millis() / HEURE_MS * HEURE_MS;
     regie.agir(Action::Planifier { video: prete.clone(), reseaux: [Reseau::Tiktok, Reseau::Instagram].into(), le: Some(date(heure + 3 * JOUR_MS)) })?;
     let sortie = heure - 20 * JOUR_MS;
-    regie.agir(Action::Constater { video: publiee.clone(), reseau: Reseau::Tiktok, le: Some(date(sortie)), lien: String::new() })?;
+    regie.agir(Action::Constater { video: publiee.clone(), le: Some(date(sortie)), liens: [(Reseau::Tiktok, String::new())].into() })?;
     let releves = [
         (1, Chiffres { vues: Some(640), jaime: Some(41), commentaires: Some(3), partages: Some(5), ..Default::default() }),
         (7, Chiffres { vues: Some(2_310), jaime: Some(168), commentaires: Some(12), partages: Some(27), enregistrements: Some(54), ..Default::default() }),

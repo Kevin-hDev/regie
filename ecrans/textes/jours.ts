@@ -61,10 +61,11 @@ export function instantDe(jour: Jour, heure: string): string | null {
 	return instant.getHours() === Number(heure.slice(0, 2)) && instant.getMinutes() === Number(heure.slice(3)) ? pourLeMoteur(instant) : null;
 }
 
-/** Le même moment de la journée, un autre jour. */
-export function deplacerAu(le: string, jour: Jour): string {
+/** Le même moment de la journée, un autre jour. null : l'heure d'été l'a sauté ce jour-là. */
+export function deplacerAu(le: string, jour: Jour): string | null {
 	const [annee, mois, quantieme] = jour.split('-').map(Number);
 	const instant = new Date(le);
+	const avant = [instant.getHours(), instant.getMinutes()];
 	instant.setFullYear(annee, mois - 1, quantieme);
-	return pourLeMoteur(instant);
+	return instant.getHours() === avant[0] && instant.getMinutes() === avant[1] ? pourLeMoteur(instant) : null;
 }

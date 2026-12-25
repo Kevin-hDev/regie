@@ -26,6 +26,21 @@ pub struct Chiffres {
     pub partis_avant_3_s: Option<f64>,
 }
 
+impl Chiffres {
+    /// Ce qui n'est pas noté ici, pris dans `anciens`.
+    pub fn completes(self, anciens: Self) -> Self {
+        Self {
+            vues: self.vues.or(anciens.vues),
+            jaime: self.jaime.or(anciens.jaime),
+            commentaires: self.commentaires.or(anciens.commentaires),
+            partages: self.partages.or(anciens.partages),
+            enregistrements: self.enregistrements.or(anciens.enregistrements),
+            temps_moyen_s: self.temps_moyen_s.or(anciens.temps_moyen_s),
+            partis_avant_3_s: self.partis_avant_3_s.or(anciens.partis_avant_3_s),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Releve {
@@ -74,5 +89,7 @@ pub struct LigneChiffres {
     pub sortie_le: String,
     /// null : aucun chiffre noté.
     pub dernier: Option<Releve>,
+    /// Mesure par mesure, la dernière valeur notée : un relevé n'en donne pas toujours toutes.
+    pub chiffres: Chiffres,
     pub releves: u32,
 }

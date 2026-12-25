@@ -15,7 +15,8 @@ type Props = { nom: string; sortie: Sortie; noter: (releve: Releve | null) => vo
 
 export function Releves({ nom, sortie, noter }: Props) {
 	const [tous, setTous] = useState(false);
-	const releves = [...sortie.releves].sort((a, b) => Date.parse(b.le) - Date.parse(a.le));
+	// Triés puis retournés : de deux relevés à la même minute, le dernier noté passe devant, comme pour le moteur.
+	const releves = [...sortie.releves].sort((a, b) => Date.parse(a.le) - Date.parse(b.le)).reverse();
 	const [dernier] = releves;
 	return (
 		<div className="releves">

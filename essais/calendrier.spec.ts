@@ -5,6 +5,7 @@ import { video } from './donneesEcrans.ts';
 import { REFUS } from './motsDuMoteur.ts';
 import { capture, sansFauteGrave } from './regard.ts';
 import { MOIS, banc, enLigne, prevue } from './sortiesDonnees.ts';
+import { bouton } from './videoDonnees.ts';
 
 test.use({ timezoneId: 'Europe/Paris' });
 
@@ -190,4 +191,25 @@ test('un mois chargé s’ouvre sur aujourd’hui, et « Aujourd’hui » y ram�
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Juillet 2026');
 	await page.getByRole('button', { name: "Aujourd'hui" }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Juin 2026');
+});
+
+test('glisser sur le jour où l’heure d’été saute cette heure : rien ne part, et Régie dit pourquoi', async ({ page }) => {
+	const { demandes } = await banc(page, [video(1, { sorties: [prevue('tiktok', '2026-03-27T01:30:00Z')] })], { maintenant: '2026-03-25T11:00:00Z' });
+	await page.getByRole('radio', { name: 'Semaine' }).click();
+	await glisser(page, '2026-03-27', 'Le pain', '2026-03-29');
+	await page.mouse.up();
+	await expect(page.locator('.avis')).toContainText("Cette heure n'existe pas ce jour-là");
+	await expect(carte(page, '2026-03-27', 'Le pain')).toContainText('2 h 30');
+	expect(demandes.filter(({ type }) => type === 'planifier')).toEqual([]);
+});
+
+test('une date impossible n’efface pas la fenêtre : l’écran le dit, et le suivant s’ouvre', async ({ page }) => {
+	await banc(page, [video(1, { sorties: [prevue('tiktok', 'mardi')] })]);
+	await expect(page.getByRole('main')).toContainText("Cet écran n'a pas pu s'afficher");
+	await sansFauteGrave(page);
+	await capture(page, 'ecran-en-panne');
+	await page.getByRole('link', { name: 'Chiffres' }).click();
+	await expect(page.getByRole('main')).toContainText('Aucune vidéo en ligne');
+	await page.goBack();
+	await expect(bouton(page, 'Réessayer')).toBeVisible();
 });

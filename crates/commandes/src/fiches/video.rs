@@ -46,6 +46,10 @@ impl Rangee for Fiche {
         self.verifier()
     }
 
+    fn reparer(&mut self) {
+        sorties::reparer(self);
+    }
+
     fn ranger(&mut self) {
         sorties::ranger(self);
     }

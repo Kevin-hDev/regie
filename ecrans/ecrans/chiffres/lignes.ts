@@ -1,21 +1,22 @@
-// Les sorties en ligne et leur dernier relevé, mises à plat pour le graphique et le tableau.
+// Les sorties en ligne et leurs chiffres, mis à plat pour le graphique et le tableau.
 import type { Chiffres } from '../../plateforme/contrat/Chiffres.ts';
 import type { Id } from '../../plateforme/contrat/Id.ts';
 import type { LigneChiffres } from '../../plateforme/contrat/LigneChiffres.ts';
 import type { Reseau } from '../../plateforme/contrat/Reseau.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
+import type { Mesure } from '../../textes/chiffres.ts';
 
-export type Ligne = { cle: string; video: Id; reseau: Reseau; titre: string; le: string; releve_le: string | null } & Chiffres;
+export type Ligne = { cle: string; video: Id; reseau: Reseau; titre: string; le: string; releve_le: string | null; /** Absentes du dernier relevé : leur valeur vient d'un plus ancien. */ anciennes: Mesure[] } & Chiffres;
 export type Periode = '30' | '90' | '365' | 'tout';
 
 const JOUR_MS = 86_400_000;
-const SANS_CHIFFRE: Chiffres = { vues: null, jaime: null, commentaires: null, partages: null, enregistrements: null, temps_moyen_s: null, partis_avant_3_s: null };
 
-export function lignesDe(chiffres: LigneChiffres[], videos: VideoVue[]): Ligne[] {
+export function lignesDe(sorties: LigneChiffres[], videos: VideoVue[]): Ligne[] {
 	const titres = new Map(videos.map(({ id, titre }) => [id, titre]));
-	return chiffres.flatMap(({ video, reseau, sortie_le, dernier }) => {
+	return sorties.flatMap(({ video, reseau, sortie_le, dernier, chiffres }) => {
 		const titre = titres.get(video);
-		return titre === undefined ? [] : [{ cle: `${video}/${reseau}`, video, reseau, titre, le: sortie_le, releve_le: dernier?.le ?? null, ...(dernier?.chiffres ?? SANS_CHIFFRE) }];
+		const anciennes = (Object.keys(chiffres) as Mesure[]).filter((mesure) => chiffres[mesure] !== null && dernier?.chiffres[mesure] == null);
+		return titre === undefined ? [] : [{ cle: `${video}/${reseau}`, video, reseau, titre, le: sortie_le, releve_le: dernier?.le ?? null, anciennes, ...chiffres }];
 	});
 }
 
