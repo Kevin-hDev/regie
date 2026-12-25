@@ -12,10 +12,13 @@ use crate::erreurs::{change_ailleurs, ranger_plus_tard, refus, trop_recent};
 use crate::etat::Sources;
 use crate::fiches::{self, Rangee};
 use crate::horloge::id_date;
-use crate::reperes::empreinte;
+use crate::reperes::{empreinte, repere};
+use crate::sources::dans_le_nuage;
 use crate::textes::versions;
 use regie_formats::bornes::{HISTORIQUE_OCTETS, TEXTE_OCTETS};
-use regie_formats::{ActionPassee, CodeErreur, Erreur, Fiche, Id, VERSION_ATELIER};
+use regie_formats::{ActionPassee, CodeErreur, Erreur, Fiche, Id, Piece, VERSION_ATELIER};
+
+const CHOISIE: &str = "Tu as choisi cette couverture depuis. Annule d'abord ce choix, puis recommence.";
 
 fn introuvable(phrase: &str) -> Erreur {
     refus(CodeErreur::Introuvable, phrase)
@@ -70,7 +73,7 @@ pub(super) fn basculer(atelier: &mut Atelier, sources: &Sources, lieu: Lieu, mut
         return Err(trop_recent());
     }
     if !annulable(atelier, sources, &entree, &mut Relu::rien()) {
-        return Err(change_ailleurs());
+        return Err(if entree.defaire.iter().any(|d| choisie_depuis(atelier, d)) { refus(CodeErreur::DemandeInvalide, CHOISIE) } else { change_ailleurs() });
     }
     let relu = &mut Relu::rien();
     let (mut changements, mut couverture, mut dehors, mut inverse, mut rendue) = (Vec::new(), None, Vec::new(), Vec::new(), None);
@@ -102,14 +105,14 @@ pub(super) fn basculer(atelier: &mut Atelier, sources: &Sources, lieu: Lieu, mut
                 dehors.push(Dehors { cible, avant: None, apres: Some(empreinte(b"")), garde: None });
                 inverse.push(Defaire::Cree { video, chemin, apres: empreinte(b"") });
             }
-            Defaire::Couverture { video, chemin, avant, apres } => couverture = Some((video, chemin, avant, apres)),
+            Defaire::Couverture { video, chemin, avant, apres, devinee } => couverture = Some((video, chemin, avant, apres, devinee)),
         }
     }
     // Après les fiches : la sienne change peut-être aussi dans cette action, et ne s'écrit qu'une fois.
-    if let Some((video, chemin, avant, apres)) = couverture {
-        dehors.push(rendre_la_couverture(atelier, sources, &mut changements, (&video, &chemin), [avant.as_ref(), apres.as_ref()])?);
+    if let Some((video, chemin, avant, apres, devinee)) = couverture {
+        dehors.push(rendre_la_couverture(atelier, sources, &mut changements, (&video, &chemin), [avant.as_ref(), apres.as_ref()], devinee.as_ref())?);
         rendue = Some(Rendue::Couverture(video.clone()));
-        inverse.push(Defaire::Couverture { video, chemin, avant: apres, apres: avant });
+        inverse.push(Defaire::Couverture { video, chemin, avant: apres, apres: avant, devinee });
     }
     entree.defaire = inverse;
     entree.annulee = entree.annulee.is_none().then(id_date);
@@ -123,6 +126,10 @@ pub(super) fn basculer(atelier: &mut Atelier, sources: &Sources, lieu: Lieu, mut
     Ok(passee)
 }
 
+fn choisie_depuis(atelier: &Atelier, morceau: &Defaire) -> bool {
+    matches!(morceau, Defaire::Couverture { video, chemin, .. } if atelier.video(video).is_ok_and(|f| couvertures::choisie(f, chemin)))
+}
+
 /// La fiche d'avant, avec ce que Régie a trouvé ou fabriqué depuis. La mémoire peut être en retard sur le disque, qui vient d'être vérifié.
 fn rendre<T: Rangee>(atelier: &mut Atelier, id: &Id, avant: Option<Box<T>>) -> Result<Option<Box<T>>, Erreur> {
     let actuelle = fiches::lire::<T>(&atelier.racine, id)?;
@@ -133,20 +140,27 @@ fn rendre<T: Rangee>(atelier: &mut Atelier, id: &Id, avant: Option<Box<T>>) -> R
     })
 }
 
-fn rendre_la_couverture(atelier: &mut Atelier, sources: &Sources, changements: &mut Vec<Changement>, (video, chemin): (&Id, &str), [voulue, actuelle]: [Option<&Version>; 2]) -> Result<Dehors, Erreur> {
+fn rendre_la_couverture(atelier: &mut Atelier, sources: &Sources, changements: &mut Vec<Changement>, (video, chemin): (&Id, &str), [voulue, actuelle]: [Option<&Version>; 2], devinee: Option<&Piece>) -> Result<Dehors, Erreur> {
     let sur_disque = fiches::lire::<Fiche>(&atelier.racine, video)?.ok_or_else(change_ailleurs)?;
     atelier.fiches.rafraichir(video, Some(sur_disque.clone()));
     let (cible, octets) = couvertures::remplacable(atelier, sources, video, chemin, [voulue, actuelle], &mut { u64::MAX }).ok_or_else(change_ailleurs)?;
     if let Some(octets) = octets {
-        couvertures::poser(atelier, video, &octets)?;
+        couvertures::garder(&atelier.racine, video, &octets)?;
     }
+    // L'entrée peut venir de quelqu'un d'autre, et le fichier avoir changé : il se relit dans la source, ou ne revient pas.
+    let devinee = devinee.and_then(|piece| {
+        let fichier = sources.fichier(&sur_disque, &piece.chemin).ok()?;
+        let infos = fichier.metadata().ok().filter(|m| m.is_file())?;
+        let repere = if dans_le_nuage(&infos) { piece.repere.clone() } else { repere(&fichier).ok()? };
+        Some(Piece { chemin: piece.chemin.clone(), repere, choisi: false })
+    });
     let sa_fiche = |c: &&mut Changement| matches!(c, Changement::Fiche(id, _) if id == video);
     match changements.iter_mut().find(sa_fiche) {
-        Some(Changement::Fiche(_, Some(fiche))) => couvertures::noter(atelier, fiche, voulue)?,
+        Some(Changement::Fiche(_, Some(fiche))) => couvertures::noter(&atelier.racine, fiche, voulue, devinee)?,
         Some(_) => return Err(change_ailleurs()),
         None => {
             let mut fiche = Box::new(sur_disque);
-            couvertures::noter(atelier, &mut fiche, voulue)?;
+            couvertures::noter(&atelier.racine, &mut fiche, voulue, devinee)?;
             changements.push(Changement::Fiche(video.clone(), Some(fiche)));
         }
     }

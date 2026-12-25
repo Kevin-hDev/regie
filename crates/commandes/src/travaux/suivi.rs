@@ -1,5 +1,6 @@
 //! Ce qu'un travail voit de lui-même : s'il doit s'arrêter, et où dire qu'il avance.
 use super::Travaux;
+use crate::journal::Ligne;
 use crate::programmes::arrete;
 use regie_formats::{Erreur, EtatTravail, Evenement, Id};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -16,6 +17,11 @@ pub(crate) struct Suivi<'t> {
 impl<'t> Suivi<'t> {
     pub(super) fn new(travaux: &'t Travaux, id: &'t Id, arret: &'t AtomicBool) -> Self {
         Self { travaux, id, arret }
+    }
+
+    /// Ce que le travail a fait, sous son identifiant : ni chemin, ni titre.
+    pub(crate) fn noter(&self, evenement: &str, detail: String) {
+        self.travaux.journal.noter(Ligne { op: self.id, evenement, action: None, detail: Some(detail) });
     }
 
     pub(crate) fn continuer(&self) -> Result<(), Erreur> {

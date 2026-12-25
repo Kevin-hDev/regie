@@ -7,13 +7,16 @@ mod jetons;
 mod lecture;
 mod lot;
 mod mesurer;
+mod onde;
 mod regards;
 mod veille;
 mod vignette;
 
 pub(crate) use affiche::COULEURS_JPEG;
+pub(crate) use contenu::{empreinte_lue, empreinte_retenue, retenir_empreinte};
 pub(crate) use lecture::preparer;
 pub(crate) use mesurer::mesurer;
+pub(crate) use onde::onde;
 pub(crate) use vignette::{Image, POINTS_MAX};
 
 use crate::annonces::Annonces;
@@ -29,19 +32,21 @@ use regie_formats::bornes::CACHE_OCTETS;
 use regie_formats::{Id, Mesures};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use veille::Veille;
 use vignette::Vignettes;
 
 pub(crate) struct Medias {
     jetons: Jetons,
-    cache: Cache,
-    programmes: Programmes,
+    pub cache: Cache,
+    pub programmes: Programmes,
     travaux: Arc<Travaux>,
     annonces: Arc<Annonces>,
     memoire: Mutex<Memoire>,
     vignettes: Mutex<Vignettes>,
     reveil: Condvar,
+    /// Une onde à la fois. Pris seulement dans un travail, que la fermeture arrête.
+    onde: Mutex<()>,
 }
 
 /// Tenu très peu de temps : jamais pendant qu'un programme tourne ou qu'un fichier se lit.
@@ -50,6 +55,11 @@ struct Memoire {
     file: File,
     regards: Regards,
     veille: Veille,
+}
+
+/// Dix fois la durée d'un média : un vieil ordinateur arrive à le lire, un programme bloqué n'y reste pas. Huit heures au plus.
+pub(crate) fn patience(duree_s: f64) -> Duration {
+    Duration::from_secs_f64((600.0 + 10.0 * duree_s.max(0.0)).min(8.0 * 3600.0))
 }
 
 /// Un fichier dont un écran veut tout savoir.
@@ -77,7 +87,7 @@ impl Medias {
         let cache = Cache::new(donnees.join("cache"), CACHE_OCTETS);
         cache.menage();
         let memoire = Memoire { connues: Connues::lire(donnees.join("mesures.json")), file: File::default(), regards: Regards::default(), veille: Veille::default() };
-        Self { jetons: Jetons::default(), cache, programmes, travaux, annonces, memoire: Mutex::new(memoire), vignettes: Mutex::default(), reveil: Condvar::new() }
+        Self { jetons: Jetons::default(), cache, programmes, travaux, annonces, memoire: Mutex::new(memoire), vignettes: Mutex::default(), reveil: Condvar::new(), onde: Mutex::default() }
     }
 
     fn memoire(&self) -> MutexGuard<'_, Memoire> {

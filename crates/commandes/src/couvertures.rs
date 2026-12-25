@@ -6,6 +6,7 @@ use crate::erreurs::{disque, refus};
 use crate::etat::Sources;
 use crate::fiches::noms;
 use crate::historique::place_libre;
+use crate::reconnaitre::compose;
 use crate::reperes::{empreinte, repere};
 use regie_formats::bornes::{FABRIQUE_VERSIONS, TEXTE_OCTETS};
 use regie_formats::{CodeErreur, Erreur, Fiche, Id, Piece, Role};
@@ -41,29 +42,21 @@ pub(crate) fn empreinte_annoncee(relatif: &str) -> Option<&str> {
 }
 
 /// `None` : plus gardée, ou son contenu n'est pas celui que son nom annonce.
-pub(crate) fn lire(atelier: &Atelier, video: &Id, version: &str) -> Result<Option<Vec<u8>>, Erreur> {
+pub(crate) fn lire(atelier: &Path, video: &Id, version: &str) -> Result<Option<Vec<u8>>, Erreur> {
     if !est_une_empreinte(version) {
         return Ok(None);
     }
-    Ok(lire_morceau(&atelier.racine, &chemin(video, version), OCTETS)?.filter(|octets| empreinte(octets) == version))
+    Ok(lire_morceau(atelier, &chemin(video, version), OCTETS)?.filter(|octets| empreinte(octets) == version))
 }
 
-/// Garde cette image, et les dernières avant elle. Rend son empreinte.
-#[cfg_attr(not(test), expect(dead_code, reason = "servira à `FabriquerCouverture`"))]
-pub(crate) fn garder(atelier: &Atelier, video: &Id, octets: &[u8]) -> Result<String, Erreur> {
-    let version = poser(atelier, video, octets)?;
-    borner(atelier, video, Some(&version))?;
-    Ok(version)
-}
-
-/// Sans retirer les plus anciennes : l'une d'elles est peut-être celle qu'on s'apprête à rendre.
-pub(crate) fn poser(atelier: &Atelier, video: &Id, octets: &[u8]) -> Result<String, Erreur> {
+/// Garde cette image et rend son empreinte. Sans retirer les plus anciennes : l'une d'elles est peut-être celle qu'on s'apprête à rendre.
+pub(crate) fn garder(atelier: &Path, video: &Id, octets: &[u8]) -> Result<String, Erreur> {
     if octets.len() as u64 > OCTETS {
         return Err(refus(CodeErreur::DemandeInvalide, "Cette image est trop lourde pour une couverture : 20 Mo au plus. Choisis-en une plus légère."));
     }
     let version = empreinte(octets);
     if lire(atelier, video, &version).ok().flatten().is_none() {
-        ecrire(&morceau(&atelier.racine, &chemin(video, &version), Sorte::Fichier)?, octets).map_err(disque)?;
+        ecrire(&morceau(atelier, &chemin(video, &version), Sorte::Fichier)?, octets).map_err(disque)?;
     }
     Ok(version)
 }
@@ -85,6 +78,11 @@ fn est_une_couverture(chemin: &Path) -> bool {
     chemin.extension().is_some_and(|e| e == "jpg") && chemin.file_stem().is_some_and(|nom| nom.to_string_lossy().contains("-couverture"))
 }
 
+/// Choisie par l'utilisateur, elle est à lui : Régie ne la remplace ni ne l'efface, même si elle l'a fabriquée.
+pub(crate) fn choisie(fiche: &Fiche, relatif: &str) -> bool {
+    fiche.pieces.get(&Role::Couverture).is_some_and(|p| p.choisi && compose(&p.chemin) == compose(relatif))
+}
+
 /// Le fichier à changer et ses octets, s'il est tel que `actuelle` le dit et que `voulue` se rend encore.
 /// Changé par un autre programme, il est à l'utilisateur : il ne se remplace ni ne s'efface.
 pub(crate) fn remplacable(atelier: &Atelier, sources: &Sources, video: &Id, relatif: &str, [voulue, actuelle]: [Option<&Version>; 2], reste: &mut u64) -> Option<(PathBuf, Option<Vec<u8>>)> {
@@ -95,28 +93,38 @@ pub(crate) fn remplacable(atelier: &Atelier, sources: &Sources, video: &Id, rela
         octets
     };
     // La dernière écrite est à la fin : inutile de relire l'image pour une action plus ancienne.
-    if voulue == actuelle || actuelle.is_some_and(|a| fabrique.empreintes.last() != Some(&a.empreinte)) {
+    if voulue == actuelle || choisie(fiche, relatif) || actuelle.is_some_and(|a| fabrique.empreintes.last() != Some(&a.empreinte)) {
         return None;
     }
     if let Some(voulue) = voulue {
         fabrique.empreintes.contains(&voulue.empreinte).then_some(())?;
-        lu(self::lire(atelier, video, &voulue.empreinte).ok()??);
+        lu(self::lire(&atelier.racine, video, &voulue.empreinte).ok()??);
     }
     let Some(actuelle) = actuelle else { return Some((place_libre(atelier, sources, video, relatif)?, None)) };
+    // Déjà comme voulu : effacée à la main, ou Régie coupée juste avant de poser le fichier. Il ne reste que la fiche à écrire.
+    if let (None, Some(place)) = (voulue, place_libre(atelier, sources, video, relatif)) {
+        return Some((place, None));
+    }
     let cible = sources.fichier(fiche, relatif).ok().filter(|cible| est_une_couverture(cible))?;
     let octets = lu(lire_borne(&cible, OCTETS).ok()?);
-    (empreinte(&octets) == actuelle.empreinte).then_some((cible, Some(octets)))
+    let lue = empreinte(&octets);
+    if voulue.is_some_and(|v| v.empreinte == lue) {
+        return Some((cible, None));
+    }
+    (lue == actuelle.empreinte).then_some((cible, Some(octets)))
 }
 
-/// La fiche une fois `rendue` à la place de la couverture, ou une fois son fichier retiré.
-pub(crate) fn noter(atelier: &Atelier, fiche: &mut Fiche, rendue: Option<&Version>) -> Result<(), Erreur> {
+/// La fiche une fois `rendue` à la place de la couverture, ou une fois son fichier retiré : `devinee`, dont elle avait pris la
+/// place, revient alors.
+pub(crate) fn noter(atelier: &Path, fiche: &mut Fiche, rendue: Option<&Version>, devinee: Option<Piece>) -> Result<(), Erreur> {
     let Some(fabrique) = fiche.fabriques.get_mut(&Role::Couverture) else { return Ok(()) };
     fabrique.element = rendue.and_then(|v| v.element.clone());
-    let montree = fiche.pieces.get(&Role::Couverture).map(|p| p.chemin == fabrique.chemin && !p.choisi);
+    let montree = fiche.pieces.get(&Role::Couverture);
     let Some(rendue) = rendue else {
-        // Plus de fichier : la fiche ne désigne plus rien, sauf ce que l'utilisateur a choisi.
-        if montree == Some(true) {
+        // Plus de fichier : la fiche ne le désigne plus. Ce que l'utilisateur a choisi reste.
+        if montree.is_some_and(|p| p.chemin == fabrique.chemin && !p.choisi) {
             fiche.pieces.remove(&Role::Couverture);
+            fiche.pieces.extend(devinee.map(|piece| (Role::Couverture, piece)));
         }
         return Ok(());
     };
@@ -124,8 +132,9 @@ pub(crate) fn noter(atelier: &Atelier, fiche: &mut Fiche, rendue: Option<&Versio
     fabrique.empreintes.push(rendue.empreinte.clone());
     let en_trop = fabrique.empreintes.len().saturating_sub(FABRIQUE_VERSIONS);
     fabrique.empreintes.drain(..en_trop);
-    if montree.unwrap_or_else(|| !fiche.ecartes.contains(&Role::Couverture)) {
-        let gardee = morceau(&atelier.racine, &chemin(&fiche.id, &rendue.empreinte), Sorte::Fichier)?;
+    // Une couverture devinée lui cède de nouveau la place.
+    if montree.map_or_else(|| !fiche.ecartes.contains(&Role::Couverture), |p| !p.choisi) {
+        let gardee = morceau(atelier, &chemin(&fiche.id, &rendue.empreinte), Sorte::Fichier)?;
         fiche.pieces.insert(Role::Couverture, Piece { chemin: fabrique.chemin.clone(), repere: repere(&gardee).map_err(disque)?, choisi: false });
     }
     Ok(())

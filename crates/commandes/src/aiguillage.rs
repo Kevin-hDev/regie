@@ -1,7 +1,7 @@
 //! Chaque action vers son domaine. Ce qui a changé est annoncé ensuite.
 use crate::etat::Etat;
 use crate::erreurs::refus;
-use crate::{bibliotheque, demarrage, exemple, historique, legendes, medias, recherche, retours, sources, textes, videos, vues, Regie};
+use crate::{bibliotheque, couverture, demarrage, exemple, historique, legendes, medias, musique, pose, recherche, retours, sources, textes, videos, vues, Regie};
 use regie_formats::{Action, CodeErreur, Erreur, Evenement, Fait, Reponse, Role};
 
 /// Les actions qui lisent des dossiers ou attendent un travail prennent elles-mêmes le verrou, le temps qu'il faut.
@@ -31,6 +31,9 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::AjouterElements { rayon, lieux } => Reponse::AjouterElements(bibliotheque::ajouter(regie, rayon, &lieux)?),
         Action::AjouterPreuves { element, lieux } => Reponse::AjouterPreuves(bibliotheque::ajouter_preuves(regie, &element, &lieux)?),
         Action::ExporterPreuves { element, lieu } => Reponse::ExporterPreuves(bibliotheque::exporter(regie, &element, &lieu)?),
+        Action::PoserMusique { video } => Reponse::PoserMusique(pose::lancer(regie, video)?),
+        Action::Onde { video, chemin } => Reponse::Onde(medias::onde(regie, &video, &chemin)?),
+        Action::FabriquerCouverture { video, depart } => Reponse::FabriquerCouverture(couverture::pour(regie, video, depart)?),
         courte => return sous_verrou(regie, courte),
     })
 }
@@ -58,6 +61,8 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::EcrireTexte { video, chemin, contenu, empreinte } => Reponse::EcrireTexte(textes::ecrire_texte(etat.atelier(donnees)?, &sources, &video, &chemin, &contenu, &empreinte)?),
         Action::CreerTexte { video, nom, role } => Reponse::CreerTexte(textes::creer(etat.atelier(donnees)?, &sources, &video, &nom, role)?),
         Action::EcrireLegende { video, reseau, texte } => Reponse::EcrireLegende(legendes::ecrire(etat.atelier(donnees)?, &video, reseau, texte)?),
+        Action::ChoisirMusique { video, choix, deja } => Reponse::ChoisirMusique(musique::choisir(etat.atelier(donnees)?, &video, choix, deja)?),
+        Action::ChangerMusique { video, pistes, geste } => Reponse::ChangerMusique(musique::changer(etat.atelier(donnees)?, &video, pistes, geste)?),
         Action::Historique { video } => Reponse::Historique(historique::liste(etat.atelier(donnees)?, &sources, video.as_ref())?),
         Action::Annuler { action } => Reponse::Annuler(historique::annuler(etat.atelier(donnees)?, &sources, action)?),
         Action::Retablir { action } => Reponse::Retablir(historique::retablir(etat.atelier(donnees)?, &sources, action)?),
@@ -74,14 +79,8 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::AjouterReclamation { element, texte, video, reseau } => Reponse::AjouterReclamation(bibliotheque::ajouter_reclamation(etat.atelier(donnees)?, &element, texte, video, reseau)?),
         Action::ReglerReclamation { element, reclamation, reglee } => Reponse::ReglerReclamation(bibliotheque::regler_reclamation(etat.atelier(donnees)?, &element, &reclamation, reglee)?),
         Action::RetirerReclamation { element, reclamation } => Reponse::RetirerReclamation(bibliotheque::retirer_reclamation(etat.atelier(donnees)?, &element, &reclamation)?),
-        // Pas encore construites.
-        Action::ChoisirMusique { .. }
-        | Action::ChangerMusique { .. }
-        | Action::PoserMusique { .. }
-        | Action::Onde { .. }
-        | Action::FabriquerCouverture { .. }
         // Servies par `aiguiller`.
-        | Action::Bibliotheque {}
+        Action::Bibliotheque {}
         | Action::Element { .. }
         | Action::AjouterElements { .. }
         | Action::AjouterPreuves { .. }
@@ -99,7 +98,10 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         | Action::AjouterSource { .. }
         | Action::RetrouverSource { .. }
         | Action::RelireSources {}
-        | Action::ExaminerDepot { .. } => return Err(refus(CodeErreur::Interne, "Cette action n'est pas encore disponible dans Régie.")),
+        | Action::ExaminerDepot { .. }
+        | Action::PoserMusique { .. }
+        | Action::FabriquerCouverture { .. }
+        | Action::Onde { .. } => return Err(refus(CodeErreur::Interne, "Régie n'a pas pu faire cette action. Relance-la, puis recommence.")),
     };
     annoncer(etat, &reponse);
     Ok(reponse)
@@ -110,6 +112,7 @@ fn annoncer(etat: &mut Etat, reponse: &Reponse) {
         Reponse::ChangerListes(f) | Reponse::RetirerSource(f) if f.action.is_some() => Evenement::Atelier,
         Reponse::Classer(f) | Reponse::Renommer(f) | Reponse::RetirerVideos(f) | Reponse::AjouterRetour(f) | Reponse::ModifierRetour(f) | Reponse::RetirerRetour(f) | Reponse::EcrireLegende(f) if f.action.is_some() => Evenement::Videos { videos: None },
         Reponse::ModifierElement(f) | Reponse::RetirerElements(f) | Reponse::RetirerPreuve(f) | Reponse::AjouterReclamation(f) | Reponse::ReglerReclamation(f) | Reponse::RetirerReclamation(f) if f.action.is_some() => Evenement::Bibliotheque,
+        Reponse::ChoisirMusique(f) | Reponse::ChangerMusique(f) if f.action.is_some() => Evenement::Videos { videos: None },
         // Rendre le choix à Régie change la fiche sans rien laisser à annuler.
         Reponse::Designer(_) | Reponse::CreerTexte(_) | Reponse::EcrireTexte(regie_formats::TexteEcrit::Ecrit { .. }) => Evenement::Videos { videos: None },
         Reponse::Annuler(a) | Reponse::Retablir(a) => {

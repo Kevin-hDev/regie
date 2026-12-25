@@ -1,5 +1,6 @@
 //! La version finale : la vidéo de départ, et sa musique mélangée sous la voix. L'image n'est jamais recompressée.
 mod brouillon;
+pub(crate) mod fiche;
 mod image;
 mod jonction;
 mod melange;
@@ -7,14 +8,20 @@ mod mixage;
 mod niveau;
 mod place;
 mod plan;
+mod preparer;
 mod son;
+mod travail;
 
 #[cfg(test)]
 pub(crate) use place::essai::place_libre;
 
+#[cfg(test)]
+pub(crate) use travail::Pose;
+pub(crate) use travail::lancer;
+
 use crate::ecriture::remettre_au_disque;
 use crate::erreurs::{disque, fichier_introuvable, refus};
-use crate::medias::mesurer;
+use crate::medias::{mesurer, patience};
 use crate::sources::{dans_le_nuage, Trace};
 use crate::travaux::Suivi;
 use crate::Programmes;
@@ -25,9 +32,8 @@ use regie_formats::bornes::INSTANT_MAX_S;
 use regie_formats::{CodeErreur, Erreur, Id, Mesures, Piste};
 use son::Source;
 use std::collections::BTreeMap;
-use std::fs::File;
+use std::fs::{File, Metadata};
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
 /// À changer avec tout ce qui change le son : les versions déjà fabriquées deviennent dépassées.
 pub(crate) const RECETTE: u32 = 1;
@@ -47,6 +53,15 @@ pub(crate) struct Morceau {
 }
 
 impl Morceau {
+    /// Là, et pas resté en ligne : de quoi refuser avant tout travail.
+    fn verifier(&self) -> Result<(), Erreur> {
+        match self.chemin.metadata().ok().filter(|m| m.is_file()) {
+            None => Err(refus(CodeErreur::Introuvable, &format!("« {} » : le fichier de ce morceau n'est plus là. Remplace-le, puis recommence.", self.titre))),
+            Some(infos) if dans_le_nuage(&infos) => Err(refus(CodeErreur::FichierIllisible, &format!("« {} » est resté en ligne. Télécharge le dossier de Régie sur cet ordinateur, puis recommence.", self.titre))),
+            Some(_) => Ok(()),
+        }
+    }
+
     fn illisible(&self) -> String {
         format!("« {} » ne se lit pas : ce fichier est abîmé, ou n'est pas un son. Remplace-le, puis recommence.", self.titre)
     }
@@ -95,18 +110,19 @@ fn echantillon(secondes: f64) -> u64 {
     (secondes * F).round() as u64
 }
 
-/// Dix fois la durée : un vieil ordinateur y arrive, un programme bloqué n'y reste pas.
-fn patience(duree_s: f64) -> Duration {
-    Duration::from_secs_f64((600.0 + 10.0 * duree_s.max(0.0)).min(8.0 * 3600.0))
+/// La vidéo de départ, là et pas restée en ligne.
+fn regarder_le_depart(depart: &Path) -> Result<Metadata, Erreur> {
+    let infos = depart.metadata().ok().filter(|m| m.is_file()).ok_or_else(fichier_introuvable)?;
+    if dans_le_nuage(&infos) {
+        return Err(refus(CodeErreur::FichierIllisible, "Cette vidéo est restée en ligne. Télécharge-la sur cet ordinateur, puis recommence."));
+    }
+    Ok(infos)
 }
 
 pub(crate) fn poser(programmes: &Programmes, demande: &Demande<'_>, suivi: &Suivi<'_>) -> Result<Posee, Erreur> {
     let etape = |de, a| Avancee { suivi, de, a };
     plan::verifier(demande.pistes)?;
-    let infos = demande.depart.metadata().ok().filter(|m| m.is_file()).ok_or_else(fichier_introuvable)?;
-    if dans_le_nuage(&infos) {
-        return Err(refus(CodeErreur::FichierIllisible, "Cette vidéo est restée en ligne. Télécharge-la sur cet ordinateur, puis recommence."));
-    }
+    let infos = regarder_le_depart(demande.depart)?;
     let mesures = mesurer(programmes, demande.depart, suivi.arret).map_err(|e| e.dire(ILLISIBLE))?;
     if mesures.codec_son.is_none() {
         return Err(refus(CodeErreur::DemandeInvalide, "Cette vidéo n'a pas de son : la musique ne peut pas être réglée sous la voix."));

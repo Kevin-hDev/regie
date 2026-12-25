@@ -20,13 +20,13 @@ mod zip;
 
 pub(crate) use ajouter::ajouter;
 pub(crate) use exporter::exporter;
-pub(crate) use fichiers::{dossier, identifiant};
+pub(crate) use fichiers::{dossier, fichier, identifiant};
 pub(crate) use modifier::modifier;
 pub(crate) use montrer::montrable;
 pub(crate) use preuves::{ajouter as ajouter_preuves, retirer as retirer_preuve};
 pub(crate) use reclamations::{ajouter as ajouter_reclamation, regler as regler_reclamation, retirer as retirer_reclamation};
 pub(crate) use retirer::retirer;
-pub(crate) use voir::{detail, lister};
+pub(crate) use voir::{detail, lister, Morceaux};
 
 use crate::atelier::Atelier;
 use crate::erreurs::refus;

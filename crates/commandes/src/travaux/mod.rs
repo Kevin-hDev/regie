@@ -54,7 +54,7 @@ impl Travaux {
             if let Some(deja) = cle.as_ref().and_then(|c| registre.en_route(c)) {
                 return Ok(deja);
             }
-            registre.inscrire(genre, video, cle)?
+            registre.inscrire(genre, video, cle, false)?
         };
         self.dire(&travail);
         let (moi, id) = (Arc::clone(self), travail.id.clone());
@@ -71,7 +71,16 @@ impl Travaux {
 
     /// Sur le fil de l'action qui attend le résultat : visible, arrêtable et attendu comme les autres.
     pub(crate) fn sur_place<T>(&self, genre: GenreTravail, tache: impl FnOnce(&Suivi<'_>) -> Result<T, Erreur>) -> Result<T, Erreur> {
-        let (travail, arret) = self.registre().inscrire(genre, None, None)?;
+        self.ici(genre, false, tache)
+    }
+
+    /// `sur_place`, à côté de la file de son genre : quelqu'un regarde l'écran, et un gros lot peut être devant.
+    pub(crate) fn sans_attendre<T>(&self, genre: GenreTravail, tache: impl FnOnce(&Suivi<'_>) -> Result<T, Erreur>) -> Result<T, Erreur> {
+        self.ici(genre, true, tache)
+    }
+
+    fn ici<T>(&self, genre: GenreTravail, a_part: bool, tache: impl FnOnce(&Suivi<'_>) -> Result<T, Erreur>) -> Result<T, Erreur> {
+        let (travail, arret) = self.registre().inscrire(genre, None, None, a_part)?;
         self.dire(&travail);
         self.mener(&travail.id, &arret, |suivi| tache(suivi).map(|rendu| (rendu, None)))
     }

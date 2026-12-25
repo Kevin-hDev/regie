@@ -1,5 +1,6 @@
 //! Les fichiers que Régie fabrique à côté d'une vidéo : le nom qu'elle a le droit de prendre, et l'ordre où tout s'écrit.
 pub(crate) mod fraicheur;
+pub(crate) mod origine;
 
 use crate::cache::Cache;
 use crate::chemins::resoudre_dans;
@@ -7,9 +8,9 @@ use crate::ecriture::{effacer_les_restes, nom_a_cote, pas, remettre_au_disque, r
 use crate::erreurs::{disque, refus};
 use crate::horloge::maintenant;
 use crate::identite::recopier;
+use crate::medias::retenir_empreinte;
 use crate::programmes::Echec;
 use crate::sources::{dans_le_nuage, Trace};
-use fraicheur::retenir;
 use regie_formats::bornes::FABRIQUE_VERSIONS;
 use regie_formats::{CodeErreur, Erreur, Fabrique, Id};
 use sha2::{Digest, Sha256};
@@ -110,7 +111,7 @@ impl Fabrication<'_> {
             let fabrique = Fabrique { chemin, empreintes: empreintes.clone(), depart: neuve.depart.clone(), reglages: neuve.reglages.clone(), element: neuve.element.clone(), le: maintenant() };
             noter(fabrique.clone())?;
             if let Some(posee) = poser(en_cours.chemin(), &place, remplace).map_err(disque)? {
-                retenir(cache, &place, posee, &neuve.empreinte);
+                retenir_empreinte(cache, &place, posee, &neuve.empreinte);
                 return Ok(fabrique);
             }
         }
@@ -131,7 +132,9 @@ impl Fabrication<'_> {
         let Some(ancienne) = self.ancienne else { return Ok(None) };
         let Ok(place) = resoudre_dans(self.racine, &ancienne.chemin) else { return Ok(None) };
         let extension = place.extension().and_then(|e| e.to_str());
-        let nom = place.file_name().and_then(|n| n.to_str()).filter(|_| place.parent() == Some(dossier) && extension == Some(self.terminaison.1));
+        // Une fiche écrite par quelqu'un d'autre ne fait passer pour le nôtre ni la vidéo de départ, ni un fichier d'un autre nom.
+        let est_des_notres = place.parent() == Some(dossier) && extension == Some(self.terminaison.1) && resoudre_dans(self.racine, self.depart).ok().as_ref() != Some(&place);
+        let nom = place.file_name().and_then(|n| n.to_str()).filter(|n| est_des_notres && n.contains(&format!("-{}", self.terminaison.0)));
         let (Some(nom), Some(avant)) = (nom, trace(&place)) else { return Ok(None) };
         // Resté en ligne, le lire le téléchargerait : on ne sait pas si c'est le nôtre, donc on n'y touche pas.
         if place.metadata().is_ok_and(|m| dans_le_nuage(&m)) {

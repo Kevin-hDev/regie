@@ -1,6 +1,9 @@
 //! La couverture d'une vidéo, tirée d'un de ses instants ou d'une image. Rend un JPEG, sans rien écrire.
+mod action;
 mod entete;
 mod instant;
+
+pub(crate) use action::pour;
 
 use crate::erreurs::{fichier_introuvable, refus};
 use crate::medias::{mesurer, COULEURS_JPEG, POINTS_MAX};

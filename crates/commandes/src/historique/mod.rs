@@ -22,7 +22,7 @@ use crate::erreurs::disque;
 use crate::horloge::{id_date, maintenant};
 use crate::reperes::empreinte;
 use appliquer::{appliquer, Inscription};
-use regie_formats::{Auteur, Element, Erreur, Fiche, FicheAtelier, Id};
+use regie_formats::{Auteur, Element, Erreur, Fiche, FicheAtelier, Id, Piece};
 use serde::{Deserialize, Serialize};
 
 pub(crate) const VERSION_ENTREE: u32 = 1;
@@ -50,7 +50,15 @@ pub(crate) enum Defaire {
     /// L'inverse : un texte vide que Régie vient d'effacer.
     Efface { video: Id, chemin: String },
     /// La couverture que Régie fabrique ; `None` : il n'y avait pas de fichier.
-    Couverture { video: Id, chemin: String, avant: Option<Version>, apres: Option<Version> },
+    Couverture {
+        video: Id,
+        chemin: String,
+        avant: Option<Version>,
+        apres: Option<Version>,
+        /// Celle que Régie avait reconnue dans le dossier, et dont la fabriquée a pris la place.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        devinee: Option<Piece>,
+    },
 }
 
 impl Defaire {

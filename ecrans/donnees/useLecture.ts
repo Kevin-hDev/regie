@@ -21,15 +21,15 @@ function useLent(enCours: boolean): boolean {
 	return lent;
 }
 
-/** actif faux : rien n'est demandé (une recherche vide, par exemple). */
-export function useLecture<T extends TypeLecture>(action: Lecture<T>, { actif = true } = {}): Lu<T> {
+/** actif faux : rien n'est demandé (une recherche vide, par exemple). trace : ce qui change quand le fichier lu change ; tant qu'elle tient, il ne se relit pas. */
+export function useLecture<T extends TypeLecture>(action: Lecture<T>, { actif = true, trace }: { actif?: boolean; trace?: string } = {}): Lu<T> {
 	const plateforme = usePlateforme();
 	const { data, error, isFetching, isPlaceholderData, refetch } = useQuery<Donnees<T>, ErreurRegie>({
-		queryKey: cleDe(action),
+		queryKey: trace === undefined ? cleDe(action) : [...cleDe(action), trace],
 		queryFn: () => plateforme.agir<T>(action),
 		enabled: actif,
-		// Pendant la frappe, les trouvailles d'avant restent, et le texte d'un fichier renommé aussi ; ailleurs, une autre clé est un autre contenu.
-		placeholderData: ['rechercher', 'lire_texte'].includes((action as Lecture).type) ? keepPreviousData : undefined,
+		// Pendant la frappe, les trouvailles d'avant restent, et le texte d'un fichier renommé ou l'onde d'un fichier exporté à nouveau aussi ; ailleurs, une autre clé est un autre contenu.
+		placeholderData: ['rechercher', 'lire_texte', 'onde'].includes((action as Lecture).type) ? keepPreviousData : undefined,
 	});
 	const lent = useLent(isFetching);
 	return { donnees: data, etat: { confirme: data !== undefined && !isPlaceholderData, lent, erreur: error }, reessayer: () => void refetch() };

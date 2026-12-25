@@ -80,6 +80,6 @@ pub(super) fn annulable(atelier: &Atelier, sources: &Sources, entree: &Entree, r
         }
         Defaire::Cree { video, chemin, .. } => encore_vide(atelier, sources, video, chemin, relu).is_some(),
         Defaire::Efface { video, chemin } => est_texte(Path::new(chemin)) && place_libre(atelier, sources, video, chemin).is_some(),
-        Defaire::Couverture { video, chemin, avant, apres } => relu.reste > 0 && couvertures::remplacable(atelier, sources, video, chemin, [avant.as_ref(), apres.as_ref()], &mut relu.reste).is_some(),
+        Defaire::Couverture { video, chemin, avant, apres, .. } => relu.reste > 0 && couvertures::remplacable(atelier, sources, video, chemin, [avant.as_ref(), apres.as_ref()], &mut relu.reste).is_some(),
     })
 }

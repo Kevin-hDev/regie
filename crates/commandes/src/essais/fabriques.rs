@@ -2,7 +2,7 @@
 use super::*;
 use crate::cache::Cache;
 use crate::ecriture::coupure;
-use crate::fabriques::fraicheur::{etat_pose, reglages};
+use crate::fabriques::fraicheur::{etat_pose, reglages, Lecture};
 use crate::fabriques::{EnCours, Fabrication, Neuve, COUVERTURE, FINALE, FINALE_SON};
 use crate::reperes::empreinte;
 use regie_formats::bornes::FABRIQUE_VERSIONS;
@@ -63,14 +63,13 @@ impl Atelier {
     }
 
     fn etat(&self, reglages: &str) -> EtatPose {
-        etat_pose(self.fiche.as_ref(), Some(&self.racine()), reglages, &self.cache())
+        etat_pose(self.fiche.as_ref().unwrap(), Some(&self.racine()), Some(reglages), &self.cache(), Lecture::Entiere)
     }
 }
 
 #[test]
 fn la_version_de_regie_se_remplace_tant_qu_elle_est_intacte() {
     let mut atelier = Atelier::nouveau();
-    assert_eq!(atelier.etat("un"), EtatPose::Jamais);
     assert_eq!(atelier.simple("un").chemin, "films/été-finale.mp4");
     let deux = atelier.simple("deux");
     assert_eq!((deux.chemin.as_str(), deux.empreintes.len()), ("films/été-finale.mp4", 2));
@@ -164,7 +163,7 @@ fn l_etat_se_lit_sur_le_disque_sans_relire_le_fichier_a_chaque_fois() {
     fs::remove_file(&place).unwrap();
     assert_eq!(atelier.etat("un"), EtatPose::Perdue);
     // Disque débranché : rien ne dit que le fichier est perdu.
-    let etat = |reglages: &str| etat_pose(atelier.fiche.as_ref(), None, reglages, &atelier.cache());
+    let etat = |reglages: &str| etat_pose(atelier.fiche.as_ref().unwrap(), None, Some(reglages), &atelier.cache(), Lecture::Entiere);
     assert_eq!((etat("un"), etat("deux")), (EtatPose::AJour, EtatPose::Depassee));
 }
 
@@ -209,14 +208,13 @@ fn les_reglages_disent_ce_qui_change_le_son_et_rien_d_autre() {
     let partie = Partie { id: id("p"), morceau: id("m"), debut_s: 0.1, depart_s: 0.0, duree_s: None, vitesse: 0.9, garder_hauteur: true, volume: Volume::Constant(-19.0), fondu_debut_s: 0.0, fondu_fin_s: 2.0 };
     let piste = |id_piste: &str, coupee: bool, partie: Partie| Piste { id: id(id_piste), coupee, parties: vec![partie] };
     let repere = Repere { octets: 12, bouts: "ab".into() };
-    let empreinte_de = |pistes: &[Piste]| reglages("films/\u{e9}t\u{e9}.mp4", &repere, pistes);
+    let empreinte_de = |pistes: &[Piste]| reglages(&repere, pistes);
     let base = empreinte_de(&[piste("a", false, partie.clone())]);
     // Le même texte, tout le temps et partout : un autre ordinateur doit trouver la même chose.
-    assert_eq!(base, "7542c54ec6ba274125ee9f4480cc20c81b843065fff430145363f783b0e85100");
+    assert_eq!(base, "ad1ddd425f2a4ed6212ba45fb1b56c8d93d95e80f71b899455c4fba8f0d6c713");
     let coupee = |db: f64| piste("b", true, Partie { volume: Volume::Constant(db), ..partie.clone() });
     assert_eq!(base, empreinte_de(&[piste("a", false, partie.clone()), coupee(-3.0)]));
     assert_eq!(base, empreinte_de(&[coupee(-9.0), piste("autre", false, Partie { id: id("q"), ..partie.clone() })]));
-    assert_eq!(base, reglages("films/e\u{301}te\u{301}.mp4", &repere, &[piste("a", false, partie.clone())]));
     let changees = [
         Partie { morceau: id("n"), ..partie.clone() },
         Partie { debut_s: 0.2, ..partie.clone() },
@@ -232,8 +230,7 @@ fn les_reglages_disent_ce_qui_change_le_son_et_rien_d_autre() {
         assert_ne!(base, empreinte_de(&[piste("a", false, changee)]));
     }
     assert_ne!(base, empreinte_de(&[piste("a", false, partie.clone()), piste("b", false, partie.clone())]));
-    assert_ne!(base, reglages("films/autre.mp4", &repere, &[piste("a", false, partie.clone())]));
-    assert_ne!(base, reglages("films/été.mp4", &Repere { octets: 13, ..repere.clone() }, &[piste("a", false, partie)]));
+    assert_ne!(base, reglages(&Repere { octets: 13, ..repere.clone() }, &[piste("a", false, partie)]));
 }
 
 #[test]

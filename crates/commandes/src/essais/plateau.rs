@@ -62,6 +62,15 @@ pub(super) fn ffprobe_blocable(dossier: &Path, sains: usize) -> (Programmes, Pat
     (Programmes { ffmpeg: Some(FFMPEG.into()), ffprobe: Some(faux) }, bloque, numero)
 }
 
+/// Le vrai FFmpeg, qui attend tant que le fichier `bloque` existe : de quoi changer quelque chose pendant qu'il travaille.
+#[cfg(unix)]
+pub(super) fn ffmpeg_retenu(dossier: &Path) -> (Programmes, PathBuf, PathBuf) {
+    let (bloque, numero) = (dossier.join("bloque"), dossier.join("numero"));
+    let lignes = format!("echo $$ > '{}'\nwhile [ -e '{}' ]; do sleep 0.02; done\nexec {FFMPEG} \"$@\"", numero.display(), bloque.display());
+    let faux = script(&dossier.join("ffmpeg"), &lignes);
+    (Programmes { ffmpeg: Some(faux), ffprobe: Some(FFPROBE.into()) }, bloque, numero)
+}
+
 /// Un FFmpeg qui trouve toujours le disque plein, et qui compte ses essais.
 #[cfg(unix)]
 pub(super) fn ffmpeg_sans_place(dossier: &Path) -> (Programmes, PathBuf) {

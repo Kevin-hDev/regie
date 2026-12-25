@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { montage, partie, piste } from './montageDonnees.ts';
 import { suivreErreurs } from './regard.ts';
+import { retenir } from './bancJoue.ts';
 import { jouer } from './videoDonnees.ts';
 
 const voix = (page: Page) => page.locator('.piste.voix');
@@ -40,4 +41,25 @@ test('silencieuse, ou illisible : la piste reste et le dit', async ({ page }) =>
 	await expect(voix(page).locator('.dans-rail')).toBeVisible();
 	expect(await voix(page).locator('.dans-rail').innerText()).not.toBe(illisible);
 	await expect(page.locator('.morceau')).toBeVisible();
+});
+
+test('un son déjà dessiné ne se redemande que si le fichier change, et reste là en attendant', async ({ page }) => {
+	const { envois, etat, dire } = await montage(page, { pistes: PISTES });
+	await jouer(page);
+	const dessin = voix(page).locator('.onde path');
+	await expect(dessin).toHaveAttribute('d', /^M/);
+	await page.goto('/#/videos/toutes');
+	await expect(voix(page)).toHaveCount(0);
+	await page.goto('/#/video/v1?onglet=musique');
+	await expect(dessin).toHaveAttribute('d', /^M/);
+	expect(envois('onde')).toHaveLength(1);
+	// Exporté à nouveau sous le même nom.
+	const rendre = await retenir(page, 'onde');
+	etat.fichiers[0]!.octets += 1;
+	const redemande = page.waitForRequest((demande) => demande.postData()?.startsWith('{"type":"onde"') === true);
+	await dire();
+	await redemande;
+	await expect(dessin).toHaveAttribute('d', /^M/);
+	rendre();
+	await expect(dessin).toHaveAttribute('d', /^M/);
 });

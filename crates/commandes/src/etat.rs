@@ -1,4 +1,5 @@
 //! Ce que `Regie` garde en mémoire, et comment elle y retrouve l'atelier et les sources.
+use crate::annonces::Annonces;
 use crate::atelier::{self, Atelier};
 use crate::autorisations::Autorisations;
 use crate::chemins::resoudre;
@@ -8,6 +9,7 @@ use crate::historique;
 use regie_formats::{CodeErreur, Erreur, Evenement, Fiche, Id, ReglagesOrdinateur};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard};
 
 pub(crate) struct Etat {
     pub ferme: bool,
@@ -16,6 +18,21 @@ pub(crate) struct Etat {
     pub atelier: Option<Atelier>,
     /// Annoncés une fois le verrou de l'état rendu.
     pub annonces: Vec<Evenement>,
+}
+
+/// Refusé une fois Régie fermée : un travail qui finit trop tard n'écrit plus rien.
+pub(crate) fn ouvrir(etat: &Mutex<Etat>) -> Result<MutexGuard<'_, Etat>, Erreur> {
+    let etat = etat.lock().unwrap_or_else(|e| e.into_inner());
+    if etat.ferme {
+        return Err(refus(CodeErreur::Arrete, "Régie est en train de se fermer. Relance-la."));
+    }
+    Ok(etat)
+}
+
+/// Verrou rendu : une oreille peut rappeler `agir`.
+pub(crate) fn diffuser(etat: &Mutex<Etat>, annonces: &Annonces) {
+    let en_attente = std::mem::take(&mut etat.lock().unwrap_or_else(|e| e.into_inner()).annonces);
+    en_attente.into_iter().for_each(|a| annonces.dire(a));
 }
 
 /// Où sont les sources sur cet ordinateur.

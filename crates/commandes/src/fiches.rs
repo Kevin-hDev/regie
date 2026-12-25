@@ -16,7 +16,7 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
 
-pub(crate) use video::chemin;
+pub(crate) use video::{chemin, fichiers};
 
 const SIGNALES_MAX: usize = 100;
 

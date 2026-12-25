@@ -5,7 +5,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFile
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
-import { test as base, type Page } from '@playwright/test';
+import { test as base } from '@playwright/test';
 import type { Action } from '../ecrans/plateforme/contrat/Action.ts';
 import type { Reponse } from '../ecrans/plateforme/contrat/Reponse.ts';
 import { copieMarquee, media } from './medias.ts';
@@ -118,18 +118,9 @@ export class VraiBanc {
 	}
 }
 
-/** Jetable, à retirer dès que le moteur branche `onde` : il la refuse encore, et chaque refus s'écrirait en erreur dans la page. Répondu dans la page : détourner `/agir` ralentirait toutes les autres demandes. */
-async function sansOnde(page: Page): Promise<void> {
-	await page.addInitScript(() => {
-		const demander = window.fetch;
-		window.fetch = (ou, options) => (String(options?.body).startsWith('{"type":"onde"') ? Promise.resolve(Response.json({ type: 'onde', donnees: [] })) : demander(ou, options));
-	});
-}
-
 export const test = base.extend<{ profil: Profil; reel: VraiBanc }>({
 	profil: ['debug', { option: true }],
-	reel: async ({ profil, page }, suite) => {
-		await sansOnde(page);
+	reel: async ({ profil }, suite) => {
 		const reel = new VraiBanc(profil);
 		try {
 			await suite(reel);

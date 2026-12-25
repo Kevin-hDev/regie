@@ -3,12 +3,13 @@ use super::alertes::{alertes, aujourd_hui};
 use super::credit::credit;
 use super::fichiers::{fichier, present, preuve};
 use super::{connu, usages};
-use crate::medias::Image;
+use crate::atelier::Atelier;
+use crate::medias::{empreinte_lue, empreinte_retenue, Image};
 use crate::programmes::{arrete, Echec};
 use crate::reconnaitre::affichable;
 use crate::Regie;
-use regie_formats::{Element, ElementDetail, ElementVu, Erreur, GenreTravail, Id, Rayon};
-use std::path::Path;
+use regie_formats::{Element, ElementDetail, ElementVu, Erreur, Fiche, GenreTravail, Id, Rayon};
+use std::path::{Path, PathBuf};
 
 pub(crate) fn lister(regie: &Regie) -> Result<Vec<ElementVu>, Erreur> {
     let (racine, elements) = {
@@ -50,6 +51,43 @@ fn voir<'e>(regie: &Regie, racine: &Path, elements: impl Iterator<Item = (&'e El
     vus
 }
 
+/// Les morceaux qui servent dans une vidéo.
+pub(crate) struct Morceaux {
+    racine: PathBuf,
+    elements: Vec<(Element, usize)>,
+    /// Ceux que la bibliothèque n'a plus.
+    pub retires: Vec<Id>,
+}
+
+impl Morceaux {
+    pub(crate) fn de(atelier: &Atelier, fiche: &Fiche) -> Self {
+        let usages = usages::relever(atelier.fiches.par_id.values());
+        let (mut elements, mut retires) = (Vec::new(), Vec::new());
+        for id in fiche.musique.elements() {
+            match atelier.elements.par_id.get(id) {
+                Some(element) => elements.push((element.clone(), usages.get(id).map_or(0, Vec::len))),
+                None => retires.push(id.clone()),
+            }
+        }
+        Self { racine: atelier.racine.clone(), elements, retires }
+    }
+
+    pub(crate) fn voir(&self, regie: &Regie) -> Vec<ElementVu> {
+        voir(regie, &self.racine, self.elements.iter().map(|(element, videos)| (element, *videos)))
+    }
+
+    /// Sous une vidéo, un morceau est toujours une œuvre modifiée. Deux morceaux au même crédit ne le disent qu'une fois.
+    pub(crate) fn credits(&self) -> Vec<String> {
+        let mut credits: Vec<String> = Vec::new();
+        for phrase in self.elements.iter().filter_map(|(element, _)| credit(element, true)) {
+            if !credits.contains(&phrase) {
+                credits.push(phrase);
+            }
+        }
+        credits
+    }
+}
+
 pub(crate) fn detail(regie: &Regie, id: &Id) -> Result<ElementDetail, Erreur> {
     let (racine, element, videos) = {
         let mut etat = regie.etat()?;
@@ -70,7 +108,7 @@ fn abimees(regie: &Regie, racine: &Path, element: &Element) -> Result<Vec<Id>, E
             None => abimees.push(connue.id.clone()),
             // Rien ne dit qu'elle ait changé, et la relire la téléchargerait.
             Some(la) if la.en_ligne => {}
-            Some(la) => match regie.medias.empreinte_retenue(&la.chemin, la.trace) {
+            Some(la) => match empreinte_retenue(&regie.medias.cache, &la.chemin, la.trace) {
                 Some(lue) if lue == connue.empreinte => {}
                 Some(_) => abimees.push(connue.id.clone()),
                 None => a_lire.push((connue, la)),
@@ -83,7 +121,7 @@ fn abimees(regie: &Regie, racine: &Path, element: &Element) -> Result<Vec<Id>, E
     regie.travaux.sur_place(GenreTravail::Mesurer, |suivi| {
         let total = a_lire.len() as f64;
         for (rang, (connue, la)) in a_lire.into_iter().enumerate() {
-            match regie.medias.empreinte(&la.chemin, la.trace, suivi.arret) {
+            match empreinte_lue(&regie.medias.cache, &la.chemin, la.trace, suivi.arret) {
                 Ok(lue) if lue == connue.empreinte => {}
                 Err(Echec::Arrete) => return Err(arrete()),
                 Ok(_) | Err(_) => abimees.push(connue.id.clone()),

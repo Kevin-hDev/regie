@@ -12,7 +12,7 @@ fn lire(programme: &str, arguments: &[&str]) -> String {
 }
 
 /// La mémoire de l'appli et celle de son plus gros programme, en Ko.
-fn memoire() -> (u64, u64) {
+pub(super) fn memoire() -> (u64, u64) {
     let moi = std::process::id().to_string();
     let lignes = lire("/bin/ps", &["-axo", "pid=,ppid=,rss="]);
     let champs = lignes.lines().map(|l| l.split_whitespace().map(str::to_owned).collect::<Vec<_>>()).filter(|c| c.len() == 3);

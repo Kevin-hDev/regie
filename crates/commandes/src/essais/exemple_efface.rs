@@ -203,7 +203,7 @@ fn dans_l_atelier_de_l_exemple_seul_part_ce_que_regie_y_ecrit() {
     super::bibliotheque::changer(&banc, "son", |_| {}).unwrap();
     let couverture = {
         let mut etat = banc.regie.etat().unwrap();
-        crate::couvertures::garder(etat.atelier(&banc.regie.lieux.donnees).unwrap(), &id, b"une image").unwrap()
+        crate::couvertures::garder(&etat.atelier(&banc.regie.lieux.donnees).unwrap().racine, &id, b"une image").unwrap()
     };
     assert_eq!((versions, banc.historique()), (1, vec!["Élément changé".to_owned(), "Texte modifié".to_owned()]));
     let regie = |relatif: String| banc.chemin("ordi/exemple/Regie").join(relatif);

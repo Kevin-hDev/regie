@@ -1,6 +1,6 @@
 use super::*;
 use crate::sources::PENDANT;
-use regie_formats::{CodeErreur, Exigence, Role};
+use regie_formats::{CodeErreur, EtatPose, Exigence, Role};
 use std::sync::{Arc, Mutex};
 
 fn en_cours(etape: &str) -> Value {
@@ -47,15 +47,15 @@ fn ce_qui_manque_suit_l_etape() {
     let manque = |etape: Value| {
         let mut fiche = banc.fiche(&id);
         fiche.etape = serde_json::from_value(etape).unwrap();
-        crate::etapes::manquants(&fiche, &listes).into_iter().map(|m| (m.quoi, m.maintenant)).collect::<Vec<_>>()
+        crate::etapes::manquants(&fiche, &listes, EtatPose::Jamais).into_iter().map(|m| (m.quoi, m.maintenant)).collect::<Vec<_>>()
     };
     for calme in ["a_trier", "publiee", "abandonnee"] {
         assert!(manque(json!({ "type": calme })).is_empty());
     }
-    use Exigence::{AucunRetour, Couverture, Legende, Script, Video};
-    assert_eq!(manque(en_cours("script")), [(Script, true), (Video, false), (Couverture, false), (Legende, false)]);
+    use Exigence::{AucunRetour, Couverture, Legende, Musique, Script, Video};
+    assert_eq!(manque(en_cours("script")), [(Script, true), (Video, false), (Musique, false), (Couverture, false), (Legende, false)]);
     banc.retour(&id, "à reprendre").unwrap();
-    assert_eq!(manque(en_cours("finition")), [(Couverture, true), (Legende, true), (AucunRetour, true)]);
+    assert_eq!(manque(en_cours("finition")), [(Musique, true), (Couverture, true), (Legende, true), (AucunRetour, true)]);
 }
 
 /// Ajoutée dans l'application du réseau, la musique ne se pose pas ici : l'attendre bloquerait la vidéo pour toujours.
@@ -70,7 +70,7 @@ fn une_musique_de_l_application_du_reseau_ne_manque_plus() {
     fiche.etape = serde_json::from_value(en_cours("finition")).unwrap();
     for (choix, attendue) in [(ChoixMusique::AChoisir, 1), (ChoixMusique::DansLeReseau, 0), (ChoixMusique::DejaDedans, 0), (ChoixMusique::Sans, 0)] {
         fiche.musique.choix = choix;
-        assert_eq!(crate::etapes::manquants(&fiche, &listes).len(), attendue, "{choix:?}");
+        assert_eq!(crate::etapes::manquants(&fiche, &listes, regie_formats::EtatPose::Jamais).len(), attendue, "{choix:?}");
     }
 }
 

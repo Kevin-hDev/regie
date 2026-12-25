@@ -34,7 +34,7 @@ pub(super) fn dans(racine: &Path, dossier: &str, nom: &str) -> Result<PathBuf, E
 }
 
 /// Le fichier de l'élément, qu'il soit là ou non.
-pub(super) fn fichier(racine: &Path, element: &Element) -> Result<PathBuf, Erreur> {
+pub(crate) fn fichier(racine: &Path, element: &Element) -> Result<PathBuf, Erreur> {
     if identifiant(&element.empreinte)? == element.id { dans(racine, &dossier(&element.id), &element.fichier) } else { Err(forgee()) }
 }
 

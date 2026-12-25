@@ -139,6 +139,9 @@ La pose part toujours de la vidéo sans musique, jamais de la dernière version 
 - **Même son à l'écoute et dans le fichier** : `ecrans/son/mixage.ts` et `crates/commandes/src/pose/mixage.rs` appliquent la même règle, tenue par les mêmes exemples chiffrés, `crates/commandes/src/pose/vecteurs-*.json`. L'un ne change pas sans l'autre.
 - **À jour ou dépassée** : `Fabrique::reglages` est l'empreinte de tout ce qui change le son (recette, vidéo de départ, pistes allumées). Un élément étant nommé d'après son contenu, son identifiant suffit.
 - **La pose n'est pas une action annulable** : défaire un volume après avoir posé rend la version finale dépassée, sans y toucher. Une seule exception : quand elle prend la place d'une version finale choisie par l'utilisateur.
+- **L'onde vient du moteur** : la dessiner dans l'écran demanderait d'y lire le fichier entier. Elle se garde tant que le poids et la date du fichier tiennent, dans le cache comme dans l'écran.
+- **« S'ajoute dans l'application »** (`dans_le_reseau`) : la musique vient du catalogue du réseau, au moment de publier. L'étape est remplie, et Régie n'a rien à poser ni à créditer.
+- **Les crédits supposent l'œuvre modifiée** : sous une vidéo, elle l'est toujours, et Creative Commons demande de le dire.
 - **Ce que Régie fabrique n'est jamais pris pour une nouvelle vidéo**, et ne change pas ce qui se regarde : la vidéo de départ, avec les pistes par-dessus, a le même son.
 
 ## Vérifier

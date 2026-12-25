@@ -119,3 +119,42 @@ fn lister_mille_elements_dont_se_servent_deux_mille_videos() {
     assert_eq!(chrono("une fiche, preuves déjà lues", || banc.element(&elements[0])).videos.len(), 10);
     assert!(cfg!(debug_assertions) || fiche.elapsed().as_millis() < 50, "une fiche dépasse 50 ms");
 }
+
+/// Critère 9 de la musique : l'état de la pose se lit sur chaque ligne de la liste.
+#[test]
+#[ignore = "mesure, pas une vérification"]
+fn deux_mille_videos_dont_deux_cents_posees() {
+    use super::plateau::{media, programmes};
+    let mut banc = Banc::avec(programmes());
+    for i in 0..2000 {
+        let film = if i < 200 { media("film.mp4") } else { format!("{i}").repeat(60_000).into_bytes() };
+        banc.poser(&format!("clips/vidéo {i:04}/film.mp4"), film, i);
+    }
+    banc.ajouter("clips", "dossier");
+    super::poser::ranger(&banc, "calme");
+    let fiches = banc.fiches();
+    let posees: Vec<Id> = (0..200).map(|i| fiches[&format!("vidéo {i:04}")].id.clone()).collect();
+    chrono("200 réglages et 200 poses", || for id in &posees {
+        banc.regler(id, "ajouter", super::poser::a(-19.0)).unwrap();
+        banc.poser_la_musique(id);
+    });
+    let toutes: Vec<&Id> = fiches.values().map(|f| &f.id).collect();
+    for cent in toutes.chunks(100) {
+        banc.ok(json!({ "type": "classer", "videos": cent, "etape": { "type": "en_cours", "liste": "video-courte", "etape": "finition" } }));
+    }
+    // Sans mesures en route, qui brouilleraient le chiffre ; puis rouverte, sans rien avoir lu des fichiers.
+    banc.relancer();
+    let lister = |quoi: &str| {
+        let debut = Instant::now();
+        let vues = chrono(quoi, || banc.videos());
+        let ms = debut.elapsed().as_millis();
+        let musique = regie_formats::Exigence::Musique;
+        assert_eq!((vues.len(), vues.iter().filter(|v| v.manque.iter().all(|m| m.quoi != musique)).count()), (2000, 200));
+        assert!(cfg!(debug_assertions) || ms < 100, "{quoi} : {ms} ms");
+    };
+    lister("videos, première, 200 posées");
+    lister("videos, ensuite, 200 posées");
+    chrono("ouvrir une vidéo posée, première", || banc.detail("vidéo 0000"));
+    chrono("ouvrir une vidéo posée, ensuite", || banc.detail("vidéo 0000"));
+    lister("videos, une vidéo ouverte, 200 posées");
+}

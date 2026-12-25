@@ -11,6 +11,11 @@ pub(crate) fn chemin(id: &Id) -> String {
     super::chemin_de::<Fiche>(id)
 }
 
+/// Tous les fichiers que la fiche connaît : ceux qui ont un rôle, et ceux que Régie a fabriqués, qui n'en ont pas toujours.
+pub(crate) fn fichiers(fiche: &Fiche) -> impl Iterator<Item = &str> {
+    fiche.pieces.values().map(|p| p.chemin.as_str()).chain(fiche.fabriques.values().map(|f| f.chemin.as_str()))
+}
+
 impl Rangee for Fiche {
     const DOSSIER: &'static str = "fiches";
     const VERSION: u32 = VERSION_FICHE;
@@ -55,6 +60,12 @@ impl Rangee for Fiche {
         let gardes: BTreeSet<Role> = self.pieces.keys().chain(actuelle.pieces.keys()).copied().filter(garder).collect();
         self.pieces.retain(|role, _| !gardes.contains(role));
         self.pieces.extend(gardes.iter().filter_map(|role| Some((*role, actuelle.pieces.get(role)?.clone()))));
+        // Le même fichier, mais son contenu a pu changer depuis.
+        for (role, piece) in &mut self.pieces {
+            if let Some(vue) = actuelle.pieces.get(role).filter(|p| p.chemin == piece.chemin) {
+                piece.repere = vue.repere.clone();
+            }
+        }
         Self { dossier: actuelle.dossier.clone(), fabriques: actuelle.fabriques.clone(), ..self }
     }
 

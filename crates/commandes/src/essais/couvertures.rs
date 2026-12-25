@@ -1,7 +1,7 @@
 //! Critère 8 : la couverture que Régie fabrique s'annule et se rétablit, et ne prend jamais la place d'une image de l'utilisateur.
 use super::historique::{actions, basculer, dernier, forger};
 use super::*;
-use crate::couvertures::{garder, Version};
+use crate::couvertures::{borner, garder, Version};
 use crate::historique::Defaire;
 use crate::reperes::{empreinte, repere};
 use regie_formats::{CodeErreur, Fabrique, Piece, Role};
@@ -14,7 +14,7 @@ pub(super) fn fabriquer(banc: &Banc, id: &Id, image: &str, element: Option<&str>
     let atelier = etat.atelier(&banc.regie.lieux.donnees).unwrap();
     let mut fiche = atelier.video(id).unwrap().clone();
     let element = element.map(|e| Id::try_from(e.to_owned()).unwrap());
-    let neuve = Version { empreinte: garder(atelier, id, image.as_bytes()).unwrap(), element: element.clone() };
+    let neuve = Version { empreinte: garder(&atelier.racine, id, image.as_bytes()).unwrap(), element: element.clone() };
     let mut fabrique = fiche.fabriques.remove(&Role::Couverture).unwrap_or(Fabrique { chemin: LIEU.into(), empreintes: Vec::new(), depart: None, reglages: String::new(), element: None, le: maintenant() });
     let ancienne = fabrique.empreintes.last().map(|e| Version { empreinte: e.clone(), element: fabrique.element.clone() });
     fabrique.empreintes.push(neuve.empreinte.clone());
@@ -22,8 +22,9 @@ pub(super) fn fabriquer(banc: &Banc, id: &Id, image: &str, element: Option<&str>
     fiche.fabriques.insert(Role::Couverture, fabrique);
     fs::write(banc.chemin("videos").join(LIEU), image).unwrap();
     fiche.pieces.insert(Role::Couverture, Piece { chemin: LIEU.into(), repere: repere(&banc.chemin("videos").join(LIEU)).unwrap(), choisi: false });
-    let defaire = vec![Defaire::Couverture { video: id.clone(), chemin: LIEU.into(), avant: ancienne, apres: Some(neuve) }];
+    let defaire = vec![Defaire::Couverture { video: id.clone(), chemin: LIEU.into(), avant: ancienne, apres: Some(neuve.clone()), devinee: None }];
     inscrire(atelier, Entree::nouvelle("Couverture fabriquée", Some(id.clone()), defaire), vec![Changement::Fiche(id.clone(), Some(Box::new(fiche)))]).unwrap();
+    borner(atelier, id, Some(&neuve.empreinte)).unwrap();
 }
 
 fn image(banc: &Banc) -> Option<String> {

@@ -1,6 +1,6 @@
 //! La copie qu'on fait d'une vidéo que le lecteur refuse : H.264 et AAC, dans le cache.
 use super::mesurer::mesurer;
-use super::Medias;
+use super::{patience, Medias};
 use crate::cache::cle;
 use crate::ecriture::retirer_temporaire;
 use crate::erreurs::{fichier_introuvable, refus};
@@ -13,25 +13,36 @@ use crate::Regie;
 use regie_formats::{CodeErreur, Erreur, EtatTravail, Genre, GenreTravail, Id, Travail};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::Duration;
 
 /// À changer avec les réglages de la copie.
 const RECETTE: &str = "lecture 1";
 /// Le petit côté à 1080 au plus, les deux côtés pairs comme H.264 l'exige.
 const FILTRE: &str = "scale=w='if(gt(iw,ih),-2,min(1080,trunc(iw/2)*2))':h='if(gt(iw,ih),min(1080,trunc(ih/2)*2),-2)'";
-const ILLISIBLE: &str = "Ce fichier ne se lit pas : il est abîmé, ou pas fini d'écrire. Vérifie-le dans un autre lecteur.";
+pub(super) const ILLISIBLE: &str = "Ce fichier ne se lit pas : il est abîmé, ou pas fini d'écrire. Vérifie-le dans un autre lecteur.";
 
-pub(crate) fn preparer(regie: &Regie, video: Id, relatif: &str) -> Result<Travail, Erreur> {
-    let chemin = regie.fichier(&video, relatif)?;
+/// Une vidéo ou un son qu'on peut lire en entier : là, et pas resté en ligne.
+pub(super) fn ouvrir(regie: &Regie, video: &Id, relatif: &str) -> Result<(PathBuf, Trace), Erreur> {
+    let chemin = regie.fichier(video, relatif)?;
     let infos = chemin.metadata().ok().filter(|m| m.is_file()).ok_or_else(fichier_introuvable)?;
     if !matches!(genre(&chemin), Genre::Video | Genre::Son) {
-        return Err(refus(CodeErreur::DemandeInvalide, "Seuls une vidéo ou un son peuvent être préparés pour la lecture."));
+        return Err(refus(CodeErreur::DemandeInvalide, "Ce fichier n'est ni une vidéo ni un son. Choisis-en un autre."));
     }
     if dans_le_nuage(&infos) {
         return Err(refus(CodeErreur::FichierIllisible, "Ce fichier est resté en ligne. Télécharge-le sur cet ordinateur, puis recommence."));
     }
-    let medias = &regie.medias;
     let trace = Trace::new(&infos);
+    Ok((chemin, trace))
+}
+
+/// Le fichier est resté le même pendant qu'on le lisait.
+pub(super) fn verifier(chemin: &Path, trace: Trace) -> Result<(), Erreur> {
+    let encore = chemin.metadata().is_ok_and(|m| Trace::new(&m) == trace);
+    encore.then_some(()).ok_or_else(|| refus(CodeErreur::ChangeAilleurs, "Le fichier a changé pendant la préparation. Recommence quand il est fini."))
+}
+
+pub(crate) fn preparer(regie: &Regie, video: Id, relatif: &str) -> Result<Travail, Erreur> {
+    let (chemin, trace) = ouvrir(regie, &video, relatif)?;
+    let medias = &regie.medias;
     let cle = cle(RECETTE, &chemin, trace.octets, trace.modifie);
     if let Some(prete) = medias.cache.trouver(&cle, "mp4") {
         medias.cache.servi(&prete);
@@ -58,20 +69,15 @@ impl Medias {
             }
             commande.args(["-map", "0:a:0?", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-f", "mp4"]).arg(sortie);
             let mut avance = Avance::default();
-            // Dix fois la durée de la vidéo : un vieil ordinateur y arrive, un programme bloqué n'y reste pas.
-            // Huit heures au plus : à une ligne d'avancée par seconde, la sortie reste sous sa borne.
-            let duree_max = Duration::from_secs_f64((600.0 + 10.0 * mesures.duree_s).min(8.0 * 3600.0));
-            executer(commande, duree_max, suivi.arret, |morceau| {
+            // À une ligne d'avancée par seconde, la sortie reste sous sa borne.
+            executer(commande, patience(mesures.duree_s), suivi.arret, |morceau| {
                 if let Some(secondes) = avance.lire(morceau) {
                     suivi.avancer(secondes / mesures.duree_s);
                 }
             })
         });
         let copie = copie.map_err(|e| e.dire(ILLISIBLE))?;
-        if chemin.metadata().map(|m| Trace::new(&m)).ok() != Some(trace) {
-            retirer_temporaire(&copie);
-            return Err(refus(CodeErreur::ChangeAilleurs, "Le fichier a changé pendant la préparation. Recommence quand il est fini."));
-        }
+        verifier(chemin, trace).inspect_err(|_| retirer_temporaire(&copie))?;
         Ok(self.adresse(copie))
     }
 }

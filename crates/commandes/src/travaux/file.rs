@@ -17,6 +17,8 @@ pub(super) struct Place {
     /// Quand sa progression a été annoncée.
     pub dit: Option<Instant>,
     cle: Option<String>,
+    /// Ni derrière les autres de son genre, ni devant eux.
+    a_part: bool,
 }
 
 #[derive(Default)]
@@ -38,7 +40,7 @@ impl Registre {
         self.places.iter().find(|p| p.cle.as_deref() == Some(cle) && en_route(&p.travail) && !p.arret.load(Ordering::Relaxed)).map(|p| p.travail.clone())
     }
 
-    pub(super) fn inscrire(&mut self, genre: GenreTravail, video: Option<Id>, cle: Option<String>) -> Result<(Travail, Arc<AtomicBool>), Erreur> {
+    pub(super) fn inscrire(&mut self, genre: GenreTravail, video: Option<Id>, cle: Option<String>, a_part: bool) -> Result<(Travail, Arc<AtomicBool>), Erreur> {
         if self.ferme {
             return Err(ferme());
         }
@@ -47,7 +49,7 @@ impl Registre {
         }
         let travail = Travail { id: nouvel_id(), genre, video, etat: EtatTravail::EnAttente };
         let arret = Arc::new(AtomicBool::new(false));
-        self.places.push_back(Place { travail: travail.clone(), arret: Arc::clone(&arret), dit: None, cle });
+        self.places.push_back(Place { travail: travail.clone(), arret: Arc::clone(&arret), dit: None, cle, a_part });
         self.vivants += 1;
         Ok((travail, arret))
     }
@@ -58,8 +60,9 @@ impl Registre {
 
     /// Son tour est venu s'il est le premier en route de son genre.
     pub(super) fn commencer(&mut self, id: &Id) -> Option<Travail> {
-        let genre = self.place(id)?.travail.genre;
-        let place = self.places.iter_mut().find(|p| p.travail.genre == genre && en_route(&p.travail)).filter(|p| p.travail.id == *id)?;
+        let (genre, a_part) = self.place(id).map(|p| (p.travail.genre, p.a_part))?;
+        let devant = |p: &&mut Place| !a_part && !p.a_part && p.travail.genre == genre && en_route(&p.travail);
+        let place = self.places.iter_mut().find(|p| p.travail.id == *id || devant(p)).filter(|p| p.travail.id == *id)?;
         place.travail.etat = EtatTravail::EnCours { part: 0.0 };
         Some(place.travail.clone())
     }

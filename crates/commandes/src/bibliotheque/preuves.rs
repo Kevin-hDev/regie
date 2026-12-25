@@ -8,6 +8,7 @@ use crate::ecriture::retirer_temporaire;
 use crate::erreurs::refus;
 use crate::historique::en_suspens;
 use crate::horloge::{maintenant, nouvel_id};
+use crate::medias::empreinte_lue;
 use crate::programmes::Echec;
 use crate::sources::{dupliquer, Depart};
 use crate::travaux::Suivi;
@@ -93,7 +94,7 @@ fn copier(regie: &Regie, suivi: &Suivi<'_>, chantier: &mut Chantier, (racine, el
 
 fn est_intacte(regie: &Regie, place: Result<PathBuf, Erreur>, attendue: &str, octets: u64, arret: &AtomicBool) -> Result<bool, Erreur> {
     let Some(la) = present(place, octets).filter(|p| !p.en_ligne) else { return Ok(false) };
-    match regie.medias.empreinte(&la.chemin, la.trace, arret) {
+    match empreinte_lue(&regie.medias.cache, &la.chemin, la.trace, arret) {
         Ok(lue) => Ok(lue == attendue),
         Err(Echec::Arrete) => Err(crate::programmes::arrete()),
         // Illisible : elle sera remplacée.

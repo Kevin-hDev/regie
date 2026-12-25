@@ -1,13 +1,14 @@
 //! Mettre en face les fiches d'une source et ce qu'il y a sur le disque. Ne décide que de ce qui est sûr, n'écrit rien.
 use super::fil::suivre;
 use super::proposition::{a_des_videos, unites, Unite};
-use super::releve::{relever, ENTREES_MAX, NIVEAUX_MAX};
+use super::releve::{relever, Fichier, ENTREES_MAX, NIVEAUX_MAX};
 use super::reperes::Reperes;
 use super::terrain::Terrain;
 use crate::chemins::resoudre_dans;
+use crate::fiches;
 use crate::horloge::{maintenant, nouvel_id};
 use crate::reconnaitre::{compose, genre, roles};
-use regie_formats::{Decoupe, Erreur, Etape, Fiche, Genre, Id, Piece, Role, Source, VERSION_FICHE};
+use regie_formats::{Decoupe, Erreur, Etape, Fabrique, Fiche, Genre, Id, Piece, Role, Source, VERSION_FICHE};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 
@@ -26,11 +27,23 @@ pub(crate) struct Rapproche {
     pub presents: u32,
 }
 
+/// Les rôles reconnus sans ce que Régie a fabriqué : sa version finale, plus récente, passerait pour la vidéo à regarder.
+fn reconnus<'f>(fichiers: &[&'f Fichier], fabriques: &BTreeMap<Role, Fabrique>) -> BTreeMap<Role, &'f Fichier> {
+    let siens: HashSet<_> = fabriques.values().map(|f| compose(&f.chemin)).collect();
+    roles(&fichiers.iter().copied().filter(|f| !siens.contains(&compose(&f.chemin))).collect::<Vec<_>>())
+}
+
 /// Les rôles que l'utilisateur n'a ni choisis ni vidés suivent ce qu'on reconnaît aujourd'hui dans le dossier.
 /// Un rôle qu'on ne reconnaît plus garde son fichier : rien n'est retiré d'une fiche.
 fn redeviner(fiche: &mut Fiche, unite: &Unite<'_>, reperes: &mut Reperes) {
-    for (role, reconnu) in &unite.pieces {
-        let fige = fiche.ecartes.contains(role) || fiche.pieces.get(role).is_some_and(|p| p.choisi || p.chemin == reconnu.chemin);
+    // Ce que Régie a fabriqué garde sa place tant que le fichier est là : un export voisin ne la prend pas.
+    let fabrique = |piece: &Piece| {
+        let chemin = compose(&piece.chemin);
+        fiche.fabriques.values().any(|f| compose(&f.chemin) == chemin) && unite.fichiers.iter().any(|f| compose(&f.chemin) == chemin)
+    };
+    let gardes: HashSet<Role> = fiche.pieces.iter().filter(|(_, p)| fabrique(p)).map(|(role, _)| *role).collect();
+    for (role, reconnu) in &reconnus(&unite.fichiers, &fiche.fabriques) {
+        let fige = gardes.contains(role) || fiche.ecartes.contains(role) || fiche.pieces.get(role).is_some_and(|p| p.choisi || p.chemin == reconnu.chemin);
         if !fige {
             fiche.pieces.insert(*role, Piece { chemin: reconnu.chemin.clone(), repere: reperes.ou_inconnu(reconnu), choisi: false });
         }
@@ -38,9 +51,9 @@ fn redeviner(fiche: &mut Fiche, unite: &Unite<'_>, reperes: &mut Reperes) {
 }
 
 /// Ce que Régie regarderait d'elle-même dans le sous-dossier d'une vidéo, tel qu'il est maintenant.
-pub(crate) fn a_regarder(racine: &Path, dossier: &str) -> Result<Option<Piece>, Erreur> {
-    let releve = relever(racine, &resoudre_dans(racine, dossier)?, NIVEAUX_MAX, ENTREES_MAX)?;
-    let reconnu = roles(&releve.fichiers.iter().collect::<Vec<_>>()).remove(&Role::Regarder);
+pub(crate) fn a_regarder(racine: &Path, fiche: &Fiche) -> Result<Option<Piece>, Erreur> {
+    let releve = relever(racine, &resoudre_dans(racine, &fiche.dossier)?, NIVEAUX_MAX, ENTREES_MAX)?;
+    let reconnu = reconnus(&releve.fichiers.iter().collect::<Vec<_>>(), &fiche.fabriques).remove(&Role::Regarder);
     Ok(reconnu.map(|f| Piece { chemin: f.chemin.clone(), repere: Reperes::new(racine.into()).ou_inconnu(f), choisi: false }))
 }
 
@@ -76,7 +89,7 @@ pub(crate) fn rapprocher(source: &Source, fiches: &[&Fiche], terrain: &Terrain<'
     }
     let ignores: HashSet<_> = source.ignores.iter().map(|i| compose(i)).collect();
     let dossiers: HashSet<_> = suivies.iter().map(|f| compose(&f.dossier)).collect();
-    let pris: HashSet<_> = suivies.iter().flat_map(|f| f.pieces.values()).map(|p| compose(&p.chemin)).collect();
+    let pris: HashSet<_> = suivies.iter().flat_map(fiches::fichiers).map(compose).collect();
     let deja = |unite: &Unite<'_>| {
         let dossier = compose(unite.dossier);
         match source.decoupe {

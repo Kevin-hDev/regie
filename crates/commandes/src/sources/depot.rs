@@ -1,6 +1,7 @@
 //! Où tombe ce qu'on dépose sur la fenêtre : dans une source, ou ailleurs. Rien n'est écrit.
 use super::releve::relatif;
 use crate::erreurs::fichier_introuvable;
+use crate::fiches;
 use crate::reconnaitre::{compose, genre};
 use crate::Regie;
 use regie_formats::{CodeErreur, Decoupe, Depot, Erreur, Id};
@@ -32,7 +33,7 @@ pub(crate) fn examiner(regie: &Regie, lieux: &[String]) -> Result<Vec<Depot>, Er
                 let vues = atelier.fiche.sources.iter().filter_map(|source| {
                     let mut videos = HashMap::new();
                     for fiche in atelier.fiches.par_id.values().filter(|f| f.source == source.id) {
-                        videos.extend(fiche.pieces.values().map(|p| (compose(&p.chemin).into_owned(), fiche.id.clone())));
+                        videos.extend(fiches::fichiers(fiche).map(|c| (compose(c).into_owned(), fiche.id.clone())));
                         if source.decoupe == Decoupe::Dossier {
                             videos.insert(compose(&fiche.dossier).into_owned(), fiche.id.clone());
                         }

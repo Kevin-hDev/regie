@@ -3,7 +3,8 @@ use super::fabrique::chemin_de;
 use super::plateau::{ffmpeg_sans_fin, vivant};
 use super::*;
 use crate::sources::PENDANT;
-use regie_formats::{AtelierVu, CodeErreur, Demarrage, EtatFichier, EtatRetour, Evenement, Role};
+use regie_formats::Exigence::{AucunRetour, Couverture, Legende, Musique};
+use regie_formats::{AtelierVu, ChoixMusique, CodeErreur, Demarrage, EtatFichier, EtatRetour, Evenement, Role};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -54,6 +55,14 @@ fn l_exemple_montre_huit_videos_a_plusieurs_etapes() {
     assert!(retours.iter().any(|r| r.etat == EtatRetour::Fait) && retours.iter().any(|r| r.etat == EtatRetour::Ouvert && r.point.is_some()));
     assert!(banc.detail("Arroser au bon moment").fiche.retours.iter().any(|r| r.reponse.is_some()));
     assert_eq!(banc.vue("Semis en boîte à œufs").fichier, EtatFichier::Aucun);
+    // Chaque vidéo en finition attend autre chose, et ce qui est prêt ou publié a déjà sa musique.
+    let manque = |titre: &str| banc.vue(titre).manque.into_iter().filter(|m| m.maintenant).map(|m| m.quoi).collect::<Vec<_>>();
+    assert_eq!(manque("Tomates cerises en pot"), [AucunRetour]);
+    assert_eq!(manque("La menthe à part"), [Legende]);
+    assert_eq!(manque("Arroser au bon moment"), [Musique, Couverture, Legende, AucunRetour]);
+    for titre in ["Radis en 25 jours", "Basilic qui repart"] {
+        assert_eq!(banc.detail(titre).fiche.musique.choix, ChoixMusique::DejaDedans);
+    }
     assert_eq!(banc.demarrage().atelier.map(|a| a.exemple), Some(true));
 }
 

@@ -6,7 +6,6 @@ mod autorisations;
 mod bibliotheque;
 mod cache;
 mod chemins;
-#[cfg_attr(not(test), expect(dead_code, reason = "appelé par l'action `FabriquerCouverture`, pas encore branchée"))]
 mod couverture;
 mod couvertures;
 mod demarrage;
@@ -15,7 +14,6 @@ mod erreurs;
 mod etapes;
 mod etat;
 mod exemple;
-#[cfg_attr(not(test), expect(dead_code, reason = "appelé par les actions `PoserMusique` et `FabriquerCouverture`, pas encore branchées"))]
 mod fabriques;
 mod fiches;
 mod fusion;
@@ -25,7 +23,7 @@ mod identite;
 mod journal;
 mod legendes;
 mod medias;
-#[cfg_attr(not(test), expect(dead_code, reason = "appelé par l'action `PoserMusique`, pas encore branchée"))]
+mod musique;
 mod pose;
 mod programmes;
 mod recherche;
@@ -73,7 +71,7 @@ pub struct Regie {
     version_appli: String,
     journal: Arc<Journal>,
     // ponytail: un seul verrou, les actions courtes passent une par une ; relevés, programmes et copies vivent hors de lui.
-    etat: Mutex<Etat>,
+    etat: Arc<Mutex<Etat>>,
     /// Entrer dans l'exemple ou en sortir, un seul à la fois. Pris avant `etat`, qui reste libre pendant que les fichiers s'écrivent.
     exemple: Mutex<()>,
     annonces: Arc<Annonces>,
@@ -95,15 +93,11 @@ impl Regie {
         let annonces = Arc::new(Annonces::default());
         let travaux = Arc::new(Travaux::new(Arc::clone(&annonces), Arc::clone(&journal)));
         let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces)));
-        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Mutex::new(etat), exemple: Mutex::default(), annonces, travaux, medias })
+        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias })
     }
 
     fn etat(&self) -> Result<MutexGuard<'_, Etat>, Erreur> {
-        let etat = self.etat.lock().unwrap_or_else(|e| e.into_inner());
-        if etat.ferme {
-            return Err(erreurs::refus(CodeErreur::Arrete, "Régie est en train de se fermer. Relance-la."));
-        }
-        Ok(etat)
+        etat::ouvrir(&self.etat)
     }
 
     /// Vérifie la demande, l'exécute, rend la réponse qui porte le même nom.
@@ -119,14 +113,8 @@ impl Regie {
             Err(e) => ("echec", Some(format!("{:?} {:?}", e.code, erreurs::detail()))),
         };
         self.journal.noter(Ligne { op: &op, evenement, action: Some(&nom), detail });
-        self.diffuser();
+        etat::diffuser(&self.etat, &self.annonces);
         resultat
-    }
-
-    /// Verrou rendu : une oreille peut rappeler `agir`.
-    fn diffuser(&self) {
-        let annonces = std::mem::take(&mut self.etat.lock().unwrap_or_else(|e| e.into_inner()).annonces);
-        annonces.into_iter().for_each(|a| self.annonces.dire(a));
     }
 
     /// Un dossier ou des fichiers que l'utilisateur vient de choisir ou de déposer. Rend les `lieu` à redonner dans une action.

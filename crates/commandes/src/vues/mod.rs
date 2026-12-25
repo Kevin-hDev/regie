@@ -6,11 +6,13 @@ pub(crate) use detail::video;
 
 use crate::etapes::manquants;
 use crate::etat::Racines;
+use crate::fabriques::fraicheur::Lecture;
 use crate::medias::{Connu, Demande};
+use crate::pose;
 use crate::reconnaitre::affichable;
 use crate::sources::{dans_le_nuage, Trace};
 use crate::{chemins, Regie};
-use regie_formats::{Erreur, EtatFichier, EtatRetour, Fiche, ListeEtapes, Role, VideoVue};
+use regie_formats::{Erreur, EtatFichier, EtatPose, EtatRetour, Fiche, ListeEtapes, Role, VideoVue};
 use std::fs::Metadata;
 use std::path::{Path, PathBuf};
 
@@ -42,7 +44,7 @@ fn regarder(fiche: &Fiche, racine: Option<&Path>) -> Aspect {
     Aspect { etat: EtatFichier::Present, couverture, demande: Some(demande) }
 }
 
-fn assembler(regie: &Regie, fiche: &Fiche, listes: &[ListeEtapes], aspect: Aspect, connu: Connu) -> VideoVue {
+fn assembler(regie: &Regie, fiche: &Fiche, listes: &[ListeEtapes], aspect: Aspect, connu: Connu, pose: EtatPose) -> VideoVue {
     VideoVue {
         id: fiche.id.clone(),
         titre: fiche.titre.clone(),
@@ -52,17 +54,22 @@ fn assembler(regie: &Regie, fiche: &Fiche, listes: &[ListeEtapes], aspect: Aspec
         mesures: connu.mesures,
         affiche: aspect.couverture.map(|c| regie.medias.adresse(c)).or(connu.affiche),
         retours_ouverts: fiche.retours.iter().filter(|r| r.etat == EtatRetour::Ouvert).count() as u32,
-        manque: manquants(fiche, listes),
+        manque: manquants(fiche, listes, pose),
         modifiee_le: fiche.modifiee_le.clone(),
     }
 }
 
-fn voir(regie: &Regie, fiches: &[Fiche], listes: &[ListeEtapes], racines: &mut Racines) -> Vec<VideoVue> {
+/// `lecture` : `Vite` pour une liste, `Entiere` pour une seule vidéo.
+fn voir(regie: &Regie, fiches: &[Fiche], listes: &[ListeEtapes], racines: &mut Racines, lecture: Lecture) -> Vec<(VideoVue, EtatPose)> {
     let mut aspects: Vec<Aspect> = fiches.iter().map(|f| regarder(f, racines.de(&f.source))).collect();
     let places: Vec<bool> = aspects.iter().map(|a| a.demande.is_some()).collect();
     let mut connus = regie.medias.connaitre(aspects.iter_mut().filter_map(|a| a.demande.take()).collect()).into_iter();
     let connus = places.into_iter().map(|demande| if demande { connus.next().unwrap_or_default() } else { Connu::default() });
-    fiches.iter().zip(aspects).zip(connus).map(|((fiche, aspect), connu)| assembler(regie, fiche, listes, aspect, connu)).collect()
+    let vues = fiches.iter().zip(aspects).zip(connus).map(|((fiche, aspect), connu)| {
+        let pose = pose::fiche::etat(fiche, racines.de(&fiche.source), &regie.medias.cache, lecture);
+        (assembler(regie, fiche, listes, aspect, connu, pose), pose)
+    });
+    vues.collect()
 }
 
 pub(crate) fn videos(regie: &Regie) -> Result<Vec<VideoVue>, Erreur> {
@@ -72,5 +79,5 @@ pub(crate) fn videos(regie: &Regie) -> Result<Vec<VideoVue>, Erreur> {
         let atelier = etat.atelier(&regie.lieux.donnees)?;
         (atelier.fiches.par_id.values().cloned().collect::<Vec<_>>(), atelier.fiche.listes.clone(), sources)
     };
-    Ok(voir(regie, &fiches, &listes, &mut Racines::new(sources)))
+    Ok(voir(regie, &fiches, &listes, &mut Racines::new(sources), Lecture::Vite).into_iter().map(|(vue, _)| vue).collect())
 }

@@ -1,5 +1,5 @@
 // Ce que Régie annonce d'elle-même décide de ce qui se relit. Le contenu en place reste affiché pendant ce temps.
-import type { QueryClient } from '@tanstack/react-query';
+import type { Query, QueryClient } from '@tanstack/react-query';
 import type { Etape } from '../plateforme/contrat/Etape.ts';
 import type { Evenement } from '../plateforme/contrat/Evenement.ts';
 import type { Id } from '../plateforme/contrat/Id.ts';
@@ -22,11 +22,12 @@ export function poserEtape(client: QueryClient, ids: Id[], etape: Etape): void {
 	client.setQueryData<VideoVue[]>(['videos'], (avant) => avant?.map((video) => (classees.has(video.id) ? { ...video, etape } : video)));
 }
 
-/** Sans clé : tout. */
+/** Sans clé : tout, sauf les ondes. Leur clé porte déjà la date du fichier : rien d'autre ne les change, et en redemander une à un disque parti échouerait. */
 function perimer(client: QueryClient, queryKey?: string[]): void {
+	const concernee = ({ queryKey: [quoi] }: Query) => quoi !== 'onde';
 	// La bibliothèque garde la toute première lecture d'une clé, même partie avant le changement annoncé : elle se refait dès qu'elle arrive.
-	const premieres = client.getQueryCache().findAll({ queryKey, fetchStatus: 'fetching', predicate: ({ state }) => state.data === undefined });
-	void client.invalidateQueries({ queryKey });
+	const premieres = client.getQueryCache().findAll({ queryKey, fetchStatus: 'fetching', predicate: (lecture) => concernee(lecture) && lecture.state.data === undefined });
+	void client.invalidateQueries({ queryKey, predicate: concernee });
 	// Son échec, lui, se montre déjà avec « Réessayer ».
 	for (const lecture of premieres) lecture.promise?.then(() => client.invalidateQueries({ queryKey: lecture.queryKey, exact: true }), () => undefined);
 }

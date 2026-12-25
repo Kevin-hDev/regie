@@ -1,11 +1,11 @@
 //! Les quatre listes toutes faites, et ce qui manque à une vidéo.
-use regie_formats::{ChoixMusique, Etape, EtapeListe, EtatRetour, Exigence, Fiche, Id, ListeEtapes, Manquant, Modele, Role};
+use regie_formats::{ChoixMusique, Etape, EtapeListe, EtatPose, EtatRetour, Exigence, Fiche, Id, ListeEtapes, Manquant, Modele, Role};
 
 use Exigence::{AucunRetour, Couverture, Legende, Musique, Script, Video};
 
 type Brouillon = &'static [(&'static str, &'static str, &'static [Exigence])];
 
-const FINITION: &[Exigence] = &[Couverture, Legende, AucunRetour];
+const FINITION: &[Exigence] = &[Musique, Couverture, Legende, AucunRetour];
 const COURTE: Brouillon = &[("idee", "Idée", &[]), ("script", "Script", &[Script]), ("tournage-montage", "Tournage et montage", &[Video]), ("finition", "Finition", FINITION), ("prete", "Prête", &[])];
 const LONGUE: Brouillon = &[("idee", "Idée", &[]), ("script", "Script", &[Script]), ("tournage", "Tournage", &[Video]), ("montage", "Montage", &[Video]), ("finition", "Finition", FINITION), ("prete", "Prête", &[])];
 const PODCAST: Brouillon = &[("idee", "Idée", &[]), ("preparation", "Préparation", &[Script]), ("enregistrement", "Enregistrement", &[Video]), ("finition", "Finition", FINITION), ("prete", "Prête", &[])];
@@ -33,20 +33,24 @@ pub(crate) fn place<'a>(etape: &Etape, listes: &'a [ListeEtapes]) -> Option<(&'a
     Some((liste, liste.etapes.iter().position(|e| e.id == *etape)?))
 }
 
-fn remplie(fiche: &Fiche, exigence: Exigence) -> bool {
+fn remplie(fiche: &Fiche, exigence: Exigence, pose: EtatPose) -> bool {
     let a = |role| fiche.pieces.contains_key(&role);
     match exigence {
         Video => a(Role::Regarder) || a(Role::Finale),
         Script => a(Role::Script),
         Couverture => a(Role::Couverture),
         Legende => a(Role::Legende) || !fiche.legendes.is_empty(),
-        Musique => matches!(fiche.musique.choix, ChoixMusique::Sans | ChoixMusique::DejaDedans | ChoixMusique::DansLeReseau),
+        Musique => match fiche.musique.choix {
+            ChoixMusique::Sans | ChoixMusique::DejaDedans | ChoixMusique::DansLeReseau => true,
+            ChoixMusique::Ici => pose == EtatPose::AJour,
+            ChoixMusique::AChoisir => false,
+        },
         AucunRetour => fiche.retours.iter().all(|r| r.etat != EtatRetour::Ouvert),
     }
 }
 
 /// Rien hors d'une vidéo en cours : ce qui est à trier, publié ou abandonné ne réclame rien.
-pub(crate) fn manquants(fiche: &Fiche, listes: &[ListeEtapes]) -> Vec<Manquant> {
+pub(crate) fn manquants(fiche: &Fiche, listes: &[ListeEtapes], pose: EtatPose) -> Vec<Manquant> {
     let Some((liste, rang)) = place(&fiche.etape, listes) else { return Vec::new() };
-    liste.etapes.iter().enumerate().skip(rang).flat_map(|(i, etape)| etape.exigences.iter().filter(|&&e| !remplie(fiche, e)).map(move |&quoi| Manquant { quoi, etape: etape.id.clone(), maintenant: i == rang })).collect()
+    liste.etapes.iter().enumerate().skip(rang).flat_map(|(i, etape)| etape.exigences.iter().filter(|&&e| !remplie(fiche, e, pose)).map(move |&quoi| Manquant { quoi, etape: etape.id.clone(), maintenant: i == rang })).collect()
 }

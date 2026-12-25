@@ -8,7 +8,7 @@ use crate::horloge::{maintenant, nouvel_id};
 use crate::reconnaitre::compose;
 use crate::reperes::repere;
 use crate::Regie;
-use regie_formats::{Action, Erreur, Etape, EtatRetour, Fiche, Id, Piece, Point, Role, VERSION_FICHE};
+use regie_formats::{Action, ChoixMusique, Erreur, Etape, EtatRetour, Fiche, Id, Piece, Point, Role, VERSION_FICHE};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -58,6 +58,11 @@ pub(super) fn remplir(regie: &Regie, videos: &Path) -> Result<(), Erreur> {
         regie.agir(Action::Classer { videos, etape })?;
     }
     regie.agir(Action::Renommer { video: id(VACANCES)?, titre: "Partir une semaine sans arroser".into() })?;
+
+    // Leur mélodie est déjà dedans. « Arroser au bon moment » reste à décider : on y voit que la musique se réclame.
+    for video in [tomates.clone(), id(MENTHE)?, id(RADIS)?, id(BASILIC)?] {
+        regie.agir(Action::ChoisirMusique { video, choix: ChoixMusique::DejaDedans, deja: Default::default() })?;
+    }
 
     retour(regie, &tomates, 0.6, "Le titre arrive trop tard. Montre-le dès la première image.", None, Some((EtatRetour::Fait, None)))?;
     retour(regie, &tomates, 5.8, "Cette grappe rougit après les autres. Décale-la un peu plus tôt.", Some(Point { x: 0.6, y: 0.36 }), None)?;

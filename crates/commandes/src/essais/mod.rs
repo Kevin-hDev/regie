@@ -23,12 +23,15 @@ mod exemple;
 mod exemple_bibliotheque;
 mod exemple_efface;
 mod fabrique;
+mod fabriquer_couverture;
 mod fabriques;
 #[cfg(unix)]
 mod flux;
 mod historique;
 mod legendes;
 mod medias;
+mod musique;
+mod onde;
 mod parcours;
 mod pesee;
 #[cfg(unix)]
@@ -40,10 +43,13 @@ mod pose_formats;
 mod pose_heure;
 #[cfg(unix)]
 mod pose_refus;
+mod poser;
+mod poser_pendant;
 mod recherche;
 mod relecture;
 mod retablir;
 mod sources;
+mod sources_fabriques;
 mod studio;
 mod textes;
 mod travaux;

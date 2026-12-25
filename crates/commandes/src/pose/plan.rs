@@ -3,7 +3,6 @@ use super::mixage::{fin_de, Bornee, BORD_S};
 use super::son::Source;
 use super::{echantillon, Avancee, Demande, Morceau, F};
 use crate::erreurs::refus;
-use crate::sources::dans_le_nuage;
 use crate::Programmes;
 use regie_formats::{Action, CodeErreur, Erreur, GesteMusique, Partie, Piste};
 
@@ -80,13 +79,7 @@ fn ouvrir<'p>(programmes: &'p Programmes, demande: &Demande<'p>, placee: Placee<
     let Some(morceau) = demande.morceaux.get(&placee.partie.morceau) else {
         return Err(refus(CodeErreur::Introuvable, "Un morceau de cette musique n'est plus dans la bibliothèque. Remplace-le, puis recommence."));
     };
-    let infos = morceau.chemin.metadata().ok().filter(|m| m.is_file());
-    if infos.as_ref().is_some_and(dans_le_nuage) {
-        return Err(refus(CodeErreur::FichierIllisible, &format!("« {} » est resté en ligne. Télécharge le dossier de Régie sur cet ordinateur, puis recommence.", morceau.titre)));
-    }
-    if infos.is_none() {
-        return Err(refus(CodeErreur::Introuvable, &format!("« {} » : le fichier de ce morceau n'est plus là. Remplace-le, puis recommence.", morceau.titre)));
-    }
+    morceau.verifier()?;
     let vitesse = placee.partie.vitesse;
     let filtres = match (vitesse == 1.0, placee.partie.garder_hauteur) {
         (true, _) => "aresample=48000".to_owned(),

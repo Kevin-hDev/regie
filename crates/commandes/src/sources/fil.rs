@@ -56,6 +56,24 @@ fn rafraichir(piece: &mut Piece, fichier: &Fichier, fiche_du: Option<SystemTime>
     }
 }
 
+/// Un fichier fabriqué suit sa vidéo de départ quand leur dossier change de nom ou de place. Déplacé seul, il est perdu : Régie
+/// ne le remplacera plus, elle en refera un autre à côté de la vidéo.
+fn suivre_les_fabriques(fiche: &mut Fiche, avant: &Fiche, ailleurs: &HashMap<&str, &Fichier>, terrain: &Terrain<'_>) {
+    let nom = |chemin: &str| chemin.rsplit('/').next().unwrap_or(chemin).to_owned();
+    for fabrique in fiche.fabriques.values_mut() {
+        let depart = fabrique.depart.as_deref().or_else(|| Some(avant.pieces.get(&Role::Regarder)?.chemin.as_str()));
+        // La vidéo de départ n'a plus de rôle quand c'est sa version finale qui se regarde : l'une ou l'autre dit où est le dossier.
+        let Some(depart) = depart else { continue };
+        let Some(dossier) = [depart, &fabrique.chemin].iter().find_map(|c| ailleurs.get(*c)).map(|f| f.parent()) else { continue };
+        let la_bas = |chemin: &str| terrain.fichier(&if dossier.is_empty() { nom(chemin) } else { format!("{dossier}/{}", nom(chemin)) });
+        let partis = [depart, &fabrique.chemin].iter().all(|c| matches!(terrain.place(c), Place::Absente));
+        if let (true, Some(neuf), Some(sien)) = (partis, la_bas(depart), la_bas(&fabrique.chemin)) {
+            fabrique.depart = fabrique.depart.is_some().then(|| neuf.chemin.clone());
+            fabrique.chemin.clone_from(&sien.chemin);
+        }
+    }
+}
+
 /// Les fiches, dans le même ordre, avec leurs chemins d'aujourd'hui. Un fichier absent reste noté tel quel.
 pub(super) fn suivre(fiches: &[&Fiche], decoupe: Decoupe, terrain: &Terrain<'_>, reperes: &mut Reperes, rendu: &mut Rapproche) -> Vec<Fiche> {
     let mut places: HashMap<&str, Place<'_>> = HashMap::new();
@@ -114,6 +132,7 @@ pub(super) fn suivre(fiches: &[&Fiche], decoupe: Decoupe, terrain: &Terrain<'_>,
             }
             rafraichir(piece, fichier, fiche_du, reperes);
         }
+        suivre_les_fabriques(&mut fiche, avant, &ailleurs, terrain);
         suivies.push(fiche);
     }
     suivies

@@ -1,13 +1,17 @@
 //! Une vidéo ouverte : ses fichiers, et l'adresse de ceux qui se regardent ou s'écoutent.
 use super::voir;
+use crate::bibliotheque::Morceaux;
 use crate::chemins::resoudre_dans;
 use crate::erreurs::video_introuvable;
 use crate::etat::Racines;
+use crate::fabriques::fraicheur::Lecture;
+use crate::fiches::fichiers;
 use crate::horloge::date_de;
+use crate::pose::fiche::depart;
 use crate::reconnaitre::{affichable, compose};
 use crate::sources::{relever, Fichier, ENTREES_MAX, NIVEAUX_MAX};
 use crate::Regie;
-use regie_formats::{Decoupe, Erreur, EtatPose, Fiche, FichierVu, Genre, Id, MusiqueVue, Role, VideoDetail};
+use regie_formats::{Decoupe, Erreur, Fiche, FichierVu, Genre, Id, MusiqueVue, Role, VideoDetail};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
@@ -15,7 +19,7 @@ use std::path::Path;
 const FICHIERS_MAX: usize = 500;
 
 pub(crate) fn video(regie: &Regie, id: &Id) -> Result<VideoDetail, Erreur> {
-    let (fiche, listes, sources, decoupe, aux_autres) = {
+    let (fiche, listes, sources, decoupe, aux_autres, morceaux) = {
         let mut etat = regie.etat()?;
         let sources = etat.sources();
         let atelier = etat.atelier(&regie.lieux.donnees)?;
@@ -23,13 +27,14 @@ pub(crate) fn video(regie: &Regie, id: &Id) -> Result<VideoDetail, Erreur> {
         let decoupe = atelier.fiche.sources.iter().find(|s| s.id == fiche.source).map_or(Decoupe::Dossier, |s| s.decoupe);
         let dossier = compose(&fiche.dossier);
         let voisines = atelier.fiches.par_id.values().filter(|f| f.source == fiche.source && f.id != fiche.id && compose(&f.dossier) == dossier);
-        let aux_autres: HashSet<String> = voisines.flat_map(|f| f.pieces.values()).map(|p| compose(&p.chemin).into_owned()).collect();
-        (fiche, atelier.fiche.listes.clone(), sources, decoupe, aux_autres)
+        let aux_autres: HashSet<String> = voisines.flat_map(fichiers).map(|c| compose(c).into_owned()).collect();
+        let morceaux = Morceaux::de(atelier, &fiche);
+        (fiche, atelier.fiche.listes.clone(), sources, decoupe, aux_autres, morceaux)
     };
     let mut racines = Racines::new(sources);
-    let vue = voir(regie, std::slice::from_ref(&fiche), &listes, &mut racines).pop().ok_or_else(video_introuvable)?;
+    let (vue, pose) = voir(regie, std::slice::from_ref(&fiche), &listes, &mut racines, Lecture::Entiere).pop().ok_or_else(video_introuvable)?;
     let (fichiers, tronque) = racines.de(&fiche.source).map_or_else(Default::default, |racine| lister(regie, racine, &fiche, decoupe, &aux_autres));
-    let musique = MusiqueVue { morceaux: Vec::new(), retires: Vec::new(), credits: Vec::new(), depart: None, pose: EtatPose::Jamais };
+    let musique = MusiqueVue { morceaux: morceaux.voir(regie), credits: morceaux.credits(), retires: morceaux.retires, depart: depart(&fiche).map(str::to_owned), pose };
     Ok(VideoDetail { vue, fiche, fichiers, tronque, musique })
 }
 

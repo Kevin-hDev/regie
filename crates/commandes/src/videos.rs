@@ -109,7 +109,7 @@ pub(crate) fn rendre_le_choix(regie: &Regie, video: Id) -> Result<Fait, Erreur> 
         Ok((fiche, racine))
     };
     let vue = regarder(&mut *regie.etat()?)?;
-    let reconnue = vue.1.as_ref().map(|racine| a_regarder(racine, &vue.0.dossier)).transpose()?;
+    let reconnue = vue.1.as_ref().map(|racine| a_regarder(racine, &vue.0)).transpose()?;
     let mut etat = regie.etat()?;
     if regarder(&mut etat)? != vue {
         return Err(change_ailleurs());
@@ -140,7 +140,10 @@ fn a_ignorer(fiche: &Fiche, source: &Source) -> Vec<String> {
     if est_un_dossier(fiche, source) {
         return vec![fiche.dossier.clone()];
     }
-    [Role::Regarder, Role::Finale].iter().filter_map(|role| fiche.pieces.get(role)).map(|piece| piece.chemin.clone()).collect()
+    let siens = [Role::Regarder, Role::Finale].iter().filter_map(|role| fiche.pieces.get(role)).map(|piece| &piece.chemin);
+    // Ce que Régie a fabriqué reste sur le disque sans sa fiche.
+    let chemins: BTreeSet<&String> = siens.chain(fiche.fabriques.values().map(|f| &f.chemin)).collect();
+    chemins.into_iter().cloned().collect()
 }
 
 fn borner_ignores(source: &mut Source) {

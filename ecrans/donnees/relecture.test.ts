@@ -24,17 +24,20 @@ test('une vidéo qui change relit la liste, sa fiche, ses textes, l’historique
 	client.clear();
 });
 
-test('la bibliothèque qui change ne relit qu’elle et l’historique', () => {
+test('la bibliothèque qui change ne relit qu’elle, l’historique et les vidéos', () => {
 	const client = rempli();
 	relire(client, { type: 'bibliotheque' });
 	assert.deepEqual(perimees(client), ['video/a', 'video/a/texte/s.md', 'video/b', 'historique', 'bibliotheque', 'element/e']);
 	client.clear();
 });
 
-test('videos null relit tout', () => {
+test('videos null relit tout, sauf l’onde d’un fichier qui n’a pas bougé', () => {
 	const client = rempli();
+	const onde = [...cleDe({ type: 'onde', video: 'a', chemin: 'film.mp4' }), '12 lundi'];
+	client.setQueryData(onde, [1]);
 	relire(client, { type: 'videos', videos: null });
 	assert.equal(perimees(client).length, CLES.length);
+	assert.equal(client.getQueryState(onde)?.isInvalidated, false);
 	client.clear();
 });
 
