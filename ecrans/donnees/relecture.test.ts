@@ -8,7 +8,7 @@ import { cleDe } from './cles.ts';
 import { creerClient, reprendre } from './client.ts';
 import { poserEtape, relire } from './relecture.ts';
 
-const CLES = [['demarrage'], ['videos'], ['video', 'a'], ['video', 'a', 'texte', 's.md'], ['video', 'b'], ['historique'], ['rechercher', 'pain'], ['travaux']];
+const CLES = [['demarrage'], ['videos'], ['video', 'a'], ['video', 'a', 'texte', 's.md'], ['video', 'b'], ['historique'], ['rechercher', 'pain'], ['bibliotheque'], ['element', 'e'], ['travaux']];
 
 function rempli() {
 	const client = creerClient();
@@ -17,10 +17,17 @@ function rempli() {
 }
 const perimees = (client: ReturnType<typeof creerClient>) => CLES.filter((cle) => client.getQueryState(cle)?.isInvalidated).map((cle) => cle.join('/'));
 
-test('une vidéo qui change relit la liste, sa fiche, ses textes, l’historique et la recherche', () => {
+test('une vidéo qui change relit la liste, sa fiche, ses textes, l’historique, la recherche et où servent les éléments', () => {
 	const client = rempli();
 	relire(client, { type: 'videos', videos: ['a'] });
-	assert.deepEqual(perimees(client), ['videos', 'video/a', 'video/a/texte/s.md', 'historique', 'rechercher/pain']);
+	assert.deepEqual(perimees(client), ['videos', 'video/a', 'video/a/texte/s.md', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e']);
+	client.clear();
+});
+
+test('la bibliothèque qui change ne relit qu’elle et l’historique', () => {
+	const client = rempli();
+	relire(client, { type: 'bibliotheque' });
+	assert.deepEqual(perimees(client), ['historique', 'bibliotheque', 'element/e']);
 	client.clear();
 });
 
@@ -31,10 +38,10 @@ test('videos null relit tout', () => {
 	client.clear();
 });
 
-test('atelier relit le démarrage, les vidéos, l’historique et la recherche', () => {
+test('atelier relit le démarrage, les vidéos, l’historique, la recherche et la bibliothèque', () => {
 	const client = rempli();
 	relire(client, { type: 'atelier' });
-	assert.deepEqual(perimees(client), ['demarrage', 'videos', 'video/a', 'video/a/texte/s.md', 'video/b', 'historique', 'rechercher/pain']);
+	assert.deepEqual(perimees(client), ['demarrage', 'videos', 'video/a', 'video/a/texte/s.md', 'video/b', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e']);
 	client.clear();
 });
 
@@ -114,4 +121,5 @@ test('reprise : seulement si Régie le permet, deux fois au plus', () => {
 test('une clé par lecture', () => {
 	assert.deepEqual(cleDe({ type: 'demarrage' }), ['demarrage']);
 	assert.deepEqual(cleDe({ type: 'video', video: 'a' }), ['video', 'a']);
+	assert.deepEqual(cleDe({ type: 'element', element: 'e' }), ['element', 'e']);
 });

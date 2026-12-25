@@ -6,6 +6,8 @@ import { idVideo, useRoute, type Route } from './coquille/route.ts';
 import { SansBarre } from './coquille/SansBarre.tsx';
 import { useLecture } from './donnees/useLecture.ts';
 import { Accueil } from './ecrans/accueil/Accueil.tsx';
+import { Bibliotheque } from './ecrans/bibliotheque/Bibliotheque.tsx';
+import { rayonDe } from './ecrans/bibliotheque/rayons.ts';
 import { AtelierRefuse } from './ecrans/lancement/AtelierRefuse.tsx';
 import { Lancement } from './ecrans/lancement/Lancement.tsx';
 import { Recherche } from './ecrans/recherche/Recherche.tsx';
@@ -24,6 +26,8 @@ function EcranDe({ route: { chemin, parametres } }: { route: Route }) {
 	if (chemin === 'retours') return <Retours />;
 	if (chemin === 'reglages') return <Reglages />;
 	if (chemin === 'recherche') return <Recherche texte={parametres.get('q') ?? ''} />;
+	const rayon = rayonDe(chemin);
+	if (rayon !== undefined) return <Bibliotheque key={rayon} rayon={rayon} />;
 	// Toute adresse inconnue mène à l'accueil.
 	return <Accueil />;
 }

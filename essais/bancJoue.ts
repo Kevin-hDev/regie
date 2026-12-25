@@ -26,7 +26,8 @@ export async function bancJoue(page: Page, reponses: Reponses, refus: { [T in Ac
 		demandes.push(action);
 		const erreur = refus[action.type];
 		if (erreur) return route.fulfill({ status: 400, json: erreur });
-		const prevue = reponses[action.type];
+		// L'accueil lit toujours la bibliothèque : vide, sauf quand l'essai en donne une.
+		const prevue = reponses[action.type] ?? (action.type === 'bibliotheque' ? [] : undefined);
 		return route.fulfill({ json: { type: action.type, donnees: typeof prevue === 'function' ? prevue(action) : prevue } });
 	});
 	return demandes;

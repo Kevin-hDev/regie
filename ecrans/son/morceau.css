@@ -6,3 +6,7 @@
 .fiche-lue { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--e3) var(--e6); }
 .fiche-lue dt { color: var(--encre-2); }
 .fiche-lue dd { text-align: end; overflow-wrap: anywhere; }
+.ecoute { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--e3); }
+.ecoute .reglage { grid-template-columns: minmax(0, 1fr) auto; }
+/* Le bouton à côté dit déjà ce qui se règle. */
+.ecoute .reglage label { position: absolute; clip-path: inset(50%); }

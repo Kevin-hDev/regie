@@ -1,0 +1,77 @@
+.bibliotheque { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); overflow: hidden; }
+.bibliotheque:has(> .fiche) { grid-template-columns: minmax(0, 1fr) min(var(--inspecteur), 100% - var(--voisin-min)); }
+.bibliotheque > .poignee { grid-area: 1 / 2; }
+.bibliotheque > .gauche { display: flex; flex-direction: column; min-height: 0; container-type: inline-size; }
+.bibliotheque .gauche > .liste.virtuelle, .bibliotheque .gauche > .grille.virtuelle { flex: 1 1 0; height: auto; }
+.bibliotheque .gauche > .message { flex: 1; }
+.barre-ecoute { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: center; gap: var(--e6); padding: var(--e3) var(--e8); border-top: var(--trait) solid var(--filet); }
+.barre-ecoute b { font-weight: 500; }
+
+.ligne-element { display: grid; grid-template-columns: auto minmax(0, 1fr) 14.5em 5.5em 3.5em; column-gap: var(--e6); align-items: center; width: 100%; }
+.ligne-element .nom { display: grid; }
+.ligne-element .nom .discret { font-size: var(--texte-petit); }
+.ligne-element b, .carte-element b { font-weight: 500; }
+/* Sans alerte, la place reste vide : les nombres gardent leur colonne. */
+.ligne-element .risque { grid-area: 1 / 3; }
+.ligne-element .servi { grid-area: 1 / 4; }
+.ligne-element .duree { grid-area: 1 / 5; }
+.risque { display: flex; align-items: center; gap: var(--e3); }
+.risque > span:not(.coupe) { flex: none; }
+.risque .icone { color: var(--manque); }
+/* Une ligne de plus que les vidéos : sur une petite carte, une alerte en prend deux au lieu d'être coupée. */
+.bibliotheque .grille.virtuelle { row-gap: calc((var(--texte-petit) + 2 * var(--texte-mini)) * var(--interligne) + var(--e2) + var(--e8)); }
+.carte-element { display: grid; grid-template-columns: minmax(0, 1fr); }
+.carte-element b { margin-top: var(--e4); font-size: var(--texte-petit); }
+.carte-element .discret { font-size: var(--texte-mini); }
+.carte-element .risque { align-items: baseline; gap: var(--e2); }
+.carte-element .risque .coupe { white-space: normal; }
+.carte-element .risque .icone { width: var(--texte-mini); height: var(--texte-mini); align-self: start; margin-top: .25em; }
+[aria-selected='true'] .ligne-element .discret { color: var(--encre-choisie); }
+/* Liste étroite : l'alerte passe sous le titre au lieu de disparaître. En em, le seuil suit le zoom. */
+@container (max-width: 42em) {
+	.ligne-element { grid-template-columns: auto minmax(0, 1fr) auto 3.5em; }
+	.ligne-element:has(.risque) .nom .discret { display: none; }
+	.ligne-element:has(.risque) .nom { align-self: end; }
+	.ligne-element > .icone, .ligne-element:not(:has(.risque)) .nom { grid-row: 1 / span 2; }
+	.ligne-element .risque { grid-area: 2 / 2; align-self: start; }
+	.ligne-element .servi { grid-area: 1 / 3 / span 2; }
+	.ligne-element .duree { grid-area: 1 / 4 / span 2; }
+}
+
+.fiche-element { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e7); align-content: start; overflow-wrap: anywhere; }
+.fiche-element section { display: grid; gap: var(--e3); }
+/* Une lecture d'un instant ne clignote pas. */
+.fiche-element > .message:has(.tourne) { animation: paraitre .2s .25s both; }
+@keyframes paraitre { from { opacity: 0; } }
+.valeur-lue { display: flex; align-items: flex-start; gap: var(--e2); }
+.valeur-lue > :first-child { flex: 1; min-width: 0; }
+/* Le crayon tient dans la hauteur de la ligne qu'il corrige. */
+.valeur-lue > .rond { width: var(--e9); height: var(--e9); margin-block: calc(-1 * var(--trait)); }
+.valeur-lue > .rond .icone { width: var(--e6); height: var(--e6); }
+.saisie { width: 100%; border: var(--trait) solid var(--filet-fort); border-radius: var(--rayon); background: var(--vide-image); padding: var(--e2) var(--e4); }
+textarea.saisie { resize: vertical; line-height: 1.45; }
+.gestes { display: flex; flex-wrap: wrap; gap: var(--e4); }
+.fiche-lue dd .bouton-menu { height: auto; padding: 0; background: none; font-weight: inherit; text-align: end; }
+.fiche-lue dd .bouton-menu:hover { color: var(--encre-forte); }
+.fiche-lue .avec-aide { display: flex; align-items: center; gap: var(--e2); }
+.fiche-lue .precision { grid-column: 1 / -1; }
+.lien-externe { color: var(--accent-texte); text-decoration: underline; text-align: end; }
+.ou-il-sert a { display: flex; align-items: center; min-height: var(--ligne-barre); }
+.portrait { display: grid; place-items: center; align-content: center; gap: var(--e3); min-height: calc(var(--affiche-rayon) * 1.9); border-radius: var(--rayon-moyen); background: var(--vide-image); color: var(--encre-3); overflow: hidden; text-align: center; }
+.portrait img { max-height: 48dvh; object-fit: contain; }
+.etiquettes { display: flex; flex-wrap: wrap; gap: var(--e3); }
+.etiquettes li { display: flex; align-items: center; max-width: 100%; padding-inline-start: var(--e4); border-radius: var(--rond); background: var(--champ); font-size: var(--texte-petit); }
+.etiquettes button { display: grid; place-items: center; width: var(--prise); height: var(--prise); border-radius: var(--rond); color: var(--encre-2); flex: none; }
+.etiquettes button:hover { color: var(--encre); }
+.pieces-jointes li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: start; gap: var(--e1); padding: var(--e3) 0; border-bottom: var(--trait) solid var(--filet); }
+.choix-licence { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--e8); }
+/* Les deux moitiés défilent chacune pour soi : la licence lue reste à côté de la liste. */
+.choix-licence > div { height: min(52dvh, var(--lecture-l)); }
+.choix-licence .liste { padding: 0; }
+.choix-licence .liste > li { min-height: var(--ligne-tableau); padding-block: var(--e2); }
+/* Provisoire : dans liste.css, la rayure l'emporte sur le choix quand la liste n'est pas virtuelle. À retirer une fois corrigé là-bas. */
+.choix-licence .liste > li[aria-selected='true'] { background: var(--ligne); }
+.licence-lue { display: grid; gap: var(--e6); align-content: start; padding: var(--e2); }
+.licence-lue > .bouton { justify-self: start; }
+.refuses { display: grid; gap: var(--e5); }
+.refuses b { font-weight: 500; overflow-wrap: anywhere; }

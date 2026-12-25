@@ -34,6 +34,8 @@ export function Accueil() {
 	const date = useSyncExternalStore(auRetour, aujourdhui);
 	const demarrage = useLecture({ type: 'demarrage' }).donnees;
 	const { donnees: videos = [], etat, reessayer } = useLecture({ type: 'videos' });
+	// Elle ne retient pas la page : sa ligne, rare, vient en dernier.
+	const { donnees: elements = [] } = useLecture({ type: 'bibliotheque' });
 	const listes = demarrage?.atelier?.fiche.listes ?? [];
 	const finir = aFinir(videos, listes);
 	const dernieres = recentes(videos).slice(0, LIGNES);
@@ -42,7 +44,7 @@ export function Accueil() {
 			{demarrage?.atelier?.exemple && <Bandeau icone={Sprout} texte={DANS_L_EXEMPLE} action={<QuitterExemple />} />}
 			<div className="accueil">
 				{/* Un dossier absent se dit même quand les vidéos ne se lisent pas, mais jamais avant elles : la page sauterait. */}
-				{demarrage && (etat.confirme || etat.erreur) && <ARegarder demarrage={demarrage} videos={videos} />}
+				{demarrage && (etat.confirme || etat.erreur) && <ARegarder demarrage={demarrage} videos={videos} elements={elements} />}
 				<Zone etat={etat} vide={videos.length === 0} reessayer={reessayer} siVide={<SansVideo />}>
 					<Groupe nom={TITRES.finir} memoire="accueil-finir" resume={resumeManques(finir)} action={finir.length > 0 && <a className="tout-voir" href={lien('videos/finir')}>{TOUT_VOIR}</a>}>
 						{finir.length > 0 ? <Bande nom={TITRES.finir} videos={finir.slice(0, CARTES_MAX)} listes={listes} /> : <p className="discret">{fr(VIDE.finir)}</p>}

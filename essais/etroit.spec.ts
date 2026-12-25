@@ -14,7 +14,7 @@ const genes = (page: Page) => page.evaluate(() => {
 	return [...sortis, ...colles];
 });
 
-for (const [nom, adresse] of [['accueil', 'accueil'], ['toutes', 'videos/toutes'], ['retours', 'retours'], ['reglages', 'reglages'], ['recherche', 'recherche'], ['video', 'video/v1']] as const) {
+for (const [nom, adresse] of [['accueil', 'accueil'], ['toutes', 'videos/toutes'], ['retours', 'retours'], ['musiques', 'musiques'], ['reglages', 'reglages'], ['recherche', 'recherche'], ['video', 'video/v1']] as const) {
 	test(`${nom} : le haut de l'écran tient dans 390 px`, async ({ page }) => {
 		await page.setViewportSize({ width: 390, height: 800 });
 		await ouvrir(page, 'vertical');

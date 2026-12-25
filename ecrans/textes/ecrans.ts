@@ -6,9 +6,12 @@ export const TITRES = {
 	toutes: 'Toutes',
 	publiees: 'Publiées',
 	retours: 'Retours',
+	musiques: 'Musiques',
+	bruitages: 'Bruitages',
+	images: 'Images',
 	reglages: 'Réglages',
 	video: 'Vidéo',
 	recherche: 'Recherche',
 	lancement: 'Bienvenue dans Régie',
 };
-export const GROUPES = { videos: 'Vidéos', suivi: 'Suivi' };
+export const GROUPES = { videos: 'Vidéos', suivi: 'Suivi', atelier: 'Atelier' };

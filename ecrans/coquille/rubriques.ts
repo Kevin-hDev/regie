@@ -1,5 +1,5 @@
 // Les rubriques de la barre latérale. Une fonction qui n'est pas encore là n'a pas de rubrique.
-import { CircleCheck, Clapperboard, Film, House, Inbox, MessageSquare, Settings, type LucideIcon } from 'lucide-react';
+import { AudioLines, CircleCheck, Clapperboard, Film, House, Image, Inbox, MessageSquare, Settings, Volume2, type LucideIcon } from 'lucide-react';
 import type { Comptes } from '../donnees/comptes.ts';
 import type { VideoVue } from '../plateforme/contrat/VideoVue.ts';
 import { GROUPES, TITRES } from '../textes/ecrans.ts';
@@ -17,6 +17,11 @@ export const FAMILLES: { nom: string; rubriques: Rubrique[] }[] = [
 	] },
 	{ nom: GROUPES.suivi, rubriques: [
 		{ chemin: 'retours', nom: TITRES.retours, icone: MessageSquare, compte: 'retours' },
+	] },
+	{ nom: GROUPES.atelier, rubriques: [
+		{ chemin: 'musiques', nom: TITRES.musiques, icone: AudioLines },
+		{ chemin: 'bruitages', nom: TITRES.bruitages, icone: Volume2 },
+		{ chemin: 'images', nom: TITRES.images, icone: Image },
 	] },
 ];
 

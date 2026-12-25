@@ -6,6 +6,7 @@ export const RACCOURCIS: { titre: string; touches: [touches: string[], effet: st
 	{ titre: 'Partout', touches: [[['/'], 'Rechercher'], [['Échap'], 'Fermer, ou effacer la recherche'], [['↑', '↓'], "Passer d'une ligne à l'autre"], [['Entrée'], 'Ouvrir la vidéo choisie'], [[COMMANDE, 'Z'], 'Annuler la dernière action'], [['?'], 'Montrer cette liste'], [[COMMANDE, '+'], "Agrandir l'appli"], [[COMMANDE, '−'], "Réduire l'appli"], [[COMMANDE, '0'], 'Revenir à la taille réelle']] },
 	{ titre: 'Dans la barre de gauche', touches: [[['↑', '↓'], 'Changer de rubrique'], [['Début', 'Fin'], 'Aller à la première ou à la dernière rubrique'], [['→', 'Entrée'], "Aller dans l'écran"], [['←'], 'Revenir à la barre depuis une liste']] },
 	{ titre: 'Dans les colonnes', touches: [[['Alt', '←', '→'], "Changer d'étape la carte choisie"]] },
+	{ titre: 'Dans la bibliothèque', touches: [[['Espace'], 'Écouter ou mettre en pause'], [['Entrée'], 'Aller dans la fiche'], [['Échap'], 'Revenir à la liste'], [['Suppr'], 'Retirer de la bibliothèque']] },
 	{ titre: 'Dans une vidéo', touches: [[['Espace'], 'Lire ou mettre en pause'], [['←', '→'], "Reculer ou avancer d'une seconde"], [['Maj', '←', '→'], 'Reculer ou avancer de cinq secondes'], [[',', '.'], "Reculer ou avancer d'une image"], [['Début', 'Fin'], 'Aller au début ou à la fin'], [['J'], 'Revenir deux secondes en arrière'], [['K'], 'Mettre en pause'], [['L'], 'Lire, puis accélérer'], [['R'], 'Écrire un retour à cet instant']] },
 ];
 

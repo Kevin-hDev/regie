@@ -7,6 +7,8 @@ import type { Travail } from '../plateforme/contrat/Travail.ts';
 import type { VideoVue } from '../plateforme/contrat/VideoVue.ts';
 
 const TRAVAUX_MAX = 100;
+/** Où sert chaque élément se lit dans les vidéos : elles la relisent aussi. */
+const BIBLIOTHEQUE = ['bibliotheque', 'element'];
 
 export const ajouterTravail = (travaux: Travail[], travail: Travail): Travail[] =>
 	[...travaux.filter(({ id }) => id !== travail.id), travail].slice(-TRAVAUX_MAX);
@@ -35,11 +37,14 @@ export function relire(client: QueryClient, evenement: Evenement): void {
 		case 'videos':
 			// null : tout a pu changer.
 			if (evenement.videos === null) return perimer(client);
-			for (const cle of ['videos', 'historique', 'rechercher']) invalider(cle);
+			for (const cle of ['videos', 'historique', 'rechercher', ...BIBLIOTHEQUE]) invalider(cle);
 			for (const id of evenement.videos) invalider('video', id);
 			return;
 		case 'atelier':
-			for (const cle of ['demarrage', 'videos', 'video', 'historique', 'rechercher']) invalider(cle);
+			for (const cle of ['demarrage', 'videos', 'video', 'historique', 'rechercher', ...BIBLIOTHEQUE]) invalider(cle);
+			return;
+		case 'bibliotheque':
+			for (const cle of ['historique', ...BIBLIOTHEQUE]) invalider(cle);
 			return;
 		case 'travail':
 			client.setQueryData<Travail[]>(['travaux'], (avant) => avant && ajouterTravail(avant, evenement.travail));

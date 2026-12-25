@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAvis } from '../../composants/Avis.tsx';
 import { Bouton } from '../../composants/Bouton.tsx';
 import { Feuille } from '../../composants/Feuille.tsx';
-import { aller, lienVideo } from '../../coquille/route.ts';
+import { aller, lienVideo, lireRoute } from '../../coquille/route.ts';
 import { useAction } from '../../donnees/useAction.ts';
 import { usePlateforme } from '../../plateforme/contexte.tsx';
 import type { Depot as Tombe } from '../../plateforme/contrat/Depot.ts';
@@ -14,6 +14,9 @@ import { fr } from '../../textes/francais.ts';
 import { AJOUT_RATE, PLUS_TARD, videosAjoutees } from '../../textes/lancement.ts';
 import { AJOUTER } from '../../textes/reglages.ts';
 import { AILLEURS, AJOUTER_DOSSIER, AJOUTER_SON_DOSSIER, COPIER, DEJA_SUIVI, DEPOSEE, EXAMEN_DEPOT, OUVRIR_COURT, etAutres } from '../../textes/videos.ts';
+import { useAjouter } from '../bibliotheque/ajout.ts';
+import { FichiersRefuses } from '../bibliotheque/Ajouter.tsx';
+import { rayonDe } from '../bibliotheque/rayons.ts';
 import { ajouterSource, oublierAjout, useAjout } from '../lancement/attente.ts';
 import { ExamenSource, useExamen } from '../lancement/ExamenSource.tsx';
 
@@ -72,12 +75,16 @@ export function Depot() {
 	const plateforme = usePlateforme();
 	const { agir, enCours } = useAction();
 	const dire = useAvis();
+	const ajouterElements = useAjouter();
 	const [tombes, setTombes] = useState<Tombe[] | 'examen' | null>(null);
 	const [dossier, setDossier] = useState<string | null>(null);
 	/** Change à chaque dépôt et à chaque fermeture : une réponse d'avant n'est plus attendue. */
 	const examen = useRef(0);
 
 	useEffect(() => plateforme.quandDepot((lieux) => {
+		// Le seul endroit qui décide : la bibliothèque quand on la regarde, les vidéos partout ailleurs.
+		const rayon = rayonDe(lireRoute(location.hash).chemin);
+		if (rayon !== undefined) return void ajouterElements(rayon, lieux);
 		const celui = ++examen.current;
 		setTombes('examen');
 		plateforme.agir({ type: 'examiner_depot', lieux }).then((trouves) => {
@@ -92,7 +99,7 @@ export function Depot() {
 			setTombes(null);
 			dire(enErreur(cause).message, { erreur: true });
 		});
-	}), [plateforme, dire]);
+	}), [plateforme, dire, ajouterElements]);
 
 	const fermer = () => { examen.current += 1; setTombes(null); };
 	const ailleurs = Array.isArray(tombes) ? tombes.filter((un) => un.type === 'ailleurs') : [];
@@ -109,6 +116,7 @@ export function Depot() {
 	return (
 		<>
 			<AjoutRate />
+			<FichiersRefuses />
 			{dossier !== null && <AjoutDossier key={dossier} lieu={dossier} quandFerme={() => setDossier(null)} />}
 			{tombes !== null && (
 				<Feuille titre={DEPOSEE} quandFerme={fermer} actions={ailleurs.length > 0 && (
