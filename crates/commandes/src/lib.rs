@@ -108,7 +108,7 @@ pub struct Regie {
     menage: Arc<Menage>,
     corbeille: Option<Corbeille>,
     envois: Arc<Envois>,
-    reseau: Option<AdresseLocale>,
+    reseau: Option<Arc<AdresseLocale>>,
 }
 
 impl Regie {
@@ -144,7 +144,7 @@ impl Regie {
 
     /// Sans lui, Régie refuse d'ouvrir la page du téléphone.
     pub fn avec_reseau(mut self, reseau: AdresseLocale) -> Self {
-        self.reseau = Some(reseau);
+        self.reseau = Some(Arc::new(reseau));
         self
     }
 

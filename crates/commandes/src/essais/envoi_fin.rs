@@ -5,8 +5,8 @@ use super::*;
 use crate::envoi::Envois;
 use regie_formats::{EtatTravail, Evenement};
 use std::io::Read;
-use std::net::TcpStream;
-use std::sync::{Arc, OnceLock, Weak};
+use std::net::{Ipv4Addr, TcpStream};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::{Duration, Instant};
 
 /// Un gros film dont un téléphone n'a lu que le début.
@@ -121,4 +121,23 @@ fn une_oreille_peut_fermer_l_envoi_qu_on_lui_annonce() {
     assert!(attendre("la fermeture", || dite.get().copied()) && debut.elapsed() < Duration::from_secs(1), "{:?}", debut.elapsed());
     port_rendu(&vu.adresse);
     drop((regie, dossier));
+}
+
+/// Le Wi-Fi de l'ordinateur se coupe pendant que la page est ouverte : l'écran le sait, une fois à chaque changement.
+#[test]
+fn une_adresse_perdue_puis_retrouvee_se_dit() {
+    let banc = Banc::avec_deux_films();
+    let reseau = Arc::new(Mutex::new(Some(Ipv4Addr::LOCALHOST)));
+    let lu = Arc::clone(&reseau);
+    let banc = Banc { dossier: banc.dossier, regie: banc.regie.avec_reseau(Box::new(move || *lu.lock().unwrap())) };
+    let adresse = banc.envoyer(&["lac.mp4"], None).unwrap().adresse;
+    assert!(banc.envoi().unwrap().joignable);
+    let recu = banc.ecouter();
+    for (ip, joignable) in [(None, false), (Some(Ipv4Addr::LOCALHOST), true), (Some(Ipv4Addr::new(192, 168, 1, 7)), false)] {
+        *reseau.lock().unwrap() = ip;
+        attendre("le changement de réseau", || (banc.envoi()?.joignable == joignable).then_some(()));
+    }
+    assert_eq!(recu.try_iter().filter(|e| *e == Evenement::Envoi).count(), 3);
+    // Le lien n'est pas fermé pour autant : le Wi-Fi revenu, il sert encore.
+    assert_eq!(demander(&adresse, "f/0"), (200, "le lac".to_owned()));
 }

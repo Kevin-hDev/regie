@@ -157,3 +157,22 @@ test('au clavier seul : envoyer, copier, fermer le lien', async ({ page, context
 	await expect(feuille(page)).toContainText('Le lien est fermé.');
 	expect(joue.demandes.filter(({ type }) => type === 'fermer_envoi')).toHaveLength(1);
 });
+
+test("le Wi-Fi de l'ordinateur se coupe : le code s'efface, dit pourquoi, et revient avec lui", async ({ page }) => {
+	const joue = await ouvrir(page);
+	await bouton(page, 'Envoyer au téléphone').click();
+	await expect(code(page)).toBeVisible();
+	const devenir = async (joignable: boolean) => { joue.etat.vu = { ...joue.etat.vu!, joignable }; await joue.annoncer({ type: 'envoi' }); };
+	await devenir(false);
+	await expect(feuille(page)).toContainText("L'ordinateur a perdu ce Wi-Fi");
+	await expect(code(page)).toHaveCount(0);
+	await expect(feuille(page)).not.toContainText('52345');
+	await capture(page, 'envoi-wifi-perdu');
+	await sansFauteGrave(page);
+	await devenir(true);
+	await expect(code(page)).toBeVisible();
+	await devenir(false);
+	await feuille(page).getByRole('button', { name: 'Recommencer' }).click();
+	await expect(code(page)).toBeVisible();
+	expect(envois(joue.demandes)).toHaveLength(2);
+});

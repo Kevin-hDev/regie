@@ -16,4 +16,6 @@ pub struct EnvoiVu {
     pub legende: bool,
     /// Un appareil a ouvert la page.
     pub ouvert: bool,
+    /// L'ordinateur a encore l'adresse de la page : son Wi-Fi ne s'est ni coupé, ni changé. Sinon, le code ne mène nulle part.
+    pub joignable: bool,
 }

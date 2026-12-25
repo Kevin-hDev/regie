@@ -1,7 +1,7 @@
 // La feuille d'envoi au téléphone : le code, l'adresse, ce qui part, et le temps qui reste. La fermer ne ferme pas le lien.
 import { useQueryClient } from '@tanstack/react-query';
 import { LoaderCircle, TriangleAlert } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Bouton } from '../../composants/Bouton.tsx';
 import { Copier } from '../../composants/Copier.tsx';
 import { Feuille } from '../../composants/Feuille.tsx';
@@ -40,13 +40,14 @@ function Depannage() {
 	);
 }
 
-function Lien({ vu, ferme }: { vu: EnvoiVu; ferme: () => void }) {
+function Lien({ vu, ferme, recommencer }: { vu: EnvoiVu; ferme: () => ReactNode; recommencer: ReactNode }) {
 	const reste = useReste(vu.ferme_le);
 	const { agir, enCours } = useAction();
 	const client = useQueryClient();
 	const [refus, setRefus] = useState<string | null>(null);
 	const fermerLien = () => agir({ type: 'fermer_envoi' }).then(() => client.setQueryData(cleDe({ type: 'envoi' }), null), (cause: unknown) => setRefus(enErreur(cause).message));
-	if (reste === 0) return <>{ferme()}</>;
+	if (reste === 0) return ferme();
+	if (!vu.joignable) return <Message icone={TriangleAlert} texte={T.WIFI_PERDU} action={recommencer} />;
 	return (
 		<>
 			<CodeScanner code={vu.code} />
@@ -77,7 +78,7 @@ function Contenu() {
 		<>
 			{remplace && <p className="discret">{T.REMPLACE}</p>}
 			<Zone etat={lu.etat} vide={lu.donnees === undefined || lu.donnees === null} reessayer={lu.reessayer} siVide={ferme()}>
-				{lu.donnees && <Lien key={lu.donnees.adresse} vu={lu.donnees} ferme={ferme} />}
+				{lu.donnees && <Lien key={lu.donnees.adresse} vu={lu.donnees} ferme={ferme} recommencer={recommencer} />}
 			</Zone>
 		</>
 	);

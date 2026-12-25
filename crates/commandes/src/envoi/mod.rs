@@ -64,9 +64,10 @@ impl Envois {
         Ok(place)
     }
 
-    fn vue(&self, ferme: &Arc<AtomicBool>) {
+    /// Change ce qu'on voit de cet envoi, et le dit. Un autre a pu prendre sa place : il reste comme il est.
+    fn changer(&self, ferme: &Arc<AtomicBool>, changement: impl FnOnce(&mut EnvoiVu)) {
         if let Some(envoi) = self.en_cours().as_mut().filter(|envoi| Arc::ptr_eq(&envoi.ferme, ferme)) {
-            envoi.vu.ouvert = true;
+            changement(&mut envoi.vu);
         }
         self.annonces.dire(Evenement::Envoi);
     }

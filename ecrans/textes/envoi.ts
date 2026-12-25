@@ -13,11 +13,12 @@ export const FERMER_LIEN = 'Fermer le lien';
 export const LIEN_FERME = 'Le lien est fermé.';
 export const RECOMMENCER = 'Recommencer';
 export const OUVERT = 'Ton téléphone a ouvert la page.';
+export const WIFI_PERDU = "L'ordinateur a perdu ce Wi-Fi : ton téléphone ne peut plus ouvrir la page. Reconnecte-le, et le code revient. S'il est maintenant sur un autre Wi-Fi, recommence.";
 export const REMPLACE = 'Ce lien remplace le précédent.';
 export const PRUDENCE = 'Ton téléphone doit être sur le même Wi-Fi. Quelqu\'un qui verrait ce code sur ce Wi-Fi pourrait prendre ces fichiers.';
 export const DEPANNAGE = 'Mon téléphone ne trouve pas la page';
 export const PISTES = [
-	'Vérifie qu\'il est sur le même Wi-Fi que l\'ordinateur, et pas sur les données mobiles.',
+	'Vérifie que l\'ordinateur et le téléphone sont tous les deux connectés au même Wi-Fi, et que le téléphone n\'est pas sur les données mobiles.',
 	'L\'ordinateur peut demander d\'autoriser Régie à recevoir des connexions : il faut accepter.',
 	'Un Wi-Fi public ou d\'hôtel empêche souvent les appareils de se voir.',
 	'Un VPN aussi.',

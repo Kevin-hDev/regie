@@ -23,7 +23,7 @@ export const transformation = (id: string, etat: EtatTravail, suite: Partial<Tra
 });
 
 export const envoiVu = (suite: Partial<EnvoiVu> = {}): EnvoiVu => ({
-	adresse: 'http://192.168.1.20:52345/e/abcdef', code: ['101', '010', '111'], ferme_le: new Date(Date.now() + 9 * 60_000 + 30_000).toISOString(), fichiers: ['montage.mp4'], legende: false, ouvert: false, ...suite,
+	adresse: 'http://192.168.1.20:52345/e/abcdef', code: ['101', '010', '111'], ferme_le: new Date(Date.now() + 9 * 60_000 + 30_000).toISOString(), fichiers: ['montage.mp4'], legende: false, ouvert: false, joignable: true, ...suite,
 });
 
 /** Des fichiers déposés, au prochain retour du flux d'annonces. */
