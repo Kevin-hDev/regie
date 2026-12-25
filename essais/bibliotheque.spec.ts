@@ -238,11 +238,11 @@ test('sur une petite carte, l’alerte se lit en entier et tient dans la carte',
 
 test('retirer ce qui sert encore : Régie refuse, et montre les vidéos', async ({ page }) => {
 	const vu = element(2);
-	await ouvrirRayon(page, { elements: [vu], fiches: [fiche(vu)], refus: { retirer_elements: { code: 'occupe', message: "Deux vidéos s'en servent encore.", reessayable: false } } });
+	await ouvrirRayon(page, { elements: [vu], fiches: [fiche(vu)], refus: { retirer_elements: { code: 'demande_invalide', message: "2 vidéos s'en servent encore. Remplace-le dans ces vidéos, puis recommence.", reessayable: false } } });
 	await lignes(page).first().click();
 	await page.keyboard.press('Backspace');
 	const fenetre = page.getByRole('dialog', { name: 'Encore dans une vidéo' });
-	await expect(fenetre).toContainText("Deux vidéos s'en servent encore.");
+	await expect(fenetre).toContainText("2 vidéos s'en servent encore. Remplace-le dans ces vidéos, puis recommence.");
 	await expect(fenetre.getByRole('link')).toHaveText(['Le pain sans pétrir', 'Trois nœuds à connaître']);
 	await expect(fenetre.getByRole('link').first()).toHaveAttribute('href', '#/video/v1');
 	await capture(page, 'bibliotheque-retrait-refuse');

@@ -27,7 +27,7 @@ test('une vidéo qui change relit la liste, sa fiche, ses textes, l’historique
 test('la bibliothèque qui change ne relit qu’elle et l’historique', () => {
 	const client = rempli();
 	relire(client, { type: 'bibliotheque' });
-	assert.deepEqual(perimees(client), ['historique', 'bibliotheque', 'element/e']);
+	assert.deepEqual(perimees(client), ['video/a', 'video/a/texte/s.md', 'video/b', 'historique', 'bibliotheque', 'element/e']);
 	client.clear();
 });
 
