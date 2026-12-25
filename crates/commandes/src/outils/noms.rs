@@ -33,22 +33,27 @@ pub(super) fn nom(souche: &str, outil: Outil, depart: Genre) -> String {
         // Tirer le son d'une vidéo change de genre : on ne le prendra pas pour elle. Le reste, sans le mot, passerait pour un original.
         Outil::Convertir { vers } => ((depart != Genre::Video || vers == FormatFichier::Mp4).then_some(CONVERTI), extension(vers)),
     };
-    let souche = raccourcir(souche.trim_start_matches('.'), SOUCHE_OCTETS);
+    let souche = souche.trim_start_matches('.');
+    // Le même outil repassé ne redit pas son mot : « voix converti », pas « voix converti converti ».
+    let souche = mot.and_then(|mot| sans_le_mot(souche, mot)).unwrap_or(souche);
+    let souche = raccourcir(souche, SOUCHE_OCTETS);
     match mot {
         Some(mot) => format!("{souche} {mot}.{extension}"),
         None => format!("{souche}.{extension}"),
     }
 }
 
+/// Ce qui précède le mot, et le numéro qui le suit parfois : « 2 » et plus, celui qui évite d'écraser. Rien si le nom ne finit pas ainsi.
+fn sans_le_mot<'a>(souche: &'a str, mot: &str) -> Option<&'a str> {
+    let sans_numero = souche.rsplit_once(' ').filter(|(_, n)| n.parse::<u32>().is_ok_and(|n| n >= 2)).map_or(souche, |(avant, _)| avant);
+    sans_numero.strip_suffix(mot)?.strip_suffix(' ').filter(|avant| !avant.is_empty())
+}
+
 /// La souche de départ d'un nom que la boîte à outils a donné, en minuscules ; rien s'il n'en vient pas.
 pub(crate) fn origine(souche: &str) -> Option<String> {
     let plie = compose(souche).to_lowercase();
     let mut reste = plie.as_str();
-    // « 2 » et plus : le numéro qui évite d'écraser.
-    while let Some(avant) = {
-        let sans_numero = reste.rsplit_once(' ').filter(|(_, n)| n.parse::<u32>().is_ok_and(|n| n >= 2)).map_or(reste, |(avant, _)| avant);
-        MOTS.iter().find_map(|mot| sans_numero.strip_suffix(mot)?.strip_suffix(' ').filter(|a| !a.is_empty()))
-    } {
+    while let Some(avant) = MOTS.iter().find_map(|mot| sans_le_mot(reste, mot)) {
         reste = avant;
     }
     (reste != plie).then(|| reste.to_owned())
@@ -57,6 +62,14 @@ pub(crate) fn origine(souche: &str) -> Option<String> {
 #[cfg(test)]
 mod essais {
     use super::*;
+
+    #[test]
+    fn le_meme_outil_repasse_ne_redit_pas_son_mot() {
+        let converti = |souche| nom(souche, Outil::Convertir { vers: FormatFichier::Mp3 }, Genre::Son);
+        for (souche, attendu) in [("voix", "voix converti.mp3"), ("voix converti", "voix converti.mp3"), ("voix converti 2", "voix converti.mp3"), ("voix allégé", "voix allégé converti.mp3"), ("converti", "converti converti.mp3")] {
+            assert_eq!(converti(souche), attendu, "{souche}");
+        }
+    }
 
     #[test]
     fn un_nom_produit_redonne_sa_souche_et_les_autres_rien() {

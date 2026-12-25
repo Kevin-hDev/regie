@@ -68,11 +68,11 @@ fn chaque_ligne_du_tableau_fabrique_son_fichier() {
     verifier(&banc, &voix, "voix.wav", convertir("mp3"), "voix converti.mp3", son("mp3"));
     verifier(&banc, &voix, "voix.wav", convertir("m4a"), "voix converti.m4a", son("aac"));
     let mp3 = json!({ "type": "source", "source": "s", "chemin": "voix converti.mp3" });
-    verifier(&banc, &mp3, "voix converti.mp3", convertir("wav"), "voix converti converti.wav", son("pcm_s16le"));
+    verifier(&banc, &mp3, "voix converti.mp3", convertir("wav"), "voix converti.wav", son("pcm_s16le"));
     let jpg = verifier(&banc, &image, "image.png", convertir("jpg"), "image converti.jpg", (None, None, None, None));
     assert!(fs::read(&jpg).unwrap().starts_with(&[0xff, 0xd8]));
     let jpg = json!({ "type": "source", "source": "s", "chemin": "image converti.jpg" });
-    let png = verifier(&banc, &jpg, "image converti.jpg", convertir("png"), "image converti converti.png", (None, None, None, None));
+    let png = verifier(&banc, &jpg, "image converti.jpg", convertir("png"), "image converti.png", (None, None, None, None));
     assert!(fs::read(&png).unwrap().starts_with(b"\x89PNG"));
     verifier(&banc, &film, "film.mp4", json!({ "type": "volume", "lufs": -14.0 }), "film volume réglé.mp4", h264);
     verifier(&banc, &voix, "voix.wav", json!({ "type": "volume", "lufs": -14.0 }), "voix volume réglé.m4a", son("aac"));
