@@ -4,6 +4,7 @@ use crate::cibles;
 use crate::erreurs::refus;
 use crate::horloge::{date, millis};
 use crate::medias::hasard;
+use crate::noms::nettoyer;
 use crate::travaux::Suivi;
 use crate::Regie;
 use regie_formats::{Cible, CodeErreur, EnvoiVu, Erreur, Evenement, GenreTravail, Id};
@@ -54,7 +55,7 @@ fn tenir(tenue: Tenue, ecoute: TcpListener, envoi: Envoi, ferme_ms: u64, suivi: 
 
 fn fichier(regie: &Regie, cible: &Cible) -> Result<Fichier, Erreur> {
     let choisi = cibles::ouvrir(regie, cible)?;
-    Ok(Fichier { chemin: choisi.chemin, nom: choisi.nom, octets: choisi.trace.octets, modifie: choisi.trace.modifie })
+    Ok(Fichier { chemin: choisi.chemin, nom: nettoyer(&choisi.nom), octets: choisi.trace.octets, modifie: choisi.trace.modifie })
 }
 
 /// Seulement sur l'adresse privée de cet ordinateur : jamais sur une adresse qu'on joindrait depuis Internet, ni sur toutes à la fois.

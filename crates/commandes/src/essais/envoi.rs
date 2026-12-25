@@ -109,6 +109,17 @@ fn un_envoi_s_ouvre_se_voit_se_prend_et_se_ferme() {
     }
 }
 
+/// Un signe invisible retourne la suite du nom : « gpj.mp4 » se lirait « 4pm.jpg » sur le téléphone.
+#[test]
+fn un_nom_qui_se_lirait_a_l_envers_part_remis_a_l_endroit() {
+    let banc = Banc::avec_deux_films();
+    fs::rename(banc.chemin("videos/lac.mp4"), banc.chemin("videos/lac\u{202e}gpj.mp4")).unwrap();
+    let vu = banc.envoyer(&["lac\u{202e}gpj.mp4"], None).unwrap();
+    let (_, page) = demander(&vu.adresse, "");
+    assert_eq!(vu.fichiers, ["lacgpj.mp4"]);
+    assert!(page.contains("<h2>lacgpj.mp4</h2>") && !page.contains('\u{202e}'));
+}
+
 #[test]
 fn les_legendes_partent_une_fois_chacune_sous_leurs_reseaux() {
     let banc = Banc::avec_deux_films();

@@ -71,7 +71,7 @@ fn reperes() -> (Grille, Grille) {
             base[y][x] = match (coin, petit) {
                 (0..=4, _) => coin != 2 && coin != 4,
                 (_, 0..=2) => petit != 1,
-                _ => !format && (x == 6 && y % 2 == 0 || y == 6 && x % 2 == 0),
+                _ => x == 6 && y % 2 == 0 || y == 6 && x % 2 == 0,
             };
         }
     }

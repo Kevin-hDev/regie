@@ -204,14 +204,15 @@ Avant de publier, `crates/commandes/src/controle/` dit ce qui reste à régler, 
 
 Une page servie par Régie elle-même sur le réseau local, le temps de prendre des fichiers. Rien ne passe par Internet.
 
-- **Elle n'existe que pendant l'envoi** : dix minutes (`ENVOI_S`), ou jusqu'au clic, ou jusqu'à la fermeture de Régie, téléchargement en cours compris. C'est un travail du registre, un seul à la fois : le suivant ferme le précédent.
+- **Elle n'existe que pendant l'envoi** : dix minutes (`ENVOI_S`), ou jusqu'au clic, ou jusqu'à la fermeture de Régie. Un téléchargement en cours est coupé, sauf ses derniers octets déjà remis au système : un fichier de quelques centaines de Ko peut finir de partir. Le « pris » du journal veut dire remis au système. C'est un travail du registre, un seul à la fois : le suivant ferme le précédent.
 - **Seulement sur l'adresse privée de l'ordinateur**, jamais sur toutes à la fois. Elle est donnée de l'extérieur (`avec_reseau`). *Le banc et les essais restent sur `127.0.0.1` : ouvrir le Wi-Fi ferait demander l'autorisation du pare-feu.*
-- **Tout est derrière un jeton au hasard**, neuf à chaque envoi ; le reste reçoit la même réponse vide. Les fichiers se demandent par leur rang, jamais par un nom, et chacun est revérifié à chaque demande : changé, remplacé ou retiré, il n'est plus servi.
+- **Tout est derrière un jeton au hasard**, neuf à chaque envoi ; le reste reçoit la même réponse vide. Les fichiers se demandent par leur rang, jamais par un nom, et chacun est revérifié à chaque demande : retiré, ou changé de taille ou de date, il n'est plus servi. *Un programme de l'ordinateur qui le remplace en imitant les deux passerait ; il pouvait déjà lire et écrire le dossier.*
 - **La liaison n'est pas chiffrée** : l'adresse et les fichiers sont lisibles par qui écoute le Wi-Fi. *Un certificat fait par l'ordinateur ferait afficher une alerte au téléphone.*
 - **Une demande par connexion, seize connexions au plus**, coupées si elles n'envoient rien pendant 5 s ou ne prennent rien pendant 30 s. Limite connue : quelqu'un du même réseau peut occuper ces places et ralentir l'envoi, sans rien lire.
 - **Ni adresse, ni jeton, ni nom de fichier** dans les traces ou le journal.
 - **La page ne charge rien d'ailleurs**, et ses règles (`page.rs`) n'acceptent que son style et son script, par leur empreinte : les changer fait échouer un essai, qui donne la nouvelle.
-- **Le code à scanner est fabriqué ici** (`code.rs`), d'une seule taille, 78 caractères au plus. Deux codes relus par le lecteur de macOS servent de témoins.
+- **Le code à scanner est fabriqué ici** (`code.rs`), d'une seule taille, 78 caractères au plus. Deux codes relus par le lecteur de macOS et par un décodeur écrit à part servent de témoins.
+- **Les noms sont nettoyés** (`noms::nettoyer`) avant de partir : un signe invisible peut faire lire « 4pm.jpg » là où le fichier est un film.
 
 ## Les sorties, les chiffres et les idées
 
