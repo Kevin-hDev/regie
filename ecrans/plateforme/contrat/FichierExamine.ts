@@ -19,6 +19,6 @@ son: boolean,
  */
 affiche: string | null, 
 /**
- * null pour une image, et pour un fichier dont on ne sait pas la durée.
+ * null pour une image.
  */
 poids: PoidsPossibles | null, };

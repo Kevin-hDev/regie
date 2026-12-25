@@ -25,7 +25,9 @@ fn chaque_outil_reste_dans_ses_bornes() {
     assert!(avec(json!({ "type": "alleger", "comment": { "type": "leger" } })) && avec(taille(bornes::TAILLE_MIN_OCTETS)) && avec(taille(bornes::TAILLE_MAX_OCTETS)));
     assert!(!avec(taille(0)) && !avec(taille(bornes::TAILLE_MIN_OCTETS - 1)) && !avec(taille(bornes::TAILLE_MAX_OCTETS + 1)));
     let volume = |lufs: f64| json!({ "type": "volume", "lufs": lufs });
-    assert!(avec(volume(LUFS_DEPART)) && avec(volume(bornes::LUFS_MIN)) && avec(volume(bornes::LUFS_MAX)));
+    assert!(avec(volume(LUFS_DEPART)) && avec(volume(bornes::LUFS_MIN)) && avec(volume(bornes::OUTIL_LUFS_MAX)));
+    let trop_fort = json!({ "type": "transformer", "fichiers": [lieu(1)], "outil": volume(bornes::OUTIL_LUFS_MAX + 0.1) });
+    assert_eq!(from_value::<Action>(trop_fort).unwrap().verifier().unwrap_err().message, "Donne un volume entre -30 et -10 LUFS.");
     assert!(!avec(volume(bornes::LUFS_MIN - 0.1)) && !avec(volume(0.0)));
     let recadrer = |x: f64, y: f64| json!({ "type": "vertical", "cadrage": { "type": "recadrer", "x": x, "y": y } });
     assert!(avec(recadrer(0.0, 1.0)) && !avec(recadrer(-0.01, 0.5)) && !avec(recadrer(0.5, 1.01)));

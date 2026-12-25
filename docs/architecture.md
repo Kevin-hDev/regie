@@ -181,6 +181,25 @@ Avant de publier, `crates/commandes/src/controle/` dit ce qui reste à régler, 
 - **Des sous-titres coupés à chaque pause**, puis à la ponctuation, puis au milieu (`paroles/sous_titres.rs`, bornes `SOUS_TITRE_*`), jamais deux à la fois. L'export ne remplace aucun fichier.
 - **Des langues qui séparent les mots par une espace** seulement, pour l'instant (`Langue`).
 
+## La boîte à outils
+
+- **Le fichier de départ ne bouge jamais** : ce qui est fabriqué se pose à côté s'il est dans une source où l'on peut écrire, sinon dans `Sorties/` de l'atelier.
+- **Le nom dit ce qui a été fait** (« allégé », « converti », « vertical »…), sauf un son tiré d'une vidéo. *Sans ce mot, une version fabriquée passait pour un original plus récent et prenait sa place dans la vidéo.*
+- **Le poids annoncé est un plafond**, tampon de l'encodeur et conteneur compris.
+- **Convertir recopie l'image quand tout lecteur la lit** : H.264, 8 bits, une teinte pour quatre points. Sinon elle est refaite.
+- **La durée se compte en parcourant le fichier** quand il ne l'écrit pas ou que FFprobe la devine. La taille d'une photo en carreaux se lit sur son groupe, pas sur un carreau.
+- **Un lot part en entier ou pas du tout** : la place dans la file est vérifiée avant le premier.
+- **Le volume s'arrête à −10 LUFS** (`OUTIL_LUFS_MAX`) : au-dessus, le limiteur ne suit plus.
+- Limites connues : une vidéo HDR n'est pas ramenée aux couleurs ordinaires ; régler le volume d'un son rend un `.m4a`.
+
+## Le ménage
+
+- **Rien n'est jeté que la dernière recherche n'ait montré**, dans cet atelier-là, et chaque fichier est revérifié juste avant. Un seul accès au bilan : `Menage::bilan_de`.
+- **Il part à la corbeille du système**, jamais effacé. Sans corbeille, c'est refusé et dit. *Windows et Linux : pas encore faits.*
+- **Le dernier exemplaire reste**, comme ce dont une vidéo se sert.
+- **Verrous, toujours dans cet ordre** : `geste`, puis l'état. *La recherche prend `geste` avant son dernier regard : ce qui a été jeté pendant ses lectures ne revient pas dans le bilan.*
+- Le bilan ne survit pas à la fermeture de Régie.
+
 ## L'envoi au téléphone
 
 Une page servie par Régie elle-même sur le réseau local, le temps de prendre des fichiers. Rien ne passe par Internet.

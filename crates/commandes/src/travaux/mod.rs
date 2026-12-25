@@ -38,6 +38,11 @@ impl Travaux {
         self.registre().places.iter().map(|p| p.travail.clone()).collect()
     }
 
+    /// De quoi refuser un lot entier avant d'en lancer le premier.
+    pub(crate) fn place_pour(&self, nombre: usize) -> Result<(), Erreur> {
+        self.registre().verifier(nombre)
+    }
+
     /// Le travail s'arrête de lui-même dès qu'il voit la demande ; c'est lui qui annonce sa fin.
     pub(crate) fn arreter(&self, id: &Id) -> Result<(), Erreur> {
         let registre = self.registre();

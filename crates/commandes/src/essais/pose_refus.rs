@@ -146,7 +146,7 @@ fn un_fichier_rate_n_est_pas_garde() {
         refus.message
     };
     piege(&mut studio, "faststart", &remplacer("copy", "libx264"));
-    assert_eq!(refus(&studio), "La vidéo fabriquée n'est pas bonne, Régie ne l'a pas gardée : l'image n'est plus celle de départ.");
+    assert_eq!(refus(&studio), "Le fichier fabriqué n'est pas bon, Régie ne l'a pas gardé : l'image n'est plus celle de départ.");
     piege(&mut studio, "faststart", &remplacer("alimiter*", "volume=0.1,atrim=end=4"));
     let phrase = refus(&studio);
     assert!(phrase.contains("le son dure 4.00 s au lieu de 5.00 s") && phrase.contains("LUFS au lieu de -14"), "{phrase}");

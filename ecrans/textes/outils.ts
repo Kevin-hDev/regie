@@ -11,7 +11,7 @@ export const DEPOSE = 'Dépose des vidéos, des sons ou des images.';
 export const ORIGINES = "Tes fichiers d'origine ne bougent pas.";
 export const CHOISIR = 'Choisir des fichiers';
 export const LISTE = 'Fichiers à transformer';
-export const RETIRER = 'Retirer de la liste';
+export const retirer = (nom: string): string => `Retirer de la liste : ${nom}`;
 export const EXAMEN = 'Lecture du fichier…';
 export const REESSAYER = 'Réessayer';
 export const tropDeFichiers = (max: number): string => `La liste en garde ${max} au plus. Les autres n'ont pas été ajoutés.`;
@@ -54,6 +54,7 @@ export const surCombien = (partants: number, total: number, raison: string): str
 
 export const RAISONS = {
 	imagesSansSon: "les images n'ont pas de son.",
+	diverses: 'les autres ne conviennent pas à cet outil.',
 	sansSon: "certaines vidéos n'ont pas de son.",
 	imagesPasAlleger: "les images ne s'allègent pas.",
 	dejaLegers: 'les autres sont déjà légers.',

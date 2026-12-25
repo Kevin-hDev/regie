@@ -9,6 +9,7 @@ import { useAction } from '../../../donnees/useAction.ts';
 import { useAnnulation } from '../../../donnees/useAnnulation.ts';
 import { useLecture } from '../../../donnees/useLecture.ts';
 import { usePlateforme } from '../../../plateforme/contexte.tsx';
+import { SUR_MAC } from '../../../plateforme/surMac.ts';
 import type { FichierVu } from '../../../plateforme/contrat/FichierVu.ts';
 import type { Genre } from '../../../plateforme/contrat/Genre.ts';
 import type { Role } from '../../../plateforme/contrat/Role.ts';
@@ -26,7 +27,6 @@ import { seRegarde } from '../regarde.ts';
 
 const ICONES: Record<Genre, LucideIcon> = { video: Film, son: Music, image: Image, texte: FileText, autre: File };
 const ROLES_POSSIBLES: Record<Genre, Role[]> = { video: ['finale'], son: ['finale'], image: ['couverture'], texte: ['script', 'legende'], autre: [] };
-const MAC = /Mac/.test(navigator.userAgent);
 
 export function VoletFichiers({ detail: { fiche, fichiers, tronque }, regarde }: { detail: VideoDetail; regarde: string | null }) {
 	const plateforme = usePlateforme();
@@ -46,7 +46,7 @@ export function VoletFichiers({ detail: { fiche, fichiers, tronque }, regarde }:
 	const unDossier = fiche.dossier !== '' && sources?.find(({ id }) => id === fiche.source)?.decoupe === 'dossier';
 	const sections = (fichier: FichierVu) => [
 		{ entrees: [
-			{ cle: 'montrer', texte: T.montrerDans(MAC), faire: () => void plateforme.montrer({ type: 'video', video, chemin: fichier.chemin }).catch(signaler) },
+			{ cle: 'montrer', texte: T.montrerDans(SUR_MAC), faire: () => void plateforme.montrer({ type: 'video', video, chemin: fichier.chemin }).catch(signaler) },
 			{ cle: 'envoyer', texte: ENVOYER, faire: () => envoyer([{ type: 'video', video, chemin: fichier.chemin }]) },
 			// La boîte à outils ne prend que ces trois genres.
 			...(['video', 'son', 'image'].includes(fichier.genre) ? [{ cle: 'boite', texte: OUVRIR_BOITE, faire: () => versLaBoite(fichier.chemin) }] : []),

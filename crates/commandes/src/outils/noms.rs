@@ -30,7 +30,8 @@ pub(super) fn nom(souche: &str, outil: Outil, depart: Genre) -> String {
         Outil::Alleger { .. } => (Some(ALLEGE), media),
         Outil::Volume { .. } => (Some(VOLUME), media),
         Outil::Vertical { .. } => (Some(VERTICAL), "mp4"),
-        Outil::Convertir { vers } => ((vers == FormatFichier::Mp4).then_some(CONVERTI), extension(vers)),
+        // Tirer le son d'une vidéo change de genre : on ne le prendra pas pour elle. Le reste, sans le mot, passerait pour un original.
+        Outil::Convertir { vers } => ((depart != Genre::Video || vers == FormatFichier::Mp4).then_some(CONVERTI), extension(vers)),
     };
     let souche = raccourcir(souche.trim_start_matches('.'), SOUCHE_OCTETS);
     match mot {

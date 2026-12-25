@@ -50,22 +50,41 @@ pub(crate) fn chercher(regie: &Regie) -> Result<Travail, Erreur> {
 }
 
 fn mener(contexte: &Contexte, suivi: &Suivi<'_>) -> Result<(), Erreur> {
-    let (sources, liste) = {
+    let (racine, sources, liste) = {
         let mut etat = etat::ouvrir(&contexte.etat)?;
         let sources = etat.sources();
-        let liste: Vec<(Id, String)> = etat.atelier(&contexte.donnees)?.fiche.sources.iter().map(|s| (s.id.clone(), s.nom.clone())).collect();
-        (sources, liste)
+        let atelier = etat.atelier(&contexte.donnees)?;
+        let liste: Vec<(Id, String)> = atelier.fiche.sources.iter().map(|s| (s.id.clone(), s.nom.clone())).collect();
+        (atelier.racine.clone(), sources, liste)
     };
-    let mut racines = Racines::new(sources);
+    let mut sources_lues = Racines::new(sources);
     let mut incompletes = Vec::new();
-    let vus = relever_tout(&liste, &mut racines, &mut incompletes, suivi)?;
-    let (groupes, changes) = doublons::chercher(&contexte.medias, &contexte.menage, &vus, &mut incompletes, suivi)?;
+    let vus = relever_tout(&liste, &mut sources_lues, &mut incompletes, suivi)?;
+    let (mut groupes, mut changes) = doublons::chercher(&contexte.medias, &contexte.menage, &vus, &mut incompletes, suivi)?;
+    // Rien ne se jette entre ce dernier regard et l'écriture du bilan.
+    let _geste = contexte.menage.geste.lock().unwrap_or_else(|e| e.into_inner());
+    ecarter_les_partis(&vus, &mut groupes, &mut changes);
     // Les fiches telles qu'elles sont après les lectures, qui peuvent durer.
-    let cites = cites(etat::ouvrir(&contexte.etat)?.atelier(&contexte.donnees)?.fiches.par_id.values());
-    let bilan = assembler(vus, groupes, changes, &Proteges::new(cites, &mut racines), incompletes);
+    let cites = {
+        let mut etat = etat::ouvrir(&contexte.etat)?;
+        let atelier = etat.atelier(&contexte.donnees)?;
+        if atelier.racine != racine {
+            return Ok(());
+        }
+        cites(atelier.fiches.par_id.values())
+    };
+    let bilan = assembler(racine.clone(), vus, groupes, changes, &Proteges::new(cites, &mut sources_lues), incompletes);
     suivi.continuer()?;
-    *contexte.menage.bilan() = Some(bilan);
+    *contexte.menage.bilan_de(&racine) = Some(bilan);
     Ok(())
+}
+
+/// Ce qui a été jeté ou déplacé pendant les lectures.
+fn ecarter_les_partis(vus: &[Vu], groupes: &mut Vec<Vec<usize>>, changes: &mut HashSet<usize>) {
+    let partis: HashSet<usize> = vus.iter().enumerate().filter(|(_, v)| v.reel.symlink_metadata().is_err()).map(|(rang, _)| rang).collect();
+    groupes.iter_mut().for_each(|g| g.retain(|rang| !partis.contains(rang)));
+    groupes.retain(|g| g.len() > 1);
+    changes.extend(partis);
 }
 
 fn relever_tout(liste: &[(Id, String)], racines: &mut Racines, incompletes: &mut Vec<String>, suivi: &Suivi<'_>) -> Result<Vec<Vu>, Erreur> {
@@ -124,7 +143,7 @@ fn a_reprendre(groupe: &[Trouve]) -> u64 {
     groupe.first().map_or(0, |t| t.vu.octets) * jetables as u64
 }
 
-fn assembler(vus: Vec<Vu>, groupes: Vec<Vec<usize>>, changes: HashSet<usize>, proteges: &Proteges, incompletes: Vec<String>) -> Bilan {
+fn assembler(racine: PathBuf, vus: Vec<Vu>, groupes: Vec<Vec<usize>>, changes: HashSet<usize>, proteges: &Proteges, incompletes: Vec<String>) -> Bilan {
     // En double, montré ou non : la règle du dernier exemplaire ne vaut que dans un groupe.
     let en_double: HashSet<usize> = groupes.iter().flatten().copied().collect();
     let mut doublons: Vec<Vec<Trouve>> = groupes.iter().map(|g| g.iter().map(|i| trouve(&vus[*i], proteges)).collect()).collect();
@@ -150,5 +169,5 @@ fn assembler(vus: Vec<Vu>, groupes: Vec<Vec<usize>>, changes: HashSet<usize>, pr
     doublons.retain(|g| !g.is_empty());
     tronque |= oublies.len() > place;
     oublies.truncate(place);
-    Bilan { fait_le: maintenant(), doublons, oublies, incompletes, tronque }
+    Bilan { racine, fait_le: maintenant(), doublons, oublies, incompletes, tronque }
 }

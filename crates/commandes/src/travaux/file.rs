@@ -40,13 +40,19 @@ impl Registre {
         self.places.iter().find(|p| p.cle.as_deref() == Some(cle) && en_route(&p.travail) && !p.arret.load(Ordering::Relaxed)).map(|p| p.travail.clone())
     }
 
-    pub(super) fn inscrire(&mut self, genre: GenreTravail, video: Option<Id>, cle: Option<String>, a_part: bool) -> Result<(Travail, Arc<AtomicBool>), Erreur> {
+    /// Refuse s'il n'y a pas la place pour `nombre` travaux de plus.
+    pub(super) fn verifier(&self, nombre: usize) -> Result<(), Erreur> {
         if self.ferme {
             return Err(ferme());
         }
-        if self.vivants >= EN_ROUTE_MAX {
+        if self.vivants + nombre > EN_ROUTE_MAX {
             return Err(refus(CodeErreur::Plein, "Trop de travaux attendent déjà. Laisse-les finir, puis recommence."));
         }
+        Ok(())
+    }
+
+    pub(super) fn inscrire(&mut self, genre: GenreTravail, video: Option<Id>, cle: Option<String>, a_part: bool) -> Result<(Travail, Arc<AtomicBool>), Erreur> {
+        self.verifier(1)?;
         let travail = Travail { id: nouvel_id(), genre, video, etat: EtatTravail::EnAttente };
         let arret = Arc::new(AtomicBool::new(false));
         self.places.push_back(Place { travail: travail.clone(), arret: Arc::clone(&arret), dit: None, cle, a_part });

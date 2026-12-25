@@ -27,6 +27,7 @@ async function remplie(page: Page, reponses: Parameters<typeof banc>[1] = {}, re
 	await expect(page.getByText('Lecture des fichiers')).toHaveCount(0);
 	return joue;
 }
+const retraits = (page: Page) => page.getByRole('button', { name: /^Retirer de la liste : / });
 
 test('un dépôt sur la boîte à outils y va ; ailleurs, rien ne change', async ({ page }) => {
 	const joue = await ouvrir(page);
@@ -53,7 +54,7 @@ test('un fichier refusé reste dans la liste, les autres partent ; chaque outil 
 	await page.route('**/choisir-fichiers', (route) => route.fulfill({ json: ['/Rushs/abime.mp4'] }));
 	await bouton(page, 'Choisir des fichiers').click();
 	await expect(page.getByRole('list', { name: 'Fichiers à transformer' }).locator('li')).toHaveCount(4);
-	await bouton(page, 'Retirer de la liste').nth(2).click();
+	await retraits(page).nth(2).click();
 	await expect(page.getByRole('list', { name: 'Fichiers à transformer' }).locator('li')).toHaveCount(3);
 	await expect(page.getByRole('alert')).toContainText('Ce fichier ne se lit pas.');
 	await capture(page, 'outils-refuse');
@@ -74,7 +75,7 @@ test('chaque outil : la demande du contrat, et ce qu’il ne prend pas dit pourq
 	await page.getByRole('radio', { name: 'Moyenne' }).click();
 	await partie(2, { type: 'alleger', comment: { type: 'moyen' } });
 	await page.getByRole('radio', { name: 'Forte' }).click();
-	await expect(page.getByText('1 fichier sur 3 :')).toBeVisible();
+	await expect(page.getByText('1 fichier sur 3 : les autres ne conviennent pas à cet outil.')).toBeVisible();
 	await partie(1, { type: 'alleger', comment: { type: 'fort' } }, [0]);
 	await capture(page, 'outils-alleger');
 	await outil(page, 'Convertir').click();
@@ -192,9 +193,9 @@ test('arrêter, l’échec, recommencer ; la liste reste après un changement d�
 	await expect(lignes.nth(3)).toContainText('Rangé dans Sorties.');
 	await capture(page, 'outils-fabriques');
 	await sansFauteGrave(page);
-	await lignes.nth(0).getByRole('button', { name: 'Arrêter' }).click();
+	await lignes.nth(0).getByRole('button', { name: 'Arrêter : plan large.mp4' }).click();
 	await expect.poll(() => joue.demandes.find(({ type }) => type === 'arreter_travail')).toEqual({ type: 'arreter_travail', travail: 't1' });
-	await lignes.nth(1).getByRole('button', { name: 'Recommencer' }).click();
+	await lignes.nth(1).getByRole('button', { name: /^Recommencer : / }).click();
 	await expect.poll(() => transformer(joue.demandes).at(-1)).toEqual({ type: 'transformer', fichiers: [source(LIEUX[0])], outil: liste[1].outil });
 	await lignes.nth(3).getByRole('button', { name: 'Actions sur plan large (léger).mp4' }).click();
 	await page.getByRole('menuitem', { name: 'Reprendre dans la boîte à outils' }).click();
@@ -214,10 +215,10 @@ test('les états d’attente et de panne, la largeur étroite, le clavier', asyn
 	expect(await page.evaluate(() => document.querySelector('main')!.scrollWidth <= document.querySelector('main')!.clientWidth)).toBe(true);
 	await page.setViewportSize({ width: 1280, height: 800 });
 	const lignes = page.getByRole('list', { name: 'Fichiers à transformer' }).locator('li');
-	await bouton(page, 'Retirer de la liste').first().focus();
+	await retraits(page).first().focus();
 	await page.keyboard.press('Enter');
 	await expect(lignes).toHaveCount(2);
-	await expect(bouton(page, 'Retirer de la liste').first()).toBeFocused();
+	await expect(retraits(page).first()).toBeFocused();
 	await page.keyboard.press('Enter');
 	await page.keyboard.press('Enter');
 	await expect(page.getByText('Dépose des vidéos, des sons ou des images.')).toBeVisible();

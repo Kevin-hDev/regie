@@ -69,7 +69,7 @@ impl Controle<'_> {
         if fautes.is_empty() {
             return Ok(());
         }
-        Err(refus(CodeErreur::FichierIllisible, &format!("La vidéo fabriquée n'est pas bonne, Régie ne l'a pas gardée : {}.", fautes.join(" ; "))))
+        Err(refus(CodeErreur::FichierIllisible, &format!("Le fichier fabriqué n'est pas bon, Régie ne l'a pas gardé : {}.", fautes.join(" ; "))))
     }
 
     /// Un relevé raté compte pour une image différente : rien n'est gardé sans preuve.

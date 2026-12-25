@@ -7,7 +7,7 @@ import { Curseur } from '../../composants/Curseur.tsx';
 import { cleDe } from '../../donnees/cles.ts';
 import { useAction } from '../../donnees/useAction.ts';
 import type { Examen } from '../../donnees/useExamens.ts';
-import { LUFS_DEPART, LUFS_MIN } from '../../plateforme/contrat/bornes.ts';
+import { LUFS_DEPART, LUFS_MIN, OUTIL_LUFS_MAX } from '../../plateforme/contrat/bornes.ts';
 import type { Cadrage } from '../../plateforme/contrat/Cadrage.ts';
 import type { FormatFichier } from '../../plateforme/contrat/FormatFichier.ts';
 import type { Outil } from '../../plateforme/contrat/Outil.ts';
@@ -18,8 +18,6 @@ import { Cadre, type Point } from './Cadre.tsx';
 import { Choix } from './Choix.tsx';
 import { formatsPossibles, lireTaille, minimumMo, poidsAvec, raison, type Force, type Reglage } from './regles.ts';
 
-/** La fiche s'arrête à −8 : au-delà, le son est écrasé. */
-const LUFS_HAUT = -8;
 const FORCES: Force[] = ['leger', 'moyen', 'fort'];
 
 export function Reglages({ examens }: { examens: Examen[] }) {
@@ -56,7 +54,9 @@ export function Reglages({ examens }: { examens: Examen[] }) {
 	const formatValable = formats.includes(format) ? format : formats[0] ?? 'mp4';
 	const reglage: Reglage = { force: forceValable, format: outil === 'extraire' ? son : formatValable };
 	const partants = lus.filter(({ fichier }) => raison(outil, fichier, reglage) === null);
-	const ecarte = fichiers.map((fichier) => raison(outil, fichier, reglage)).find((une) => une !== null) ?? null;
+	// Une raison n'est dite que si elle vaut pour tous ceux qui restent de côté.
+	const [une, ...autres] = fichiers.flatMap((fichier) => raison(outil, fichier, reglage) ?? []);
+	const ecarte = une === undefined ? null : autres.every((autre) => autre === une) ? une : T.RAISONS.diverses;
 
 	const minimum = minimumMo(partants.map(({ fichier }) => fichier));
 	const taille = lireTaille(saisie, minimum);
@@ -102,7 +102,7 @@ export function Reglages({ examens }: { examens: Examen[] }) {
 			{outil === 'extraire' && <Choix nom={T.FORMAT} valeur={son} quand={setSon} options={(['mp3', 'wav'] as const).map((valeur) => ({ valeur, texte: T.nomFormat(valeur) }))} />}
 			{outil === 'volume' && (
 				<div>
-					<Curseur nom={T.VOLUME} valeur={lufs} min={LUFS_MIN} max={LUFS_HAUT} pas={1} texte={T.lufsEcrit(lufs)} quand={setLufs} />
+					<Curseur nom={T.VOLUME} valeur={lufs} min={LUFS_MIN} max={OUTIL_LUFS_MAX} pas={1} texte={T.lufsEcrit(lufs)} quand={setLufs} />
 					<p className="discret petit">{fr(T.RESEAUX_LUFS)}</p>
 				</div>
 			)}

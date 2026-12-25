@@ -1,5 +1,5 @@
 //! Jeter : chaque refus, et ce qui part vraiment. La corbeille d'ici est un dossier temporaire.
-use super::menage::{contenu, ou, piece, poser};
+use super::menage::{contenu, creux, ou, piece, poser, retenir};
 use super::*;
 use crate::PanneCorbeille;
 use regie_formats::{CodeErreur, Jetes, Role};
@@ -120,6 +120,8 @@ fn une_fiche_abimee_fait_tout_refuser() {
         assert_eq!(refus.code, CodeErreur::FichierIllisible);
         assert_eq!(refus.message, "Une fiche de vidéo ne se lit pas : Régie ne sait plus quels fichiers elle utilise. Répare-la avant de jeter quoi que ce soit.");
         assert_eq!(banc.photo("videos"), avant);
+        // Son travail ne passe pas pour une recherche : l'écran dirait le refus deux fois.
+        assert_eq!(serde_json::to_value(banc.travaux().pop().unwrap().genre).unwrap(), "jeter");
         // La recherche, elle, marche.
         assert_eq!(banc.bilan().doublons.len(), 1);
     }
@@ -187,4 +189,35 @@ fn jete_il_est_entier_dans_la_corbeille() {
     assert!(!banc.chemin("videos/a.mp4").exists());
     assert_eq!(fs::read(banc.chemin("corbeille/a.mp4")).unwrap(), contenu(1));
     assert_eq!(fs::read(banc.chemin("videos/b.mp4")).unwrap(), contenu(1));
+}
+
+/// Une recherche lit longtemps : ce qui est jeté pendant ce temps ne doit pas revenir dans son bilan.
+#[test]
+fn jete_pendant_une_recherche_il_ne_revient_pas() {
+    let banc = deux_copies();
+    creux(&banc, "videos/vieux.mp4", 201_000_000, 91);
+    assert_eq!(banc.bilan().oublies.len(), 1);
+    poser(&banc, "videos/c.mp4", &contenu(2));
+    poser(&banc, "videos/d.mp4", &contenu(2));
+    let (arrive, partir) = retenir(&banc, || {});
+    let travail = banc.chercher();
+    arrive.recv_timeout(std::time::Duration::from_secs(10)).unwrap();
+    assert_eq!(jeter(&banc, &["vieux.mp4"]).unwrap().nombre, 1);
+    partir.send(()).unwrap();
+    banc.fin(&travail.id);
+    let bilan = banc.menage().bilan.unwrap();
+    assert!(bilan.oublies.is_empty(), "{:?}", bilan.oublies);
+    assert_eq!(bilan.doublons.len(), 2);
+}
+
+/// Le bilan d'un atelier ne dit rien d'un autre.
+#[test]
+fn change_d_atelier_le_bilan_d_avant_ne_se_montre_ni_ne_se_jette() {
+    let banc = deux_copies();
+    let autre = banc.chemin("autre");
+    fs::create_dir(&autre).unwrap();
+    let lieu = banc.autoriser("autre");
+    banc.ok(json!({ "type": "choisir_atelier", "lieu": lieu, "modele": "vide" }));
+    assert!(banc.menage().bilan.is_none());
+    refuse(&banc, "a.mp4", "Ce fichier n'est plus dans la liste. Relance la recherche.");
 }

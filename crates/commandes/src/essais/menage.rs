@@ -19,7 +19,7 @@ pub(super) fn poser(banc: &Banc, relatif: &str, octets: &[u8]) -> PathBuf {
 }
 
 /// Un fichier creux : sa taille sans sa place sur le disque.
-fn creux(banc: &Banc, relatif: &str, octets: u64, jours: u64) {
+pub(super) fn creux(banc: &Banc, relatif: &str, octets: u64, jours: u64) {
     let fichier = fs::File::create(banc.chemin(relatif)).unwrap();
     fichier.set_len(octets).unwrap();
     fichier.set_modified(SystemTime::now() - Duration::from_secs(jours * 86_400 + 600)).unwrap();
@@ -144,7 +144,7 @@ fn ce_qui_n_a_pas_ete_regarde_est_dit() {
 }
 
 /// Retient le travail juste avant sa première lecture entière ; rend de quoi le savoir et de quoi le relâcher.
-fn retenir(banc: &Banc, geste: impl FnOnce() + Send + 'static) -> (mpsc::Receiver<()>, mpsc::Sender<()>) {
+pub(super) fn retenir(banc: &Banc, geste: impl FnOnce() + Send + 'static) -> (mpsc::Receiver<()>, mpsc::Sender<()>) {
     let (arrive, attendre) = (mpsc::channel(), mpsc::channel::<()>());
     let (dire, partir) = (arrive.0, attendre.1);
     *banc.regie.menage.pendant.lock().unwrap() = Some(Box::new(move || {

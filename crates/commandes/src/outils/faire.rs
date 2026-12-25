@@ -5,7 +5,7 @@ use super::{alleger, convertir, noms, registre::Outils, taille, vertical};
 use crate::cibles::Choisi;
 use crate::erreurs::{disque, refus};
 use crate::etat::Etat;
-use crate::medias::{mesurer, taille_vue, Medias};
+use crate::medias::{couleurs_ordinaires, mesurer, taille_vue, Medias};
 use crate::pose::regler_le_volume;
 use crate::travaux::Suivi;
 use crate::Regie;
@@ -40,20 +40,29 @@ pub(super) struct Recette {
     pub besoin: u64,
 }
 
-pub(super) fn faire(contexte: &Contexte, choisi: &Choisi, outil: Outil, suivi: &Suivi<'_>) -> Result<(Ouvrage, PathBuf), Erreur> {
+pub(super) fn faire(contexte: &Contexte, mut choisi: Choisi, outil: Outil, suivi: &Suivi<'_>) -> Result<(Ouvrage, PathBuf), Erreur> {
     let programmes = &contexte.medias.programmes;
     let souche = choisi.chemin.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-    let nom = noms::nom(&souche, outil, choisi.genre);
     let (chemin, rangement) = if choisi.genre == Genre::Image {
-        convertir::image(contexte, choisi, outil, &nom, suivi)?
+        convertir::image(contexte, &choisi, outil, &noms::nom(&souche, outil, choisi.genre), suivi)?
     } else {
         let mesures = mesurer(programmes, &choisi.chemin, suivi.arret).map_err(|e| e.dire(ILLISIBLE))?;
         let vue = mesures.codec_video.as_ref().map(|_| taille_vue(programmes, &choisi.chemin, suivi.arret)).transpose().map_err(|e| e.dire(ILLISIBLE))?;
+        let genre = super::genre_reel(choisi.genre, &mesures);
+        if genre != choisi.genre {
+            choisi.genre = genre;
+            super::verifier_le_genre(&choisi, outil)?;
+        }
+        let choisi = &choisi;
+        let nom = noms::nom(&souche, outil, choisi.genre);
         let source = Source { mesures, vue };
         match outil {
             Outil::Alleger { comment: Allegement::Taille { octets } } => taille::alleger(contexte, choisi, &source, &nom, octets, suivi)?,
             Outil::Alleger { comment } => ecrire(contexte, choisi, &source, &nom, alleger::recette(choisi, &source, comment)?, Some(choisi.trace.octets), suivi)?,
-            Outil::Convertir { vers } => ecrire(contexte, choisi, &source, &nom, convertir::recette(choisi, &source, vers)?, None, suivi)?,
+            Outil::Convertir { vers } => {
+                let ordinaires = couleurs_ordinaires(programmes, &choisi.chemin, suivi.arret).map_err(|e| e.dire(ILLISIBLE))?;
+                ecrire(contexte, choisi, &source, &nom, convertir::recette(choisi, &source, vers, ordinaires)?, None, suivi)?
+            }
             Outil::Vertical { cadrage } => ecrire(contexte, choisi, &source, &nom, vertical::recette(choisi, &source, cadrage)?, None, suivi)?,
             Outil::Volume { lufs } => {
                 let besoin = choisi.trace.octets;

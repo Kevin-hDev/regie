@@ -16,9 +16,14 @@ pub(crate) const MESURE: &str = "loudnorm=print_format=json";
 /// Le mélange tel que l'écrit `Brouillon`, sur l'entrée du programme.
 pub(super) const ENTREE: [&str; 8] = ["-f", "f32le", "-ar", "48000", "-ac", "2", "-i", "pipe:0"];
 
+/// Le limiteur, puis du silence jusqu'à la longueur du mélange.
+fn complete(total: u64) -> String {
+    format!("alimiter=limit={LIMITE}:attack=5:release=60:level=disabled:latency=1,apad=whole_len={total}")
+}
+
 /// Le limiteur, à la longueur exacte du mélange.
 pub(super) fn limiteur(total: u64) -> String {
-    format!("alimiter=limit={LIMITE}:attack=5:release=60:level=disabled:latency=1,apad=whole_len={total},atrim=end_sample={total}")
+    format!("{},atrim=end_sample={total}", complete(total))
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -81,7 +86,8 @@ pub(super) fn corriger(gain: f64, entendu: &Niveau, voulu: f64) -> Option<f64> {
 
 fn mesurer(programmes: &Programmes, brouillon: &mut Brouillon, gain: f64, etape: Avancee<'_>) -> Result<Niveau, Echec> {
     let mut commande = programmes.ffmpeg().map_err(|_| Echec::Absent)?;
-    commande.args(["-v", "info", "-nostats"]).args(ENTREE).args(["-af", &format!("{},{MESURE}", limiteur(brouillon.total)), "-f", "null", "-"]);
+    // Sans la coupe : un `atrim` juste avant `loudnorm` fausse sa mesure de plus de 20 LUFS.
+    commande.args(["-v", "info", "-nostats"]).args(ENTREE).args(["-af", &format!("{},{MESURE}", complete(brouillon.total)), "-f", "null", "-"]);
     let duree_max = patience(brouillon.duree_s());
     let plaintes = executer_en_flux(commande, duree_max, etape.suivi.arret, Some(&mut verser(brouillon, gain, etape)), &mut |_| Ok(()))?;
     lire(&plaintes).ok_or(Echec::Refuse)

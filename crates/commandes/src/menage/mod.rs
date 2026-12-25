@@ -11,7 +11,7 @@ pub(crate) use restes::{vider, voir};
 
 use crate::sources::Trace;
 use regie_formats::{BilanMenage, Cible, Doublon, FichierTrouve};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
 pub enum PanneCorbeille {
@@ -32,6 +32,8 @@ struct Trouve {
 
 /// Le dernier résultat de la recherche : lui seul dit ce qui peut être jeté.
 struct Bilan {
+    /// L'atelier fouillé : ce bilan ne dit rien d'un autre.
+    racine: PathBuf,
     fait_le: String,
     doublons: Vec<Vec<Trouve>>,
     oublies: Vec<Trouve>,
@@ -79,8 +81,13 @@ pub(crate) struct Menage {
 }
 
 impl Menage {
-    fn bilan(&self) -> MutexGuard<'_, Option<Bilan>> {
-        self.bilan.lock().unwrap_or_else(|e| e.into_inner())
+    /// Le seul accès au bilan : celui d'un autre atelier est oublié avant d'être rendu.
+    fn bilan_de(&self, racine: &Path) -> MutexGuard<'_, Option<Bilan>> {
+        let mut bilan = self.bilan.lock().unwrap_or_else(|e| e.into_inner());
+        if bilan.as_ref().is_some_and(|b| b.racine != racine) {
+            *bilan = None;
+        }
+        bilan
     }
 
     /// Passe par ici avant chaque lecture entière : rien hors des essais.

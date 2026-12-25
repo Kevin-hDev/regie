@@ -42,7 +42,7 @@ export function Fichiers({ examens, apresRetrait }: { examens: Examen[]; apresRe
 							{erreur && <p className="souci petit" role="alert">{fr(erreur.message)}</p>}
 							{erreur?.reessayable && <Bouton genre="lien" onClick={reessayer}>{T.REESSAYER}</Bouton>}
 						</div>
-						<BoutonIcone icone={X} nom={T.RETIRER} onClick={(evenement) => retirer(evenement.currentTarget, cle)} />
+						<BoutonIcone icone={X} nom={T.retirer(nom)} onClick={(evenement) => retirer(evenement.currentTarget, cle)} />
 					</li>
 				);
 			})}

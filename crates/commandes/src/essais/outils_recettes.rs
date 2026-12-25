@@ -12,7 +12,7 @@ fn flux(chemin: &Path, filtre: &[&str]) -> Vec<u8> {
     sortie.stdout
 }
 
-fn empreinte_image(chemin: &Path) -> Vec<u8> {
+pub(super) fn empreinte_image(chemin: &Path) -> Vec<u8> {
     flux(chemin, &["-map", "0:V:0", "-c", "copy", "-f", "md5", "-"])
 }
 
@@ -65,14 +65,14 @@ fn chaque_ligne_du_tableau_fabrique_son_fichier() {
     verifier(&banc, &film, "film.mp4", convertir("mp3"), "film.mp3", son("mp3"));
     verifier(&banc, &film, "film.mp4", convertir("wav"), "film.wav", son("pcm_s16le"));
     verifier(&banc, &film, "film.mp4", convertir("m4a"), "film.m4a", son("aac"));
-    verifier(&banc, &voix, "voix.wav", convertir("mp3"), "voix.mp3", son("mp3"));
-    verifier(&banc, &voix, "voix.wav", convertir("m4a"), "voix.m4a", son("aac"));
-    let mp3 = json!({ "type": "source", "source": "s", "chemin": "voix.mp3" });
-    verifier(&banc, &mp3, "voix.mp3", convertir("wav"), "voix 2.wav", son("pcm_s16le"));
-    let jpg = verifier(&banc, &image, "image.png", convertir("jpg"), "image.jpg", (None, None, None, None));
+    verifier(&banc, &voix, "voix.wav", convertir("mp3"), "voix converti.mp3", son("mp3"));
+    verifier(&banc, &voix, "voix.wav", convertir("m4a"), "voix converti.m4a", son("aac"));
+    let mp3 = json!({ "type": "source", "source": "s", "chemin": "voix converti.mp3" });
+    verifier(&banc, &mp3, "voix converti.mp3", convertir("wav"), "voix converti converti.wav", son("pcm_s16le"));
+    let jpg = verifier(&banc, &image, "image.png", convertir("jpg"), "image converti.jpg", (None, None, None, None));
     assert!(fs::read(&jpg).unwrap().starts_with(&[0xff, 0xd8]));
-    let jpg = json!({ "type": "source", "source": "s", "chemin": "image.jpg" });
-    let png = verifier(&banc, &jpg, "image.jpg", convertir("png"), "image 2.png", (None, None, None, None));
+    let jpg = json!({ "type": "source", "source": "s", "chemin": "image converti.jpg" });
+    let png = verifier(&banc, &jpg, "image converti.jpg", convertir("png"), "image converti converti.png", (None, None, None, None));
     assert!(fs::read(&png).unwrap().starts_with(b"\x89PNG"));
     verifier(&banc, &film, "film.mp4", json!({ "type": "volume", "lufs": -14.0 }), "film volume réglé.mp4", h264);
     verifier(&banc, &voix, "voix.wav", json!({ "type": "volume", "lufs": -14.0 }), "voix volume réglé.m4a", son("aac"));
@@ -108,6 +108,43 @@ fn le_volume_demande_est_atteint_et_l_image_est_copiee() {
         assert!((lufs(&chemin) - voulu).abs() <= 0.5, "{voulu} : {}", lufs(&chemin));
         assert_eq!(empreinte_image(&chemin), empreinte_image(&banc.chemin("videos/film.mp4")));
     }
+}
+
+/// Fort puis faible : la mesure ne doit rien fausser, sinon le gain part de travers.
+#[test]
+fn un_son_qui_change_de_niveau_arrive_au_volume_demande() {
+    let banc = banc(programmes());
+    let son = media_source(&banc, "voix.wav", "-f lavfi -i sine=f=1000:r=48000:d=20 -af volume=0.05:enable='lt(t,6)'");
+    let fait = banc.fait(&son, json!({ "type": "volume", "lufs": -14.0 })).unwrap();
+    let mesure = lufs(&banc.ouvrage(&fait));
+    assert!((mesure + 14.0).abs() <= 0.5, "{mesure}");
+}
+
+/// La durée du fichier est celle de sa plus longue piste : le son tiré n'a que la sienne.
+#[test]
+fn un_son_plus_court_que_l_image_se_tire_et_un_fichier_tronque_reste_refuse() {
+    let banc = banc(programmes());
+    let court = media_source(&banc, "court.mp4", "-f lavfi -i testsrc2=s=160x90:r=25:d=4 -f lavfi -i sine=d=2 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac");
+    let fait = banc.fait(&court, convertir("mp3")).unwrap();
+    assert!((mesures(&banc.ouvrage(&fait)).duree_s - 2.0).abs() < 0.2);
+
+    let coupe = media_source(&banc, "coupe.mp4", "-f lavfi -i sine=d=8 -c:a aac -movflags +faststart");
+    let chemin = banc.chemin("videos/coupe.mp4");
+    let octets = fs::read(&chemin).unwrap();
+    fs::write(&chemin, &octets[..octets.len() / 2]).unwrap();
+    assert_eq!(banc.fait(&coupe, convertir("mp3")).unwrap_err(), "Le fichier fabriqué ne se relit pas. Recommence.");
+}
+
+/// Un enregistrement de navigateur ne porte pas sa durée : elle se compte en le parcourant.
+#[test]
+fn un_fichier_sans_duree_ecrite_se_mesure_et_se_convertit() {
+    let banc = banc(programmes());
+    let direct = media_source(&banc, "direct.webm", "-f lavfi -i testsrc2=s=160x90:r=25:d=3 -f lavfi -i sine=d=3 -c:v libvpx -c:a libopus -live 1 -f webm");
+    let cible: Cible = serde_json::from_value(direct.clone()).unwrap();
+    let Reponse::ExaminerFichier(vu) = banc.ok(json!({ "type": "examiner_fichier", "fichier": cible })) else { unreachable!() };
+    assert!((vu.duree_s.unwrap() - 3.0).abs() <= 0.2, "{:?}", vu.duree_s);
+    let fait = banc.fait(&direct, convertir("mp4")).unwrap();
+    assert!((mesures(&banc.ouvrage(&fait)).duree_s - 3.0).abs() <= 0.3);
 }
 
 /// Ligne 9.

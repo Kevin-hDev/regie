@@ -23,7 +23,7 @@ export const VIDER = 'Vider';
 export const VIDER_SUR = 'Vider : plus rien ne sera annulable';
 
 const liste = (noms: string[]) => noms.map((nom) => `« ${nom} »`).join(', ');
-export const pasToutVu = (noms: string[]): string => fr(`Pas tout vu : ${noms.length > 1 ? 'les disques' : 'le disque'} ${liste(noms)} ${noms.length > 1 ? 'sont débranchés ou illisibles' : 'est débranché ou illisible'} en partie.`);
+export const pasToutVu = (noms: string[]): string => fr(`Pas tout vu dans ${liste(noms)} : disque débranché, fichiers restés en ligne, dossier illisible ou trop de fichiers.`);
 export const TRONQUE = 'Il y en a trop pour tout montrer. Jette ceux-ci, puis relance la recherche.';
 
 export const choisis = (nombre: number, octets: number): string => fr(`${combien(nombre, 'fichier')}, ${poids(octets)}`);

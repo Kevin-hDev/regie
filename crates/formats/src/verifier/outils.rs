@@ -24,7 +24,7 @@ pub(super) fn transformer(fichiers: &[Cible], outil: &Outil) -> Result<(), Erreu
     cibles(fichiers, OUTILS_FICHIERS)?;
     match outil {
         Outil::Alleger { comment: Allegement::Taille { octets } } if !(TAILLE_MIN_OCTETS..=TAILLE_MAX_OCTETS).contains(octets) => Err(refus("Donne une taille entre 0,1 et 100 000 Mo.")),
-        Outil::Volume { lufs } if !entre(*lufs, LUFS_MIN, LUFS_MAX) => Err(refus(&format!("Donne un volume entre {LUFS_MIN} et {LUFS_MAX} LUFS."))),
+        Outil::Volume { lufs } if !entre(*lufs, LUFS_MIN, OUTIL_LUFS_MAX) => Err(refus(&format!("Donne un volume entre {LUFS_MIN} et {OUTIL_LUFS_MAX} LUFS."))),
         Outil::Vertical { cadrage: Cadrage::Recadrer { x, y } } if !entre(*x, 0.0, 1.0) || !entre(*y, 0.0, 1.0) => Err(refus("Cet endroit est hors de l'image.")),
         _ => Ok(()),
     }

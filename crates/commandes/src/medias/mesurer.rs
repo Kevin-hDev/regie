@@ -1,4 +1,5 @@
 //! Ce que FFprobe dit d'un fichier, traduit en ce que l'appli montre.
+use super::{patience, Avance};
 use crate::programmes::{executer, Echec};
 use crate::Programmes;
 use regie_formats::Mesures;
@@ -8,19 +9,38 @@ use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 const DUREE_MAX: Duration = Duration::from_secs(30);
-const CHAMPS: &str = "format=duration:stream=codec_type,codec_name,width,height,sample_aspect_ratio,avg_frame_rate,r_frame_rate,duration:stream_disposition=attached_pic:stream_side_data=rotation:stream_tags=rotate";
+const CHAMPS: &str = "format=duration,format_name:stream=codec_type,codec_name,width,height,sample_aspect_ratio,pix_fmt,avg_frame_rate,r_frame_rate,duration:stream_disposition=attached_pic:stream_side_data=rotation:stream_tags=rotate,DURATION:stream_group";
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct Sonde {
     format: Format,
     streams: Vec<Flux>,
+    stream_groups: Vec<Groupe>,
+}
+
+/// Une photo de téléphone découpée en carreaux : chaque flux n'en est qu'un, le groupe dit la taille entière.
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Groupe {
+    r#type: String,
+    components: Vec<Taille>,
+    /// L'ordre de tourner la photo entière est rangé ici, pas sur ses carreaux.
+    side_data_list: Vec<Donnee>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Taille {
+    width: Option<u32>,
+    height: Option<u32>,
 }
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct Format {
     duration: Option<String>,
+    format_name: Option<String>,
 }
 
 #[derive(Default, Deserialize)]
@@ -31,6 +51,7 @@ struct Flux {
     width: Option<u32>,
     height: Option<u32>,
     sample_aspect_ratio: Option<String>,
+    pix_fmt: Option<String>,
     avg_frame_rate: String,
     r_frame_rate: String,
     duration: Option<String>,
@@ -55,6 +76,9 @@ struct Donnee {
 #[serde(default)]
 struct Tags {
     rotate: Option<String>,
+    /// La durée d'une piste Matroska : « 00:00:05.000000000 ».
+    #[serde(rename = "DURATION")]
+    duree: Option<String>,
 }
 
 fn positif(nombre: f64) -> Option<f64> {
@@ -74,19 +98,37 @@ fn frequence(texte: &str) -> Option<f64> {
 impl Flux {
     /// Filmée téléphone debout : enregistrée couchée, avec l'ordre de la tourner.
     fn couchee(&self) -> bool {
-        let angle = self.side_data_list.iter().find_map(|d| d.rotation).or_else(|| self.tags.rotate.as_ref()?.parse().ok()).unwrap_or(0.0);
-        (angle / 90.0).round() as i64 % 2 != 0
+        quart(angle(&self.side_data_list).or_else(|| self.tags.rotate.as_ref()?.parse().ok()).unwrap_or(0.0))
     }
 }
 
-/// `None` si ce n'est ni une vidéo ni un son dont on connaît la durée.
+fn angle(donnees: &[Donnee]) -> Option<f64> {
+    donnees.iter().find_map(|d| d.rotation)
+}
+
+/// Un quart de tour, ou trois : la largeur et la hauteur s'échangent.
+fn quart(angle: f64) -> bool {
+    (angle / 90.0).round() as i64 % 2 != 0
+}
+
+/// « heures:minutes:secondes ».
+fn horloge(texte: &str) -> Option<f64> {
+    positif(texte.split(':').try_fold(0.0, |total, part| Some(total * 60.0 + part.parse::<f64>().ok()?))?)
+}
+
+fn image_de(flux: &[Flux]) -> Option<&Flux> {
+    // La pochette d'un podcast est rangée comme une vidéo d'une seule image : ce n'en est pas une.
+    flux.iter().find(|f| f.codec_type == "video" && f.disposition.attached_pic == 0)
+}
+
+/// `None` si ce n'est ni une vidéo ni un son. Durée à 0 : le fichier ne l'écrit pas, ou FFprobe la devine (AAC brut).
 fn lire(json: &[u8]) -> Option<Mesures> {
     let sonde: Sonde = serde_json::from_slice(json).ok()?;
-    // La pochette d'un podcast est rangée comme une vidéo d'une seule image : ce n'en est pas une.
-    let image = sonde.streams.iter().find(|f| f.codec_type == "video" && f.disposition.attached_pic == 0);
+    let image = image_de(&sonde.streams);
     let son = sonde.streams.iter().find(|f| f.codec_type == "audio");
     image.or(son)?;
-    let duree_s = secondes(&sonde.format.duration).or_else(|| sonde.streams.iter().filter_map(|f| secondes(&f.duration)).reduce(f64::max))?;
+    let ecrite = || secondes(&sonde.format.duration).or_else(|| sonde.streams.iter().filter_map(|f| secondes(&f.duration)).reduce(f64::max));
+    let duree_s = if sonde.format.format_name.as_deref() == Some("aac") { 0.0 } else { ecrite().unwrap_or(0.0) };
     let (largeur, hauteur) = image.map_or((None, None), |f| if f.couchee() { (f.height, f.width) } else { (f.width, f.height) });
     let images_par_s = image.and_then(|f| frequence(&f.avg_frame_rate).or_else(|| frequence(&f.r_frame_rate)));
     let codec = |flux: Option<&Flux>| flux.and_then(|f| f.codec_name.clone());
@@ -96,14 +138,24 @@ fn lire(json: &[u8]) -> Option<Mesures> {
 /// La taille telle qu'elle se voit : debout si la vidéo l'est, élargie si ses points ne sont pas carrés. Vaut aussi pour une image.
 fn vue(json: &[u8]) -> Option<(u32, u32)> {
     let sonde: Sonde = serde_json::from_slice(json).ok()?;
-    let image = sonde.streams.iter().find(|f| f.codec_type == "video" && f.disposition.attached_pic == 0)?;
+    let image = image_de(&sonde.streams)?;
     let points = image.sample_aspect_ratio.as_deref().and_then(|s| frequence(&s.replace(':', "/"))).unwrap_or(1.0);
-    let (large, haut) = ((f64::from(image.width?) * points).round() as u32, image.height?);
-    Some(if image.couchee() { (haut, large) } else { (large, haut) })
+    let groupe = sonde.stream_groups.iter().find(|g| g.r#type == "Tile Grid");
+    let entiere = groupe.and_then(|g| g.components.first());
+    let couchee = groupe.and_then(|g| angle(&g.side_data_list)).map_or_else(|| image.couchee(), quart);
+    let (large, haut) = entiere.map_or((image.width, image.height), |t| (t.width, t.height));
+    let (large, haut) = ((f64::from(large?) * points).round() as u32, haut?);
+    Some(if couchee { (haut, large) } else { (large, haut) })
 }
 
 pub(crate) fn taille_vue(programmes: &Programmes, chemin: &Path, arret: &AtomicBool) -> Result<(u32, u32), Echec> {
     vue(&sonder(programmes, chemin, arret)?).ok_or(Echec::Refuse)
+}
+
+/// Des couleurs que tout lecteur affiche : 8 bits, et une teinte pour quatre points.
+pub(crate) fn couleurs_ordinaires(programmes: &Programmes, chemin: &Path, arret: &AtomicBool) -> Result<bool, Echec> {
+    let sonde: Sonde = serde_json::from_slice(&sonder(programmes, chemin, arret)?).map_err(|_| Echec::Refuse)?;
+    Ok(image_de(&sonde.streams).is_some_and(|f| matches!(f.pix_fmt.as_deref(), Some("yuv420p" | "yuvj420p"))))
 }
 
 fn sonder(programmes: &Programmes, chemin: &Path, arret: &AtomicBool) -> Result<Vec<u8>, Echec> {
@@ -114,8 +166,29 @@ fn sonder(programmes: &Programmes, chemin: &Path, arret: &AtomicBool) -> Result<
     Ok(json)
 }
 
+/// La plus longue durée parmi le premier son et, avec `avec_image`, la première image. `None` si aucune n'est écrite.
+pub(crate) fn duree_des_pistes(programmes: &Programmes, chemin: &Path, avec_image: bool, arret: &AtomicBool) -> Result<Option<f64>, Echec> {
+    let sonde: Sonde = serde_json::from_slice(&sonder(programmes, chemin, arret)?).map_err(|_| Echec::Refuse)?;
+    let son = sonde.streams.iter().find(|f| f.codec_type == "audio");
+    let image = image_de(&sonde.streams).filter(|_| avec_image);
+    Ok([son, image].into_iter().flatten().filter_map(|f| secondes(&f.duration).or_else(|| horloge(f.tags.duree.as_deref()?))).reduce(f64::max))
+}
+
 pub(crate) fn mesurer(programmes: &Programmes, chemin: &Path, arret: &AtomicBool) -> Result<Mesures, Echec> {
-    lire(&sonder(programmes, chemin, arret)?).ok_or(Echec::Refuse)
+    let mut mesures = lire(&sonder(programmes, chemin, arret)?).ok_or(Echec::Refuse)?;
+    if mesures.duree_s == 0.0 {
+        mesures.duree_s = parcourir(programmes, chemin, arret)?;
+    }
+    Ok(mesures)
+}
+
+/// La durée comptée en lisant tout le fichier, sans rien décoder.
+fn parcourir(programmes: &Programmes, chemin: &Path, arret: &AtomicBool) -> Result<f64, Echec> {
+    let mut commande = programmes.ffmpeg().map_err(|_| Echec::Absent)?;
+    commande.args(["-nostats", "-progress", "pipe:1", "-i"]).arg(chemin).args(["-map", "0:V:0?", "-map", "0:a:0?", "-c", "copy", "-f", "null", "-"]);
+    let (mut avance, mut duree_s) = (Avance::default(), 0.0);
+    executer(commande, patience(0.0), arret, |morceau| duree_s = avance.lire(morceau).unwrap_or(duree_s))?;
+    positif(duree_s).ok_or(Echec::Refuse)
 }
 
 #[cfg(test)]
@@ -133,8 +206,12 @@ mod essais {
         let podcast = br#"{"streams":[{"codec_type":"audio","codec_name":"mp3","duration":"61.0"},{"codec_type":"video","codec_name":"mjpeg","width":600,"height":600,"avg_frame_rate":"0/0","disposition":{"attached_pic":1}}],"format":{}}"#;
         let m = lire(podcast).unwrap();
         assert_eq!((m.largeur, m.codec_video, m.duree_s), (None, None, 61.0));
-        for vide in ["{}", "[]", r#"{"streams":[{"codec_type":"video","width":10,"height":10}],"format":{"duration":"N/A"}}"#, r#"{"streams":[{"codec_type":"audio"}],"format":{"duration":"inf"}}"#, r#"{"streams":[{"codec_type":"audio"}],"format":{"duration":"-3"}}"#, r#"{"streams":[{"codec_type":"subtitle"}],"format":{"duration":"3"}}"#] {
+        for vide in ["{}", "[]", r#"{"streams":[{"codec_type":"subtitle"}],"format":{"duration":"3"}}"#] {
             assert_eq!(lire(vide.as_bytes()), None, "{vide}");
+        }
+        // Une durée absente, impossible ou devinée : à compter en parcourant le fichier.
+        for sans in [r#"{"streams":[{"codec_type":"video","width":10,"height":10}],"format":{"duration":"N/A"}}"#, r#"{"streams":[{"codec_type":"audio"}],"format":{"duration":"inf"}}"#, r#"{"streams":[{"codec_type":"audio"}],"format":{"duration":"-3"}}"#, r#"{"streams":[{"codec_type":"audio","duration":"9"}],"format":{"format_name":"aac","duration":"9"}}"#] {
+            assert_eq!(lire(sans.as_bytes()).unwrap().duree_s, 0.0, "{sans}");
         }
     }
 }

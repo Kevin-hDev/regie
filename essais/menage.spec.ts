@@ -49,7 +49,7 @@ test('avant la première recherche, puis la recherche qui avance et s’arrête'
 
 test('rien de coché, le dernier exemplaire impossible, le gardé sans case, la phrase sur CapCut', async ({ page }) => {
 	const joue = await ouvrir(page);
-	await expect(page.getByText("Pas tout vu : le disque « Rushs » est débranché ou illisible en partie.")).toBeVisible();
+	await expect(page.getByText("Pas tout vu dans « Rushs » : disque débranché, fichiers restés en ligne, dossier illisible ou trop de fichiers.")).toBeVisible();
 	await expect(page.getByText('Il y en a trop pour tout montrer.')).toBeVisible();
 	await expect(page.getByRole('checkbox')).toHaveCount(5);
 	await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0);
@@ -93,10 +93,12 @@ test('au clavier : cocher et jeter ; les refus un par un', async ({ page }) => {
 
 test('un refus entier : la phrase dans la barre, les cases restent, rien n’est annoncé', async ({ page }) => {
 	const phrase = REFUS.sansCorbeille.message;
-	await ouvrir(page, {}, { jeter: REFUS.sansCorbeille });
+	// Le moteur garde aussi le travail raté : il ne doit pas répéter la phrase sous la recherche.
+	await ouvrir(page, { travaux: [{ id: 'j1', genre: 'jeter', video: null, etat: { type: 'echec', message: phrase } }] }, { jeter: REFUS.sansCorbeille });
 	await caseDe(page, 'prise.mp4').click();
 	await bouton(page, 'Mettre à la corbeille').click();
 	await expect(barre(page).getByRole('alert')).toHaveText(phrase);
+	await expect(page.getByText(phrase)).toHaveCount(1);
 	await expect(caseDe(page, 'prise.mp4')).toHaveAttribute('aria-checked', 'true');
 	await expect(page.getByText('dans la corbeille')).toHaveCount(0);
 	await capture(page, 'menage-refus');

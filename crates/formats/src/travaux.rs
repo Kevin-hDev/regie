@@ -26,6 +26,8 @@ pub enum GenreTravail {
     Transformation,
     /// Doublons et gros fichiers oubliés.
     Menage,
+    /// Des fichiers mis à la corbeille.
+    Jeter,
     /// La page du téléphone, tant qu'elle est ouverte.
     Envoi,
 }

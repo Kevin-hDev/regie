@@ -30,18 +30,20 @@ fn fichiers(dossier: &Path) -> Result<Vec<PathBuf>, Erreur> {
     Ok(fichiers)
 }
 
-fn poids(dossier: &Path) -> Result<u64, Erreur> {
-    Ok(fichiers(dossier)?.iter().filter_map(|f| f.metadata().ok()).map(|m| m.len()).sum())
+/// Un total à titre d'indication : ce qui ne se lit pas n'y compte pas, et ne cache pas le reste.
+fn poids(dossier: &Path) -> u64 {
+    let entrees = WalkDir::new(dossier).follow_links(false).follow_root_links(false).into_iter().filter_map(Result::ok);
+    entrees.filter(|e| e.file_type().is_file()).filter_map(|e| e.metadata().ok()).map(|m| m.len()).sum()
 }
 
 pub(crate) fn voir(regie: &Regie) -> Result<MenageVu, Erreur> {
     let racine = regie.etat()?.atelier(&regie.lieux.donnees)?.racine.clone();
     let mut versions = 0;
     for dossier in ["historique", "textes", "couvertures"] {
-        versions += poids(&morceau(&racine, dossier, Sorte::Dossier)?)?;
+        versions += poids(&morceau(&racine, dossier, Sorte::Dossier)?);
     }
-    let restes = Restes { cache: poids(&regie.medias.cache.dossier)?, versions };
-    Ok(MenageVu { bilan: regie.menage.bilan().as_ref().map(|b| b.montrer()), restes })
+    let restes = Restes { cache: poids(&regie.medias.cache.dossier), versions };
+    Ok(MenageVu { bilan: regie.menage.bilan_de(&racine).as_ref().map(|b| b.montrer()), restes })
 }
 
 pub(crate) fn vider(regie: &Regie, reste: Reste) -> Result<Fait, Erreur> {

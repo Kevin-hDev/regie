@@ -70,6 +70,7 @@ fn les_ecrans_recoivent_les_memes_limites() {
         ("LUFS_ECART_MIN", bornes::LUFS_ECART_MIN),
         ("LUFS_MAX", bornes::LUFS_MAX),
         ("LUFS_MIN", bornes::LUFS_MIN),
+        ("OUTIL_LUFS_MAX", bornes::OUTIL_LUFS_MAX),
         ("PARTIE_MIN_S", bornes::PARTIE_MIN_S),
         ("VITESSE_MAX", bornes::VITESSE_MAX),
         ("VITESSE_MIN", bornes::VITESSE_MIN),

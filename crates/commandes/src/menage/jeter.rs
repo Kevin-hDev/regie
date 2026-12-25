@@ -55,9 +55,9 @@ fn reste_un_exemplaire(regie: &Regie, autres: &[Trouve], jete: &Path) -> bool {
 }
 
 /// Rend le poids parti.
-fn un(regie: &Regie, cible: &Cible, sur_disque: &Proteges, racines: &mut Racines) -> Result<u64, Erreur> {
+fn un(regie: &Regie, racine: &Path, cible: &Cible, sur_disque: &Proteges, racines: &mut Racines) -> Result<u64, Erreur> {
     let corbeille = regie.corbeille.as_ref().ok_or_else(pas_de_corbeille)?;
-    let (trouve, autres) = regie.menage.bilan().as_ref().and_then(|b| b.trouver(cible)).ok_or_else(pas_dans_la_liste)?;
+    let (trouve, autres) = regie.menage.bilan_de(racine).as_ref().and_then(|b| b.trouver(cible)).ok_or_else(pas_dans_la_liste)?;
     let reel = present(regie, &trouve)?;
     let Cible::Source { source, chemin } = cible else { return Err(pas_dans_la_liste()) };
     let en_memoire = cites(regie.etat()?.atelier(&regie.lieux.donnees)?.fiches.par_id.values());
@@ -73,7 +73,7 @@ fn un(regie: &Regie, cible: &Cible, sur_disque: &Proteges, racines: &mut Racines
         PanneCorbeille::Absente => refus(CodeErreur::Disque, "Ce disque n'a pas de corbeille. Montre le fichier dans son dossier pour l'effacer toi-même."),
         PanneCorbeille::Refusee => refus(CodeErreur::Disque, "L'ordinateur a refusé de jeter ce fichier. Vérifie qu'il n'est pas ouvert ailleurs, puis recommence."),
     })?;
-    if let Some(bilan) = regie.menage.bilan().as_mut() {
+    if let Some(bilan) = regie.menage.bilan_de(racine).as_mut() {
         bilan.retirer(cible);
     }
     Ok(trouve.trace.octets)
@@ -88,17 +88,18 @@ pub(crate) fn jeter(regie: &Regie, cibles: &[Cible]) -> Result<Jetes, Erreur> {
     if regie.corbeille.is_none() {
         return Err(pas_de_corbeille());
     }
-    regie.travaux.sans_attendre(GenreTravail::Menage, |suivi| {
+    regie.travaux.sans_attendre(GenreTravail::Jeter, |suivi| {
         let _un_a_la_fois = regie.menage.geste.lock().unwrap_or_else(|e| e.into_inner());
         let mut racines = Racines::new(regie.etat()?.sources());
         let sur_disque = sur_le_disque(regie, &mut racines)?;
+        let racine = regie.etat()?.atelier(&regie.lieux.donnees)?.racine.clone();
         let mut jetes = Jetes { nombre: 0, octets: 0, refus: Vec::new() };
         for (rang, cible) in cibles.iter().enumerate() {
             // Arrêté entre deux fichiers : ce qui est parti reste dit.
             if suivi.continuer().is_err() {
                 break;
             }
-            match un(regie, cible, &sur_disque, &mut racines) {
+            match un(regie, &racine, cible, &sur_disque, &mut racines) {
                 Ok(octets) => (jetes.nombre, jetes.octets) = (jetes.nombre + 1, jetes.octets + octets),
                 Err(e) => {
                     let nom = match cible {
@@ -110,7 +111,7 @@ pub(crate) fn jeter(regie: &Regie, cibles: &[Cible]) -> Result<Jetes, Erreur> {
             }
             suivi.avancer((rang + 1) as f64 / cibles.len() as f64);
         }
-        if let Some(bilan) = regie.menage.bilan().as_mut() {
+        if let Some(bilan) = regie.menage.bilan_de(&racine).as_mut() {
             bilan.elaguer();
         }
         Ok(jetes)

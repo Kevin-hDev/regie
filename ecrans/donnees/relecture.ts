@@ -76,6 +76,6 @@ export function relire(client: QueryClient, evenement: Evenement): void {
 			if (evenement.travail.genre === 'transformation' && evenement.travail.etat.type !== 'en_cours') invalider('transformations');
 			// Le fichier neuf est peut-être dans le dossier d'une vidéo ouverte.
 			if (evenement.travail.genre === 'transformation' && evenement.travail.etat.type === 'fini') invalider('video');
-			if (evenement.travail.genre === 'menage' && !tourne(evenement.travail)) invalider('menage');
+			if ((evenement.travail.genre === 'menage' || evenement.travail.genre === 'jeter') && !tourne(evenement.travail)) invalider('menage');
 	}
 }

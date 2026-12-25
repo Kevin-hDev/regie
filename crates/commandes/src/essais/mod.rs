@@ -43,6 +43,7 @@ mod menage_restes;
 mod musique;
 mod onde;
 mod outils;
+mod outils_limites;
 mod outils_recettes;
 mod outils_refus;
 mod parcours;

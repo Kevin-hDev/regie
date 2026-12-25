@@ -150,9 +150,12 @@ fn monter(programmes: &Programmes, demande: &Demande<'_>, voulu: f64, ce: &Voulu
     // Une voix qui commence après l'image garde son retard.
     let voix = Source::ouvrir(programmes, demande.depart, "aresample=48000:async=1:first_pts=0", suivi.arret).map_err(|e| e.dire(ILLISIBLE))?;
     let image = mesures.codec_video.as_ref().map(|_| regarder(programmes, demande.depart, Regard::Paquets, mesures.duree_s, suivi.arret)).transpose().map_err(|e| e.dire(ILLISIBLE))?;
+    let compter = || voix.lire(echantillon(INSTANT_MAX_S) + 1, suivi.arret, &mut |_, _| Ok(())).map_err(|e| e.dire(ILLISIBLE));
     let total = match &image {
-        Some(image) => echantillon(image.duree_s),
-        None => voix.lire(echantillon(INSTANT_MAX_S) + 1, suivi.arret, &mut |_, _| Ok(())).map_err(|e| e.dire(ILLISIBLE))?,
+        Some(image) if ce.musique => echantillon(image.duree_s),
+        // Sans musique, rien n'est coupé : le son peut dépasser l'image.
+        Some(image) => echantillon(image.duree_s).max(compter()?),
+        None => compter()?,
     };
     let duree_s = total as f64 / F;
     if total == 0 || duree_s > INSTANT_MAX_S {
@@ -172,7 +175,7 @@ fn monter(programmes: &Programmes, demande: &Demande<'_>, voulu: f64, ce: &Voulu
     let controle = Controle { depart: demande.depart, sortie: demande.sortie, image: image.as_ref(), duree_s, lufs: voulu };
     let mut ecrire = |gain, etape: Avancee<'_>| {
         joindre(programmes, demande, mesures.codec_video.as_deref(), &mut brouillon, gain, final_octets + 64 * 1024 * 1024, etape.bout(0.0, 0.5)).map_err(|e| e.dire(impossible(&mesures)))?;
-        controle.ecouter(programmes, etape.bout(0.5, 1.0)).map_err(|e| e.dire("La vidéo fabriquée ne se relit pas. Recommence."))
+        controle.ecouter(programmes, etape.bout(0.5, 1.0)).map_err(|e| e.dire("Le fichier fabriqué ne se relit pas."))
     };
     let mut entendu = ecrire(gain, etape(0.75, 0.88))?;
     if let Some(gain) = niveau::corriger(gain, &entendu.niveau, voulu) {

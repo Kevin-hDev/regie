@@ -1,6 +1,6 @@
 //! Lancer FFmpeg sur un fichier, suivre son avancée, puis relire ce qu'il a écrit.
 use crate::erreurs::refus;
-use crate::medias::{mesurer, patience, taille_vue, Avance};
+use crate::medias::{duree_des_pistes, mesurer, patience, taille_vue, Avance};
 use crate::programmes::{executer, Echec};
 use crate::travaux::Suivi;
 use crate::Programmes;
@@ -33,7 +33,15 @@ pub(super) fn conduire(programmes: &Programmes, ouvrage: &Ouvrage<'_>, suivi: &S
     .map_err(|e| e.dire(ILLISIBLE))?;
     // Un fichier à moitié écrit réussit parfois sans se plaindre.
     let relu = match duree_s {
-        Some(voulue) => mesurer(programmes, sortie, suivi.arret).and_then(|m| if (m.duree_s - voulue).abs() <= DUREE_PRES_S { Ok(()) } else { Err(Echec::Refuse) }),
+        Some(voulue) => mesurer(programmes, sortie, suivi.arret).and_then(|m| {
+            if (m.duree_s - voulue).abs() <= DUREE_PRES_S {
+                return Ok(());
+            }
+            // La durée voulue est celle du fichier entier : une seule de ses pistes peut être plus courte.
+            let piste = duree_des_pistes(programmes, entree, m.codec_video.is_some(), suivi.arret)?;
+            let juste = piste.is_some_and(|piste| piste - DUREE_PRES_S <= m.duree_s && m.duree_s <= voulue + DUREE_PRES_S);
+            juste.then_some(()).ok_or(Echec::Refuse)
+        }),
         None => taille_vue(programmes, sortie, suivi.arret).map(drop),
     };
     relu.map_err(|e| match e {

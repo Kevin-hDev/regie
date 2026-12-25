@@ -10,6 +10,11 @@ pub(super) const CARRE: &str = "scale=w='trunc(iw*if(sar,sar,1)/2)*2':h='trunc(i
 /// Au-dessous de ce rapport, annoncer un gain serait mentir.
 const GAIN_UTILE: f64 = 0.95;
 const IMAGES_PAR_S: f64 = 30.0;
+/// Ce que l'encodeur peut prendre d'avance sur son débit : sur un clip court, c'est ce qui dépasse.
+const TAMPON_S: f64 = 1.0;
+/// L'index du MP4, en bits par seconde, et son entête, en octets.
+const CONTENEUR: f64 = 12_000.0;
+const ENTETE: f64 = 4_000.0;
 
 pub(super) struct Force {
     crf: u32,
@@ -36,7 +41,9 @@ fn debit_image(source: &Source, force: &Force) -> Option<f64> {
 
 fn plafond(source: &Source, force: &Force) -> u64 {
     let son = if source.mesures.codec_son.is_some() { force.son as f64 } else { 0.0 };
-    ((debit_image(source, force).unwrap_or(0.0) + son) * source.mesures.duree_s / 8.0) as u64
+    let duree_s = source.mesures.duree_s;
+    let image = debit_image(source, force).unwrap_or(0.0) * (duree_s + TAMPON_S);
+    ((image + (son + CONTENEUR) * duree_s) / 8.0 + ENTETE) as u64
 }
 
 /// Le poids à annoncer pour un fichier de `octets` ; rien s'il n'y a pas grand-chose à y gagner.
@@ -75,7 +82,7 @@ pub(super) fn recette(choisi: &Choisi, source: &Source, comment: Allegement) -> 
     let arguments = match (choisi.genre, debit_image(source, force)) {
         (Genre::Son, _) => en_m4a(&["-c:a", "aac", "-b:a", &son]),
         (_, Some(debit)) => {
-            let (crf, max, tampon, vf) = (force.crf.to_string(), (debit as u64).to_string(), (2 * debit as u64).to_string(), filtre_de(force.petit_cote));
+            let (crf, max, tampon, vf) = (force.crf.to_string(), (debit as u64).to_string(), ((debit * TAMPON_S) as u64).to_string(), filtre_de(force.petit_cote));
             en_mp4(&["-crf", &crf, "-maxrate", &max, "-bufsize", &tampon, "-vf", &vf], &["-c:a", "aac", "-b:a", &son])
         }
         (_, None) => return Err(refus(CodeErreur::FichierIllisible, "Cette vidéo n'a pas d'image.")),

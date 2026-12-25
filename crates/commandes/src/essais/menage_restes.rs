@@ -90,3 +90,19 @@ fn coupe_pendant_le_vidage_rien_de_l_utilisateur_ne_manque() {
     }
     unreachable!("le vidage ne passe jamais")
 }
+
+/// Un coin illisible du cache ne fait pas perdre tout l'écran du ménage.
+#[cfg(unix)]
+#[test]
+fn un_dossier_illisible_ne_compte_pas_mais_ne_bloque_rien() {
+    use std::os::unix::fs::PermissionsExt;
+    let banc = Banc::pret();
+    fs::create_dir_all(banc.chemin("ordi/cache/clos")).unwrap();
+    fs::write(banc.chemin("ordi/cache/vu"), "12345").unwrap();
+    let clos = banc.chemin("ordi/cache/clos");
+    fs::set_permissions(&clos, fs::Permissions::from_mode(0o000)).unwrap();
+    let vu = banc.agir(json!({ "type": "menage" }));
+    fs::set_permissions(&clos, fs::Permissions::from_mode(0o755)).unwrap();
+    let Ok(Reponse::Menage(vu)) = vu else { unreachable!("{vu:?}") };
+    assert_eq!(vu.restes.cache, 5);
+}

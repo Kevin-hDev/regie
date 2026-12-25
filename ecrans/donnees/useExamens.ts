@@ -14,6 +14,8 @@ export function useExamens(cibles: Cible[]): Examen[] {
 		queries: cibles.map((fichier) => ({
 			queryKey: cleDe({ type: 'examiner_fichier', fichier }),
 			queryFn: () => plateforme.agir({ type: 'examiner_fichier', fichier }),
+			// Le fichier a pu changer depuis la dernière visite.
+			refetchOnMount: 'always' as const,
 		})),
 	});
 	return cibles.map((cible, rang) => ({ cible, fichier: lus[rang].data as FichierExamine | undefined, erreur: lus[rang].error as ErreurRegie | null, reessayer: () => void lus[rang].refetch() }));

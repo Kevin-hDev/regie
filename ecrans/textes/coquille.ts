@@ -10,7 +10,7 @@ export const REGLAGE_BARRE = 'Réglage de la barre latérale';
 export const LARGEUR_BARRE = 'Largeur de la barre latérale';
 export const RECHERCHER_PARTOUT = 'Rechercher partout';
 export const TRAVAUX = 'Travaux en cours';
-export const GENRES: Record<GenreTravail, string> = { mesurer: 'Mesure de la vidéo', copie_de_lecture: 'Copie pour la lecture', copie: 'Copie dans le dossier de Régie', poser_musique: 'Musique posée sur la vidéo', couverture: 'Fabrication de la couverture', analyser: 'Contrôle de la vidéo', onde: 'Dessin du son', planche: 'Images à regarder', ecoute: 'Écoute des paroles', telechargement: 'Installation du modèle qui écoute', transformation: 'Fabrication du fichier', menage: 'Recherche de fichiers en trop', envoi: 'Envoi au téléphone' };
+export const GENRES: Record<GenreTravail, string> = { mesurer: 'Mesure de la vidéo', copie_de_lecture: 'Copie pour la lecture', copie: 'Copie dans le dossier de Régie', poser_musique: 'Musique posée sur la vidéo', couverture: 'Fabrication de la couverture', analyser: 'Contrôle de la vidéo', onde: 'Dessin du son', planche: 'Images à regarder', ecoute: 'Écoute des paroles', telechargement: 'Installation du modèle qui écoute', transformation: 'Fabrication du fichier', menage: 'Recherche de fichiers en trop', jeter: 'Mise à la corbeille', envoi: 'Envoi au téléphone' };
 export const EN_ATTENTE = 'En attente';
 /** part : de 0 à 1, null tant qu'il attend. */
 export const travailEnCours = (nom: string, part: number | null): string => `${nom} : ${part === null ? 'en attente' : `${Math.round(part * 100)} %`}`;

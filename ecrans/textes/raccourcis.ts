@@ -1,7 +1,7 @@
 // Ce que « ? » montre, et le geste « / » qui mène à la recherche.
 import { dansFenetre } from '../plateforme/dansFenetre.ts';
+import { SUR_MAC } from '../plateforme/surMac.ts';
 
-const SUR_MAC = /Mac/.test(globalThis.navigator?.userAgent ?? '');
 const COMMANDE = SUR_MAC ? '⌘' : 'Ctrl';
 /** La combinaison telle qu'une infobulle l'écrit sur cet ordinateur : « ⇧⌘Z » ou « Ctrl + Maj + Z ». */
 export const avecCommande = (touche: string, maj = false): string => (SUR_MAC ? `${maj ? '⇧' : ''}⌘${touche}` : ['Ctrl', ...(maj ? ['Maj'] : []), touche].join(' + '));

@@ -2,7 +2,7 @@
 use super::alleger::{annonce, FORT, LEGER, MOYEN};
 use super::conduire::ILLISIBLE;
 use super::faire::Source;
-use super::{pas_un_media, taille};
+use super::{genre_reel, pas_un_media, taille};
 use crate::cibles::{self, Choisi};
 use crate::medias::{mesurer, taille_vue};
 use crate::travaux::Suivi;
@@ -25,6 +25,7 @@ fn regarder(regie: &Regie, choisi: &Choisi, suivi: &Suivi<'_>) -> Result<Fichier
     let a_une_image = mesures.as_ref().is_none_or(|m| m.codec_video.is_some());
     let vue = a_une_image.then(|| taille_vue(programmes, &choisi.chemin, suivi.arret)).transpose().map_err(|e| e.dire(ILLISIBLE))?;
     let duree_s = mesures.as_ref().map(|m| m.duree_s);
+    let genre = mesures.as_ref().map_or(choisi.genre, |m| genre_reel(choisi.genre, m));
     let affiche = vue.and_then(|_| {
         let tiree = medias.affiche_de(&choisi.chemin, choisi.trace, choisi.genre, duree_s.unwrap_or(0.0), suivi.arret);
         tiree.inspect_err(|e| suivi.noter("affiche_ratee", format!("{e:?}"))).ok()
@@ -36,5 +37,5 @@ fn regarder(regie: &Regie, choisi: &Choisi, suivi: &Suivi<'_>) -> Result<Fichier
         PoidsPossibles { leger: annonce(&source, &LEGER, octets), moyen: annonce(&source, &MOYEN, octets), fort: annonce(&source, &FORT, octets), minimum: taille::minimum(&source) }
     });
     let (largeur, hauteur) = vue.map_or((None, None), |(l, h)| (Some(l), Some(h)));
-    Ok(FichierExamine { nom: choisi.nom.clone(), genre: choisi.genre, octets: choisi.trace.octets, duree_s, largeur, hauteur, son, affiche, poids })
+    Ok(FichierExamine { nom: choisi.nom.clone(), genre, octets: choisi.trace.octets, duree_s, largeur, hauteur, son, affiche, poids })
 }

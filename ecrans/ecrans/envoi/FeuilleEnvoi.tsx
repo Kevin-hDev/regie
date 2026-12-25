@@ -53,7 +53,7 @@ function Lien({ vu, ferme }: { vu: EnvoiVu; ferme: () => void }) {
 			<div className="adresse"><p className="texte-libre">{vu.adresse}</p><Copier texte={vu.adresse} quoi={T.ADRESSE} /></div>
 			<div>
 				<h3>{T.PART}</h3>
-				<ul>{vu.fichiers.map((nom) => <li key={nom} className="coupe">{nom}</li>)}{vu.legende && <li>{T.LEGENDE}</li>}</ul>
+				<ul>{vu.fichiers.map((nom, rang) => <li key={`${rang} ${nom}`} className="coupe">{nom}</li>)}{vu.legende && <li>{T.LEGENDE}</li>}</ul>
 			</div>
 			<p className="discret">{T.fermeDans(reste)}</p>
 			{vu.ouvert && <p role="status">{T.OUVERT}</p>}

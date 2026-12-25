@@ -93,6 +93,8 @@ pub const FIGE_MIN_S: f64 = 0.5;
 pub const FIGE_MAX_S: f64 = 10.0;
 pub const LUFS_MIN: f64 = -30.0;
 pub const LUFS_MAX: f64 = -5.0;
+/// Le volume le plus fort que l'outil sait fabriquer : au-dessus, son limiteur ne peut plus suivre.
+pub const OUTIL_LUFS_MAX: f64 = -10.0;
 pub const LUFS_ECART_MIN: f64 = 0.5;
 pub const LUFS_ECART_MAX: f64 = 5.0;
 pub const CRETE_MIN_DB: f64 = -10.0;

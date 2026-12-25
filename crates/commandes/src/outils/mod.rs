@@ -18,13 +18,18 @@ use crate::cibles::{self, Choisi};
 use crate::erreurs::refus;
 use crate::programmes::arrete;
 use crate::{cache, Regie};
-use regie_formats::{Cible, CodeErreur, Erreur, EtatTravail, FormatFichier, Genre, GenreTravail, Outil, Transformation, Travail};
+use regie_formats::{Cible, CodeErreur, Erreur, EtatTravail, FormatFichier, Genre, GenreTravail, Mesures, Outil, Transformation, Travail};
 use registre::{Entree, Fin};
 use std::sync::mpsc;
 use std::sync::Arc;
 
 fn pas_un_media(nom: &str) -> Erreur {
     refus(CodeErreur::DemandeInvalide, &format!("« {nom} » : la boîte à outils prend des vidéos, des sons et des images."))
+}
+
+/// Un .mp4 sans image n'est qu'un son.
+fn genre_reel(genre: Genre, mesures: &Mesures) -> Genre {
+    if genre == Genre::Video && mesures.codec_video.is_none() { Genre::Son } else { genre }
 }
 
 fn verifier_le_genre(choisi: &Choisi, outil: Outil) -> Result<(), Erreur> {
@@ -43,6 +48,7 @@ pub(crate) fn transformer(regie: &Regie, fichiers: &[Cible], outil: Outil) -> Re
     let choisis = fichiers.iter().map(|c| cibles::ouvrir(regie, c)).collect::<Result<Vec<_>, _>>()?;
     choisis.iter().try_for_each(|c| verifier_le_genre(c, outil))?;
     regie.medias.programmes.ffmpeg().and(regie.medias.programmes.ffprobe())?;
+    regie.travaux.place_pour(choisis.len())?;
     choisis.into_iter().zip(fichiers).map(|(choisi, cible)| lancer(regie, choisi, cible.clone(), outil)).collect()
 }
 
@@ -56,7 +62,7 @@ fn lancer(regie: &Regie, choisi: Choisi, fichier: Cible, outil: Outil) -> Result
     let (noter, note) = mpsc::channel();
     let travail = regie.travaux.lancer(GenreTravail::Transformation, None, Some(cle), move |suivi| {
         let id = note.recv().map_err(|_| arrete())?;
-        let rendu = faire::faire(&contexte, &choisi, outil, suivi);
+        let rendu = faire::faire(&contexte, choisi, outil, suivi);
         let (etat, ouvrage, rendu) = match rendu {
             Ok(ouvrage) => (EtatTravail::Fini { adresse: None }, Some(ouvrage), Ok(None)),
             Err(e) if e.code == CodeErreur::Arrete => (EtatTravail::Arrete, None, Err(e)),

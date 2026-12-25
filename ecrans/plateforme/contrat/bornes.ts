@@ -47,6 +47,7 @@ export const LUFS_ECART_MAX = 5;
 export const LUFS_ECART_MIN = 0.5;
 export const LUFS_MAX = -5;
 export const LUFS_MIN = -30;
+export const OUTIL_LUFS_MAX = -10;
 export const PARTIE_MIN_S = 0.1;
 export const VITESSE_MAX = 1.2;
 export const VITESSE_MIN = 0.7;

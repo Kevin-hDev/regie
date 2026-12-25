@@ -84,7 +84,7 @@ pub struct FichierExamine {
     pub son: bool,
     /// Adresse d'une image de la vidéo, ou de l'image elle-même.
     pub affiche: Option<String>,
-    /// null pour une image, et pour un fichier dont on ne sait pas la durée.
+    /// null pour une image.
     pub poids: Option<PoidsPossibles>,
 }
 
