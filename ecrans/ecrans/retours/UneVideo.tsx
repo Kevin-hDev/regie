@@ -31,7 +31,7 @@ export function UneVideo({ video }: { video: VideoVue }) {
 	const { donnees, etat, reessayer } = useLecture({ type: 'video', video: video.id }, { actif: vue });
 	const plateforme = usePlateforme();
 	const { agir } = useAction();
-	const { direAvecAnnuler } = useAnnulation();
+	const { direAvecAnnuler } = useAnnulation(video.id);
 	const dire = useAvis();
 	const fait = async (retour: Retour, bouton: HTMLElement) => {
 		// Le retour suivant est peut-être celui d'une autre vidéo.

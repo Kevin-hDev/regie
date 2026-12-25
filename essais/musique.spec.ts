@@ -54,6 +54,32 @@ test('« + » ajoute au début puis au trait ; un double-clic n’ajoute qu’un
 	await expect(page.locator('.morceau')).toHaveCount(2);
 });
 
+test('au clavier, ajouter, revenir à la liste et tout effacer laissent le clavier dans le volet', async ({ page }) => {
+	await montage(page, { pistes: [piste('p1', partie('b', 'pluie', 0, { duree_s: 3 }))] });
+	await jouer(page);
+	const premier = page.locator('.vue-musique button').first();
+	const entree = async (nom: string) => { await bouton(page, nom).focus(); await page.keyboard.press('Enter'); };
+	await entree('Ajouter « Matin clair » à la vidéo');
+	await expect(page.getByRole('heading', { name: 'Matin clair' })).toBeVisible();
+	await expect(bouton(page, 'Retour à la liste des musiques')).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(liste(page)).toBeVisible();
+	await expect.soft(premier, 'après « Retour »').toBeFocused();
+	await entree('Tout effacer');
+	await expect(page.locator('.morceau')).toHaveCount(0);
+	await expect.soft(premier, 'après « Tout effacer »').toBeFocused();
+});
+
+test('au clavier, revenir à un volume constant laisse le clavier sur « Ajouter un point »', async ({ page }) => {
+	const { envois } = await montage(page, { pistes: [piste('p1', partie('a', 'matin', 0, { duree_s: 5, volume: [{ t: 0, db: -19 }, { t: 2, db: -6 }] }))] });
+	await jouer(page);
+	await morceau(page, 'a').press('Enter');
+	await bouton(page, 'Revenir à un volume constant').press('Enter');
+	await expect.poll(() => envois('changer_musique').length).toBe(1);
+	await expect(bouton(page, 'Revenir à un volume constant')).toHaveCount(0);
+	await expect(page.locator('.ajouter-point')).toBeFocused();
+});
+
 test('remplacer garde la place et les réglages ; retirer est à un « Annuler » près', async ({ page }) => {
 	const { envois, demandes } = await montage(page, { pistes: [piste('p1', partie('a', 'matin', 2, { duree_s: 5, volume: -12 }))], reponses: { annuler: { quoi: 'Morceau retiré' } } });
 	await jouer(page);

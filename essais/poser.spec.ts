@@ -88,6 +88,22 @@ test('elle part après les gestes en route, jamais avant', async ({ page }) => {
 	await expect.poll(() => demandes.map(({ type }) => type).filter((type) => type.endsWith('_musique'))).toEqual(['changer_musique', 'poser_musique']);
 });
 
+test('pendant qu’un geste part, le volet ne dit plus que la version finale a cette musique', async ({ page }) => {
+	const { envois } = await montage(page, { pistes: [...DEUX(), piste('p2', partie('b', 'pluie', 5))], regler: (vu) => { vu.musique.pose = 'a_jour'; } });
+	await jouer(page);
+	await expect(pied(page)).toContainText('La version finale a cette musique.');
+	const lacher = await retenir(page, 'changer_musique');
+	await morceau(page, 'b').focus();
+	await page.keyboard.press('Delete');
+	await expect(pied(page)).toContainText('La musique a changé depuis la version finale.');
+	await expect(poser(page)).toBeEnabled();
+	expect(envois('changer_musique')).toEqual([]);
+	lacher();
+	await expect.poll(() => envois('changer_musique').length).toBe(1);
+	await page.waitForTimeout(300);
+	await expect(pied(page)).toContainText('La musique a changé depuis la version finale.');
+});
+
 test('avant de poser : ce qu’il faut savoir, un morceau manquant nommé, un fichier perdu', async ({ page }) => {
 	const pistes = [piste('p1', partie('a', 'matin', 0, { duree_s: 4 })), piste('p2', partie('b', 'perdu', 5, { duree_s: 5 }), partie('c', 'pluie', 20, { duree_s: 3 }))];
 	let elements = BIBLIOTHEQUE;

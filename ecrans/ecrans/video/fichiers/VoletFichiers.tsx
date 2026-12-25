@@ -26,7 +26,7 @@ const MAC = /Mac/.test(navigator.userAgent);
 export function VoletFichiers({ detail: { fiche, fichiers, tronque }, regarde }: { detail: VideoDetail; regarde: string | null }) {
 	const plateforme = usePlateforme();
 	const { agir } = useAction();
-	const { direAvecAnnuler } = useAnnulation();
+	const { direAvecAnnuler } = useAnnulation(fiche.id);
 	const dire = useAvis();
 	const signaler = (cause: unknown) => dire(enErreur(cause).message, { erreur: true });
 	const video = fiche.id;

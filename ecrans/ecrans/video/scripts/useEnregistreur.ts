@@ -28,9 +28,10 @@ export function emporter(video: string, de: string, vers: string): 'suit' | 'cha
 }
 
 type Ecrire = (contenu: string, empreinte: string) => Promise<TexteEcrit>;
+type Lu = { contenu: string; empreinte: string; /** Change à chaque relecture, même quand une annulation rend un texte déjà vu. */ revision?: number };
 
 /** `ecrire` : pour un texte qui n'est pas un fichier ; `chemin` ne fait alors que le nommer. */
-export function useEnregistreur(video: string, chemin: string, lu: { contenu: string; empreinte: string }, ecrire?: Ecrire) {
+export function useEnregistreur(video: string, chemin: string, lu: Lu, ecrire?: Ecrire) {
 	const plateforme = usePlateforme();
 	const [enregistreur] = useState(() => {
 		const cle = cleDe(video, chemin);
@@ -46,7 +47,7 @@ export function useEnregistreur(video: string, chemin: string, lu: { contenu: st
 		return neuf;
 	});
 	const etat = useSyncExternalStore(enregistreur.abonner, enregistreur.lire);
-	useEffect(() => { enregistreur.relu(lu.contenu, lu.empreinte); }, [enregistreur, lu.contenu, lu.empreinte]);
+	useEffect(() => { enregistreur.relu(lu.contenu, lu.empreinte); }, [enregistreur, lu.contenu, lu.empreinte, lu.revision]);
 	useEffect(() => {
 		const partir = () => void enregistreur.vider();
 		addEventListener('pagehide', partir);

@@ -59,6 +59,7 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 	const copie = useCopie(fiche.id, fichier?.chemin ?? null);
 	const brute = copie.adresse ?? fichier?.adresse ?? null;
 	const adresse = enPlace && brute !== null ? plateforme.media(brute) : null;
+	const couverture = couverturePosee(detail, plateforme.media);
 	const son = fichier?.genre === 'son';
 	const { mesures } = vue;
 	// Sans mesures, un fichier vidéo est supposé avoir une image.
@@ -101,7 +102,7 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 	return (
 		<EcranVideo detail={detail}>
 			<Zone etat={etat} vide={false} siVide={null} reessayer={reessayer}>{null}</Zone>
-			<Lecteur lecteur={lecteur} adresse={adresse} affiche={vue.affiche && plateforme.media(vue.affiche)} son={son} absence={absence}
+			<Lecteur lecteur={lecteur} adresse={adresse} affiche={couverture ?? (vue.affiche && plateforme.media(vue.affiche))} son={son} absence={absence}
 				illisible={<Illisible travail={copie.travail} erreur={copie.erreur} preparer={copie.preparer} arreter={copie.arreter} recharger={lecteur.recharger} />}
 				quandTouche={saisi && !son ? (ou) => { retours.changer({ ...brouillon, point: ou }); rendre(); } : undefined}>
 				{lisible && !son && point && <PointImage point={point} deplacer={saisi ? (ou) => retours.changer({ ...brouillon, point: ou }) : undefined} rendre={rendre} />}
@@ -110,7 +111,7 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 				<Onglets volet={volet} onglet={onglet} retours={vue.retours_ouverts} choisir={(nom) => { if (nom === 'musique') musique.choisir(null); choisirOnglet(nom); }} />
 				<div id={volet} className="volet defile" role="tabpanel" aria-label={T.ONGLETS[onglet]}>
 					{onglet === 'musique' && <VoletMusique musique={musique} pose={pose} cadre={cadre} lecteur={lecteur} supprimer={gestes.supprimer} etatMelange={melange.etat} reessayer={melange.reessayer} />}
-					{onglet === 'couverture' && <VoletCouverture video={fiche.id} lecteur={lecteur} avecImage={lisible && avecImage && lecteur.pret} format={avecImage ? (mesures?.largeur && mesures.hauteur ? mesures.largeur / mesures.hauteur : lecteur.format) : null} posee={couverturePosee(detail)} />}
+					{onglet === 'couverture' && <VoletCouverture video={fiche.id} lecteur={lecteur} avecImage={lisible && avecImage && lecteur.pret} format={avecImage ? (mesures?.largeur && mesures.hauteur ? mesures.largeur / mesures.hauteur : lecteur.format) : null} posee={couverture} />}
 					{onglet === 'legende' && <VoletLegende detail={detail} />}
 					{onglet === 'retours' && <VoletRetours retours={retours} lisible={lisible} image={lisible && !son} />}
 					{onglet === 'script' && <VoletScript detail={detail} demande={parametres.get('fichier')} />}

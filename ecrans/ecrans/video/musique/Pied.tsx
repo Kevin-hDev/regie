@@ -1,6 +1,8 @@
 // Le bas du volet Musique, toujours en vue : ce qu'il faut savoir, l'état de la pose, et de quoi poser.
 import { TriangleAlert } from 'lucide-react';
+import type { MouseEvent } from 'react';
 import { Bouton } from '../../../composants/Bouton.tsx';
+import { garderClavier } from '../../../composants/clavier.ts';
 import { Infobulle } from '../../../composants/Infobulle.tsx';
 import type { EtatMelange } from '../../../son/useMelange.ts';
 import { ARRETER } from '../../../textes/video.ts';
@@ -9,6 +11,9 @@ import * as T from '../../../textes/musique.ts';
 import type { ASavoir } from './avant.ts';
 import type { MusiqueVideo } from './useMusique.ts';
 import type { PoseVideo } from './usePose.ts';
+
+/** De la vue au-dessus : « Retour », ou le premier choix de la liste. Le clavier y va quand ce qui l'avait s'en va. */
+export const PREMIER_BOUTON = '.vue-musique button';
 
 type Props = { musique: MusiqueVideo; pose: PoseVideo; savoir: ASavoir[]; /** null : c'est déjà ce que le volet montre, ou il laisse la place aux réglages. */ voirSavoir: (() => void) | null; /** Le volet montre les réglages d'un morceau : seul ce qui bouge ou rate se dit encore. */ bref: boolean; etatMelange: EtatMelange; reessayer: () => void };
 
@@ -19,6 +24,11 @@ export function Pied({ musique, pose, savoir, voirSavoir, bref, etatMelange, ree
 	const empeche = savoir.find((un) => un.empeche)?.empeche ?? (vue.pose === 'a_jour' ? T.DEJA_A_JOUR : null);
 	const poser = vue.pose === 'jamais' ? T.POSER : T.REPOSER;
 	const autres = savoir.length - 1;
+	const toutEffacer = ({ currentTarget }: MouseEvent) => {
+		const suivre = garderClavier(currentTarget, [document.querySelector<HTMLElement>(PREMIER_BOUTON)]);
+		musique.faire('retirer', () => ({ pistes: [], choisi: null }), T.TOUT_EFFACE);
+		requestAnimationFrame(suivre);
+	};
 	return (
 		<footer className="pied-musique">
 			{voirSavoir !== null && (savoir.length > 0 || vue.credits.length > 0) && (
@@ -41,7 +51,7 @@ export function Pied({ musique, pose, savoir, voirSavoir, bref, etatMelange, ree
 			)}
 			{aPoser && (
 				<div className="boutons">
-					<Bouton onClick={() => { musique.faire('retirer', { pistes: [], choisi: null }, T.TOUT_EFFACE); }}>{T.TOUT_EFFACER}</Bouton>
+					<Bouton onClick={toutEffacer}>{T.TOUT_EFFACER}</Bouton>
 					{vue.depart !== null && (pose.enRoute
 						? <Bouton onClick={pose.arreter}>{ARRETER}</Bouton>
 						: empeche === null ? <Bouton genre="fort" onClick={pose.poser}>{poser}</Bouton> : <Infobulle texte={T.impossible(poser, empeche)}><Bouton genre="fort" aria-disabled aria-label={fr(T.impossible(poser, empeche))}>{poser}</Bouton></Infobulle>)}

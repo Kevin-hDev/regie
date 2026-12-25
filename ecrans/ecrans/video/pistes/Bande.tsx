@@ -33,7 +33,7 @@ export function Bande({ detail, lecteur, reperes, musique, adresses, cadre, gest
 	const { aller } = useAnnulation();
 	const [zoom, setZoom] = useState(1);
 	const { vue, fiche } = detail;
-	const couverture = couverturePosee(detail);
+	const couverture = couverturePosee(detail, plateforme.media);
 	const manque = (piece: 'musique' | 'couverture') => vue.manque.some(({ quoi, maintenant }) => quoi === piece && maintenant);
 	// Le clavier dans les pistes agrandit les pistes ; partout ailleurs, l'appli.
 	const surTouche = (evenement: KeyboardEvent) => {
@@ -60,7 +60,7 @@ export function Bande({ detail, lecteur, reperes, musique, adresses, cadre, gest
 				? <PistesMusique musique={musique} adresses={adresses} cadre={cadre} lecteur={lecteur} montrer={montrerPartie} />
 				: <Piste nom={T.ONGLETS.musique} className="musique">{railVide('musique', RAIL[musique.choix])}</Piste>}
 			<Piste nom={T.PISTE_COUVERTURE} className="couverture">
-				{couverture === null ? railVide('couverture', T.SANS_COUVERTURE) : <Infobulle texte={T.OUVRIR_COUVERTURE}><button type="button" className="couverture-posee" aria-label={T.OUVRIR_COUVERTURE} onClick={() => ouvrirVolet('couverture')}><img src={plateforme.media(couverture)} alt="" /></button></Infobulle>}
+				{couverture === null ? railVide('couverture', T.SANS_COUVERTURE) : <Infobulle texte={T.OUVRIR_COUVERTURE}><button type="button" className="couverture-posee" aria-label={T.OUVRIR_COUVERTURE} onClick={() => ouvrirVolet('couverture')}><img src={couverture} alt="" /></button></Infobulle>}
 			</Piste>
 		</Pistes>
 	);

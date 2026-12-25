@@ -1,5 +1,6 @@
 // Les pistes d'une vidéo : chaque geste part une seule fois, avec toutes les pistes, et l'écran ne revient jamais en arrière.
 import { expect, test, type Page } from '@playwright/test';
+import type { ActionPassee } from '../ecrans/plateforme/contrat/ActionPassee.ts';
 import { retenir } from './bancJoue.ts';
 import { montage, morceau, parSeconde, partie, piste, poigneeDe, tirer, type Montage } from './montageDonnees.ts';
 import { REFUS } from './motsDuMoteur.ts';
@@ -123,6 +124,10 @@ test('une touche agit sur le morceau qui a le clavier, même quand un autre est 
 	await page.keyboard.press('Delete');
 	await expect.poll(() => joue.envois('changer_musique').map(({ geste, pistes }) => [geste, pistes.map(({ id }) => id)])).toEqual([['retirer', ['p2']]]);
 	await expect(morceau(page, 'b')).toBeFocused();
+	// Le dernier retiré, il ne reste aucun morceau à qui passer le clavier : il va aux outils ou au volet, jamais à la page.
+	await page.keyboard.press('Delete');
+	await expect(page.locator('.morceau')).toHaveCount(0);
+	await expect(page.locator('main:focus, main :focus')).toHaveCount(1);
 });
 
 test('un curseur tenu au clavier, le son d’une piste, la hauteur : un geste chacun', async ({ page }) => {
@@ -192,6 +197,50 @@ test('le deuxième refusé : l’écran rend l’état du moteur et le dit, le t
 	await page.keyboard.press('Shift+ArrowRight');
 	await expect.poll(() => debuts(joue)).toEqual([1, 2, 2]);
 });
+
+const RETIRE: ActionPassee = { id: 'a1', le: '2026-03-04T10:20:00Z', quoi: 'Morceau retiré', video: 'v1', par: 'utilisateur', annulable: true, annulee: false };
+/** La touche prend l'« Annuler » de l'avis, le bouton cherche la dernière action de la vidéo : deux chemins. */
+const ANNULER: [string, (page: Page) => Promise<void>][] = [
+	['la touche', (page) => page.keyboard.press('ControlOrMeta+z')],
+	['le bouton des pistes', (page) => page.locator('.outils-pistes').getByRole('button', { name: 'Annuler' }).click()],
+];
+for (const [par, annuler] of ANNULER) {
+	test(`un geste fait pendant une annulation, par ${par}, garde le morceau qu’elle a rendu`, async ({ page }) => {
+		const joue = await montage(page, { pistes: [piste('p1', partie('a', 'matin', 0, { duree_s: 3 }), partie('b', 'pluie', 5, { duree_s: 3 }))], reponses: { historique: [RETIRE] } });
+		await jouer(page);
+		const avant = structuredClone(joue.etat.fiche.musique.pistes);
+		// Le moteur annule tout de suite ; seule sa réponse tarde.
+		let lacher = () => {};
+		const attente = new Promise<void>((suite) => { lacher = suite; });
+		let annulee = false;
+		await page.route('**/agir', async (route) => {
+			if (route.request().postDataJSON().type !== 'annuler') return route.fallback();
+			joue.etat.fiche.musique.pistes = avant;
+			joue.etat.fiche.revision += 1;
+			annulee = true;
+			await attente;
+			await route.fulfill({ json: { type: 'annuler', donnees: { quoi: 'Morceau retiré' } } });
+			void joue.dire();
+		});
+		await morceau(page, 'a').focus();
+		await page.keyboard.press('Delete');
+		await expect(avis(page)).toContainText('Morceau retiré');
+		await annuler(page);
+		await expect.poll(() => annulee).toBe(true);
+		const place = () => page.locator('.morceau', { has: morceau(page, 'b') }).getAttribute('style');
+		const depart = await place();
+		await morceau(page, 'b').press('ArrowRight');
+		await expect.poll(place, 'l’écran suit le geste sans attendre').not.toBe(depart);
+		lacher();
+		await expect.poll(() => joue.envois('changer_musique').map(({ geste }) => geste)).toEqual(['retirer', 'deplacer']);
+		await expect(page.locator('.morceau')).toHaveCount(2);
+		await page.waitForTimeout(500);
+		await expect(page.locator('.morceau')).toHaveCount(2);
+		const { pistes } = joue.etat.fiche.musique;
+		expect(partieDe(pistes, 'a').debut_s).toBe(0);
+		expect(partieDe(pistes, 'b').debut_s).toBeCloseTo(5.1, 3);
+	});
+}
 
 test('les pistes s’agrandissent, dans le temps et en hauteur', async ({ page }) => {
 	await montage(page, { pistes: DEUX() });

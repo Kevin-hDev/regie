@@ -6,7 +6,7 @@ import type { GesteMusique } from '../../../plateforme/contrat/GesteMusique.ts';
 import type { Partie } from '../../../plateforme/contrat/Partie.ts';
 import * as T from '../../../textes/musique.ts';
 import { duree, horloge } from '../../../textes/temps.ts';
-import { deplacer, etendueDe, modifier, rogner, trouver, type Cadre } from '../pistes/montage.ts';
+import { deplacer, etendueDe, modifier, rogner, trouver, type Cadre, type Calcul } from '../pistes/montage.ts';
 import { PAS_DB } from '../pistes/volume.ts';
 import { PointsVolume } from './PointsVolume.tsx';
 import type { MusiqueVideo } from './useMusique.ts';
@@ -33,7 +33,7 @@ export function ReglagesPartie({ musique, cadre, instant }: Props) {
 	const dureeMorceau = cadre.dureeDe(partie.morceau);
 	const plafond = Math.min(FONDU_MAX_S, auDixieme(longueur));
 
-	const changer = (changement: Partial<Partie>) => modifier(posees, id, changement, cadre);
+	const changer = (changement: Partial<Partie>): Calcul => (avant) => modifier(avant, id, changement, cadre);
 	const regler = (geste: GesteMusique, changement: Partial<Partie>) => essayer(geste, changer(changement));
 	return (
 		<div className="reglages-son">
@@ -43,8 +43,8 @@ export function ReglagesPartie({ musique, cadre, instant }: Props) {
 			<Curseur nom={T.FONDU_FIN} valeur={fondu_fin_s} min={0} max={plafond} pas={PAS_S} texte={secondes(fondu_fin_s)} quand={(valeur) => regler('fondu', { fondu_fin_s: valeur })} />
 			<Curseur nom={T.VITESSE} valeur={vitesse} min={VITESSE_MIN} max={VITESSE_MAX} pas={PAS_VITESSE} texte={T.fois(vitesse)} quand={(valeur) => regler('vitesse', { vitesse: valeur })} />
 			<Interrupteur nom={T.HAUTEUR} valeur={garder_hauteur} quand={(valeur) => { faire('hauteur', changer({ garder_hauteur: valeur })); }} />
-			<Curseur nom={T.PLACE} valeur={debut} min={0} max={Math.max(0, auDixieme(cadre.dureeS - PARTIE_MIN_S))} pas={PAS_S} texte={instantDit(debut)} quand={(valeur) => essayer('deplacer', deplacer(posees, id, valeur, trouver(posees, id)?.piste ?? piste, cadre))} />
-			<Curseur nom={T.DUREE} valeur={longueur} min={PARTIE_MIN_S} max={Math.max(PARTIE_MIN_S, longueurMax)} pas={PAS_S} texte={secondes(longueur)} quand={(valeur) => essayer('raccourcir', rogner(posees, id, 'fin', debut + valeur, cadre))} />
+			<Curseur nom={T.PLACE} valeur={debut} min={0} max={Math.max(0, auDixieme(cadre.dureeS - PARTIE_MIN_S))} pas={PAS_S} texte={instantDit(debut)} quand={(valeur) => essayer('deplacer', (avant) => deplacer(avant, id, valeur, trouver(avant, id)?.piste ?? piste, cadre))} />
+			<Curseur nom={T.DUREE} valeur={longueur} min={PARTIE_MIN_S} max={Math.max(PARTIE_MIN_S, longueurMax)} pas={PAS_S} texte={secondes(longueur)} quand={(valeur) => essayer('raccourcir', (avant) => rogner(avant, id, 'fin', debut + valeur, cadre))} />
 			<Curseur nom={T.DEPART} valeur={depart_s} min={0} max={Number.isFinite(dureeMorceau) ? Math.max(depart_s, auDixieme(dureeMorceau - RESTE_MIN_S)) : Math.max(depart_s, PAS_S)} pas={PAS_S} texte={instantDit(depart_s)} desactive={!Number.isFinite(dureeMorceau)} quand={(valeur) => regler('raccourcir', { depart_s: valeur })} />
 		</div>
 	);

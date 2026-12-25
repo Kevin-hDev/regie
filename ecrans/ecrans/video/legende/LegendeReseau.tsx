@@ -14,19 +14,18 @@ import { DIT } from '../scripts/Editeur.tsx';
 import { useEnregistreur } from '../scripts/useEnregistreur.ts';
 import { PiedLegende } from './PiedLegende.tsx';
 
-let ecritures = 0;
-
 export function LegendeReseau({ fiche, reseau, credits, sansCommune }: { fiche: Fiche; reseau: Reseau; credits: string[]; sansCommune: boolean }) {
 	const plateforme = usePlateforme();
 	const dire = useAvis();
 	const saisie = useRef<HTMLTextAreaElement>(null);
 	const { id: video, legendes, revision } = fiche;
 	const nom = RESEAUX[reseau];
-	// Aucun chemin de fichier ne commence par « / » : ce nom ne croise jamais celui d'un script.
-	const { enregistreur, etat } = useEnregistreur(video, `/legende/${reseau}`, { contenu: legendes[reseau] ?? '', empreinte: `revision ${revision}` }, async (texte) => {
+	const lue = legendes[reseau] ?? '';
+	// Aucun chemin de fichier ne commence par « / » : ce nom ne croise jamais celui d'un script. Le texte est sa propre
+	// empreinte : une relecture partie avant une écriture se reconnaît, ce que la révision seule ne permet pas.
+	const { enregistreur, etat } = useEnregistreur(video, `/legende/${reseau}`, { contenu: lue, empreinte: lue, revision }, async (texte) => {
 		await aSonTour(video, () => plateforme.agir({ type: 'ecrire_legende', video, reseau, texte }));
-		ecritures += 1;
-		return { type: 'ecrit', empreinte: `ecriture ${ecritures}` };
+		return { type: 'ecrit', empreinte: texte };
 	});
 	const { contenu, statut, erreur } = etat;
 	const ecrire = (texte: string) => { enregistreur.taper(texte); void enregistreur.vider(); };

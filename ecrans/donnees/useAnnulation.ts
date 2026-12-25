@@ -22,17 +22,18 @@ export type Annulation = {
 	aller: (sens: keyof typeof SENS, video: Id | null) => void;
 };
 
-export function useAnnulation(): Annulation {
+/** video : celle dont `annuler` et `direAvecAnnuler` défont les actions, à leur tour parmi ses envois. */
+export function useAnnulation(video: Id | null = null): Annulation {
 	const dire = useAvis();
 	const { agir } = useAction();
 	const direLErreur = useCallback((cause: unknown) => dire(enErreur(cause).message, { erreur: true }), [dire]);
 	const annuler = useCallback((action: Id | null, ensuite?: () => void) => {
-		agir({ type: 'annuler', action }).then(({ quoi }) => { dire(annule(quoi)); ensuite?.(); }, direLErreur);
-	}, [agir, dire, direLErreur]);
+		aSonTour(video, () => agir({ type: 'annuler', action })).then(({ quoi }) => { dire(annule(quoi)); ensuite?.(); }, direLErreur);
+	}, [agir, dire, direLErreur, video]);
 	const direAvecAnnuler = useCallback((texte: string, { action }: { action: Id | null }) => {
 		dire(texte, action === null ? {} : { annuler: () => annuler(action) });
 	}, [annuler, dire]);
-	const aller = useCallback((sens: keyof typeof SENS, video: Id | null) => {
+	const aller = useCallback((sens: keyof typeof SENS, dans: Id | null) => {
 		const { viser, rien, dit } = SENS[sens];
 		const faire = async (action: Id | null) => { const { quoi } = await agir({ type: sens, action }); dire(dit(quoi)); };
 		const dansLaVideo = async (id: Id) => {
@@ -40,7 +41,7 @@ export function useAnnulation(): Annulation {
 			if (visee === undefined) dire(rien);
 			else await faire(visee.id);
 		};
-		(video === null ? faire(null) : aSonTour(video, () => dansLaVideo(video))).catch(direLErreur);
+		aSonTour(dans, () => (dans === null ? faire(null) : dansLaVideo(dans))).catch(direLErreur);
 	}, [agir, dire, direLErreur]);
 	return { annuler, direAvecAnnuler, aller };
 }

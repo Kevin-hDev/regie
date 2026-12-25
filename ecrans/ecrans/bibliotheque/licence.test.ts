@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ecrireDate, lireDate, noterLicence, saisieDe } from './licence.ts';
+import { ecrireDate, lireDate, lueLe, noterLicence, saisieDe } from './licence.ts';
 
 test('une date s’écrit jj/mm/aaaa et se note AAAA-MM-JJ', () => {
 	assert.equal(lireDate('06/01/2027'), '2027-01-06');
@@ -11,6 +11,13 @@ test('une date s’écrit jj/mm/aaaa et se note AAAA-MM-JJ', () => {
 
 test('une date impossible est refusée', () => {
 	for (const texte of ['31/02/2027', '29/02/2027', '00/01/2027', '12/13/2027', '2027-01-06', '6/1/27', 'demain', '']) assert.equal(lireDate(texte), null, texte);
+});
+
+test('Régie ne dit avoir lu que la version 4.0 des Creative Commons', () => {
+	assert.match(lueLe('cc_by', '4.0') ?? '', /^\d{4}-\d{2}-\d{2}$/);
+	for (const version of ['3.0', '2.5', '2.0'] as const) assert.equal(lueLe('cc_by', version), null, version);
+	assert.equal(lueLe('pixabay', '4.0'), lueLe('pixabay', '2.0'), 'ailleurs, la version ne veut rien dire');
+	assert.equal(lueLe('achat', '4.0'), null);
 });
 
 const saisie = saisieDe(null);

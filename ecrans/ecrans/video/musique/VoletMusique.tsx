@@ -8,11 +8,11 @@ import type { Id } from '../../../plateforme/contrat/Id.ts';
 import type { EtatMelange } from '../../../son/useMelange.ts';
 import { fr } from '../../../textes/francais.ts';
 import * as T from '../../../textes/musique.ts';
-import { ajouter, remplacer, trouver, type Cadre } from '../pistes/montage.ts';
+import { ajouter, nouvelId, remplacer, trouver, type Cadre } from '../pistes/montage.ts';
 import { aSavoir } from './avant.ts';
 import { Choix } from './Choix.tsx';
 import { ListeMorceaux } from './ListeMorceaux.tsx';
-import { Pied } from './Pied.tsx';
+import { Pied, PREMIER_BOUTON } from './Pied.tsx';
 import { ReglagesPartie } from './ReglagesPartie.tsx';
 import type { MusiqueVideo } from './useMusique.ts';
 import type { PoseVideo } from './usePose.ts';
@@ -21,7 +21,7 @@ import './musique.css';
 type Props = { musique: MusiqueVideo; pose: PoseVideo; cadre: Cadre; /** L'écoute d'un morceau et la vidéo ne jouent jamais ensemble. */ lecteur: Lecteur; supprimer: () => void; etatMelange: EtatMelange; reessayer: () => void };
 
 export function VoletMusique({ musique, pose, cadre, lecteur, supprimer, etatMelange, reessayer }: Props) {
-	const { choix, deja, posees, pistes, morceaux, vue, choisi, remplace, setRemplace, faire } = musique;
+	const { choix, deja, pistes, morceaux, vue, choisi, remplace, setRemplace, faire } = musique;
 	const racine = useRef<HTMLDivElement>(null);
 	// Retient pour quel morceau elle s'est ouverte : en choisir un autre sur les pistes montre ses réglages.
 	const [ouverteSur, setOuverteSur] = useState<{ choisi: Id | null } | null>(null);
@@ -37,7 +37,7 @@ export function VoletMusique({ musique, pose, cadre, lecteur, supprimer, etatMel
 		avant.current = montre;
 		const volet = racine.current.closest<HTMLElement>('.volet')!;
 		volet.scrollTop = 0;
-		if (document.activeElement === document.body) (racine.current.querySelector<HTMLElement>('.retour') ?? volet).focus({ preventScroll: true });
+		if (document.activeElement === document.body) racine.current.querySelector<HTMLElement>(PREMIER_BOUTON)?.focus({ preventScroll: true });
 		// Fenêtre étroite : le volet est sous les pistes.
 		if (montre !== 'liste' && matchMedia('(max-width: 600px)').matches) volet.closest('.inspecteur')!.scrollIntoView({ block: 'start' });
 	}, [montre]);
@@ -46,9 +46,10 @@ export function VoletMusique({ musique, pose, cadre, lecteur, supprimer, etatMel
 	const titre = partie === undefined ? '' : musique.titreDe(partie.morceau);
 	/** « + » ou double-clic : sur une piste, ou à la place du morceau qu'on remplace. */
 	const prendre = (id: Id) => {
-		if (choix === 'deja_dedans') musique.choisirMusique('deja_dedans', deja.includes(id) ? deja.filter((un) => un !== id) : [...deja, id]);
-		else if (remplace) faire('remplacer', remplacer(posees, choisi!, id, cadre));
-		else faire('ajouter', ajouter(posees, id, lecteur.instant(), cadre));
+		const [instant, neuf] = [lecteur.instant(), nouvelId()];
+		if (choix === 'deja_dedans') musique.choisirMusique('deja_dedans', (notes) => (notes.includes(id) ? notes.filter((un) => un !== id) : [...notes, id]));
+		else if (remplace) faire('remplacer', (avant) => remplacer(avant, choisi!, id, cadre));
+		else faire('ajouter', (avant) => ajouter(avant, id, instant, cadre, neuf));
 	};
 	const surTouche = (evenement: KeyboardEvent) => {
 		const retire = (evenement.key === 'Delete' || evenement.key === 'Backspace') && reglages;

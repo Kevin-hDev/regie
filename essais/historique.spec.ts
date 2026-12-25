@@ -42,6 +42,7 @@ test('chaque vidéo montre le sien ; revenir à un moment, puis tout au début',
 	await feuille(page).getByRole('button', { name: /^Revenir à ce moment : Morceau ajouté/ }).click();
 	await expect(avis(page)).toContainText('La vidéo est revenue à : Morceau ajouté');
 	await expect(feuille(page)).toBeHidden();
+	await expect(bouton(page, 'Historique de la vidéo')).toBeFocused();
 	await bouton(page, 'Historique de la vidéo').click();
 	await bouton(page, 'Avant tout ça').click();
 	await expect.poll(faits).toEqual([{ type: 'revenir_a', video: 'v1', action: 'a1' }, { type: 'revenir_a', video: 'v1', action: null }]);

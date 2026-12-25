@@ -9,13 +9,13 @@ import type { FichierVu } from '../../../plateforme/contrat/FichierVu.ts';
 import type { Id } from '../../../plateforme/contrat/Id.ts';
 import { REESSAYER } from '../../../textes/etats.ts';
 import * as T from '../../../textes/video.ts';
+import { traceDe } from '../regarde.ts';
 
 const HAUT = 255;
 type Props = { video: Id; fichier: FichierVu; nom: string; /** Les mesures disent que ce fichier est muet. */ sansSon: boolean; lecteur: Lecteur; coupee: boolean; couper: () => void };
 
-export function PisteVoix({ video, fichier: { chemin, octets, modifie_le }, nom, sansSon, lecteur, coupee, couper }: Props) {
-	// Le nom du fichier ne change pas quand on l'exporte à nouveau : son poids et sa date, si.
-	const { donnees, etat, reessayer } = useLecture({ type: 'onde', video, chemin }, { actif: !sansSon, trace: `${octets} ${modifie_le}` });
+export function PisteVoix({ video, fichier, nom, sansSon, lecteur, coupee, couper }: Props) {
+	const { donnees, etat, reessayer } = useLecture({ type: 'onde', video, chemin: fichier.chemin }, { actif: !sansSon, trace: traceDe(fichier) });
 	const pics = useMemo(() => donnees?.map((haut) => haut / HAUT), [donnees]);
 	const muette = sansSon || donnees?.length === 0;
 	const dit = muette ? T.PAS_DE_SON : donnees === undefined ? (etat.erreur ? T.ONDE_ILLISIBLE : T.ONDE_EN_COURS) : null;

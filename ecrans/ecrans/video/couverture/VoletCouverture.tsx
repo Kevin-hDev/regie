@@ -22,7 +22,7 @@ import './couverture.css';
 type Choisie = { depart: DepartCouverture; image: Image };
 type Props = {
 	video: Id; lecteur: Lecteur; /** La vidéo se lit ici, et elle a une image. */ avecImage: boolean; /** Largeur sur hauteur ; null : un son, sa couverture est carrée. */ format: number | null;
-	/** Celle de la vidéo en ce moment. */ posee: string | null;
+	/** Celle de la vidéo en ce moment, prête à mettre dans une image. */ posee: string | null;
 };
 
 const PrendreIci = ({ lecteur, prendre }: { lecteur: Lecteur; prendre: () => void }) => <Bouton icone={Camera} onClick={prendre}>{T.imageA(horloge(useInstant(lecteur, 0.1), { dixieme: true }))}</Bouton>;
@@ -30,7 +30,7 @@ const PrendreIci = ({ lecteur, prendre }: { lecteur: Lecteur; prendre: () => voi
 export function VoletCouverture({ video, lecteur, avecImage, format, posee }: Props) {
 	const plateforme = usePlateforme();
 	const { agir, enCours } = useAction();
-	const { direAvecAnnuler } = useAnnulation();
+	const { direAvecAnnuler } = useAnnulation(video);
 	const dire = useAvis();
 	const [choisie, setChoisie] = useState<Choisie | null>(null);
 	const [bibliotheque, setBibliotheque] = useState(false);
@@ -59,7 +59,7 @@ export function VoletCouverture({ video, lecteur, avecImage, format, posee }: Pr
 		setErreur(null);
 		agir({ type: 'fabriquer_couverture', video, depart: choisie.depart }).then((fait) => { setChoisie(null); setBibliotheque(false); rendreLeClavier(); direAvecAnnuler(T.FABRIQUEE, fait); }, (cause: unknown) => setErreur(enErreur(cause).message));
 	};
-	const image: Image | null = choisie?.image ?? (posee === null ? null : { type: 'adresse', adresse: plateforme.media(posee) });
+	const image: Image | null = choisie?.image ?? (posee === null ? null : { type: 'adresse', adresse: posee });
 	return (
 		<div className={VOLET}>
 			<Apercu image={image} format={format} />

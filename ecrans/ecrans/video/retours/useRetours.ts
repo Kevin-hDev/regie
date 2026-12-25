@@ -19,7 +19,7 @@ export function useRetours(video: string, retours: Retour[], lecteur: Lecteur) {
 	const { agir } = useAction();
 	// À part : un autre geste en route ne fige pas la saisie.
 	const { agir: envoyer, enCours } = useAction();
-	const { direAvecAnnuler } = useAnnulation();
+	const { direAvecAnnuler } = useAnnulation(video);
 	const dire = useAvis();
 
 	/** La correction d'un retour qui n'est plus là devient un nouveau retour : l'enregistrer serait refusé. */

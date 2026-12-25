@@ -99,6 +99,51 @@ test('un réseau : la sienne, puis retour à la commune, et « Annuler » la ren
 	await expect(page.locator('.pied-legende .souci')).toContainText('5 001 caractères, 5 000 au plus');
 });
 
+test('une relecture partie avant la dernière écriture et arrivée après ne ramène pas le texte d’avant', async ({ page }) => {
+	// Le moteur joué n'annonce rien de lui-même : l'essai choisit quand la vidéo se relit.
+	const legendes: Record<string, string> = {};
+	const joue = await montage(page, {
+		onglet: 'legende', regler: (etat) => { etat.fiche.legendes = legendes; },
+		reponses: { ecrire_legende: ({ reseau, texte }: { reseau: string; texte: string }) => { legendes[reseau] = texte; joue.etat.fiche.revision += 1; return { action: 'e' }; } },
+	});
+	await choisir(page, 'TikTok');
+	const sienne = zone(page, 'Légende de TikTok');
+	await sienne.fill('Du pain');
+	await expect(etatDit(page)).toHaveText('Enregistré');
+	let partie = false;
+	let lacher = () => {};
+	const attente = new Promise<void>((suite) => { lacher = suite; });
+	await page.route('**/agir', async (route) => {
+		if (partie || route.request().postDataJSON().type !== 'video') return route.fallback();
+		partie = true;
+		const donnees = structuredClone(joue.etat);
+		await attente;
+		return route.fulfill({ json: { type: 'video', donnees } });
+	});
+	await joue.dire();
+	await expect.poll(() => partie).toBe(true);
+	await sienne.fill('Du pain en 12 secondes');
+	await expect(etatDit(page)).toHaveText('Enregistré');
+	expect(legendes.tiktok).toBe('Du pain en 12 secondes');
+	const relue = () => page.waitForResponse((reponse) => reponse.url().endsWith('/agir') && reponse.request().postDataJSON().type === 'video');
+	const enRetard = relue();
+	lacher();
+	await (await enRetard).finished();
+	await page.waitForTimeout(300);
+	await expect(sienne).toHaveValue('Du pain en 12 secondes', { timeout: 1 });
+	const suivante = relue();
+	await joue.dire();
+	await (await suivante).finished();
+	// Écrite, puis annulée avant d'être relue : le texte rendu est celui de la dernière lecture, et il revient quand même.
+	await sienne.fill('Du pain, vite');
+	await expect(etatDit(page)).toHaveText('Enregistré');
+	expect(legendes.tiktok).toBe('Du pain, vite');
+	legendes.tiktok = 'Du pain en 12 secondes';
+	joue.etat.fiche.revision += 1;
+	await joue.dire();
+	await expect(sienne).toHaveValue('Du pain en 12 secondes');
+});
+
 test('refusée : le texte reste, l’écran dit pourquoi, et « Réessayer » l’enregistre', async ({ page }) => {
 	const refus = { ecrire_legende: REFUS.disqueMuet };
 	const garde: { ecrire_legende?: (typeof refus)['ecrire_legende'] } = refus;

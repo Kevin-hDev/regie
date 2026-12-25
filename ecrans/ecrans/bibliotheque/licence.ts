@@ -1,6 +1,7 @@
 // La licence telle qu'elle s'écrit dans sa fenêtre, et ce qui en part.
 import type { Licence } from '../../plateforme/contrat/Licence.ts';
 import type { LicenceNotee } from '../../plateforme/contrat/LicenceNotee.ts';
+import { LICENCES } from '../../plateforme/contrat/licences.ts';
 import type { VersionCc } from '../../plateforme/contrat/VersionCc.ts';
 import { FIN_FAUSSE, PRECISION_VIDE } from '../../textes/bibliotheque.ts';
 
@@ -10,6 +11,8 @@ export type Erreurs = { precision?: string; fin?: string };
 /** Celle que Régie a lue. */
 export const VERSION_LUE: VersionCc = '4.0';
 export const aVersion = (licence: Licence): boolean => licence.startsWith('cc_by');
+/** Le jour où Régie a lu le texte de cette licence ; null si elle ne l'a pas lu, ou pas dans cette version. */
+export const lueLe = (licence: Licence, version: VersionCc): string | null => (aVersion(licence) && version !== VERSION_LUE ? null : (LICENCES.find((connue) => connue.licence === licence)?.lu_le ?? null));
 export const exigePrecision = (licence: Licence): boolean => licence === 'autre';
 export const aPrecision = (licence: Licence): boolean => ['achat', 'abonnement', 'accord_ecrit', 'autre'].includes(licence);
 export const aFin = (licence: Licence): boolean => licence === 'achat' || licence === 'abonnement';

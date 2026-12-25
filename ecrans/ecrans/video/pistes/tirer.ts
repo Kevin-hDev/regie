@@ -3,7 +3,7 @@ import { FONDU_MAX_S } from '../../../plateforme/contrat/bornes.ts';
 import type { GesteMusique } from '../../../plateforme/contrat/GesteMusique.ts';
 import type { Id } from '../../../plateforme/contrat/Id.ts';
 import type { Piste } from '../../../plateforme/contrat/Piste.ts';
-import { deplacer, etendueDe, modifier, rogner, trouver, type Cadre, type Resultat } from './montage.ts';
+import { deplacer, etendueDe, modifier, rien, rogner, trouver, type Cadre, type Resultat } from './montage.ts';
 
 export type Prise = 'corps' | 'debut' | 'fin' | 'fonduDebut' | 'fonduFin';
 export type Tirage = {
@@ -25,7 +25,8 @@ export function coller(instantS: number, aimants: number[], seuilS: number): num
 }
 
 export function tirer(pistes: Piste[], id: Id, { prise, deltaS, versPiste, idPiste, lectureS, seuilS }: Tirage, cadre: Cadre): Resultat {
-	const { partie } = trouver(pistes, id)!;
+	const partie = trouver(pistes, id)?.partie;
+	if (partie === undefined) return rien(pistes);
 	const { debut, fin } = etendueDe(partie, cadre);
 	const longueur = fin - debut;
 	const aimants = aimantsDe(pistes, id, lectureS, cadre);

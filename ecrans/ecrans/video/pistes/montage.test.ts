@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import type { Partie } from '../../../plateforme/contrat/Partie.ts';
 import type { Piste } from '../../../plateforme/contrat/Piste.ts';
 import { gainA } from '../../../son/mixage.ts';
-import { ajouter, basculerLeSon, couper, deplacer, dupliquer, etendueDe, modifier, remplacer, rogner, sansVides, supprimer, trouver, type Cadre, type Montage, type Resultat } from './montage.ts';
+import { ajouter, basculerLeSon, couper, deplacer, dupliquer, etendueDe, modifier, remplacer, rogner, sansVides, supprimer, trouver, type Cadre, type Calcul, type Montage, type Resultat } from './montage.ts';
+import { tirer } from './tirer.ts';
 
 const cadre: Cadre = { dureeS: 60, dureeDe: () => 100 };
 const partie = (id: string, debut_s: number, duree_s: number | null = 10, reste: Partial<Partie> = {}): Partie =>
@@ -112,6 +113,21 @@ test('la copie suit l’original, ou va au trait quand il n’y a plus de place'
 	assert.notEqual(suite.choisi, 'a');
 	const ailleurs = reussi(dupliquer([piste('p', partie('a', 5, null))], 'a', 40, cadre));
 	assert.deepEqual(ailleurs.pistes.map(({ parties }) => parties[0].debut_s), [5, 40]);
+});
+
+test('un geste sur un morceau qui n’est plus là ne change rien', () => {
+	const pistes = [piste('p', partie('b', 0))];
+	const gestes: Calcul[] = [
+		(avant) => deplacer(avant, 'a', 5, 0, cadre), (avant) => rogner(avant, 'a', 'fin', 5, cadre), (avant) => couper(avant, 'a', 5, cadre), (avant) => dupliquer(avant, 'a', 5, cadre),
+		(avant) => supprimer(avant, 'a'), (avant) => modifier(avant, 'a', { vitesse: 0.5 }, cadre), (avant) => remplacer(avant, 'a', 'autre', cadre),
+		(avant) => tirer(avant, 'a', { prise: 'corps', deltaS: 1, versPiste: 0, idPiste: 'neuve', lectureS: 0, seuilS: 0 }, cadre),
+	];
+	for (const geste of gestes) assert.deepEqual(geste(pistes), { pistes, choisi: null });
+});
+
+test('refait, un geste rend le même morceau neuf', () => {
+	const pistes = [piste('p', partie('a', 0))];
+	for (const geste of [ajouter(pistes, 'm', 5, cadre, 'neuf'), couper(pistes, 'a', 5, cadre, 'neuf'), dupliquer(pistes, 'a', 5, cadre, 'neuf')]) assert.ok(trouver(reussi(geste).pistes, 'neuf'));
 });
 
 test('supprimer, remplacer, couper le son', () => {

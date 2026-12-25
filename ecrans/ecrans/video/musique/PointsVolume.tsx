@@ -32,6 +32,11 @@ export function PointsVolume({ volume, debutS, dureeS, instant, essayer, poser }
 		poser(retirerPoint(points!, rang));
 		requestAnimationFrame(suivre);
 	};
+	const rendreConstant = ({ currentTarget }: MouseEvent) => {
+		const suivre = garderClavier(currentTarget, [currentTarget.parentElement!.querySelector<HTMLElement>('.ajouter-point')]);
+		poser(points![0].db);
+		requestAnimationFrame(suivre);
+	};
 	const a = (t: number) => horloge(debutS + t, { dixieme: true });
 	return (
 		<div className="points-volume">
@@ -42,7 +47,7 @@ export function PointsVolume({ volume, debutS, dureeS, instant, essayer, poser }
 				</div>
 			))}
 			<Bouton className="ajouter-point" icone={Plus} genre="lien" onClick={ajouter}>{T.POINT}</Bouton>
-			{points && <Bouton genre="lien" onClick={() => poser(points[0].db)}>{T.VOLUME_CONSTANT}</Bouton>}
+			{points && <Bouton genre="lien" onClick={rendreConstant}>{T.VOLUME_CONSTANT}</Bouton>}
 		</div>
 	);
 }

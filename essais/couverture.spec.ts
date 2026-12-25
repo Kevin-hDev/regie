@@ -4,7 +4,7 @@ import { retenir } from './bancJoue.ts';
 import { annonces } from './donneesEcrans.ts';
 import { montage } from './montageDonnees.ts';
 import { REFUS } from './motsDuMoteur.ts';
-import { sansFauteGrave, suivreErreurs } from './regard.ts';
+import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 import { bouton, jouer, lecture } from './videoDonnees.ts';
 
 const fabriquer = (page: Page) => bouton(page, 'Fabriquer la couverture');
@@ -68,6 +68,48 @@ test('une image de la bibliothèque ; refusée, elle reste choisie et dit pourqu
 	expect(envois('fabriquer_couverture')[0].depart).toEqual({ type: 'element', element: 'fond' });
 	await page.getByRole('textbox', { name: 'Rechercher une image' }).fill('table');
 	await expect(page.getByRole('list', { name: 'Images de la bibliothèque' }).getByRole('button')).toHaveCount(1);
+});
+
+test('refabriquée ou rendue par une annulation, la couverture garde son nom, et la nouvelle image se voit partout', async ({ page }) => {
+	const joue = await montage(page, { onglet: 'couverture' });
+	await jouer(page);
+	// Le moteur garde la même adresse tant que le fichier garde sa place : l'image servie, elle, change de largeur.
+	let largeur = 90;
+	await page.route('**/m/couverture-fabriquee*', (route) => route.fulfill({ contentType: 'image/svg+xml', headers: { 'cache-control': 'private, max-age=0' }, body: `<svg xmlns="http://www.w3.org/2000/svg" width="${largeur}" height="160"/>` }));
+	const couverture = { chemin: 'pain-couverture.jpg', nom: 'pain-couverture.jpg', genre: 'image' as const, octets: 90, modifie_le: '2026-03-04T10:20:00Z', role: 'couverture' as const, adresse: 'm/couverture-fabriquee' };
+	joue.etat.fichiers.push(couverture);
+	joue.etat.fiche.pieces.couverture = { chemin: couverture.chemin, repere: { octets: 90, bouts: 'x' }, choisi: false };
+	joue.etat.vue.affiche = couverture.adresse;
+	await joue.dire();
+	const images = page.locator('.apercu-couverture img, .couverture-posee img');
+	const largeurs = () => images.evaluateAll((toutes) => toutes.map((image) => (image as HTMLImageElement).naturalWidth));
+	await expect.poll(largeurs).toEqual([90, 90, 90]);
+	const affiche = () => page.locator('video').getAttribute('poster');
+	const avant = await affiche();
+	const change = async (suite: Partial<typeof couverture>, large: number) => { largeur = large; Object.assign(couverture, suite); joue.etat.fiche.revision += 1; await joue.dire(); };
+	await change({ octets: 120, modifie_le: '2026-03-04T10:21:00Z' }, 120);
+	await expect.poll(largeurs).toEqual([120, 120, 120]);
+	expect(await affiche()).not.toBe(avant);
+	await change({ octets: 90, modifie_le: '2026-03-04T10:22:00Z' }, 90);
+	await expect.poll(largeurs).toEqual([90, 90, 90]);
+});
+
+test('dans une fenêtre basse, les images de la bibliothèque viennent en vue, même lues après coup', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await montage(page, { onglet: 'couverture' });
+	await jouer(page);
+	const ouvrir = bouton(page, 'Image de la bibliothèque');
+	await ouvrir.click();
+	await expect(bouton(page, 'Mur bleu')).toBeInViewport({ ratio: 1 });
+	await expect(bouton(page, 'Fermer la bibliothèque')).toBeInViewport({ ratio: 1 });
+	await capture(page, 'couverture-bibliotheque-basse');
+	await page.reload();
+	await jouer(page);
+	const lacher = await retenir(page, 'bibliotheque');
+	await ouvrir.click();
+	await expect(page.getByRole('textbox', { name: 'Rechercher une image' })).toBeVisible();
+	lacher();
+	await expect(bouton(page, 'Mur bleu')).toBeInViewport({ ratio: 1 });
 });
 
 test('un son seul : une couverture carrée, et pas d’image à prendre dans la lecture', async ({ page }) => {

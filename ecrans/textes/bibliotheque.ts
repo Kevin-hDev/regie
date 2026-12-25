@@ -76,7 +76,8 @@ export const NON_NOTE = 'Pas noté';
 export const NON_NOTEE = 'Pas notée';
 export const SANS_AUTEUR = 'Auteur pas noté';
 export const EXEMPLE_LIEN = 'https://…';
-export const DETAILS = { duree: 'Durée', dimensions: 'Dimensions', contentId: 'Content ID', licence: 'Licence', fin: 'Dernier jour', luLe: 'Licence lue le', source: 'Source', rayon: 'Rubrique', ajoute: 'Ajouté le' };
+const LU_LE = 'Texte lu par Régie le';
+export const DETAILS = { duree: 'Durée', dimensions: 'Dimensions', contentId: 'Content ID', licence: 'Licence', fin: 'Dernier jour', luLe: LU_LE, source: 'Source', rayon: 'Rubrique', ajoute: 'Ajouté le' };
 export const AIDE_CONTENT_ID = 'Content ID est un registre de sons protégés. Quand un son y est inscrit, un réseau comme YouTube le reconnaît tout seul et peut signaler ou bloquer la vidéo.';
 export const CONTENT_ID: Record<ContentId, string> = { oui: 'Inscrit', non: 'Pas inscrit', inconnu: 'À vérifier' };
 export const dimensions = (largeur: number, hauteur: number): string => `${largeur} × ${hauteur}`;
@@ -141,7 +142,7 @@ export const CE_QU_ELLE_DEMANDE = { citer: "Citer l'auteur", commercial: 'Usage 
 export const REPONSES: Record<Reglee, string> = { oui: 'Oui', non: 'Non', a_verifier: 'À vérifier' };
 export const TEXTE_OFFICIEL = 'Ouvrir le texte officiel';
 export const VERSION_LUE = 'Régie a lu la version 4.0. Une autre version a son propre texte : vérifie-le.';
-export const luLe = (date: string): string => finir(`Texte lu par Régie le ${leJour(date)}`);
+export const luLe = (date: string): string => finir(`${LU_LE} ${leJour(date)}`);
 export const VERSION = 'Version';
 export const PRECISION = { exigee: 'Nom de la licence', libre: 'Précision (facultatif)' };
 export const PRECISION_EXEMPLE = { exigee: 'Comme sur la page du fichier', libre: "Numéro de commande, nom de l'offre" };

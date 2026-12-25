@@ -6,7 +6,6 @@ import { Menu } from '../../composants/Menu.tsx';
 import { usePlateforme } from '../../plateforme/contexte.tsx';
 import type { ContentId } from '../../plateforme/contrat/ContentId.ts';
 import type { ElementDetail } from '../../plateforme/contrat/ElementDetail.ts';
-import { LICENCES } from '../../plateforme/contrat/licences.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
 import * as T from '../../textes/bibliotheque.ts';
 import { fr } from '../../textes/francais.ts';
@@ -15,7 +14,7 @@ import { ChampSurPlace } from './ChampSurPlace.tsx';
 import { FenetreLicence } from './FenetreLicence.tsx';
 import { nomLicence } from './filtres.ts';
 import { useGeste } from './geste.ts';
-import { aVersion } from './licence.ts';
+import { aVersion, lueLe } from './licence.ts';
 
 /** « exemple.fr » : ce qu'on reconnaît d'un lien. */
 const domaine = (lien: string): string => /^https?:\/\/(?:www\.)?([^/?#]+)/.exec(lien)?.[1] ?? lien;
@@ -28,7 +27,7 @@ export function Details({ detail: { vu, element }, taille, ouvert, ouvrir }: Pro
 	const contentId = useGeste(element.id);
 	const rayon = useGeste(element.id);
 	const { licence } = element;
-	const luLe = LICENCES.find((connue) => connue.licence === licence?.licence)?.lu_le;
+	const luLe = licence && lueLe(licence.licence, licence.version_cc);
 	const nom = licence === null ? T.NON_NOTEE : `${nomLicence(licence.licence)}${aVersion(licence.licence) ? `\u00a0${licence.version_cc}` : ''}`;
 	const son = element.rayon !== 'image';
 	const ouvrirSource = () => void plateforme.ouvrirLien(element.lien).catch((cause: unknown) => dire(enErreur(cause).message, { erreur: true }));

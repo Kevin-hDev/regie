@@ -18,14 +18,15 @@ import { enErreur } from '../../plateforme/plateforme.ts';
 import * as T from '../../textes/bibliotheque.ts';
 import { fr } from '../../textes/francais.ts';
 import { useGeste } from './geste.ts';
-import { aFin, aPrecision, aVersion, exigePrecision, noterLicence, saisieDe, VERSION_LUE, type Erreurs, type Saisie } from './licence.ts';
+import { aFin, aPrecision, aVersion, exigePrecision, lueLe, noterLicence, saisieDe, VERSION_LUE, type Erreurs, type Saisie } from './licence.ts';
 
 const VERSIONS: VersionCc[] = ['4.0', '3.0', '2.5', '2.0'];
 
-function Demande({ connue }: { connue: LicenceConnue }) {
+function Demande({ connue, version }: { connue: LicenceConnue; version: VersionCc }) {
 	const plateforme = usePlateforme();
 	const dire = useAvis();
-	const { nom, resume, lien, lu_le } = connue;
+	const { licence, nom, resume, lien } = connue;
+	const luLe = lueLe(licence, version);
 	return (
 		<>
 			<h3>{fr(nom)}</h3>
@@ -33,7 +34,7 @@ function Demande({ connue }: { connue: LicenceConnue }) {
 				{(['citer', 'commercial', 'modifier'] as const).map((quoi) => <Fragment key={quoi}><dt>{fr(T.CE_QU_ELLE_DEMANDE[quoi])}</dt><dd>{fr(T.REPONSES[connue[quoi]])}</dd></Fragment>)}
 			</dl>
 			<p>{fr(resume)}</p>
-			{lu_le !== null && <p className="discret petit">{fr(T.luLe(lu_le))}</p>}
+			{luLe !== null && <p className="discret petit">{fr(T.luLe(luLe))}</p>}
 			{lien !== null && <Bouton genre="lien" icone={ExternalLink} onClick={() => void plateforme.ouvrirLien(lien).catch((cause: unknown) => dire(enErreur(cause).message, { erreur: true }))}>{T.TEXTE_OFFICIEL}</Bouton>}
 		</>
 	);
@@ -67,7 +68,7 @@ export function FenetreLicence({ element: { id, licence: notee }, quandFerme }: 
 				<div className="defile licence-lue" tabIndex={-1}>
 					{connue === undefined ? <p className="discret">{fr(T.CHOISIR_LICENCE)}</p> : (
 						<>
-							<Demande connue={connue} />
+							<Demande connue={connue} version={saisie.version} />
 							{aVersion(connue.licence) && (
 								<div className="champ">
 									<p className="discret" aria-hidden>{T.VERSION}</p>

@@ -1,5 +1,5 @@
 // Les images de la bibliothèque, à choisir comme départ d'une couverture.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Recherche } from '../../../composants/Champ.tsx';
 import { Infobulle } from '../../../composants/Infobulle.tsx';
 import { useMorceaux } from '../../../composants/useMorceaux.ts';
@@ -18,8 +18,12 @@ export function ImagesBibliotheque({ choisie, choisir }: { choisie: Id | null; c
 	const images = (donnees ?? []).filter(({ rayon }) => rayon === 'image');
 	const trouvees = images.filter(({ titre, auteur, etiquettes }) => contient([titre, auteur ?? '', ...etiquettes].join(' '), mots));
 	const { visibles, reste, fin } = useMorceaux(trouvees.length, mots);
+	const section = useRef<HTMLElement>(null);
+	const lues = donnees !== undefined;
+	// Dans une fenêtre basse, elles s'ouvrent sous le bas du volet : on croirait que rien ne s'est passé.
+	useEffect(() => { section.current!.scrollIntoView({ block: 'nearest' }); }, [lues]);
 	return (
-		<section className="images-bibliotheque">
+		<section ref={section} className="images-bibliotheque">
 			<Recherche nom={T.CHERCHER_IMAGE} valeur={mots} quand={setMots} />
 			<Zone etat={etat} vide={trouvees.length === 0} siVide={images.length === 0 ? T.AUCUNE_IMAGE : T.AUCUN_RESULTAT} reessayer={reessayer}>
 				<ul aria-label={T.IMAGES}>

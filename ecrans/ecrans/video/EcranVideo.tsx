@@ -36,7 +36,7 @@ function Titre({ video, titre }: { video: string; titre: string }) {
 	const champ = useRef<HTMLInputElement>(null);
 	const crayon = useRef<HTMLButtonElement>(null);
 	const { agir, enCours } = useAction();
-	const { direAvecAnnuler } = useAnnulation();
+	const { direAvecAnnuler } = useAnnulation(video);
 	const dire = useAvis();
 	/** Le champ disparaît avec le clavier : le crayon le reprend, sauf si la personne l'a déjà emmené ailleurs. */
 	const fermer = () => {

@@ -7,7 +7,12 @@ import type { Id } from '../../../plateforme/contrat/Id.ts';
 import type { Musique } from '../../../plateforme/contrat/Musique.ts';
 
 export type EnvoiMusique = Extract<Action, { type: 'changer_musique' | 'choisir_musique' }>;
-export type Moteur = { agir: (envoi: EnvoiMusique) => Promise<Fait>; /** Se tient quand l'état du moteur, relu, est arrivé. */ relire: () => Promise<void> };
+/** Un geste, depuis l'état qu'on lui donne : ce qui part, et l'état que ça laisse. Lève une erreur s'il n'y est pas possible. */
+export type Geste = (base: Musique) => { envoi: EnvoiMusique; apres: Musique };
+export type Moteur = {
+	agir: (envoi: EnvoiMusique) => Promise<Fait>; /** Ce que le moteur a en ce moment. */ lire: () => Promise<Musique>;
+	/** Se tient quand l'état du moteur, relu, est arrivé à l'écran. */ relire: () => Promise<void>;
+};
 /** acquise : le dernier état que le moteur a accepté. */
 type Suite = { voulue: Musique; acquise: Musique | null; restants: number };
 
@@ -23,9 +28,9 @@ export const suivre = (quand: () => void) => { ecoutes.add(quand); return () => 
 /** null : l'état du moteur fait foi. */
 export const voulue = (video: Id): Musique | null => suites.get(video)?.voulue ?? null;
 
-/** Rend null quand un envoi d'avant a été refusé : celui-ci partait d'un état que le moteur n'a pas. */
-export async function envoyer(envoi: EnvoiMusique, apres: Musique, { agir, relire }: Moteur): Promise<Fait | null> {
-	const { video } = envoi;
+/** montree : ce que l'écran montrait. Rend null quand un envoi d'avant a été refusé : ce geste-ci en était la suite. */
+export async function envoyer(video: Id, geste: Geste, montree: Musique, { agir, lire, relire }: Moteur): Promise<Fait | null> {
+	const { apres } = geste(montree);
 	const suite = suites.get(video) ?? { voulue: apres, acquise: null, restants: 0 };
 	suite.voulue = apres;
 	suite.restants += 1;
@@ -37,10 +42,16 @@ export async function envoyer(envoi: EnvoiMusique, apres: Musique, { agir, relir
 	return aSonTour(video, async () => {
 		if (suites.get(video) !== suite) return null;
 		try {
+			// Une annulation a pu passer depuis : envoyé tel que l'écran l'a calculé, le geste déferait ce qu'elle a rendu.
+			const { envoi, apres: acquise } = geste(await lire());
 			const fait = await agir(envoi);
-			suite.acquise = apres;
+			suite.acquise = acquise;
 			suite.restants -= 1;
-			if (suite.restants === 0) void clore(suite);
+			if (suite.restants === 0) {
+				suite.voulue = acquise;
+				poser(video, suite);
+				void clore(suite);
+			}
 			return fait;
 		} catch (cause) {
 			const rendue = suite.acquise === null ? null : { voulue: suite.acquise, acquise: suite.acquise, restants: 0 };

@@ -10,7 +10,7 @@ import type { Partie } from '../../../plateforme/contrat/Partie.ts';
 import * as T from '../../../textes/musique.ts';
 import type { MusiqueVideo } from '../musique/useMusique.ts';
 import { Morceau } from './Morceau.tsx';
-import { basculerLeSon, deplacer, etendueDe, modifier, nouvelId, trouver, type Cadre, type Resultat } from './montage.ts';
+import { basculerLeSon, deplacer, etendueDe, modifier, nouvelId, trouver, type Cadre, type Calcul } from './montage.ts';
 import { GESTES, tirer, type Prise, type Tirage } from './tirer.ts';
 
 // Un doigt posé glisse toujours un peu : en deçà, c'est un appui.
@@ -49,8 +49,15 @@ export function PistesMusique({ musique, adresses, cadre, lecteur, montrer }: Pr
 		if (evenement.button !== 0 || (evenement.pointerType === 'touch' && choisi !== id)) return;
 		geste.current = { pointeur: evenement.pointerId, seuilPx: SEUIL_BOUGE_PX[evenement.pointerType === 'mouse' ? 'souris' : 'doigt'], x: evenement.clientX, y: evenement.clientY, id, prise, idPiste: nouvelId(), tirage: null };
 	};
-	/** Toujours depuis les pistes posées en ce moment : ce qui a changé ailleurs pendant le geste reste. */
-	const calculer = ({ id, tirage }: Glissement): Resultat | null => (tirage === null || trouver(posees, id) === null ? null : tirer(posees, id, tirage, cadre));
+	/** Comptée depuis celle du morceau : une annulation peut rendre une piste au-dessus avant que le geste parte. */
+	const versLaPiste = (id: Id, piste: number) => {
+		const sauts = piste - (trouver(posees, id)?.piste ?? 0);
+		return (avant: Parameters<Calcul>[0]) => (trouver(avant, id)?.piste ?? 0) + sauts;
+	};
+	const calculDe = (id: Id, tirage: Tirage): Calcul => {
+		const versPiste = versLaPiste(id, tirage.versPiste);
+		return (avant) => tirer(avant, id, { ...tirage, versPiste: versPiste(avant) }, cadre);
+	};
 	const pisteSous = (y: number): number | null => {
 		const rang = [...(zone.current?.children ?? [])].findIndex((rangee) => { const { top, bottom } = rangee.getBoundingClientRect(); return y >= top && y <= bottom; });
 		return rang === -1 ? null : rang;
@@ -69,16 +76,15 @@ export function PistesMusique({ musique, adresses, cadre, lecteur, montrer }: Pr
 		}
 		const parPixel = cadre.dureeS / Math.max(1, zone.current.querySelector('.rail')!.clientWidth);
 		actuel.tirage = { prise: actuel.prise, idPiste: actuel.idPiste, deltaS: dx * parPixel, versPiste: pisteSous(evenement.clientY) ?? actuel.tirage?.versPiste ?? ici.piste, lectureS: lecteur.instant(), seuilS: SEUIL_COLLE_PX * parPixel };
-		const resultat = calculer(actuel);
-		if (resultat !== null && typeof resultat !== 'string') essayer(GESTES[actuel.prise], resultat, true);
+		essayer(GESTES[actuel.prise], calculDe(actuel.id, actuel.tirage), true);
 	};
 	const lacher = () => {
 		const actuel = geste.current;
-		const resultat = actuel && calculer(actuel);
 		oublier();
-		if (actuel === null || resultat === null) return;
+		if (actuel === null || actuel.tirage === null || trouver(posees, actuel.id) === null) return;
 		aSuivre.current = true;
-		musique.faire(GESTES[actuel.prise], resultat);
+		// Refait sur les pistes posées en ce moment : ce qui a changé ailleurs pendant le geste reste.
+		musique.faire(GESTES[actuel.prise], calculDe(actuel.id, actuel.tirage));
 	};
 	const surTouche = (piste: number, partie: Partie) => (evenement: KeyboardEvent) => {
 		if (evenement.metaKey || evenement.ctrlKey || evenement.altKey) return;
@@ -88,16 +94,17 @@ export function PistesMusique({ musique, adresses, cadre, lecteur, montrer }: Pr
 		evenement.preventDefault();
 		if (piste + vers[1] < 0) return;
 		aSuivre.current = true;
-		essayer('deplacer', deplacer(posees, partie.id, partie.debut_s + vers[0], piste + vers[1], cadre));
+		const versPiste = versLaPiste(partie.id, piste + vers[1]);
+		essayer('deplacer', (avant) => deplacer(avant, partie.id, partie.debut_s + vers[0], versPiste(avant), cadre));
 	};
-	const gestesVolume = (id: Id) => ({ lacher: musique.lacher, abandonner, essayer: (volume: Partie['volume'], glisse: boolean) => essayer('volume', modifier(posees, id, { volume }, cadre), glisse) });
+	const gestesVolume = (id: Id) => ({ lacher: musique.lacher, abandonner, essayer: (volume: Partie['volume'], glisse: boolean) => essayer('volume', (avant) => modifier(avant, id, { volume }, cadre), glisse) });
 
 	const enGlissant = auDepart !== null && geste.current?.prise === 'corps';
 	return (
 		<div ref={zone} className="pistes-musique" data-glisse={enGlissant || undefined} style={{ '--rangees': auDepart ?? pistes.length } as CSSProperties} onPointerMove={bouger} onPointerUp={lacher} onPointerCancel={oublier} onClick={({ target }) => { if ((target as Element).classList.contains('balayage')) musique.choisir(null); }}>
 			{pistes.map(({ id: idPiste, coupee, parties }, piste) => (
 				<Piste key={idPiste} nom={T.piste(piste + 1, pistes.length)} className={auDepart !== null && piste >= auDepart ? 'musique nouvelle' : 'musique'} data-coupee={coupee || undefined}
-					commande={<BoutonIcone icone={coupee ? VolumeX : Volume2} nom={T.sonDePiste(piste + 1, coupee)} aria-pressed={coupee} onClick={() => musique.faire('silence', { pistes: basculerLeSon(posees, idPiste), choisi })} />}>
+					commande={<BoutonIcone icone={coupee ? VolumeX : Volume2} nom={T.sonDePiste(piste + 1, coupee)} aria-pressed={coupee} onClick={() => musique.faire('silence', (avant) => ({ pistes: basculerLeSon(avant, idPiste), choisi }))} />}>
 					<div className="balayage" {...balayer(lecteur)} />
 					{parties.map((partie) => {
 						const { debut, fin } = etendueDe(partie, cadre);

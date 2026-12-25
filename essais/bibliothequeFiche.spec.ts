@@ -183,6 +183,21 @@ test('licence refusée par Régie : la fenêtre reste, avec ce qui était écrit
 	await expect(fenetre.getByRole('textbox', { name: /^Précision/ })).toHaveValue('Commande 12');
 });
 
+test('la fiche ne dit lu par Régie que le texte de la version notée', async ({ page }) => {
+	const vu = element(4, { alertes: [] });
+	const notee = (version_cc: '3.0' | '4.0') => fiche(vu, { licence: { licence: 'cc_by', version_cc, precision: '', fin: null } });
+	const fiches = [notee('3.0')];
+	await ouvrirRayon(page, { elements: [vu], fiches });
+	await expect(volet(page).getByRole('button', { name: /^Licence : / })).toContainText('3.0');
+	await expect(volet(page)).not.toContainText(/lue? (par Régie )?le/);
+	fiches[0] = notee('4.0');
+	await page.reload();
+	await expect(volet(page).getByRole('button', { name: /^Licence : / })).toContainText('4.0');
+	await expect(volet(page)).toContainText('Texte lu par Régie le');
+	expect(await volet(page).evaluate((zone) => zone.scrollWidth - zone.clientWidth)).toBeLessThanOrEqual(0);
+	await capture(page, 'bibliotheque-licence-lue');
+});
+
 test('effacer la licence', async ({ page }) => {
 	const { joue, fenetre } = await licence(page, 'Creative Commons BY');
 	await fenetre.getByRole('button', { name: 'Effacer la licence' }).click();
