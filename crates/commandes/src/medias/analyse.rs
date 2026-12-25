@@ -17,7 +17,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 /// À changer avec la façon de mesurer : les analyses déjà faites seront refaites.
-const RECETTE: &str = "analyse 2";
+const RECETTE: &str = "analyse 3";
 const EXTENSION: &str = "analyse";
 /// Ce qu'une lecture entière peut finir avant la durée annoncée : la dernière fenêtre d'images, et un son un peu plus court.
 const FIN_S: f64 = 1.0;
@@ -110,7 +110,7 @@ impl Medias {
             Some(_) => Some(niveau::lire(&plaintes).ok_or(Echec::Refuse)?).filter(|n| n.lufs.is_finite() && n.crete_db.is_finite()).map(|n| Son { lufs: n.lufs, crete_db: n.crete_db }),
             None => None,
         };
-        let figes = figes.finir(mesures.duree_s);
+        let figes = if a_une_image(&mesures) { figes.finir(mesures.duree_s) } else { Vec::new() };
         Ok((mesures, son, figes))
     }
 }

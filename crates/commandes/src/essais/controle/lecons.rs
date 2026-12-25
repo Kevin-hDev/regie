@@ -150,3 +150,29 @@ fn celle_que_la_mesure_retrouve_se_compte_sans_rien_a_annuler() {
     assert_eq!((banc.detail("lac").controle, banc.revenue(&volume)), (None, vec![id]));
     assert!(banc.vue("bois").manque.iter().all(|m| m.quoi != Exigence::Controle));
 }
+
+/// Le fichier n'est pas remesuré : ce que l'écran montre et ce que la liste compte disent pourtant la même chose.
+#[test]
+fn ce_qui_change_apres_la_mesure_se_compte_a_l_ouverture() {
+    let (banc, id) = finie(programmes(), "faible.mp4");
+    banc.comptes(&[compte("a", &[Reseau::Tiktok]), compte("b", &[Reseau::Tiktok])]);
+    banc.ecrire(None, json!({ "phrase": "Trop faible", "verification": { "type": "volume" }, "compte": "b" })).unwrap();
+    let pour_b = banc.lecons()[0].lecon.id.clone();
+    banc.ok(json!({ "type": "destiner", "videos": [id], "compte": "a", "sans": [] }));
+    banc.mesuree();
+    banc.au_calme();
+    banc.ok(json!({ "type": "destiner", "videos": [id], "compte": "b", "sans": [] }));
+    let ecrite_apres = banc.lecon(json!({ "type": "volume" }));
+    assert!(banc.revenue(&pour_b).is_empty() && banc.revenue(&ecrite_apres).is_empty());
+    let geste = dernier(&banc).quoi;
+    let recu = banc.ecouter();
+    let controle = banc.detail("lac").controle.unwrap();
+    assert_eq!(point(&controle, &Sujet::Volume).lecons, [pour_b.clone(), ecrite_apres.clone()]);
+    assert_eq!((banc.revenue(&pour_b), banc.revenue(&ecrite_apres)), (vec![id.clone()], vec![id.clone()]));
+    assert_eq!(dernier(&banc).quoi, geste);
+    // Annoncé une fois : le relire ne fait pas relire sans fin.
+    let annonce = Evenement::Videos { videos: Some(vec![id]) };
+    assert!(recu.try_iter().any(|e| e == annonce));
+    banc.detail("lac");
+    assert!(recu.try_iter().all(|e| e != annonce));
+}

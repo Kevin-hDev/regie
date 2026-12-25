@@ -174,3 +174,21 @@ fn une_mesure_gardee_abimee_est_refaite() {
         assert_eq!(fs::read_to_string(&chemin).unwrap(), vraie);
     }
 }
+
+/// Une copie qui garde les dates, et par hasard la taille : la mesure de l'ancien fichier ne vaut pas pour le nouveau, même après un redémarrage.
+#[test]
+fn un_autre_fichier_de_meme_taille_et_de_meme_date_se_remesure() {
+    let (banc, id) = finie(programmes(), "sain.mp4");
+    let (mut sain, mut faible) = (film("sain.mp4"), film("faible.mp4"));
+    let taille = sain.len().max(faible.len()) + 16;
+    for contenu in [&mut sain, &mut faible] {
+        contenu.extend(((taille - contenu.len()) as u32).to_be_bytes());
+        contenu.extend(b"free");
+        contenu.resize(taille, 0);
+    }
+    banc.remplacer(&sain, 2);
+    assert_eq!(banc.regardee(&id).restent, 0);
+    banc.remplacer(&faible, 2);
+    let controle = banc.mesuree();
+    assert_eq!((controle.analyse, point(&controle, &Sujet::Volume).etat), (EtatAnalyse::Faite, EtatPoint::ARegler));
+}

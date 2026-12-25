@@ -119,6 +119,19 @@ fn un_autre_retour_ouvert_rouvre_le_point() {
 }
 
 #[test]
+fn une_video_publiee_garde_ses_decisions() {
+    let (banc, id) = finie(programmes(), "sain.mp4");
+    banc.regardee(&id);
+    let avant = banc.fiche(&id).controle.decisions;
+    assert!(!avant.is_empty());
+    banc.ok(json!({ "type": "classer", "videos": [id], "etape": { "type": "publiee" } }));
+    for verdict in [None, Some("bon")] {
+        assert_eq!(banc.juger_pour(&id, &sujet("zones"), verdict, None, None).unwrap_err().code, CodeErreur::DemandeInvalide, "{verdict:?}");
+    }
+    assert_eq!(banc.fiche(&id).controle.decisions, avant);
+}
+
+#[test]
 fn ce_qui_n_a_pas_de_sens_ne_se_decide_pas() {
     let (mut banc, id) = finie(programmes(), "sain.mp4");
     banc.comptes(&[]);

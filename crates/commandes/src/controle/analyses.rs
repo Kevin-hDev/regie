@@ -1,5 +1,6 @@
 //! Où en est la mesure de chaque fichier. Celle qui a été arrêtée ou ratée ne repart pas seule tant que Régie tourne.
 use crate::medias::{Analyse, Medias};
+use regie_formats::Repere;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -23,11 +24,17 @@ impl Analyses {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// `None` : jamais mesuré, ou la mesure gardée ne se lit plus.
-    pub(super) fn sort(&self, medias: &Medias, cle: &str) -> Option<Sort> {
-        let connue = self.connues().get(cle).cloned();
+    /// `None` : jamais mesuré, ou la mesure gardée ne se lit plus. `la` : ce qu'on vient de lire du fichier. Un autre de même taille et de même date a la même clé, pas la même mesure.
+    pub(super) fn sort(&self, medias: &Medias, cle: &str, la: Option<&Repere>) -> Option<Sort> {
+        let du_meme = |faite: &Analyse| la.is_none_or(|la| *la == faite.repere);
+        let mut connues = self.connues();
+        if matches!(connues.get(cle), Some(Sort::Faite(faite)) if !du_meme(faite)) {
+            connues.remove(cle);
+        }
+        let connue = connues.get(cle).cloned();
+        drop(connues);
         connue.or_else(|| {
-            let gardee = Arc::new(medias.analyse_gardee(cle)?);
+            let gardee = Arc::new(medias.analyse_gardee(cle).filter(du_meme)?);
             let mut connues = self.connues();
             faire_de_la_place(&mut connues);
             Some(connues.entry(cle.to_owned()).or_insert(Sort::Faite(gardee)).clone())

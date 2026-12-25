@@ -62,15 +62,19 @@ fn en_cours(fiche: &Fiche) -> bool {
     matches!(fiche.etape, Etape::EnCours { .. })
 }
 
-/// Pour une liste : avec ce qui est déjà mesuré. Jamais mesurée, une vidéo n'est pas prête.
+/// Pour une liste : avec ce qui est déjà mesuré, sans relire aucun fichier. Jamais mesurée, une vidéo n'est pas prête.
 pub(crate) fn pret(regie: &Regie, examen: Examen<'_>) -> bool {
     let Ok((chemin, trace)) = trouver(examen) else { return false };
-    let Some(Sort::Faite(faite)) = regie.analyses.sort(&regie.medias, &Medias::cle_d_analyse(&chemin, trace)) else { return false };
+    let Some(Sort::Faite(faite)) = regie.analyses.sort(&regie.medias, &Medias::cle_d_analyse(&chemin, trace), None) else { return false };
     controler(&Faits::lire(examen, Vu::mesure(faite))).restent == 0
 }
 
 pub(crate) fn ouvrir(regie: &Regie, examen: Examen<'_>) -> Option<Controle> {
-    en_cours(examen.fiche).then(|| controler(&Faits::lire(examen, regarder(regie, examen, true))))
+    en_cours(examen.fiche).then(|| {
+        let faits = Faits::lire(examen, regarder(regie, examen, true));
+        mesure::retrouver(regie, examen, &faits);
+        controler(&faits)
+    })
 }
 
 /// `mesurer` : lancer la mesure si ce fichier n'en a jamais eu.
@@ -86,7 +90,7 @@ pub(super) fn regarder(regie: &Regie, examen: Examen<'_>, mesurer: bool) -> Vu {
     }
     // Une décision se prend aussi avant la fin de la mesure : elle porte sur ce fichier-là.
     let repere = repere(&chemin).ok();
-    let analyse = match regie.analyses.sort(&regie.medias, &Medias::cle_d_analyse(&chemin, trace)) {
+    let analyse = match regie.analyses.sort(&regie.medias, &Medias::cle_d_analyse(&chemin, trace), repere.as_ref()) {
         Some(Sort::Faite(faite)) => return Vu::mesure(faite),
         Some(Sort::EnCours) => EtatAnalyse::EnCours,
         Some(Sort::Ratee) => EtatAnalyse::Ratee,

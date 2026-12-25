@@ -62,6 +62,18 @@ fn courte_lente_ou_irreguliere_une_video_se_lit_pareil() {
     assert_eq!(trouves, attendus);
 }
 
+/// Une musique plus longue que l'image, un son qui part avant elle, une seule image sous une musique : le lecteur montre une image arrêtée.
+#[test]
+fn une_image_plus_courte_que_le_son_reste_arretee_a_l_ecran() {
+    let film = |retard: u32, duree_s: f64| format!("sine=r=48000:d=6 -itsoffset {retard} -f lavfi -i testsrc2=s=108x192:r=30:d={duree_s}");
+    let trouves = figes(&[(&film(0, 4.0), VITE), (&film(2, 4.0), VITE), (&film(0, 0.03), VITE), (&film(0, 5.8), VITE)]);
+    let [fin, debut, seule, presque] = &trouves[..] else { unreachable!() };
+    assert!(matches!(fin[..], [(3.9..=4.0, 5.95..=6.05)]), "{fin:?}");
+    assert!(matches!(debut[..], [(0.0, 1.95..=2.1)]), "{debut:?}");
+    assert!(matches!(seule[..], [(0.0..=0.5, 5.95..=6.05)]), "{seule:?}");
+    assert!(presque.is_empty(), "{presque:?}");
+}
+
 #[test]
 fn un_eclair_coupe_l_arret_en_deux_et_un_clignotement_n_en_est_pas_un() {
     let clignote = |quand: &str| format!("color=gray:s=1080x1920:r=30:d=4,drawbox=x=500:y=900:w=60:h=60:color=white:t=fill:enable={quand}");

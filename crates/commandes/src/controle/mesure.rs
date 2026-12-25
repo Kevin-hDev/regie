@@ -6,17 +6,19 @@ use super::ouvrir::{Examen, Releve};
 use super::revenues;
 use crate::annonces::Annonces;
 use crate::atelier::Atelier;
+use crate::erreurs::ranger_plus_tard;
 use crate::etat::{diffuser, Etat};
 use crate::fabriques::origine::Origine;
 use crate::historique::{noter_reperes, Changement};
 use crate::horloge::nouvel_id;
 use crate::lecons::noter_revenues;
 use crate::medias::{Analyse, Medias};
+use crate::reperes::repere;
 use crate::sources::Trace;
 use crate::travaux::Suivi;
 use crate::Regie;
 use regie_formats::{CodeErreur, Erreur, EtatTravail, Evenement, GenreTravail, Id, Travail};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 struct Mesure {
@@ -48,12 +50,42 @@ pub(crate) fn analyser(regie: &Regie, video: Id) -> Result<Travail, Erreur> {
 /// Rien si ce fichier est déjà mesuré, en train de l'être, ou si sa mesure a été arrêtée ou ratée.
 pub(super) fn lancer(regie: &Regie, examen: Examen<'_>, chemin: PathBuf, trace: Trace) -> Result<Option<Travail>, Erreur> {
     let (medias, cle, video) = (&regie.medias, Medias::cle_d_analyse(&chemin, trace), examen.fiche.id.clone());
-    let Some(racine) = examen.racine.filter(|_| regie.analyses.sort(medias, &cle).is_none()) else { return Ok(None) };
+    let Some(origine) = origine(examen).filter(|_| regie.analyses.sort(medias, &cle, repere(&chemin).ok().as_ref()).is_none()) else { return Ok(None) };
     medias.programmes.ffmpeg().and(medias.programmes.ffprobe())?;
     let Some(place) = regie.analyses.reserver(&cle) else { return Ok(None) };
-    let origine = Origine { atelier: examen.regles.racine.clone(), racine: racine.to_owned(), video: video.clone() };
     let mesure = Mesure { etat: Arc::clone(&regie.etat), donnees: regie.lieux.donnees.clone(), annonces: Arc::clone(&regie.annonces), medias: Arc::clone(medias), origine, chemin, trace, place: Some(place) };
     regie.travaux.lancer(GenreTravail::Analyser, Some(video), None, move |suivi| mesure.faire(suivi).map(|()| None)).map(Some)
+}
+
+fn origine(examen: Examen<'_>) -> Option<Origine> {
+    Some(Origine { atelier: examen.regles.racine.clone(), racine: examen.racine?.to_owned(), video: examen.fiche.id.clone() })
+}
+
+/// Les erreurs revenues ne sont pas un geste : rien à annuler.
+fn noter(etat: &Mutex<Etat>, donnees: &Path, origine: &Origine, revenues: Vec<Id>) -> Result<(), Erreur> {
+    origine.rouvrir(etat, donnees, |atelier: &mut Atelier| {
+        let mut fiche = atelier.video(&origine.video)?.clone();
+        noter_revenues(&mut fiche, &atelier.fiche.lecons, revenues);
+        if fiche == *atelier.video(&origine.video)? {
+            return Ok(());
+        }
+        noter_reperes(atelier, vec![Changement::Fiche(origine.video.clone(), Some(Box::new(fiche)))])
+    })
+}
+
+/// À l'ouverture d'une vidéo déjà mesurée : une erreur écrite, un compte ou un réglage changé depuis, et d'autres y reviennent.
+pub(super) fn retrouver(regie: &Regie, examen: Examen<'_>, faits: &Faits<'_>) {
+    if faits.vu.faite.is_none() {
+        return;
+    }
+    let nouvelles: Vec<Id> = revenues(faits).into_iter().filter(|id| !examen.fiche.lecons_vues.contains(id)).collect();
+    let Some(origine) = origine(examen).filter(|_| !nouvelles.is_empty()) else { return };
+    let notees = noter(&regie.etat, &regie.lieux.donnees, &origine, nouvelles);
+    if notees.is_ok() {
+        regie.annonces.dire(Evenement::Videos { videos: Some(vec![origine.video]) });
+    }
+    // Une fiche qui ne s'écrit pas n'empêche pas de regarder la vidéo : la prochaine ouverture recommence.
+    ranger_plus_tard(notees);
 }
 
 impl Mesure {
@@ -70,26 +102,16 @@ impl Mesure {
         let faite = mesuree?;
         let son = faite.son.map_or_else(|| "sans son".into(), |s| format!("{:.1} LUFS, {:.1} dB", s.lufs, s.crete_db));
         suivi.noter("video_mesuree", format!("{:.1} s, {son}, {} passages figés", faite.mesures.duree_s, faite.figes.len()));
-        self.noter(faite)
+        self.relever(faite)
     }
 
-    /// Les erreurs revenues ne sont pas un geste : rien à annuler.
-    fn noter(&self, faite: Arc<Analyse>) -> Result<(), Erreur> {
-        let video = &self.origine.video;
-        let releve = Releve::lire(&self.etat, &self.donnees, &self.medias.cache, video)?;
+    fn relever(&self, faite: Arc<Analyse>) -> Result<(), Erreur> {
+        let releve = Releve::lire(&self.etat, &self.donnees, &self.medias.cache, &self.origine.video)?;
         // Une autre version est là depuis : elle aura sa propre mesure.
         if trouver(releve.examen()).ok() != Some((self.chemin.clone(), self.trace)) {
             return Ok(());
         }
-        let revenues = revenues(&Faits::lire(releve.examen(), Vu::mesure(faite)));
-        self.origine.rouvrir(&self.etat, &self.donnees, |atelier: &mut Atelier| {
-            let mut fiche = atelier.video(video)?.clone();
-            noter_revenues(&mut fiche, &atelier.fiche.lecons, revenues);
-            if fiche == *atelier.video(video)? {
-                return Ok(());
-            }
-            noter_reperes(atelier, vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))])
-        })
+        noter(&self.etat, &self.donnees, &self.origine, revenues(&Faits::lire(releve.examen(), Vu::mesure(faite))))
     }
 }
 

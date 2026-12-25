@@ -43,8 +43,7 @@ fn nom(sujet: &Sujet) -> &'static str {
 }
 
 /// `None` : le point est déjà bon, il n'y a rien à écarter. `vu` : ce sur quoi il portait quand la personne l'a regardé.
-fn decider(regie: &Regie, video: &Id, sujet: &Sujet, verdict: Verdict, vu: Option<String>, raison: Option<String>) -> Result<Option<Decision>, Erreur> {
-    let releve = Releve::en_cours(regie, video)?;
+fn decider(regie: &Regie, releve: &Releve, sujet: &Sujet, verdict: Verdict, vu: Option<String>, raison: Option<String>) -> Result<Option<Decision>, Erreur> {
     let faits = Faits::lire(releve.examen(), regarder(regie, releve.examen(), false));
     let point = points(&faits, &viser(&faits.regles.comptes, &faits.fiche.controle)).into_iter().find(|p| p.sujet == *sujet);
     let point = point.ok_or_else(change_ailleurs)?;
@@ -59,9 +58,10 @@ fn decider(regie: &Regie, video: &Id, sujet: &Sujet, verdict: Verdict, vu: Optio
 }
 
 pub(crate) fn juger(regie: &Regie, video: Id, sujet: Sujet, verdict: Option<Verdict>, vu: Option<String>, raison: Option<String>) -> Result<Fait, Erreur> {
+    let releve = Releve::en_cours(regie, &video)?;
     let decidee = match verdict {
         None => None,
-        Some(verdict) => match decider(regie, &video, &sujet, verdict, vu, raison)? {
+        Some(verdict) => match decider(regie, &releve, &sujet, verdict, vu, raison)? {
             None => return Ok(Fait { action: None }),
             decidee => decidee,
         },
