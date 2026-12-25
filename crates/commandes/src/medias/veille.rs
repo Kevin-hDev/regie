@@ -88,6 +88,11 @@ impl Medias {
             Some(trace) if trace != vue => memoire.regards.revoir(chemin, trace, true, videos.clone()),
             // Déjà mesuré, et illisible : on attend de voir s'il change, sans le remesurer.
             Some(trace) if memoire.connues.trouver(&cle(connues::RECETTE, chemin, trace.octets, trace.modifie)).is_some() => memoire.regards.revoir(chemin, trace, en_ecriture, videos.clone()),
+            // Mesures arrêtées par l'utilisateur : ne plus le surveiller, pour qu'il soit redemandé après la relecture.
+            Some(_) if memoire.file.en_pause => {
+                memoire.regards.oublier(chemin);
+                en_ecriture
+            }
             Some(_) => {
                 memoire.file.ajouter(chemin.to_owned(), videos.clone(), true);
                 false
@@ -96,5 +101,34 @@ impl Medias {
         if change {
             memoire.veille.annoncer(videos);
         }
+    }
+}
+
+#[cfg(test)]
+mod essais {
+    use super::*;
+
+    /// L'utilisateur arrête les mesures pendant qu'un fichier tout frais attend son second regard.
+    #[test]
+    fn en_pause_un_second_regard_ne_relance_rien_et_n_oublie_personne() {
+        let banc = crate::essais::Banc::nu();
+        let medias = &banc.regie.medias;
+        let chemin = banc.chemin("film.mp4");
+        std::fs::write(&chemin, "x").unwrap();
+        let vue = Trace::new(&chemin.metadata().unwrap());
+        {
+            let mut memoire = medias.memoire();
+            memoire.file.en_pause = true;
+            memoire.regards.revoir(&chemin, vue, false, BTreeSet::from([crate::horloge::nouvel_id()]));
+        }
+        medias.veiller();
+        let debut = Instant::now();
+        while medias.memoire().veille.active {
+            assert!(debut.elapsed().as_secs() < 5, "la veille ne finit pas");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(medias.travaux.liste().len(), 0);
+        // Plus surveillé : la prochaine demande, après une relecture, le remettra à mesurer.
+        assert_eq!(medias.memoire().regards.etat(&chemin, vue), None);
     }
 }

@@ -74,8 +74,8 @@ test('ce qui disparaît sous le clavier le passe à son voisin', async ({ page, 
 	await bouton(page, 'Retirer Films de Régie').press('Enter');
 	await expect(bouton(page, 'Retirer Films de Régie')).toHaveCount(0);
 	await expect(page.getByRole('region', { name: 'Mes dossiers de vidéos' }).locator(':focus')).toHaveCount(1);
-	const annuler = page.getByRole('region', { name: 'Historique' }).getByRole('button', { name: /^Annuler/ });
-	await annuler.first().press('Enter');
+	const annuler = page.getByRole('region', { name: 'Historique' }).getByRole('button', { name: /^Annuler.*Dossier de vidéos retiré/ });
+	await annuler.press('Enter');
 	await expect(bouton(page, 'Retirer Films de Régie')).toHaveCount(1);
 	// Rien d'autre à annuler juste à côté : le clavier reste dans l'écran.
 	await expect(page.locator('main:focus, main :focus')).toHaveCount(1);
