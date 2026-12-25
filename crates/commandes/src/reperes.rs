@@ -22,3 +22,8 @@ pub(crate) fn repere(chemin: &Path) -> std::io::Result<Repere> {
     }
     Ok(Repere { octets, bouts: empreinte(&bouts) })
 }
+
+/// Un fichier qu'on n'a pas pu lire : il garde sa taille, et ne ressemblera jamais à un autre.
+pub(crate) fn inconnu(octets: u64) -> Repere {
+    Repere { octets, bouts: String::new() }
+}

@@ -30,6 +30,23 @@ impl Sources {
     }
 }
 
+/// Où est chaque source, cherchée une seule fois sur le disque : pour une action qui regarde mille vidéos.
+pub(crate) struct Racines {
+    sources: Sources,
+    trouvees: BTreeMap<Id, Option<PathBuf>>,
+}
+
+impl Racines {
+    pub(crate) fn new(sources: Sources) -> Self {
+        Self { sources, trouvees: BTreeMap::new() }
+    }
+
+    pub(crate) fn de(&mut self, source: &Id) -> Option<&Path> {
+        let Self { sources, trouvees } = self;
+        trouvees.entry(source.clone()).or_insert_with(|| sources.racine(source).ok()).as_deref()
+    }
+}
+
 impl Etat {
     pub(crate) fn sources(&self) -> Sources {
         Sources(self.reglages.sources.clone())

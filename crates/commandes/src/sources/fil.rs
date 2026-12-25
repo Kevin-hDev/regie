@@ -1,0 +1,120 @@
+//! Garder le fil d'une fiche quand ses fichiers changent de nom ou de place : par le chemin, puis par le repère.
+use super::rapprocher::Rapproche;
+use super::releve::Fichier;
+use super::reperes::Reperes;
+use super::terrain::{Place, Terrain};
+use crate::horloge::instant;
+use crate::reconnaitre::compose;
+use regie_formats::{Decoupe, Fiche, Piece, Repere, Role};
+use std::borrow::Cow;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::time::SystemTime;
+
+type Noms<'n> = HashSet<Cow<'n, str>>;
+
+/// Un fichier que sa fiche ne trouve plus à son chemin.
+struct Perdu<'f> {
+    fiche: usize,
+    chemin: &'f str,
+    repere: &'f Repere,
+}
+
+/// La fiche et le chemin qu'elle a noté, puis le fichier qui y répond.
+type Retrouve<'f, 't> = ((usize, &'f str), &'t Fichier);
+
+/// Un repère ne désigne un fichier que s'il n'y en a qu'un sur le disque, et que personne d'autre ne le réclame.
+fn par_repere<'f, 't>(perdus: &[Perdu<'f>], terrain: &Terrain<'t>, reperes: &mut Reperes, pris: &Noms<'_>) -> HashMap<(usize, &'f str), &'t Fichier> {
+    let mut reclames: HashMap<&str, Vec<Retrouve<'f, 't>>> = HashMap::new();
+    // Tous les fichiers vides se ressemblent, et un repère inconnu ne ressemble à rien.
+    for perdu in perdus.iter().filter(|p| p.repere.octets > 0 && !p.repere.bouts.is_empty()) {
+        let pareils: Vec<&'t Fichier> = terrain.de_taille(perdu.repere.octets).iter().copied().filter(|f| reperes.de(f).as_ref() == Some(perdu.repere)).collect();
+        if let [seul] = pareils[..] {
+            if !pris.contains(&compose(&seul.chemin)) {
+                reclames.entry(&seul.chemin).or_default().push(((perdu.fiche, perdu.chemin), seul));
+            }
+        }
+    }
+    reclames.into_values().filter(|qui| qui.len() == 1).flatten().collect()
+}
+
+/// Le dossier d'une fiche a changé de nom si tout ce qu'on a retrouvé est dans un même sous-dossier, qui n'est à personne.
+fn dossier_renomme<'t>(trouves: &HashMap<&str, &'t Fichier>, occupes: &Noms<'_>) -> Option<&'t str> {
+    let mut tetes = trouves.values().filter_map(|f| f.chemin.split_once('/').map(|(tete, _)| tete));
+    let tete = tetes.next()?;
+    (tetes.all(|autre| autre == tete) && !occupes.contains(&compose(tete))).then_some(tete)
+}
+
+/// Un fichier là où on l'attend : son repère est repris s'il a pu changer.
+// ponytail: réécrit à la même taille juste avant une retouche de la fiche, il garde son vieux repère ; noter la date du fichier dans la fiche si cela gêne.
+fn rafraichir(piece: &mut Piece, fichier: &Fichier, fiche_du: Option<SystemTime>, reperes: &mut Reperes) {
+    piece.chemin.clone_from(&fichier.chemin);
+    let douteux = piece.repere.octets != fichier.octets || piece.repere.bouts.is_empty() || fiche_du.is_none_or(|le| fichier.modifie > le);
+    if douteux {
+        if let Some(repere) = reperes.de(fichier) {
+            piece.repere = repere;
+        }
+    }
+}
+
+/// Les fiches, dans le même ordre, avec leurs chemins d'aujourd'hui. Un fichier absent reste noté tel quel.
+pub(super) fn suivre(fiches: &[&Fiche], decoupe: Decoupe, terrain: &Terrain<'_>, reperes: &mut Reperes, rendu: &mut Rapproche) -> Vec<Fiche> {
+    let mut places: HashMap<&str, Place<'_>> = HashMap::new();
+    let mut perdus = Vec::new();
+    for (rang, fiche) in fiches.iter().enumerate() {
+        let distinctes: BTreeMap<&str, &Repere> = fiche.pieces.values().map(|p| (p.chemin.as_str(), &p.repere)).collect();
+        for (chemin, repere) in distinctes {
+            match places.entry(chemin).or_insert_with(|| terrain.place(chemin)) {
+                Place::Absente => perdus.push(Perdu { fiche: rang, chemin, repere }),
+                _ => rendu.presents += 1,
+            }
+        }
+    }
+    let pris: Noms<'_> = places.iter().filter_map(|(chemin, place)| match place {
+        Place::Relevee(fichier) => Some(compose(&fichier.chemin)),
+        Place::HorsReleve => Some(compose(chemin)),
+        Place::Absente => None,
+    }).collect();
+    let retrouves = par_repere(&perdus, terrain, reperes, &pris);
+    let mut occupes: Noms<'_> = fiches.iter().filter_map(|f| terrain.dossier(&f.dossier)).map(compose).collect();
+    let mut absents: HashMap<usize, Vec<&str>> = HashMap::new();
+    perdus.iter().for_each(|p| absents.entry(p.fiche).or_default().push(p.chemin));
+
+    let mut suivies = Vec::with_capacity(fiches.len());
+    for (rang, avant) in fiches.iter().enumerate() {
+        let mut fiche = (*avant).clone();
+        let absents = absents.get(&rang).map_or(&[][..], Vec::as_slice);
+        let mut ailleurs: HashMap<&str, &Fichier> = absents.iter().filter_map(|c| Some((*c, *retrouves.get(&(rang, *c))?))).collect();
+        if decoupe == Decoupe::Dossier && !fiche.dossier.is_empty() {
+            if let Some(ecrit) = terrain.dossier(&avant.dossier) {
+                ecrit.clone_into(&mut fiche.dossier);
+            } else if let Some(neuf) = dossier_renomme(&ailleurs, &occupes) {
+                // Le reste du dossier a suivi, même ce que son repère ne suffit pas à reconnaître.
+                for chemin in absents {
+                    let reste = chemin.strip_prefix(avant.dossier.as_str()).filter(|r| r.starts_with('/'));
+                    if let Some(fichier) = reste.and_then(|r| terrain.fichier(&format!("{neuf}{r}"))) {
+                        ailleurs.entry(chemin).or_insert(fichier);
+                    }
+                }
+                occupes.insert(compose(neuf));
+                neuf.clone_into(&mut fiche.dossier);
+            }
+        }
+        rendu.retrouvees += ailleurs.len() as u32;
+        rendu.presents += ailleurs.len() as u32;
+        rendu.introuvables += (absents.len() - ailleurs.len()) as u32;
+        let fiche_du = instant(&avant.modifiee_le);
+        for (role, piece) in &mut fiche.pieces {
+            let en_place = || match places.get(piece.chemin.as_str()) {
+                Some(Place::Relevee(fichier)) => Some(*fichier),
+                _ => None,
+            };
+            let Some(fichier) = ailleurs.get(piece.chemin.as_str()).copied().or_else(en_place) else { continue };
+            if decoupe == Decoupe::Fichier && *role == Role::Regarder {
+                fichier.parent().clone_into(&mut fiche.dossier);
+            }
+            rafraichir(piece, fichier, fiche_du, reperes);
+        }
+        suivies.push(fiche);
+    }
+    suivies
+}

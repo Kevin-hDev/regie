@@ -1,0 +1,118 @@
+//! Un fichier copié en entier sous un nom caché, puis posé sous le premier nom libre : jamais d'incomplet, jamais d'écrasé.
+use super::dans_le_nuage;
+use super::releve::Trace;
+use crate::ecriture::{pas, remettre_au_disque, retirer_temporaire};
+use crate::erreurs::{disque, fichier_introuvable, refus};
+use crate::reconnaitre::genre;
+use regie_formats::bornes::{DEPOT_FICHIERS, VIDEOS_MAX};
+use regie_formats::{CodeErreur, Erreur, Genre};
+use std::fs::{self, File};
+use std::io::{self, ErrorKind, Read, Write};
+use std::path::{Path, PathBuf};
+
+const MORCEAU: usize = 1024 * 1024;
+
+pub(super) struct Depart {
+    chemin: PathBuf,
+    nom: String,
+    pub trace: Trace,
+}
+
+/// Ce que la copie a posé dans `Videos/`, repris si elle ne va pas au bout.
+#[derive(Default)]
+pub(super) struct Posees(pub Vec<PathBuf>);
+
+impl Drop for Posees {
+    fn drop(&mut self) {
+        self.0.iter().for_each(|p| retirer_temporaire(p));
+    }
+}
+
+/// Les vidéos et les sons parmi ce qu'on dépose. Une image ou un texte déposé avec eux ne fait pas une vidéo : laissé.
+pub(super) fn departs(mut chemins: Vec<PathBuf>) -> Result<Vec<Depart>, Erreur> {
+    chemins.sort();
+    chemins.dedup();
+    let mut departs = Vec::with_capacity(chemins.len());
+    for chemin in chemins.into_iter().filter(|c| matches!(genre(c), Genre::Video | Genre::Son)) {
+        let infos = chemin.metadata().map_err(|_| fichier_introuvable())?;
+        if !infos.is_file() {
+            continue;
+        }
+        if dans_le_nuage(&infos) {
+            return Err(refus(CodeErreur::FichierIllisible, "Un de ces fichiers est resté en ligne. Télécharge-le sur cet ordinateur, puis recommence."));
+        }
+        // Un point en tête cacherait la copie, et Régie ne la retrouverait plus.
+        let nom = chemin.file_name().and_then(|n| n.to_str()).map(|n| n.trim_start_matches('.').to_owned()).ok_or_else(fichier_introuvable)?;
+        departs.push(Depart { nom, trace: Trace::new(&infos), chemin });
+    }
+    if departs.is_empty() {
+        return Err(refus(CodeErreur::DemandeInvalide, "Il n'y a ni vidéo ni son à copier. Dépose des fichiers vidéo, ou ajoute leur dossier."));
+    }
+    Ok(departs)
+}
+
+/// `avancer` reçoit les octets de chaque morceau, et arrête tout s'il refuse.
+pub(super) fn dupliquer(depart: &Depart, a_cote: &Path, mut avancer: impl FnMut(u64) -> Result<(), Erreur>) -> Result<(), Erreur> {
+    let mut source = File::open(&depart.chemin).map_err(disque)?;
+    let mut copie = File::create_new(a_cote).map_err(disque)?;
+    let mut morceau = vec![0; MORCEAU];
+    let mut octets = 0;
+    loop {
+        let lus = source.read(&mut morceau).map_err(disque)?;
+        if lus == 0 {
+            break;
+        }
+        copie.write_all(&morceau[..lus]).and_then(|()| pas()).map_err(disque)?;
+        octets += lus as u64;
+        avancer(lus as u64)?;
+    }
+    let apres = Trace::new(&source.metadata().map_err(disque)?);
+    if apres != depart.trace || octets != depart.trace.octets {
+        return Err(refus(CodeErreur::ChangeAilleurs, "Un de ces fichiers a changé pendant la copie. Recommence quand son export est fini."));
+    }
+    remettre_au_disque(&copie).map_err(disque)
+}
+
+/// Donne à la copie le premier nom libre : « film.mp4 », « film 2.mp4 »…
+pub(super) fn nommer(depart: &Depart, a_cote: &Path, dossier: &Path) -> io::Result<PathBuf> {
+    // La date d'origine dit quel export est le plus récent. Seulement maintenant : un temporaire à la date ancienne
+    // passerait pour un reste abandonné, sur un autre ordinateur qui partage ce dossier.
+    File::options().write(true).open(a_cote)?.set_modified(depart.trace.modifie)?;
+    let nom = &depart.nom;
+    let (souche, extension) = nom.rsplit_once('.').unwrap_or((nom, ""));
+    let premier = std::iter::once(nom.clone());
+    for essai in premier.chain((2..).map(|n| format!("{souche} {n}.{extension}"))).take(VIDEOS_MAX + DEPOT_FICHIERS) {
+        let place = dossier.join(essai);
+        // Un second nom pour le même fichier : refusé si la place est prise, là où un renommage l'écraserait.
+        match fs::hard_link(a_cote, &place) {
+            Ok(()) => {
+                retirer_temporaire(a_cote);
+                return Ok(place);
+            }
+            Err(_) if place.symlink_metadata().is_ok() => {}
+            // Clé USB, disque réseau : pas de second nom possible.
+            Err(_) => return fs::rename(a_cote, &place).map(|()| place),
+        }
+    }
+    Err(ErrorKind::AlreadyExists.into())
+}
+
+#[cfg(test)]
+mod essais {
+    use super::*;
+    use std::time::{Duration, SystemTime};
+
+    #[test]
+    fn la_copie_ne_prend_la_date_d_origine_qu_avec_son_nom() {
+        let dossier = tempfile::tempdir().unwrap();
+        let (chemin, a_cote) = (dossier.path().join("a.mp4"), dossier.path().join(".x.regie-tmp"));
+        fs::write(&chemin, "a").unwrap();
+        let ancienne = SystemTime::now() - Duration::from_secs(48 * 3600);
+        File::options().write(true).open(&chemin).unwrap().set_modified(ancienne).unwrap();
+        let depart = departs(vec![chemin]).unwrap().remove(0);
+        dupliquer(&depart, &a_cote, |_| Ok(())).unwrap();
+        crate::ecriture::effacer_les_restes(dossier.path()).unwrap();
+        let posee = nommer(&depart, &a_cote, dossier.path()).unwrap();
+        assert!(posee.ends_with("a 2.mp4") && posee.metadata().unwrap().modified().unwrap() == depart.trace.modifie && !a_cote.exists());
+    }
+}

@@ -2,7 +2,7 @@
 use crate::erreurs::{change_ailleurs, disque, trop_recent};
 use crate::fusion::fusionner;
 use crate::horloge::maintenant;
-use crate::reperes::empreinte;
+use crate::reperes::{empreinte, inconnu};
 use regie_formats::bornes::VIDEOS_MAX;
 use regie_formats::{CodeErreur, Erreur, Fiche, Id, VERSION_FICHE};
 use std::collections::BTreeMap;
@@ -94,8 +94,10 @@ pub(crate) fn noms(dossier: &Path) -> Result<Vec<String>, Erreur> {
 }
 
 /// L'empreinte du contenu, sans le numéro ni la date d'écriture : annuler rend le même état sous un autre numéro.
+/// Sans les repères non plus : une relecture les reprend, et cela n'empêche pas d'annuler ce qui précède.
 pub(crate) fn trace(fiche: &Fiche) -> Result<String, Erreur> {
-    let nue = Fiche { revision: 0, modifiee_le: String::new(), ..fiche.clone() };
+    let mut nue = Fiche { revision: 0, modifiee_le: String::new(), ..fiche.clone() };
+    nue.pieces.values_mut().for_each(|p| p.repere = inconnu(0));
     serde_json::to_vec(&nue).map(|o| empreinte(&o)).map_err(|e| disque(e.into()))
 }
 

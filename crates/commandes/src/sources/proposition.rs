@@ -1,0 +1,85 @@
+//! Découper un relevé en vidéos, et choisir d'office la façon de le faire.
+use super::releve::{Fichier, Releve};
+use crate::reconnaitre::{compose, roles, titre};
+use regie_formats::bornes::VIDEOS_MAX;
+use regie_formats::{Decoupe, Genre, Proposition, Role, VideoProposee};
+use std::collections::BTreeMap;
+
+/// Au-delà, un sous-dossier range des vidéos ; en dessous, c'est une vidéo et ses exports.
+const PEU: usize = 12;
+
+/// Une vidéo du relevé.
+pub(crate) struct Unite<'a> {
+    pub dossier: &'a str,
+    pub titre: String,
+    pub pieces: BTreeMap<Role, &'a Fichier>,
+    /// Tout ce que contient son sous-dossier, ou le seul fichier qu'elle est.
+    pub fichiers: Vec<&'a Fichier>,
+}
+
+/// Le sous-dossier de la source où est le fichier ; `None` s'il est posé à la racine.
+fn sous_dossier(fichier: &Fichier) -> Option<&str> {
+    fichier.chemin.split_once('/').map(|(tete, _)| tete)
+}
+
+fn par_sous_dossier(releve: &Releve) -> BTreeMap<&str, Vec<&Fichier>> {
+    let mut groupes: BTreeMap<&str, Vec<&Fichier>> = BTreeMap::new();
+    for fichier in &releve.fichiers {
+        if let Some(dossier) = sous_dossier(fichier) {
+            groupes.entry(dossier).or_default().push(fichier);
+        }
+    }
+    groupes
+}
+
+/// Par dossier si plus de la moitié des vidéos sont dans des sous-dossiers qui en ont 12 au plus, sinon par fichier.
+/// Les sons ne comptent que s'il n'y a aucune vidéo : ce sont d'ordinaire des musiques et des voix.
+pub(crate) fn decoupe_d_office(releve: &Releve) -> Decoupe {
+    let genre = if a_des_videos(releve) { Genre::Video } else { Genre::Son };
+    let combien = |fichiers: &mut dyn Iterator<Item = &Fichier>| fichiers.filter(|f| f.genre == genre).count();
+    let total = combien(&mut releve.fichiers.iter());
+    let rangees: usize = par_sous_dossier(releve).into_values().map(|g| combien(&mut g.into_iter())).filter(|&n| n <= PEU).sum();
+    if 2 * rangees > total { Decoupe::Dossier } else { Decoupe::Fichier }
+}
+
+pub(crate) fn a_des_videos(releve: &Releve) -> bool {
+    releve.fichiers.iter().any(|f| f.genre == Genre::Video)
+}
+
+/// `sons` : par fichier, un son est aussi une vidéo (une source de podcasts).
+pub(crate) fn unites(releve: &Releve, decoupe: Decoupe, sons: bool) -> Vec<Unite<'_>> {
+    match decoupe {
+        Decoupe::Dossier => par_sous_dossier(releve)
+            .into_iter()
+            .filter(|(_, fichiers)| fichiers.iter().any(|f| f.media()))
+            .map(|(dossier, fichiers)| Unite { dossier, titre: titre(dossier), pieces: roles(&fichiers), fichiers })
+            .collect(),
+        Decoupe::Fichier => {
+            let retenus = releve.fichiers.iter().filter(|f| f.genre == Genre::Video || sons && f.genre == Genre::Son);
+            retenus.map(|f| Unite { dossier: f.parent(), titre: titre(f.souche()), pieces: BTreeMap::from([(Role::Regarder, f)]), fichiers: vec![f] }).collect()
+        }
+    }
+}
+
+/// Vidéos et sons que cette façon de lire laisse de côté.
+fn laisses(releve: &Releve, decoupe: Decoupe, sons: bool) -> u32 {
+    let laisse = |f: &&Fichier| match decoupe {
+        Decoupe::Dossier => sous_dossier(f).is_none() && f.media(),
+        Decoupe::Fichier => !sons && f.genre == Genre::Son,
+    };
+    releve.fichiers.iter().filter(laisse).count() as u32
+}
+
+pub(crate) fn proposer(nom: String, lieu: String, releve: &Releve, voulue: Option<Decoupe>) -> Proposition {
+    let decoupe = voulue.unwrap_or_else(|| decoupe_d_office(releve));
+    let sons = !a_des_videos(releve);
+    let trouvees = unites(releve, decoupe, sons);
+    let tronque = releve.tronque || trouvees.len() > VIDEOS_MAX;
+    let videos = trouvees.into_iter().take(VIDEOS_MAX).map(|u| VideoProposee {
+        titre: u.titre,
+        dossier: u.dossier.to_owned(),
+        pieces: u.pieces.into_iter().map(|(role, f)| (role, f.chemin.clone())).collect(),
+        fichiers: u.fichiers.len() as u32,
+    });
+    Proposition { nom: compose(&nom).into_owned(), lieu, decoupe, videos: videos.collect(), laisses: laisses(releve, decoupe, sons), tronque }
+}

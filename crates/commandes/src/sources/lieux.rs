@@ -1,0 +1,85 @@
+//! Où une source peut être, et où chacune est sur cet ordinateur.
+use crate::atelier::Atelier;
+use crate::erreurs::{disque, refus};
+use crate::etat::Etat;
+use crate::reglages::ecrire_reglages;
+use regie_formats::bornes::SOURCES_MAX;
+use regie_formats::{CodeErreur, Erreur, Id};
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
+
+/// Les emplacements de sources retirées restent notés pour l'annulation, jusqu'à ce nombre en tout.
+const EMPLACEMENTS_MAX: usize = 10 * SOURCES_MAX;
+
+/// Le dossier où Régie copie ce qu'on lui dépose, dans l'atelier.
+pub(super) const VIDEOS: &str = "Videos";
+
+fn invalide(message: &str) -> Erreur {
+    refus(CodeErreur::DemandeInvalide, message)
+}
+
+/// Un relevé ne descend pas dans un atelier : la source du dehors et celle du dedans ne se mêlent pas.
+fn separes(dehors: &Path, dedans: &Path) -> bool {
+    dedans.ancestors().take_while(|d| *d != dehors).any(|d| d.join("atelier.json").is_file())
+}
+
+/// L'emplacement réel d'un dossier que l'utilisateur vient de choisir, s'il peut devenir une source.
+/// `sauf` : la source qu'on déplace, qui ne se gêne pas elle-même.
+pub(super) fn verifier(etat: &mut Etat, donnees: &Path, lieu: &str, sauf: Option<&Id>) -> Result<PathBuf, Erreur> {
+    let racine = etat.autorisations.exiger(lieu)?.canonicalize().map_err(|panne| match panne.kind() {
+        ErrorKind::NotFound => refus(CodeErreur::SourceAbsente, "Ce dossier n'est plus là. Branche le disque, ou choisis un autre dossier."),
+        _ => disque(panne),
+    })?;
+    if !racine.is_dir() {
+        return Err(invalide("Ce n'est pas un dossier. Choisis le dossier qui contient tes vidéos."));
+    }
+    if racine.join("atelier.json").is_file() {
+        return Err(invalide("C'est un dossier de Régie : tes vidéos n'y sont pas. Choisis le dossier qui les contient."));
+    }
+    let emplacements = etat.reglages.sources.clone();
+    let atelier = match etat.atelier(donnees) {
+        Ok(atelier) => atelier,
+        // Au premier lancement, on regarde un dossier avant d'avoir un atelier.
+        Err(e) if e.code == CodeErreur::PasDAtelier => return Ok(racine),
+        Err(e) => return Err(e),
+    };
+    if racine.starts_with(&atelier.racine) && !racine.starts_with(atelier.racine.join(VIDEOS)) {
+        return Err(invalide("Ce dossier est à l'intérieur de celui de Régie. Choisis le dossier qui contient tes vidéos."));
+    }
+    for source in atelier.fiche.sources.iter().filter(|s| Some(&s.id) != sauf) {
+        let Some(la) = emplacements.get(&source.id).map(PathBuf::from) else { continue };
+        // Débranchée, elle garde sa place : on compare alors ce qui est noté.
+        let la = la.canonicalize().unwrap_or(la);
+        if racine == la {
+            return Err(invalide(&format!("Ce dossier est déjà suivi, sous le nom « {} ».", source.nom)));
+        }
+        if racine.starts_with(&la) && !separes(&la, &racine) {
+            return Err(invalide(&format!("Ce dossier est à l'intérieur de « {} », déjà suivi : ses vidéos y sont déjà.", source.nom)));
+        }
+        if la.starts_with(&racine) && !separes(&racine, &la) {
+            return Err(invalide(&format!("Ce dossier contient « {} », déjà suivi. Retire d'abord celui-ci, ou choisis un autre dossier.", source.nom)));
+        }
+    }
+    Ok(racine)
+}
+
+/// Noté avant que l'atelier connaisse la source : coupé entre les deux, il ne reste qu'un emplacement sans effet.
+pub(super) fn noter(etat: &mut Etat, donnees: &Path, source: &Id, racine: &Path) -> Result<(), Erreur> {
+    let lieu = racine.to_str().ok_or_else(|| disque(ErrorKind::InvalidData.into()))?;
+    let connues: Vec<Id> = etat.atelier(donnees)?.fiche.sources.iter().map(|s| s.id.clone()).collect();
+    let mut reglages = etat.reglages.clone();
+    if reglages.sources.len() >= EMPLACEMENTS_MAX {
+        reglages.sources.retain(|id, _| connues.contains(id));
+    }
+    reglages.sources.insert(source.clone(), lieu.to_owned());
+    ecrire_reglages(donnees, &reglages)?;
+    etat.reglages = reglages;
+    Ok(())
+}
+
+pub(super) fn place_pour_une_source(atelier: &Atelier) -> Result<(), Erreur> {
+    if atelier.fiche.sources.len() >= SOURCES_MAX {
+        return Err(refus(CodeErreur::Plein, &format!("Régie suit {SOURCES_MAX} dossiers au plus. Retires-en un, puis recommence.")));
+    }
+    Ok(())
+}

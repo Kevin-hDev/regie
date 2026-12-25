@@ -1,0 +1,105 @@
+//! Retrouver une vidéo par son titre, ou par une phrase de son script ou de sa légende. Sans accents ni majuscules.
+use crate::etat::Racines;
+use crate::reconnaitre::plier;
+use crate::sources::dans_le_nuage;
+use crate::textes::{codage::decoder, est_texte};
+use crate::Regie;
+use regie_formats::bornes::TROUVAILLES_MAX;
+use regie_formats::{Erreur, Fiche, Role, Trouvaille};
+use std::fs::File;
+use std::io::Read;
+use std::ops::Range;
+
+/// Un script tient en quelques pages ; au-delà c'est un journal ou un export, long à lire pour rien.
+const TEXTE_MAX: u64 = 2 * 1024 * 1024;
+const AVANT: usize = 40;
+const APRES: usize = 120;
+
+fn plie(texte: &str) -> String {
+    let mut rendu = String::with_capacity(texte.len());
+    texte.chars().for_each(|c| plier(c, |p| rendu.push(p)));
+    rendu
+}
+
+/// Où `aiguille`, déjà pliée, se trouve dans le texte tel qu'il est écrit.
+fn passage(texte: &str, aiguille: &str) -> Option<Range<usize>> {
+    let debut = plie(texte).find(aiguille)?;
+    let fin = debut + aiguille.len();
+    let (mut lus, mut passage) = (0, None);
+    for (ou, c) in texte.char_indices() {
+        let avant = lus;
+        plier(c, |p| lus += p.len_utf8());
+        if lus > debut && avant < fin {
+            passage.get_or_insert(ou..ou).end = ou + c.len_utf8();
+        }
+    }
+    passage
+}
+
+/// Le passage et ce qui l'entoure, sur une ligne.
+fn extrait(texte: &str, passage: Range<usize>) -> String {
+    let (tete, suite) = (&texte[..passage.start], &texte[passage.start..]);
+    let debut = tete.char_indices().rev().nth(AVANT - 1).map_or(0, |(ou, _)| ou);
+    let longueur = texte[passage].chars().count() + APRES;
+    let fin = suite.char_indices().nth(longueur).map_or(suite.len(), |(ou, _)| ou);
+    let ligne = [&tete[debut..], &suite[..fin]].concat().split_whitespace().collect::<Vec<_>>().join(" ");
+    format!("{}{ligne}{}", if debut > 0 { "…" } else { "" }, if fin < suite.len() { "…" } else { "" })
+}
+
+/// `None` : parti, resté en ligne, trop gros, ou pas un texte. La recherche passe au suivant.
+fn lire(racines: &mut Racines, fiche: &Fiche, chemin: &str) -> Option<String> {
+    let fichier = crate::chemins::resoudre_dans(racines.de(&fiche.source)?, chemin).ok()?;
+    let infos = fichier.metadata().ok()?;
+    if !est_texte(&fichier) || !infos.is_file() || infos.len() > TEXTE_MAX || dans_le_nuage(&infos) {
+        return None;
+    }
+    let mut octets = Vec::new();
+    File::open(&fichier).ok()?.take(TEXTE_MAX).read_to_end(&mut octets).ok()?;
+    Some(decoder(&octets).contenu)
+}
+
+// ponytail: relit les textes à chaque recherche ; un index quand des milliers de scripts la rendront lente.
+pub(crate) fn rechercher(regie: &Regie, texte: &str) -> Result<Vec<Trouvaille>, Erreur> {
+    let (mut fiches, sources) = {
+        let mut etat = regie.etat()?;
+        let sources = etat.sources();
+        (etat.atelier(&regie.lieux.donnees)?.fiches.par_id.values().cloned().collect::<Vec<_>>(), sources)
+    };
+    let aiguille = plie(texte.trim());
+    if aiguille.is_empty() {
+        return Ok(Vec::new());
+    }
+    fiches.sort_by_cached_key(|f| plie(&f.titre));
+    let trouvaille = |fiche: &Fiche, fichier: Option<&str>, extrait: String| Trouvaille { video: fiche.id.clone(), titre: fiche.titre.clone(), fichier: fichier.map(Into::into), extrait };
+    let titres = fiches.iter().filter(|f| plie(&f.titre).contains(&aiguille)).map(|f| trouvaille(f, None, f.titre.clone()));
+    let mut racines = Racines::new(sources);
+    let textes = fiches.iter().flat_map(|f| [Role::Script, Role::Legende].into_iter().filter_map(move |role| Some((f, f.pieces.get(&role)?.chemin.as_str()))));
+    let dans_les_textes = textes.filter_map(|(fiche, chemin)| {
+        let contenu = lire(&mut racines, fiche, chemin)?;
+        Some(trouvaille(fiche, Some(chemin), extrait(&contenu, passage(&contenu, &aiguille)?)))
+    });
+    Ok(titres.chain(dans_les_textes).take(TROUVAILLES_MAX).collect())
+}
+
+#[cfg(test)]
+mod essais {
+    use super::*;
+
+    #[test]
+    fn un_passage_se_trouve_quel_que_soit_l_accent_et_se_montre_tel_qu_il_est_ecrit() {
+        let texte = "Il était une fois un Cœur brisé par l'E\u{301}TÉ, à la mer.";
+        for (cherche, attendu) in [("coeur BRISE", "Cœur brisé"), ("été,", "E\u{301}TÉ,"), ("a la", "à la")] {
+            assert_eq!(&texte[passage(texte, &plie(cherche)).unwrap()], attendu);
+        }
+        assert_eq!(passage(texte, "absent"), None);
+        assert_eq!(&"fin été"[passage("fin été", "ete").unwrap()], "été");
+    }
+
+    #[test]
+    fn un_extrait_reste_court_et_sur_une_ligne() {
+        let texte = format!("{}\n\nici le\tpassage\n{}", "é ".repeat(300), "ü ".repeat(300));
+        let rendu = extrait(&texte, passage(&texte, "passage").unwrap());
+        assert!(rendu.starts_with('…') && rendu.ends_with('…') && rendu.contains("ici le passage ü") && rendu.chars().count() < 180, "{rendu}");
+        assert_eq!(extrait("court", 0..5), "court");
+    }
+}

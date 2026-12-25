@@ -3,6 +3,6 @@ import type { Id } from "./Id.ts";
 
 export type Trouvaille = { video: Id, titre: string, 
 /**
- * null quand c'est le titre qui correspond, sinon le fichier texte.
+ * null quand c'est le titre qui correspond, sinon le `chemin` du texte, tel que `FichierVu` et `lire_texte` le portent.
  */
 fichier: string | null, extrait: string, };

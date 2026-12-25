@@ -57,6 +57,11 @@ fn fichier_intention(atelier: &Atelier) -> PathBuf {
     atelier.donnees.join(format!("intention-{}.json", atelier.fiche.id))
 }
 
+/// Une action a été notée puis coupée : elle se fera à la prochaine occasion.
+pub(crate) fn en_suspens(atelier: &Atelier) -> bool {
+    fichier_intention(atelier).exists()
+}
+
 pub(super) fn executer(atelier: &Atelier, intention: Intention) -> Result<(), Erreur> {
     ecrire(&fichier_intention(atelier), json(&intention)?.as_bytes()).map_err(disque)?;
     derouler(atelier, &intention, false)

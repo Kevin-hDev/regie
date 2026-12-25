@@ -10,17 +10,21 @@ fn hors_limites() -> Erreur {
 
 /// Relatif, sans `..`, résolu liens compris, puis comparé à la racine.
 pub(crate) fn resoudre(racine: &Path, relatif: &str) -> Result<PathBuf, Erreur> {
+    resoudre_dans(&racine.canonicalize().map_err(disque)?, relatif)
+}
+
+/// `racine` : déjà résolue. Résoudre mille fichiers d'une même source ne la résout qu'une fois.
+pub(crate) fn resoudre_dans(racine: &Path, relatif: &str) -> Result<PathBuf, Erreur> {
     let chemin = Path::new(relatif);
     let simple = !relatif.is_empty() && !relatif.contains('\0') && chemin.components().all(|c| matches!(c, Component::Normal(_)));
     if !simple {
         return Err(hors_limites());
     }
-    let racine = racine.canonicalize().map_err(disque)?;
     let reel = racine.join(chemin).canonicalize().map_err(|panne| match panne.kind() {
         ErrorKind::NotFound | ErrorKind::NotADirectory => fichier_introuvable(),
         _ => disque(panne),
     })?;
-    if reel.starts_with(&racine) {
+    if reel.starts_with(racine) {
         Ok(reel)
     } else {
         Err(hors_limites())

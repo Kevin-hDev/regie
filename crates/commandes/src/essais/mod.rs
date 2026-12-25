@@ -2,9 +2,20 @@
 mod annulation;
 mod atelier;
 mod attaques;
+mod charge;
 mod conflits;
+mod copie;
 mod coupures;
+mod detail;
+mod fabrique;
+mod medias;
+mod parcours;
+mod plateau;
+mod recherche;
+mod relecture;
+mod sources;
 mod textes;
+mod travaux;
 mod videos;
 
 use crate::historique::{inscrire, Changement, Entree};
@@ -22,8 +33,12 @@ pub(super) struct Banc {
 }
 
 pub(super) fn ouvrir(dossier: &Path, ordinateur: &str) -> Regie {
+    ouvrir_avec(dossier, ordinateur, Programmes { ffmpeg: None, ffprobe: None })
+}
+
+pub(super) fn ouvrir_avec(dossier: &Path, ordinateur: &str, programmes: Programmes) -> Regie {
     let lieux = Lieux { donnees: dossier.join(ordinateur), personnel: dossier.join("perso") };
-    Regie::ouvrir(lieux, Programmes { ffmpeg: None, ffprobe: None }, "0.1.0").unwrap()
+    Regie::ouvrir(lieux, programmes, "0.1.0").unwrap()
 }
 
 pub(super) fn action(valeur: Value) -> Action {

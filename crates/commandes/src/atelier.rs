@@ -3,9 +3,10 @@ use crate::ecriture::ecrire;
 use crate::erreurs::{disque, refus, trop_recent, video_introuvable};
 use crate::fiches::{self, Fiches};
 use crate::horloge::{maintenant, nouvel_id};
-use crate::{etapes, historique, verrou};
+use crate::verrou::{self, Verrou};
+use crate::{etapes, historique};
 use regie_formats::{CodeErreur, Erreur, Fiche, FicheAtelier, Id, Modele, VERSION_ATELIER};
-use std::fs::{self, File};
+use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
@@ -14,7 +15,7 @@ pub(crate) struct Atelier {
     pub donnees: PathBuf,
     pub fiche: FicheAtelier,
     pub fiches: Fiches,
-    _verrou: File,
+    _verrou: Verrou,
 }
 
 const SANS_IMPORTANCE: [&str; 4] = [".DS_Store", "desktop.ini", "Thumbs.db", ".verrou"];

@@ -1,0 +1,76 @@
+//! Ce que les écrans montrent d'une vidéo : sa fiche, et l'état de son fichier à cet instant.
+//! L'état se copie sous le verrou, les fichiers se regardent sans lui.
+mod detail;
+
+pub(crate) use detail::video;
+
+use crate::etapes::manquants;
+use crate::etat::Racines;
+use crate::medias::{Connu, Demande};
+use crate::reconnaitre::affichable;
+use crate::sources::{dans_le_nuage, Trace};
+use crate::{chemins, Regie};
+use regie_formats::{Erreur, EtatFichier, EtatRetour, Fiche, ListeEtapes, Role, VideoVue};
+use std::fs::Metadata;
+use std::path::{Path, PathBuf};
+
+/// Le fichier réel d'un rôle, s'il est là et dans sa source.
+fn fichier_de(racine: &Path, fiche: &Fiche, role: Role) -> Option<(PathBuf, Metadata)> {
+    let chemin = chemins::resoudre_dans(racine, &fiche.pieces.get(&role)?.chemin).ok()?;
+    let infos = chemin.metadata().ok().filter(|m| m.is_file())?;
+    Some((chemin, infos))
+}
+
+/// Ce qui se voit d'un coup d'œil sur le disque, avant toute mesure.
+struct Aspect {
+    etat: EtatFichier,
+    couverture: Option<PathBuf>,
+    demande: Option<Demande>,
+}
+
+fn regarder(fiche: &Fiche, racine: Option<&Path>) -> Aspect {
+    let sans = |etat| Aspect { etat, couverture: None, demande: None };
+    let principal = [Role::Regarder, Role::Finale].into_iter().find(|r| fiche.pieces.contains_key(r));
+    let Some(racine) = racine else { return sans(if principal.is_some() { EtatFichier::SourceAbsente } else { EtatFichier::Aucun }) };
+    let couverture = fichier_de(racine, fiche, Role::Couverture).filter(|(chemin, infos)| affichable(chemin) && !dans_le_nuage(infos)).map(|(chemin, _)| chemin);
+    let Some(principal) = principal else { return Aspect { couverture, ..sans(EtatFichier::Aucun) } };
+    let Some((chemin, infos)) = fichier_de(racine, fiche, principal) else { return Aspect { couverture, ..sans(EtatFichier::Introuvable) } };
+    if dans_le_nuage(&infos) {
+        return Aspect { couverture, ..sans(EtatFichier::DansLeNuage) };
+    }
+    let demande = Demande { chemin, trace: Trace::new(&infos), video: fiche.id.clone(), affiche: couverture.is_none() };
+    Aspect { etat: EtatFichier::Present, couverture, demande: Some(demande) }
+}
+
+fn assembler(regie: &Regie, fiche: &Fiche, listes: &[ListeEtapes], aspect: Aspect, connu: Connu) -> VideoVue {
+    VideoVue {
+        id: fiche.id.clone(),
+        titre: fiche.titre.clone(),
+        source: fiche.source.clone(),
+        etape: fiche.etape.clone(),
+        fichier: if connu.en_ecriture { EtatFichier::EnEcriture } else { aspect.etat },
+        mesures: connu.mesures,
+        affiche: aspect.couverture.map(|c| regie.medias.adresse(c)).or(connu.affiche),
+        retours_ouverts: fiche.retours.iter().filter(|r| r.etat == EtatRetour::Ouvert).count() as u32,
+        manque: manquants(fiche, listes),
+        modifiee_le: fiche.modifiee_le.clone(),
+    }
+}
+
+fn voir(regie: &Regie, fiches: &[Fiche], listes: &[ListeEtapes], racines: &mut Racines) -> Vec<VideoVue> {
+    let mut aspects: Vec<Aspect> = fiches.iter().map(|f| regarder(f, racines.de(&f.source))).collect();
+    let places: Vec<bool> = aspects.iter().map(|a| a.demande.is_some()).collect();
+    let mut connus = regie.medias.connaitre(aspects.iter_mut().filter_map(|a| a.demande.take()).collect()).into_iter();
+    let connus = places.into_iter().map(|demande| if demande { connus.next().unwrap_or_default() } else { Connu::default() });
+    fiches.iter().zip(aspects).zip(connus).map(|((fiche, aspect), connu)| assembler(regie, fiche, listes, aspect, connu)).collect()
+}
+
+pub(crate) fn videos(regie: &Regie) -> Result<Vec<VideoVue>, Erreur> {
+    let (fiches, listes, sources) = {
+        let mut etat = regie.etat()?;
+        let sources = etat.sources();
+        let atelier = etat.atelier(&regie.lieux.donnees)?;
+        (atelier.fiches.par_id.values().cloned().collect::<Vec<_>>(), atelier.fiche.listes.clone(), sources)
+    };
+    Ok(voir(regie, &fiches, &listes, &mut Racines::new(sources)))
+}

@@ -1,7 +1,9 @@
 //! Tout ce que fait Régie, sans Tauri ni écran. La fenêtre, le banc et la porte des IA passent par `Regie::agir`.
 mod aiguillage;
+mod annonces;
 mod atelier;
 mod autorisations;
+mod cache;
 mod chemins;
 mod demarrage;
 mod ecriture;
@@ -13,21 +15,34 @@ mod fusion;
 mod historique;
 mod horloge;
 mod journal;
+mod medias;
+mod programmes;
+mod recherche;
+mod reconnaitre;
 mod reglages;
 mod reperes;
 mod retours;
+mod sources;
 mod textes;
+mod travaux;
 mod verrou;
 mod videos;
+mod vues;
 
 #[cfg(test)]
 mod essais;
 
+use annonces::Annonces;
 use etat::Etat;
 use journal::{Journal, Ligne};
+use medias::Medias;
 use regie_formats::{Action, CodeErreur, Erreur, Evenement, Id, Reponse};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
+use travaux::Travaux;
+
+const FERMETURE_MAX: Duration = Duration::from_secs(5);
 
 pub struct Lieux {
     /// Réglages de l'ordinateur, cache et journal.
@@ -41,30 +56,31 @@ pub struct Programmes {
     pub ffprobe: Option<PathBuf>,
 }
 
-type Oreille = Arc<dyn Fn(Evenement) + Send + Sync>;
-
 pub struct Regie {
     lieux: Lieux,
     version_appli: String,
-    journal: Journal,
-    // ponytail: un seul verrou, les actions passent une par une ; les travaux longs vivront hors de lui.
+    journal: Arc<Journal>,
+    // ponytail: un seul verrou, les actions courtes passent une par une ; relevés, programmes et copies vivent hors de lui.
     etat: Mutex<Etat>,
-    oreille: Mutex<Option<Oreille>>,
+    annonces: Arc<Annonces>,
+    travaux: Arc<Travaux>,
+    medias: Arc<Medias>,
 }
 
 impl Regie {
     /// L'atelier noté n'est ouvert qu'à la première demande : `demarrage` peut ainsi dire qu'il est occupé.
     pub fn ouvrir(lieux: Lieux, programmes: Programmes, version_appli: &str) -> Result<Self, Erreur> {
-        // ponytail: personne ne lance encore de programme ; la tâche des médias les gardera.
-        let Programmes { ffmpeg: _, ffprobe: _ } = programmes;
         std::fs::create_dir_all(&lieux.donnees).map_err(erreurs::disque)?;
         let (reglages, mis_de_cote) = reglages::lire(&lieux.donnees)?;
-        let journal = Journal::new(&lieux.donnees);
+        let journal = Arc::new(Journal::new(&lieux.donnees));
         if mis_de_cote {
             journal.noter(Ligne { op: &horloge::nouvel_id(), evenement: "reglages_illisibles", action: None, detail: None });
         }
         let etat = Etat { ferme: false, autorisations: Default::default(), reglages, atelier: None, annonces: Vec::new() };
-        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Mutex::new(etat), oreille: Mutex::new(None) })
+        let annonces = Arc::new(Annonces::default());
+        let travaux = Arc::new(Travaux::new(Arc::clone(&annonces), Arc::clone(&journal)));
+        let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces)));
+        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Mutex::new(etat), annonces, travaux, medias })
     }
 
     fn etat(&self) -> Result<MutexGuard<'_, Etat>, Erreur> {
@@ -81,10 +97,7 @@ impl Regie {
         let nom = nom_de(&action);
         self.journal.noter(Ligne { op: &op, evenement: "debut", action: Some(&nom), detail: None });
         erreurs::detail();
-        let resultat = action.verifier().and_then(|()| {
-            let mut etat = self.etat()?;
-            aiguillage::aiguiller(&mut etat, &self.lieux, &self.version_appli, action)
-        });
+        let resultat = action.verifier().and_then(|()| aiguillage::aiguiller(self, action));
         let (evenement, detail) = match &resultat {
             Ok(_) => ("fin", None),
             Err(e) => ("echec", Some(format!("{:?} {:?}", e.code, erreurs::detail()))),
@@ -94,13 +107,10 @@ impl Regie {
         resultat
     }
 
+    /// Verrou rendu : une oreille peut rappeler `agir`.
     fn diffuser(&self) {
         let annonces = std::mem::take(&mut self.etat.lock().unwrap_or_else(|e| e.into_inner()).annonces);
-        // Cloné hors du verrou : une oreille peut rappeler `agir`.
-        let oreille = self.oreille.lock().unwrap_or_else(|e| e.into_inner()).clone();
-        if let Some(oreille) = oreille {
-            annonces.into_iter().for_each(|a| oreille(a));
-        }
+        annonces.into_iter().for_each(|a| self.annonces.dire(a));
     }
 
     /// Un dossier ou des fichiers que l'utilisateur vient de choisir ou de déposer. Rend les `lieu` à redonner dans une action.
@@ -109,9 +119,8 @@ impl Regie {
     }
 
     /// Le fichier derrière une adresse de média, ou un refus.
-    pub fn media(&self, _adresse: &str) -> Result<PathBuf, Erreur> {
-        // ponytail: aucune adresse n'est encore fabriquée, donc toute adresse est inventée ; la tâche des médias tiendra le registre.
-        Err(erreurs::refus(CodeErreur::Introuvable, "Ce média n'est plus disponible. Rouvre la vidéo."))
+    pub fn media(&self, adresse: &str) -> Result<PathBuf, Erreur> {
+        self.medias.fichier(adresse).ok_or_else(|| erreurs::refus(CodeErreur::Introuvable, "Ce média n'est plus disponible. Rouvre la vidéo."))
     }
 
     /// Le chemin réel d'un fichier d'une vidéo, pour le montrer ou le glisser dehors.
@@ -124,14 +133,26 @@ impl Regie {
 
     /// Une seule oreille : la dernière posée.
     pub fn ecouter(&self, oreille: Box<dyn Fn(Evenement) + Send + Sync>) {
-        *self.oreille.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::from(oreille));
+        self.annonces.ecouter(oreille);
     }
 
-    /// Rend le verrou. La tâche des travaux y ajoutera leur arrêt.
+    /// Plus rien ne démarre, ce qui tourne est arrêté puis attendu, cinq secondes au plus ; le verrou de l'atelier part en dernier.
     pub fn fermer(&self) {
-        let mut etat = self.etat.lock().unwrap_or_else(|e| e.into_inner());
-        etat.ferme = true;
-        etat.atelier = None;
+        let echeance = Instant::now() + FERMETURE_MAX;
+        let etat = || self.etat.lock().unwrap_or_else(|e| e.into_inner());
+        etat().ferme = true;
+        if !self.travaux.fermer(echeance) {
+            self.journal.noter(Ligne { op: &horloge::nouvel_id(), evenement: "travaux_abandonnes", action: None, detail: None });
+        }
+        self.medias.fermer(echeance);
+        etat().atelier = None;
+    }
+}
+
+/// Une `Regie` lâchée sans être fermée ne laisse aucun programme derrière elle.
+impl Drop for Regie {
+    fn drop(&mut self) {
+        self.fermer();
     }
 }
 

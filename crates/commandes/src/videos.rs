@@ -4,9 +4,10 @@ use crate::erreurs::{disque, fichier_introuvable, refus};
 use crate::etapes::place;
 use crate::etat::Sources;
 use crate::historique::{inscrire, Changement, Entree};
-use crate::reperes::repere;
+use crate::reperes::{inconnu, repere};
+use crate::sources::dans_le_nuage;
 use regie_formats::bornes::IGNORES_MAX;
-use regie_formats::{CodeErreur, Decoupe, Erreur, Etape, Fait, Fiche, FicheAtelier, Id, ListeEtapes, Piece, Role};
+use regie_formats::{CodeErreur, Decoupe, Erreur, Etape, Fait, Fiche, FicheAtelier, Id, ListeEtapes, Piece, Role, Source};
 use std::collections::BTreeSet;
 
 fn fait(atelier: &mut Atelier, quoi: String, video: Option<Id>, changements: Vec<Changement>) -> Result<Fait, Erreur> {
@@ -57,7 +58,9 @@ pub(crate) fn designer(atelier: &mut Atelier, sources: &Sources, video: Id, role
             if !fichier.is_file() {
                 return Err(fichier_introuvable());
             }
-            let repere = repere(&fichier).map_err(disque)?;
+            let infos = fichier.metadata().map_err(disque)?;
+            // L'ouvrir lancerait son téléchargement : la relecture prendra son repère quand il sera là.
+            let repere = if dans_le_nuage(&infos) { inconnu(infos.len()) } else { repere(&fichier).map_err(disque)? };
             fiche.pieces.insert(role, Piece { chemin, repere, choisi: true });
             fiche.ecartes.remove(&role);
         }
@@ -66,7 +69,25 @@ pub(crate) fn designer(atelier: &mut Atelier, sources: &Sources, video: Id, role
             fiche.ecartes.insert(role);
         }
     }
-    let changements = if fiche == avant { Vec::new() } else { vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))] };
+    let mut voulu = atelier.fiche.clone();
+    let mut changements = Vec::new();
+    // En vrac, une vidéo est son fichier à regarder : elle est rangée où il est, et celui qu'elle quitte ne doit pas
+    // revenir comme une vidéo de plus.
+    let en_vrac = voulu.sources.iter_mut().find(|s| s.id == fiche.source && s.decoupe == Decoupe::Fichier);
+    if let Some(source) = en_vrac.filter(|_| role == Role::Regarder) {
+        if let Some(piece) = fiche.pieces.get(&role) {
+            fiche.dossier = piece.chemin.rsplit_once('/').map_or("", |(dossier, _)| dossier).into();
+        }
+        if let Some(quitte) = avant.pieces.get(&role).filter(|p| fiche.pieces.values().all(|q| q.chemin != p.chemin)) {
+            source.ignores.push(quitte.chemin.clone());
+            borner_ignores(source);
+            changements.push(Changement::Atelier(Box::new(voulu)));
+        }
+    }
+    if fiche == avant {
+        return Ok(Fait { action: None });
+    }
+    changements.push(Changement::Fiche(video.clone(), Some(Box::new(fiche))));
     fait(atelier, "Fichier désigné".into(), Some(video), changements)
 }
 
@@ -76,6 +97,11 @@ fn a_ignorer(fiche: &Fiche, decoupe: Decoupe) -> Vec<String> {
         return vec![fiche.dossier.clone()];
     }
     [Role::Regarder, Role::Finale].iter().filter_map(|role| fiche.pieces.get(role)).map(|piece| piece.chemin.clone()).collect()
+}
+
+fn borner_ignores(source: &mut Source) {
+    let trop = source.ignores.len().saturating_sub(IGNORES_MAX);
+    source.ignores.drain(..trop);
 }
 
 pub(crate) fn retirer(atelier: &mut Atelier, videos: Vec<Id>) -> Result<Fait, Erreur> {
@@ -89,10 +115,7 @@ pub(crate) fn retirer(atelier: &mut Atelier, videos: Vec<Id>) -> Result<Fait, Er
         }
         changements.push(Changement::Fiche(id.clone(), None));
     }
-    for source in &mut voulu.sources {
-        let trop = source.ignores.len().saturating_sub(IGNORES_MAX);
-        source.ignores.drain(..trop);
-    }
+    voulu.sources.iter_mut().for_each(borner_ignores);
     if voulu != atelier.fiche {
         changements.push(Changement::Atelier(Box::new(voulu)));
     }

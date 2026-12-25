@@ -1,0 +1,105 @@
+//! La copie qu'on fait d'une vidéo que le lecteur refuse : H.264 et AAC, dans le cache.
+use super::mesurer::mesurer;
+use super::Medias;
+use crate::cache::cle;
+use crate::ecriture::retirer_temporaire;
+use crate::erreurs::{fichier_introuvable, refus};
+use crate::horloge::nouvel_id;
+use crate::programmes::{executer, Echec};
+use crate::reconnaitre::genre;
+use crate::sources::{dans_le_nuage, Trace};
+use crate::travaux::Suivi;
+use crate::Regie;
+use regie_formats::{CodeErreur, Erreur, EtatTravail, Genre, GenreTravail, Id, Travail};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Duration;
+
+/// À changer avec les réglages de la copie.
+const RECETTE: &str = "lecture 1";
+/// Le petit côté à 1080 au plus, les deux côtés pairs comme H.264 l'exige.
+const FILTRE: &str = "scale=w='if(gt(iw,ih),-2,min(1080,trunc(iw/2)*2))':h='if(gt(iw,ih),min(1080,trunc(ih/2)*2),-2)'";
+const ILLISIBLE: &str = "Ce fichier ne se lit pas : il est abîmé, ou pas fini d'écrire. Vérifie-le dans un autre lecteur.";
+
+pub(crate) fn preparer(regie: &Regie, video: Id, relatif: &str) -> Result<Travail, Erreur> {
+    let chemin = regie.fichier(&video, relatif)?;
+    let infos = chemin.metadata().ok().filter(|m| m.is_file()).ok_or_else(fichier_introuvable)?;
+    if !matches!(genre(&chemin), Genre::Video | Genre::Son) {
+        return Err(refus(CodeErreur::DemandeInvalide, "Seuls une vidéo ou un son peuvent être préparés pour la lecture."));
+    }
+    if dans_le_nuage(&infos) {
+        return Err(refus(CodeErreur::FichierIllisible, "Ce fichier est resté en ligne. Télécharge-le sur cet ordinateur, puis recommence."));
+    }
+    let medias = &regie.medias;
+    let trace = Trace::new(&infos);
+    let cle = cle(RECETTE, &chemin, trace.octets, trace.modifie);
+    if let Some(prete) = medias.cache.trouver(&cle, "mp4") {
+        medias.cache.servi(&prete);
+        let etat = EtatTravail::Fini { adresse: Some(medias.adresse(prete)) };
+        return Ok(Travail { id: nouvel_id(), genre: GenreTravail::CopieDeLecture, video: Some(video), etat });
+    }
+    // Un programme absent se dit tout de suite, pas dans un travail qui échoue plus tard.
+    medias.programmes.ffmpeg().and(medias.programmes.ffprobe())?;
+    let moi = Arc::clone(medias);
+    medias.travaux.lancer(GenreTravail::CopieDeLecture, Some(video), Some(cle.clone()), move |suivi| moi.copier_pour_lire(&cle, &chemin, trace, suivi).map(Some))
+}
+
+impl Medias {
+    fn copier_pour_lire(&self, cle: &str, chemin: &Path, trace: Trace, suivi: &Suivi<'_>) -> Result<String, Erreur> {
+        if let Some(prete) = self.cache.trouver(cle, "mp4") {
+            return Ok(self.adresse(prete));
+        }
+        let mesures = mesurer(&self.programmes, chemin, suivi.arret).map_err(|e| e.dire(ILLISIBLE))?;
+        let copie: Result<PathBuf, Echec> = self.cache.fabriquer(cle, "mp4", |sortie| {
+            let mut commande = self.programmes.ffmpeg().map_err(|_| Echec::Absent)?;
+            commande.args(["-nostats", "-stats_period", "1", "-progress", "pipe:1", "-i"]).arg(chemin);
+            if mesures.largeur.is_some() {
+                commande.args(["-map", "0:V:0", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-vf", FILTRE]);
+            }
+            commande.args(["-map", "0:a:0?", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-f", "mp4"]).arg(sortie);
+            let mut avance = Avance::default();
+            // Dix fois la durée de la vidéo : un vieil ordinateur y arrive, un programme bloqué n'y reste pas.
+            // Huit heures au plus : à une ligne d'avancée par seconde, la sortie reste sous sa borne.
+            let duree_max = Duration::from_secs_f64((600.0 + 10.0 * mesures.duree_s).min(8.0 * 3600.0));
+            executer(commande, duree_max, suivi.arret, |morceau| {
+                if let Some(secondes) = avance.lire(morceau) {
+                    suivi.avancer(secondes / mesures.duree_s);
+                }
+            })
+        });
+        let copie = copie.map_err(|e| e.dire(ILLISIBLE))?;
+        if chemin.metadata().map(|m| Trace::new(&m)).ok() != Some(trace) {
+            retirer_temporaire(&copie);
+            return Err(refus(CodeErreur::ChangeAilleurs, "Le fichier a changé pendant la préparation. Recommence quand il est fini."));
+        }
+        Ok(self.adresse(copie))
+    }
+}
+
+/// Lit `out_time_us=…` dans ce que FFmpeg écrit, même coupé entre deux morceaux.
+#[derive(Default)]
+struct Avance(String);
+
+impl Avance {
+    fn lire(&mut self, morceau: &[u8]) -> Option<f64> {
+        self.0.push_str(&String::from_utf8_lossy(morceau));
+        let (lignes, reste) = self.0.rsplit_once('\n')?;
+        let micros = lignes.lines().rev().find_map(|l| l.strip_prefix("out_time_us=")?.trim().parse::<f64>().ok());
+        self.0 = reste.to_owned();
+        micros.map(|m| m / 1e6)
+    }
+}
+
+#[cfg(test)]
+mod essais {
+    use super::*;
+
+    #[test]
+    fn la_progression_se_lit_meme_coupee() {
+        let mut avance = Avance::default();
+        assert_eq!(avance.lire(b"frame=1\nout_time_us=N/A\nout_time"), None);
+        assert_eq!(avance.lire(b"_us=1500000\nprogress=continue\n"), Some(1.5));
+        assert_eq!(avance.lire(b"out_time_us=20"), None);
+        assert_eq!(avance.lire(b"00000\n"), Some(2.0));
+    }
+}

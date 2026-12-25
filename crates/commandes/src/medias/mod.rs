@@ -1,0 +1,135 @@
+//! Les vidéos vues de près : adresses, mesures, affiches, copies de lecture. Jamais sous le verrou de l'état.
+mod affiche;
+mod connues;
+mod file;
+mod jetons;
+mod lecture;
+mod lot;
+mod mesurer;
+mod regards;
+mod veille;
+
+pub(crate) use lecture::preparer;
+
+use crate::annonces::Annonces;
+use crate::cache::{cle, Cache};
+use crate::sources::{dans_le_nuage, Trace};
+use crate::travaux::Travaux;
+use crate::Programmes;
+use connues::Connues;
+use file::File;
+use jetons::Jetons;
+use regards::Regards;
+use regie_formats::bornes::CACHE_OCTETS;
+use regie_formats::{Id, Mesures};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::time::Instant;
+use veille::Veille;
+
+pub(crate) struct Medias {
+    jetons: Jetons,
+    cache: Cache,
+    programmes: Programmes,
+    travaux: Arc<Travaux>,
+    annonces: Arc<Annonces>,
+    memoire: Mutex<Memoire>,
+    reveil: Condvar,
+}
+
+/// Tenu très peu de temps : jamais pendant qu'un programme tourne ou qu'un fichier se lit.
+struct Memoire {
+    connues: Connues,
+    file: File,
+    regards: Regards,
+    veille: Veille,
+}
+
+/// Un fichier dont un écran veut tout savoir.
+pub(crate) struct Demande {
+    /// Réel : liens résolus.
+    pub chemin: PathBuf,
+    pub trace: Trace,
+    pub video: Id,
+    /// Vrai s'il faut en tirer une image, faute de couverture.
+    pub affiche: bool,
+}
+
+#[derive(Default)]
+pub(crate) struct Connu {
+    pub en_ecriture: bool,
+    pub mesures: Option<Mesures>,
+    pub affiche: Option<String>,
+}
+
+impl Medias {
+    /// `donnees` : le dossier de l'appli, déjà créé.
+    pub(crate) fn new(donnees: &Path, programmes: Programmes, travaux: Arc<Travaux>, annonces: Arc<Annonces>) -> Self {
+        // Une adresse ne vaut que pour un chemin réel : celui du cache doit l'être aussi.
+        let donnees = donnees.canonicalize().unwrap_or_else(|_| donnees.to_owned());
+        let cache = Cache::new(donnees.join("cache"), CACHE_OCTETS);
+        cache.menage();
+        let memoire = Memoire { connues: Connues::lire(donnees.join("mesures.json")), file: File::default(), regards: Regards::default(), veille: Veille::default() };
+        Self { jetons: Jetons::default(), cache, programmes, travaux, annonces, memoire: Mutex::new(memoire), reveil: Condvar::new() }
+    }
+
+    fn memoire(&self) -> MutexGuard<'_, Memoire> {
+        self.memoire.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// `chemin` : réel, dans une source ou dans le cache.
+    pub(crate) fn adresse(&self, chemin: PathBuf) -> String {
+        self.jetons.adresse(chemin)
+    }
+
+    /// Le fichier derrière une adresse, s'il est encore là et si c'est toujours lui.
+    pub(crate) fn fichier(&self, adresse: &str) -> Option<PathBuf> {
+        let chemin = self.jetons.chemin(adresse)?;
+        // Remplacé depuis par un lien, il mènerait ailleurs ; reparti en ligne, le lire le téléchargerait.
+        let sur = chemin.symlink_metadata().is_ok_and(|m| m.is_file() && !dans_le_nuage(&m)) && chemin.canonicalize().is_ok_and(|reel| reel == chemin);
+        if !sur {
+            return None;
+        }
+        self.cache.servi(&chemin);
+        Some(chemin)
+    }
+
+    /// Ce qu'on sait déjà, dans le même ordre, sans rien attendre. Ce qui manque part se mesurer et sera annoncé.
+    pub(crate) fn connaitre(self: &Arc<Self>, demandes: Vec<Demande>) -> Vec<Connu> {
+        let affiches: Vec<Option<PathBuf>> = demandes.iter().map(|d| if d.affiche { self.cache.trouver(&cle(affiche::RECETTE, &d.chemin, d.trace.octets, d.trace.modifie), "jpg") } else { None }).collect();
+        let mut memoire = self.memoire();
+        let mut rendus = Vec::with_capacity(demandes.len());
+        for (demande, affiche) in demandes.into_iter().zip(affiches) {
+            let connue = memoire.connues.trouver(&cle(connues::RECETTE, &demande.chemin, demande.trace.octets, demande.trace.modifie)).cloned();
+            let a_tirer = |c: &connues::Connue| demande.affiche && affiche.is_none() && c.a_une_image() && !c.sans_affiche && self.programmes.ffmpeg.is_some();
+            let complet = connue.as_ref().is_some_and(|c| !a_tirer(c));
+            let surveille = memoire.regards.etat(&demande.chemin, demande.trace);
+            rendus.push(Connu { en_ecriture: surveille == Some(true), mesures: connue.and_then(|c| c.mesures), affiche: affiche.map(|a| self.adresse(a)) });
+            if !complet && surveille.is_none() && self.programmes.ffprobe.is_some() {
+                memoire.file.demander(demande);
+            }
+        }
+        drop(memoire);
+        self.lancer_le_lot();
+        rendus
+    }
+
+    /// Après un lot que l'utilisateur a arrêté, rien ne se mesure plus tant qu'il ne relit pas ses dossiers.
+    pub(crate) fn reprendre(&self) {
+        self.memoire().file.en_pause = false;
+    }
+
+    /// Les travaux sont déjà arrêtés ; il reste la veille.
+    pub(crate) fn fermer(&self, echeance: Instant) {
+        let mut memoire = self.memoire();
+        memoire.veille.fermee = true;
+        self.reveil.notify_all();
+        while memoire.veille.active {
+            let reste = echeance.saturating_duration_since(Instant::now());
+            if reste.is_zero() {
+                return;
+            }
+            memoire = self.reveil.wait_timeout(memoire, reste).unwrap_or_else(|e| e.into_inner()).0;
+        }
+    }
+}

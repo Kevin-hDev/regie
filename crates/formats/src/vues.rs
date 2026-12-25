@@ -219,7 +219,7 @@ pub struct Bilan {
 pub struct Trouvaille {
     pub video: Id,
     pub titre: String,
-    /// null quand c'est le titre qui correspond, sinon le fichier texte.
+    /// null quand c'est le titre qui correspond, sinon le `chemin` du texte, tel que `FichierVu` et `lire_texte` le portent.
     pub fichier: Option<String>,
     pub extrait: String,
 }

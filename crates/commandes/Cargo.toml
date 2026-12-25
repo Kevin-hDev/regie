@@ -12,6 +12,8 @@ serde_json.workspace = true
 sha2.workspace = true
 uuid.workspace = true
 time.workspace = true
+unicode-normalization.workspace = true
+walkdir.workspace = true
 
 # `sync_all` de macOS vide tout le cache du disque à chaque fichier : 300 fiches prenaient 1,4 s au lieu de 0,05 s.
 [target.'cfg(target_os = "macos")'.dependencies]

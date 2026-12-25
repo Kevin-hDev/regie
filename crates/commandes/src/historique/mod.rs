@@ -3,7 +3,7 @@ mod annuler;
 mod intention;
 
 pub(crate) use annuler::{annuler, liste};
-pub(crate) use intention::terminer;
+pub(crate) use intention::{en_suspens, terminer};
 
 use crate::atelier::{lire_fiche_atelier, Atelier};
 use crate::erreurs::{change_ailleurs, disque, trop_recent};
@@ -144,6 +144,11 @@ pub(crate) fn inscrire(atelier: &mut Atelier, entree: Entree, changements: Vec<C
     let id = entree.id.clone();
     appliquer(atelier, changements, Some(entree), None)?;
     Ok(id)
+}
+
+/// Un repère relu n'est pas un geste de l'utilisateur : écrit par la même porte, sans rien à annuler.
+pub(crate) fn noter_reperes(atelier: &mut Atelier, changements: Vec<Changement>) -> Result<(), Erreur> {
+    appliquer(atelier, changements, None, None)
 }
 
 pub(crate) fn derniere(atelier: &Atelier) -> Result<Option<Entree>, Erreur> {

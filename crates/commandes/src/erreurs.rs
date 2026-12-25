@@ -13,7 +13,8 @@ pub(crate) fn refus(code: CodeErreur, message: &str) -> Erreur {
 pub(crate) fn disque(panne: std::io::Error) -> Erreur {
     DETAIL.set(Some(panne.kind()));
     let message = match panne.kind() {
-        ErrorKind::PermissionDenied => "L'ordinateur refuse l'accès à ce dossier. Vérifie les autorisations, puis recommence.",
+        ErrorKind::PermissionDenied if cfg!(target_os = "macos") => "Le Mac refuse l'accès à ce dossier. Autorise Régie dans Réglages Système, Confidentialité et sécurité, Fichiers et dossiers, puis recommence.",
+        ErrorKind::PermissionDenied => "L'ordinateur refuse l'accès à ce dossier. Vérifie que ton compte a les droits pour le lire et y écrire, puis recommence.",
         ErrorKind::StorageFull => "Le disque est plein. Libère de la place, puis recommence.",
         ErrorKind::ReadOnlyFilesystem => "Ce disque est en lecture seule. Choisis un autre emplacement.",
         _ => "Le disque n'a pas répondu comme prévu. Vérifie qu'il est branché, puis recommence.",

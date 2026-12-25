@@ -1,0 +1,58 @@
+//! Une vidéo ouverte : ses fichiers, et eux seuls. Et ce qui arrive quand on lui en désigne un autre.
+use super::*;
+use regie_formats::{Genre, Role};
+
+#[test]
+fn les_fichiers_d_une_video_viennent_avec_leur_role_et_leur_adresse() {
+    let banc = Banc::sans_source();
+    banc.poser("clips/lac/film.mp4", "film", 2);
+    banc.poser("clips/lac/script.txt", "texte", 1);
+    banc.poser("clips/lac/prises/un.mov", "prise", 0);
+    banc.poser("clips/lac/.cache", "x", 0);
+    banc.poser("clips/mer/film.mp4", "autre", 1);
+    banc.ajouter("clips", "dossier");
+    let detail = banc.detail("lac");
+    let vus: Vec<_> = detail.fichiers.iter().map(|f| (f.chemin.as_str(), f.role, f.genre, f.adresse.is_some())).collect();
+    assert_eq!(vus, [("lac/film.mp4", Some(Role::Regarder), Genre::Video, true), ("lac/script.txt", Some(Role::Script), Genre::Texte, false), ("lac/prises/un.mov", None, Genre::Video, true)]);
+    assert!(!detail.tronque && detail.fiche.id == detail.vue.id);
+    assert_eq!(code(banc.agir(json!({ "type": "video", "video": "00000000-0000-4000-8000-000000000000" }))), regie_formats::CodeErreur::Introuvable);
+}
+
+#[test]
+fn cinq_cents_fichiers_au_plus_et_c_est_dit() {
+    let banc = Banc::sans_source();
+    (0..510).for_each(|i| banc.poser(&format!("clips/lac/prise {i}.mp4"), format!("{i}"), i));
+    banc.ajouter("clips", "dossier");
+    let detail = banc.detail("lac");
+    assert!(detail.tronque && detail.fichiers.len() == 500 && detail.fichiers[0].role == Some(Role::Regarder));
+}
+
+#[test]
+fn en_vrac_les_fichiers_des_autres_videos_ne_se_montrent_pas() {
+    let banc = Banc::sans_source();
+    for (nom, minute) in [("un.mp4", 1), ("deux.mp4", 2), ("notes.pdf", 1)] {
+        banc.poser(&format!("clips/{nom}"), nom, minute);
+    }
+    banc.ajouter("clips", "fichier");
+    let noms = |titre: &str| banc.detail(titre).fichiers.into_iter().map(|f| f.nom).collect::<Vec<_>>();
+    assert_eq!((noms("un"), noms("deux")), (vec!["un.mp4".into(), "notes.pdf".into()], vec!["deux.mp4".into(), "notes.pdf".into()]));
+}
+
+#[test]
+fn en_vrac_le_fichier_qu_on_quitte_ne_revient_pas_comme_une_video_de_plus() {
+    let banc = Banc::sans_source();
+    banc.poser("clips/film.mp4", "un", 1);
+    banc.ajouter("clips", "fichier");
+    let id = banc.vue("film").id;
+    banc.poser("clips/versions/film v2.mp4", "deux", 2);
+    let designer = |chemin: Value| banc.ok(json!({ "type": "designer", "video": id, "role": "regarder", "chemin": chemin }));
+    designer(json!("versions/film v2.mp4"));
+    let avant = banc.fiche(&id);
+    assert_eq!((banc.relire(), banc.videos().len()), (regie_formats::Bilan { ajoutees: 0, retrouvees: 0, introuvables: 0, sources_absentes: 0 }, 1));
+    assert_eq!((banc.fiche(&id), banc.historique().len()), (avant, 2));
+    banc.ok(json!({ "type": "annuler", "action": null }));
+    assert_eq!((banc.historique().len(), &banc.sources()[0].ignores), (1, &vec![]));
+    designer(json!(null));
+    banc.relire();
+    assert!(banc.videos().iter().all(|v| v.id == id || v.titre != "film"));
+}

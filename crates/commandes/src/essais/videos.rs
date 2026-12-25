@@ -119,9 +119,9 @@ fn les_changements_sont_annonces_et_l_oreille_peut_rappeler() {
 }
 
 #[test]
-fn les_actions_de_la_tache_suivante_le_disent() {
+fn l_atelier_d_exemple_dit_qu_il_n_est_pas_encore_la() {
     let banc = Banc::pret();
-    for demande in ["videos", "travaux", "relire_sources", "essayer_exemple", "quitter_exemple"] {
+    for demande in ["essayer_exemple", "quitter_exemple"] {
         assert_eq!(code(banc.agir(json!({ "type": demande }))), CodeErreur::Interne);
     }
 }

@@ -1,0 +1,81 @@
+//! La file des travaux : qui attend, qui tourne, qui a fini. Un seul à la fois par genre.
+use super::ferme;
+use crate::erreurs::refus;
+use crate::horloge::nouvel_id;
+use regie_formats::{CodeErreur, Erreur, EtatTravail, GenreTravail, Id, Travail};
+use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::Instant;
+
+const FINIS_MAX: usize = 100;
+const EN_ROUTE_MAX: usize = 100;
+
+pub(super) struct Place {
+    pub travail: Travail,
+    pub arret: Arc<AtomicBool>,
+    /// Quand sa progression a été annoncée.
+    pub dit: Option<Instant>,
+    cle: Option<String>,
+}
+
+#[derive(Default)]
+pub(super) struct Registre {
+    pub ferme: bool,
+    /// Inscrits et pas encore finis : ceux que la fermeture attend.
+    pub vivants: usize,
+    /// Dans l'ordre d'arrivée.
+    pub places: VecDeque<Place>,
+}
+
+fn en_route(travail: &Travail) -> bool {
+    matches!(travail.etat, EtatTravail::EnAttente | EtatTravail::EnCours { .. })
+}
+
+impl Registre {
+    /// Celui qu'on vient d'arrêter ne compte plus : le redemander en lance un autre.
+    pub(super) fn en_route(&self, cle: &str) -> Option<Travail> {
+        self.places.iter().find(|p| p.cle.as_deref() == Some(cle) && en_route(&p.travail) && !p.arret.load(Ordering::Relaxed)).map(|p| p.travail.clone())
+    }
+
+    pub(super) fn inscrire(&mut self, genre: GenreTravail, video: Option<Id>, cle: Option<String>) -> Result<(Travail, Arc<AtomicBool>), Erreur> {
+        if self.ferme {
+            return Err(ferme());
+        }
+        if self.vivants >= EN_ROUTE_MAX {
+            return Err(refus(CodeErreur::Plein, "Trop de travaux attendent déjà. Laisse-les finir, puis recommence."));
+        }
+        let travail = Travail { id: nouvel_id(), genre, video, etat: EtatTravail::EnAttente };
+        let arret = Arc::new(AtomicBool::new(false));
+        self.places.push_back(Place { travail: travail.clone(), arret: Arc::clone(&arret), dit: None, cle });
+        self.vivants += 1;
+        Ok((travail, arret))
+    }
+
+    pub(super) fn place(&mut self, id: &Id) -> Option<&mut Place> {
+        self.places.iter_mut().find(|p| p.travail.id == *id)
+    }
+
+    /// Son tour est venu s'il est le premier en route de son genre.
+    pub(super) fn commencer(&mut self, id: &Id) -> Option<Travail> {
+        let genre = self.place(id)?.travail.genre;
+        let place = self.places.iter_mut().find(|p| p.travail.genre == genre && en_route(&p.travail)).filter(|p| p.travail.id == *id)?;
+        place.travail.etat = EtatTravail::EnCours { part: 0.0 };
+        Some(place.travail.clone())
+    }
+
+    /// `None` s'il était déjà fini.
+    pub(super) fn finir(&mut self, id: &Id, etat: EtatTravail) -> Option<Travail> {
+        let place = self.place(id).filter(|p| en_route(&p.travail))?;
+        place.travail.etat = etat;
+        let travail = place.travail.clone();
+        self.vivants -= 1;
+        let finis = self.places.len() - self.vivants;
+        if finis > FINIS_MAX {
+            if let Some(plus_ancien) = self.places.iter().position(|p| !en_route(&p.travail)) {
+                self.places.remove(plus_ancien);
+            }
+        }
+        Some(travail)
+    }
+}

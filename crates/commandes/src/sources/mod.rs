@@ -1,0 +1,24 @@
+//! Les dossiers de vidéos de l'utilisateur : les relever, les ajouter, les relire. Rien n'y est jamais écrit, sauf dans `Videos/`.
+mod ajouter;
+mod copier;
+mod depot;
+mod dupliquer;
+mod fil;
+mod lieux;
+mod nuage;
+mod proposition;
+mod rapprocher;
+mod releve;
+mod relire;
+mod reperes;
+mod terrain;
+
+pub(crate) use ajouter::{ajouter, examiner};
+pub(crate) use copier::copier;
+pub(crate) use depot::examiner as examiner_depot;
+pub(crate) use nuage::dans_le_nuage;
+pub(crate) use releve::{relever, Fichier, Trace, ENTREES_MAX, NIVEAUX_MAX};
+pub(crate) use relire::{relire, retrouver};
+
+#[cfg(test)]
+pub(crate) use releve::PENDANT;

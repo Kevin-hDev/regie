@@ -45,8 +45,6 @@ fn remplie(fiche: &Fiche, exigence: Exigence) -> bool {
 }
 
 /// Rien hors d'une vidéo en cours : ce qui est à trier, publié ou abandonné ne réclame rien.
-// ponytail: appelée par `videos` et `video`, écrites par la tâche suivante ; retirer alors le `allow`.
-#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn manquants(fiche: &Fiche, listes: &[ListeEtapes]) -> Vec<Manquant> {
     let Some((liste, rang)) = place(&fiche.etape, listes) else { return Vec::new() };
     liste.etapes.iter().enumerate().skip(rang).flat_map(|(i, etape)| etape.exigences.iter().filter(|&&e| !remplie(fiche, e)).map(move |&quoi| Manquant { quoi, etape: etape.id.clone(), maintenant: i == rang })).collect()

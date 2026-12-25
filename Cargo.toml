@@ -19,6 +19,8 @@ sha2 = "=0.10.9"
 uuid = { version = "=1.26.1", features = ["v4"] }
 time = { version = "=0.3.55", features = ["formatting", "parsing"] }
 walkdir = "=2.5.0"
+# Un même nom accentué s'écrit de deux façons selon le système : sans elle, un fichier copié d'un Mac vers Windows compterait deux fois.
+unicode-normalization = "=0.1.25"
 percent-encoding = "=2.3.2"
 rustix = { version = "=1.1.4", features = ["fs"] }
 tauri = { version = "=2.11.5", features = ["macos-private-api"] }

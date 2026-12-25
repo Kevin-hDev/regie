@@ -1,6 +1,7 @@
 //! L'heure et les identifiants.
 use regie_formats::Id;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::SystemTime;
 use time::format_description::well_known::Rfc3339;
 use time::OffsetDateTime;
 
@@ -22,6 +23,15 @@ pub(crate) fn date(millis: u64) -> String {
 
 pub(crate) fn maintenant() -> String {
     date(millis())
+}
+
+/// L'instant d'une date écrite par `date` ; `None` si elle a été retouchée à la main.
+pub(crate) fn instant(date: &str) -> Option<SystemTime> {
+    OffsetDateTime::parse(date, &Rfc3339).ok().map(SystemTime::from)
+}
+
+pub(crate) fn date_de(instant: SystemTime) -> String {
+    date((OffsetDateTime::from(instant).unix_timestamp_nanos() / 1_000_000).max(0) as u64)
 }
 
 fn en_id(texte: String) -> Id {

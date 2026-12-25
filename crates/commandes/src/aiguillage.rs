@@ -1,10 +1,35 @@
 //! Chaque action vers son domaine. Ce qui a changé est annoncé ensuite.
 use crate::etat::Etat;
 use crate::erreurs::refus;
-use crate::{demarrage, historique, retours, textes, videos, Lieux};
-use regie_formats::{Action, CodeErreur, Erreur, Evenement, Reponse};
+use crate::{demarrage, historique, medias, recherche, retours, sources, textes, videos, vues, Regie};
+use regie_formats::{Action, CodeErreur, Erreur, Evenement, Fait, Reponse};
 
-pub(crate) fn aiguiller(etat: &mut Etat, lieux: &Lieux, version: &str, action: Action) -> Result<Reponse, Erreur> {
+/// Les actions qui lisent des dossiers ou attendent un travail prennent elles-mêmes le verrou, le temps qu'il faut.
+/// Les autres le tiennent d'un bout à l'autre.
+pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
+    Ok(match action {
+        Action::Videos {} => Reponse::Videos(vues::videos(regie)?),
+        Action::Video { video } => Reponse::Video(Box::new(vues::video(regie, &video)?)),
+        Action::Rechercher { texte } => Reponse::Rechercher(recherche::rechercher(regie, &texte)?),
+        Action::Travaux {} => Reponse::Travaux(regie.travaux.liste()),
+        Action::ArreterTravail { travail } => {
+            regie.travaux.arreter(&travail)?;
+            Reponse::ArreterTravail(Fait { action: None })
+        }
+        Action::PreparerLecture { video, chemin } => Reponse::PreparerLecture(medias::preparer(regie, video, &chemin)?),
+        Action::CopierDansAtelier { lieux } => Reponse::CopierDansAtelier(sources::copier(regie, &lieux)?),
+        Action::ExaminerSource { lieu, decoupe } => Reponse::ExaminerSource(sources::examiner(regie, lieu, decoupe)?),
+        Action::AjouterSource { lieu, nom, decoupe } => Reponse::AjouterSource(sources::ajouter(regie, &lieu, nom, decoupe)?),
+        Action::RetrouverSource { source, lieu } => Reponse::RetrouverSource(sources::retrouver(regie, &source, &lieu)?),
+        Action::RelireSources {} => Reponse::RelireSources(sources::relire(regie)?),
+        Action::ExaminerDepot { lieux } => Reponse::ExaminerDepot(sources::examiner_depot(regie, &lieux)?),
+        courte => return sous_verrou(regie, courte),
+    })
+}
+
+fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
+    let etat = &mut *regie.etat()?;
+    let (lieux, version) = (&regie.lieux, regie.version_appli.as_str());
     let donnees = &lieux.donnees;
     let sources = etat.sources();
     let reponse = match action {
@@ -26,21 +51,21 @@ pub(crate) fn aiguiller(etat: &mut Etat, lieux: &Lieux, version: &str, action: A
         Action::CreerTexte { video, nom, role } => Reponse::CreerTexte(textes::creer(etat.atelier(donnees)?, &sources, &video, &nom, role)?),
         Action::Historique {} => Reponse::Historique(historique::liste(etat.atelier(donnees)?, &sources)?),
         Action::Annuler { action } => Reponse::Annuler(historique::annuler(etat.atelier(donnees)?, &sources, action)?),
-        // Écrites par la tâche suivante.
-        Action::Videos {}
+        // ponytail: l'atelier d'exemple n'est pas encore écrit ; les autres sont servies par `aiguiller`.
+        Action::EssayerExemple {}
+        | Action::QuitterExemple {}
+        | Action::Videos {}
         | Action::Video { .. }
         | Action::Rechercher { .. }
         | Action::Travaux {}
+        | Action::ArreterTravail { .. }
+        | Action::PreparerLecture { .. }
+        | Action::CopierDansAtelier { .. }
         | Action::ExaminerSource { .. }
         | Action::AjouterSource { .. }
         | Action::RetrouverSource { .. }
         | Action::RelireSources {}
-        | Action::ExaminerDepot { .. }
-        | Action::CopierDansAtelier { .. }
-        | Action::PreparerLecture { .. }
-        | Action::ArreterTravail { .. }
-        | Action::EssayerExemple {}
-        | Action::QuitterExemple {} => return Err(refus(CodeErreur::Interne, "Cette action n'est pas encore disponible dans Régie.")),
+        | Action::ExaminerDepot { .. } => return Err(refus(CodeErreur::Interne, "Cette action n'est pas encore disponible dans Régie.")),
     };
     annoncer(etat, &reponse);
     Ok(reponse)
