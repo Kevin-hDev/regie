@@ -1,4 +1,5 @@
 // Ce que chaque vue garde, et l'ordre des vidéos. Les filtres vivent dans l'adresse, le tri aussi.
+import { RECHERCHE_CARACTERES } from '../../plateforme/contrat/bornes.ts';
 import type { Etape } from '../../plateforme/contrat/Etape.ts';
 import type { Exigence } from '../../plateforme/contrat/Exigence.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
@@ -28,7 +29,7 @@ const liste = (texte: string | null): string[] => (texte ?? '').split(',').filte
 export function lireFiltres(parametres: URLSearchParams): Filtres {
 	const tri = parametres.get('tri');
 	return {
-		mots: (parametres.get('q') ?? '').slice(0, 200),
+		mots: (parametres.get('q') ?? '').slice(0, RECHERCHE_CARACTERES),
 		etapes: liste(parametres.get('etape')),
 		manque: liste(parametres.get('manque')).filter((un): un is Exigence => (EXIGENCES as string[]).includes(un)),
 		retours: parametres.get('retours') === 'oui',

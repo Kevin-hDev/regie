@@ -1,0 +1,12 @@
+.resultats { padding: var(--e6) var(--e9) var(--e10); }
+.trouvailles { max-width: 52rem; }
+.trouvailles > li { padding: var(--e4) 0; border-bottom: var(--trait) solid var(--filet); }
+.trouvailles > li:last-child { border: 0; }
+.trouvailles a { display: grid; gap: 0 var(--e5); align-items: center; padding: var(--e2) var(--e4); margin: 0 calc(-1 * var(--e4)); border-radius: var(--rayon); color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.trouvailles a:hover { background: var(--survol); }
+.trouvailles a:has(> .affiche) { grid-template-columns: var(--affiche-ligne) minmax(0, 1fr); min-height: var(--ligne-liste); }
+.trouvailles b { font-weight: 500; }
+/* Un passage s'aligne sous le titre de sa vidéo. */
+.trouvailles .passage { padding-inline-start: calc(var(--e4) + var(--affiche-ligne) + var(--e5)); min-height: var(--commande); }
+/* Trouvé : en gras et souligné, pour ne pas compter sur la seule couleur. */
+.trouvailles mark { background: none; color: var(--encre-forte); font-weight: 650; text-decoration: underline var(--trait-point) var(--accent-texte); text-underline-offset: var(--anneau); }

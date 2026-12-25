@@ -1,6 +1,5 @@
 // Mes dossiers de vidéos.
-import { FolderPlus, RefreshCw, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { RefreshCw, Trash2 } from 'lucide-react';
 import { useAvis } from '../../composants/Avis.tsx';
 import { Bouton, BoutonIcone } from '../../composants/Bouton.tsx';
 import { Etat } from '../../composants/Etat.tsx';
@@ -10,16 +9,15 @@ import { usePlateforme } from '../../plateforme/contexte.tsx';
 import type { SourceVue } from '../../plateforme/contrat/SourceVue.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
 import { fr } from '../../textes/francais.ts';
-import { ABSENT, AJOUTER, AUCUN_DOSSIER, DOSSIERS, DOSSIER_RETIRE, RELIRE, RETROUVER, bilan, retirerDossier } from '../../textes/reglages.ts';
+import { ABSENT, AUCUN_DOSSIER, DOSSIERS, DOSSIER_RETIRE, RELIRE, RETROUVER, bilan, retirerDossier } from '../../textes/reglages.ts';
 import { nombreVideos } from '../../textes/videos.ts';
-import { AjoutDossier } from '../videos/Depot.tsx';
+import { BoutonAjout } from '../videos/Depot.tsx';
 
 export function Dossiers({ sources }: { sources: SourceVue[] }) {
 	const plateforme = usePlateforme();
 	const { agir, enCours } = useAction();
 	const { direAvecAnnuler } = useAnnulation();
 	const dire = useAvis();
-	const [nouveau, setNouveau] = useState<string | null>(null);
 	const tenter = async (geste: () => Promise<void>) => {
 		try {
 			await geste();
@@ -46,10 +44,9 @@ export function Dossiers({ sources }: { sources: SourceVue[] }) {
 				))}
 			</ul>
 			<div className="boutons">
-				<Bouton icone={FolderPlus} onClick={() => tenter(async () => setNouveau(await plateforme.choisirDossier()))}>{AJOUTER}</Bouton>
+				<BoutonAjout />
 				{sources.length > 0 && <Bouton icone={RefreshCw} enCours={enCours} onClick={() => tenter(async () => dire(bilan(await agir({ type: 'relire_sources' }))))}>{RELIRE}</Bouton>}
 			</div>
-			{nouveau !== null && <AjoutDossier key={nouveau} lieu={nouveau} quandFerme={() => setNouveau(null)} />}
 		</section>
 	);
 }

@@ -10,7 +10,7 @@ crates/commandes/   tout ce que fait l'appli, sans Tauri ni écran
 crates/appli/       la fenêtre Tauri : fait passer les actions, sert les médias, ouvre les dialogues
 crates/banc/        jamais livré : les vraies commandes derrière une adresse locale, pour essayer les écrans dans un navigateur
 ecrans/             React ; plateforme/ est la seule porte vers le reste
-ecrans/plateforme/contrat/   fabriqué par ts-rs avec `cargo test -p regie-formats` ; ne se modifie pas à la main
+ecrans/plateforme/contrat/   types et limites, fabriqués avec `cargo test -p regie-formats` ; ne se modifie pas à la main
 essais/             Playwright, contre le banc
 verifs/             contrôles du dépôt
 ```

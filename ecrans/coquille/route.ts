@@ -22,7 +22,7 @@ export function useRoute(): Route {
 
 export const lien = (chemin: string): string => `#/${chemin}`;
 
-export const lienVideo = (id: string, onglet?: string): string => lien(`video/${encodeURIComponent(id)}${onglet === undefined ? '' : `?onglet=${onglet}`}`);
+export const lienVideo = (id: string, onglet?: string, fichier?: string): string => lien(`video/${encodeURIComponent(id)}${onglet === undefined ? '' : `?onglet=${onglet}`}${fichier === undefined ? '' : `&fichier=${encodeURIComponent(fichier)}`}`);
 
 export const aller = (adresse: string): void => { location.hash = adresse; };
 

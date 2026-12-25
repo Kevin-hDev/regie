@@ -2,11 +2,6 @@
 import type { Exigence } from '../../plateforme/contrat/Exigence.ts';
 import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
 
-export const ETAPES_MIN = 2;
-export const ETAPES_MAX = 12;
-export const LISTES_MAX = 20;
-export const NOM_MAX = 200;
-
 type Etapes = ListeEtapes['etapes'];
 
 export const changerListe = (listes: ListeEtapes[], id: string, change: (liste: ListeEtapes) => ListeEtapes): ListeEtapes[] =>

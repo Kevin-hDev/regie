@@ -10,6 +10,7 @@ import { aller, lienVideo } from '../../coquille/route.ts';
 import { useAction } from '../../donnees/useAction.ts';
 import { useAnnulation } from '../../donnees/useAnnulation.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
+import { NOM_CARACTERES } from '../../plateforme/contrat/bornes.ts';
 import type { VideoDetail } from '../../plateforme/contrat/VideoDetail.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
 import { fr } from '../../textes/francais.ts';
@@ -43,7 +44,7 @@ function Titre({ video, titre }: { video: string; titre: string }) {
 		if (evenement.key === 'Enter') noter();
 		if (evenement.key === 'Escape') { evenement.stopPropagation(); setSaisi(null); }
 	};
-	if (saisi !== null) return <input className="titre-saisi" aria-label={T.TITRE} value={saisi} maxLength={200} autoFocus onFocus={({ target }) => target.select()} onChange={({ target }) => setSaisi(target.value)} onKeyDown={surTouche} onBlur={noter} />;
+	if (saisi !== null) return <input className="titre-saisi" aria-label={T.TITRE} value={saisi} maxLength={NOM_CARACTERES} autoFocus onFocus={({ target }) => target.select()} onChange={({ target }) => setSaisi(target.value)} onKeyDown={surTouche} onBlur={noter} />;
 	return (
 		<div className="titre-ligne">
 			<Infobulle texte={titre} siCoupe><h1 className="coupe">{fr(titre)}</h1></Infobulle>

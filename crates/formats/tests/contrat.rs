@@ -16,6 +16,23 @@ fn chaque_action_a_sa_reponse() {
     assert_eq!(actions, reponses);
 }
 
+/// ts-rs ne traduit que des types : les limites dont les écrans se servent s'écrivent ici.
+#[test]
+fn les_ecrans_recoivent_les_memes_limites() {
+    let lignes = [
+        ("ETAPES_MIN", bornes::ETAPES_MIN),
+        ("ETAPES_MAX", bornes::ETAPES_MAX),
+        ("LISTES_MAX", bornes::LISTES_MAX),
+        ("NOM_CARACTERES", bornes::NOM_CARACTERES),
+        ("RECHERCHE_CARACTERES", bornes::RECHERCHE_CARACTERES),
+        ("RETOUR_CARACTERES", bornes::RETOUR_CARACTERES),
+        ("TROUVAILLES_MAX", bornes::TROUVAILLES_MAX),
+    ];
+    let texte: String = lignes.iter().map(|(nom, valeur)| format!("export const {nom} = {valeur};\n")).collect();
+    let ici = Config::from_env().out_dir().join("bornes.ts");
+    std::fs::write(ici, format!("// Fabriqué par `cargo test -p regie-formats` d'après crates/formats/src/bornes.rs. Ne se modifie pas à la main.\n{texte}")).unwrap();
+}
+
 #[test]
 fn une_demande_inconnue_ou_tordue_est_refusee() {
     for tordue in [

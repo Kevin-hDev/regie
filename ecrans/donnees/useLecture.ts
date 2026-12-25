@@ -24,7 +24,7 @@ function useLent(enCours: boolean): boolean {
 /** actif faux : rien n'est demandé (une recherche vide, par exemple). */
 export function useLecture<T extends TypeLecture>(action: Lecture<T>, { actif = true } = {}): Lu<T> {
 	const plateforme = usePlateforme();
-	const { data, error, isFetching, refetch } = useQuery<Donnees<T>, ErreurRegie>({
+	const { data, error, isFetching, isPlaceholderData, refetch } = useQuery<Donnees<T>, ErreurRegie>({
 		queryKey: cleDe(action),
 		queryFn: () => plateforme.agir<T>(action),
 		enabled: actif,
@@ -32,5 +32,5 @@ export function useLecture<T extends TypeLecture>(action: Lecture<T>, { actif = 
 		placeholderData: (action as Lecture).type === 'rechercher' ? keepPreviousData : undefined,
 	});
 	const lent = useLent(isFetching);
-	return { donnees: data, etat: { confirme: data !== undefined, lent, erreur: error }, reessayer: () => void refetch() };
+	return { donnees: data, etat: { confirme: data !== undefined && !isPlaceholderData, lent, erreur: error }, reessayer: () => void refetch() };
 }

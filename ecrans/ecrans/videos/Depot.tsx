@@ -1,4 +1,5 @@
 // Ce qu'on fait des fichiers déposés sur la fenêtre, et l'ajout de dossier qui n'a pas abouti. Posé une seule fois.
+import { FolderPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAvis } from '../../composants/Avis.tsx';
 import { Bouton } from '../../composants/Bouton.tsx';
@@ -11,12 +12,13 @@ import { enErreur } from '../../plateforme/plateforme.ts';
 import { REESSAYER } from '../../textes/etats.ts';
 import { fr } from '../../textes/francais.ts';
 import { AJOUT_RATE, PLUS_TARD, videosAjoutees } from '../../textes/lancement.ts';
+import { AJOUTER } from '../../textes/reglages.ts';
 import { AILLEURS, AJOUTER_DOSSIER, AJOUTER_SON_DOSSIER, COPIER, DEJA_SUIVI, DEPOSEE, EXAMEN_DEPOT, OUVRIR_COURT, etAutres } from '../../textes/videos.ts';
 import { ajouterSource, oublierAjout, useAjout } from '../lancement/attente.ts';
 import { ExamenSource, useExamen } from '../lancement/ExamenSource.tsx';
 
 /** La fenêtre d'ajout d'un dossier, avec ce que Régie y trouve. */
-export function AjoutDossier({ lieu, quandFerme }: { lieu: string; quandFerme: () => void }) {
+function AjoutDossier({ lieu, quandFerme }: { lieu: string; quandFerme: () => void }) {
 	const examen = useExamen(lieu);
 	const { agir, enCours } = useAction();
 	const dire = useAvis();
@@ -37,6 +39,20 @@ export function AjoutDossier({ lieu, quandFerme }: { lieu: string; quandFerme: (
 			{erreur && <p className="erreur" role="alert">{fr(erreur)}</p>}
 			<ExamenSource examen={examen} />
 		</Feuille>
+	);
+}
+
+/** Choisir un dossier, puis voir ce qu'il contient avant de l'ajouter. */
+export function BoutonAjout({ genre }: { genre?: 'fort' }) {
+	const plateforme = usePlateforme();
+	const dire = useAvis();
+	const [lieu, setLieu] = useState<string | null>(null);
+	const choisir = () => plateforme.choisirDossier().then(setLieu, (cause: unknown) => dire(enErreur(cause).message, { erreur: true }));
+	return (
+		<>
+			<Bouton genre={genre} icone={FolderPlus} onClick={() => void choisir()}>{AJOUTER}</Bouton>
+			{lieu !== null && <AjoutDossier key={lieu} lieu={lieu} quandFerme={() => setLieu(null)} />}
+		</>
 	);
 }
 

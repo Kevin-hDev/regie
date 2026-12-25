@@ -82,7 +82,7 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 				<Capsule pleine nom={T.VOLETS} onglets={volet} valeur={onglet} quand={choisirOnglet} choix={(Object.keys(T.ONGLETS) as Onglet[]).map((valeur) => ({ valeur, texte: T.ONGLETS[valeur], compte: valeur === 'retours' ? vue.retours_ouverts : undefined }))} />
 				<div id={volet} className="volet defile" role="tabpanel" aria-label={T.ONGLETS[onglet]}>
 					{onglet === 'retours' && <VoletRetours retours={retours} image={lisible && !son} />}
-					{onglet === 'script' && <VoletScript detail={detail} />}
+					{onglet === 'script' && <VoletScript detail={detail} demande={parametres.get('fichier')} />}
 					{onglet === 'fichiers' && (fichiers.length === 0 && !enPlace ? <Bandeau texte={FICHIERS[vue.fichier === 'present' ? 'aucun' : vue.fichier].quoiFaire} /> : <VoletFichiers detail={detail} regarde={fichier?.chemin ?? null} />)}
 				</div>
 			</aside>

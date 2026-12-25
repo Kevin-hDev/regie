@@ -6,17 +6,18 @@ import { Menu } from '../../composants/Menu.tsx';
 import { useTirer } from '../../composants/useTirer.ts';
 import { useAction } from '../../donnees/useAction.ts';
 import { useAnnulation } from '../../donnees/useAnnulation.ts';
+import { ETAPES_MAX, ETAPES_MIN, LISTES_MAX, NOM_CARACTERES } from '../../plateforme/contrat/bornes.ts';
 import type { Exigence } from '../../plateforme/contrat/Exigence.ts';
 import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
 import { fr } from '../../textes/francais.ts';
 import { AIDE_ETAPES, AJOUTER_ETAPE, AJOUTER_LISTE, AU_MOINS, AU_PLUS, ETAPES, ETAPES_CHANGEES, EXIGENCES, NOM_LISTE, NOUVELLE_ETAPE, NOUVELLE_LISTE, POUR_SORTIR, descendre, exigences, monter, nomEtapeSaisie, retirerEtape, retirerListe } from '../../textes/reglages.ts';
-import { ETAPES_MAX, ETAPES_MIN, LISTES_MAX, NOM_MAX, basculerExigence, changerEtapes, changerListe, deplacer } from './modifierListes.ts';
+import { basculerExigence, changerEtapes, changerListe, deplacer } from './modifierListes.ts';
 
 /** Un nom qui s'enregistre en quittant le champ ou avec Entrée ; vide, il revient à ce qu'il était. Échap aussi. */
 function Saisie({ nom, valeur, quand }: { nom: string; valeur: string; quand: (valeur: string) => void }) {
 	return (
-		<input className="saisie" type="text" autoComplete="off" maxLength={NOM_MAX} aria-label={fr(nom)} defaultValue={valeur}
+		<input className="saisie" type="text" autoComplete="off" maxLength={NOM_CARACTERES} aria-label={fr(nom)} defaultValue={valeur}
 			onBlur={({ target }) => {
 				const saisi = target.value.trim();
 				if (saisi === '') target.value = valeur;

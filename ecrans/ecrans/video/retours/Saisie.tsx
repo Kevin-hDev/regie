@@ -3,6 +3,7 @@ import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { Bouton } from '../../../composants/Bouton.tsx';
 import { Champ } from '../../../composants/Champ.tsx';
 import { fr } from '../../../textes/francais.ts';
+import { RETOUR_CARACTERES } from '../../../plateforme/contrat/bornes.ts';
 import * as T from '../../../textes/retours.ts';
 import { horloge } from '../../../textes/temps.ts';
 import type { Retours } from './useRetours.ts';
@@ -28,7 +29,7 @@ export function Saisie({ retours, image }: { retours: Retours; /** Faux : rien Ã
 	return (
 		<div ref={cadre} className="saisie-retour">
 			<h3>{fr(brouillon.id === null ? T.nouveauRetour(instant) : T.correction(instant))}</h3>
-			<Champ nom={T.A_CHANGER} valeur={brouillon.texte} quand={(texte) => retours.changer({ ...brouillon, texte })} lignes={4} max={2000} auClavier={surTouche} erreur={erreur} aide={T.AIDE_SAISIE} />
+			<Champ nom={T.A_CHANGER} valeur={brouillon.texte} quand={(texte) => retours.changer({ ...brouillon, texte })} lignes={4} max={RETOUR_CARACTERES} auClavier={surTouche} erreur={erreur} aide={T.AIDE_SAISIE} />
 			{image && brouillon.id === null && (
 				<p className="discret petit">
 					{fr(brouillon.point ? T.ENDROIT_MONTRE : T.TOUCHER)}{' '}

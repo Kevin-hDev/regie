@@ -11,6 +11,7 @@ pub const RETOUR_CARACTERES: usize = 2_000;
 pub const NOM_CARACTERES: usize = 200;
 pub const CHEMIN_CARACTERES: usize = 4_096;
 pub const RECHERCHE_CARACTERES: usize = 200;
+pub const TROUVAILLES_MAX: usize = 100;
 pub const TEXTE_OCTETS: usize = 20 * 1024 * 1024;
 pub const VERSIONS_PAR_TEXTE: usize = 20;
 pub const ACTIONS_ANNULABLES: usize = 100;
