@@ -5,13 +5,13 @@ use super::{Entree, VERSION_ENTREE};
 use crate::atelier::Atelier;
 use crate::chemins::{lire_morceau, poids};
 use crate::etat::Sources;
-use regie_formats::bornes::{ACTIONS_ANNULABLES, ACTION_OCTETS, ELEMENTS_MAX, HISTORIQUE_OCTETS, NOM_CARACTERES, VIDEOS_MAX};
+use regie_formats::bornes::{ACTIONS_ANNULABLES, ACTION_OCTETS, ELEMENTS_MAX, HISTORIQUE_OCTETS, IDEES_MAX, NOM_CARACTERES, VIDEOS_MAX};
 use regie_formats::{ActionPassee, Erreur, Id};
 use std::path::Path;
 
-/// Une action de Régie se montre en une ligne, et touche au plus toutes les vidéos, toute la bibliothèque et `atelier.json`.
+/// Une action de Régie se montre en une ligne, et touche au plus toutes les vidéos, toute la bibliothèque, toutes les idées et `atelier.json`.
 fn de_regie(entree: &Entree) -> bool {
-    [&entree.quoi, &entree.le].iter().all(|t| t.chars().count() <= NOM_CARACTERES) && entree.defaire.len() <= VIDEOS_MAX + ELEMENTS_MAX + 1
+    [&entree.quoi, &entree.le].iter().all(|t| t.chars().count() <= NOM_CARACTERES) && entree.defaire.len() <= VIDEOS_MAX + ELEMENTS_MAX + IDEES_MAX + 1
 }
 
 /// `None` : illisible, d'une version plus récente, ou pas à sa place. On ne sait pas la défaire.

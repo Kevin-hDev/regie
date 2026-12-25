@@ -1,22 +1,10 @@
 //! Les retours posés sur une vidéo.
 use crate::atelier::Atelier;
 use crate::erreurs::refus;
-use crate::historique::{inscrire, Changement, Entree};
 use crate::horloge::{maintenant, nouvel_id};
+use crate::videos::changer;
 use regie_formats::bornes::RETOURS_MAX;
 use regie_formats::{Auteur, CodeErreur, Erreur, EtatRetour, Fait, Fiche, Id, Point, Retour};
-
-fn changer(atelier: &mut Atelier, video: &Id, quoi: &str, changement: impl FnOnce(&mut Fiche) -> Result<(), Erreur>) -> Result<Fait, Erreur> {
-    let mut fiche = atelier.video(video)?.clone();
-    let avant = fiche.clone();
-    changement(&mut fiche)?;
-    if fiche == avant {
-        return Ok(Fait { action: None });
-    }
-    let entree = Entree::nouvelle(quoi, Some(video.clone()), Vec::new());
-    let action = inscrire(atelier, entree, vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))])?;
-    Ok(Fait { action })
-}
 
 fn rang(fiche: &Fiche, retour: &Id) -> Result<usize, Erreur> {
     fiche.retours.iter().position(|r| r.id == *retour).ok_or_else(|| refus(CodeErreur::Introuvable, "Ce retour n'est plus là."))

@@ -3,6 +3,7 @@ use super::{Rangee, Rangees};
 use crate::atelier::Atelier;
 use crate::historique::Defaire;
 use crate::reperes::inconnu;
+use crate::sorties;
 use regie_formats::bornes::{FICHES_OCTETS, FICHE_OCTETS, VIDEOS_MAX};
 use regie_formats::{Erreur, Fiche, Id, Role, Sujet, Verdict, VERSION_FICHE};
 use std::collections::BTreeSet;
@@ -43,6 +44,10 @@ impl Rangee for Fiche {
 
     fn verifier(&self) -> Result<(), Erreur> {
         self.verifier()
+    }
+
+    fn ranger(&mut self) {
+        sorties::ranger(self);
     }
 
     /// Où sont les fichiers, ce que Régie a reconnu, fabriqué ou mesuré : relire un dossier, poser la musique ou finir une mesure n'est pas un geste.

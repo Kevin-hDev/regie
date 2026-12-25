@@ -1,4 +1,4 @@
-//! Ce qui se range un par fichier dans l'atelier, sous son identifiant : les fiches des vidéos, celles de la bibliothèque.
+//! Ce qui se range un par fichier dans l'atelier, sous son identifiant : les fiches des vidéos, celles de la bibliothèque, les idées.
 //! Lire, ranger ce qui n'en est pas une, préparer une écriture.
 mod video;
 
@@ -36,6 +36,8 @@ pub(crate) trait Rangee: Clone + PartialEq + Serialize + DeserializeOwned {
     /// Le numéro et la date de la dernière écriture.
     fn ecriture(&mut self) -> (&mut u32, &mut String);
     fn verifier(&self) -> Result<(), Erreur>;
+    /// Remet en ordre ce que réunir deux ordinateurs a pu mêler.
+    fn ranger(&mut self) {}
     /// Ne garde que ce que l'utilisateur a décidé : le reste peut changer sans empêcher d'annuler ce qui précède.
     fn oublier_le_reste(&mut self) {}
     /// Celle qu'une annulation remet à la place d'`actuelle`.
@@ -182,7 +184,9 @@ pub(crate) fn reposer<T: Rangee>(base: Option<&T>, voulue: &T, sur_disque: Optio
         (Some(base), Some(sur_disque)) if base != sur_disque => {
             let en_valeur = |f: &T| serde_json::to_value(sans_ecriture(f)).map_err(|e| disque(e.into()));
             let fusion = fusionner(&en_valeur(base)?, &en_valeur(voulue)?, &en_valeur(sur_disque)?).ok_or_else(change_ailleurs)?;
-            serde_json::from_value(fusion).map_err(|_| change_ailleurs())?
+            let mut reunie: T = serde_json::from_value(fusion).map_err(|_| change_ailleurs())?;
+            reunie.ranger();
+            reunie
         }
         // Effacée ou réapparue ailleurs.
         (Some(_), None) | (None, Some(_)) => return Err(change_ailleurs()),

@@ -1,5 +1,6 @@
 //! Retrouver une vidéo par son titre, par une phrase de son script ou de sa légende, ou par ce qui y est dit ; un élément de la
-//! bibliothèque par son titre, son auteur ou une étiquette. Sans accents ni majuscules.
+//! bibliothèque par son titre, son auteur ou une étiquette ; une idée par sa phrase, ses notes ou une étiquette. Sans accents ni
+//! majuscules.
 use crate::chemins::{lire_borne, resoudre_dans};
 use crate::etat::Racines;
 use crate::paroles;
@@ -8,7 +9,7 @@ use crate::sources::dans_le_nuage;
 use crate::textes::{codage::decoder, est_texte};
 use crate::Regie;
 use regie_formats::bornes::TROUVAILLES_MAX;
-use regie_formats::{Element, Erreur, Fiche, Role, Trouvaille};
+use regie_formats::{Element, Erreur, Fiche, Note, Role, Trouvaille};
 use std::ops::Range;
 
 /// Un script tient en quelques pages ; au-delà c'est un journal ou un export, long à lire pour rien.
@@ -60,11 +61,11 @@ fn lire(racines: &mut Racines, fiche: &Fiche, chemin: &str) -> Option<String> {
 
 // ponytail: relit les textes et les paroles à chaque recherche ; un index quand des milliers de scripts la rendront lente.
 pub(crate) fn rechercher(regie: &Regie, texte: &str) -> Result<Vec<Trouvaille>, Erreur> {
-    let (racine, mut fiches, mut elements, sources) = {
+    let (racine, mut fiches, mut elements, mut idees, sources) = {
         let mut etat = regie.etat()?;
         let sources = etat.sources();
         let atelier = etat.atelier(&regie.lieux.donnees)?;
-        (atelier.racine.clone(), atelier.fiches.par_id.values().cloned().collect::<Vec<_>>(), atelier.elements.par_id.values().cloned().collect::<Vec<_>>(), sources)
+        (atelier.racine.clone(), atelier.fiches.par_id.values().cloned().collect::<Vec<_>>(), atelier.elements.par_id.values().cloned().collect::<Vec<_>>(), atelier.idees.par_id.values().cloned().collect::<Vec<_>>(), sources)
     };
     let aiguille = plie(texte.trim());
     if aiguille.is_empty() {
@@ -72,6 +73,7 @@ pub(crate) fn rechercher(regie: &Regie, texte: &str) -> Result<Vec<Trouvaille>, 
     }
     fiches.sort_by_cached_key(|f| plie(&f.titre));
     elements.sort_by_cached_key(|e| plie(&e.titre));
+    idees.sort_by_cached_key(|i| plie(&i.note.phrase));
     let trouvaille = |fiche: &Fiche, fichier: Option<&str>, extrait: String| Trouvaille::Video { video: fiche.id.clone(), titre: fiche.titre.clone(), fichier: fichier.map(Into::into), extrait };
     let titres = fiches.iter().filter(|f| plie(&f.titre).contains(&aiguille)).map(|f| trouvaille(f, None, f.titre.clone()));
     let mut racines = Racines::new(sources);
@@ -94,12 +96,22 @@ pub(crate) fn rechercher(regie: &Regie, texte: &str) -> Result<Vec<Trouvaille>, 
         let extrait = correspond(element, &aiguille)?.clone();
         Some(Trouvaille::Element { element: element.id.clone(), titre: element.titre.clone(), rayon: element.rayon, extrait })
     });
-    Ok(titres.chain(dans_les_textes).chain(dites).chain(dans_la_bibliotheque).take(TROUVAILLES_MAX).collect())
+    let dans_les_idees = idees.iter().filter_map(|idee| {
+        Some(Trouvaille::Idee { idee: idee.id.clone(), genre: idee.note.genre, phrase: idee.note.phrase.clone(), extrait: dans_la_note(&idee.note, &aiguille)? })
+    });
+    Ok(titres.chain(dans_les_textes).chain(dites).chain(dans_la_bibliotheque).chain(dans_les_idees).take(TROUVAILLES_MAX).collect())
 }
 
 /// Le premier des mots d'un élément où se trouve ce qu'on cherche.
 fn correspond<'e>(element: &'e Element, aiguille: &str) -> Option<&'e String> {
     [&element.titre, &element.auteur].into_iter().chain(&element.etiquettes).find(|mots| plie(mots).contains(aiguille))
+}
+
+/// La phrase ou l'étiquette telle quelle ; des notes, longues, ce qui entoure le passage.
+fn dans_la_note(note: &Note, aiguille: &str) -> Option<String> {
+    let trouve = |mots: &&String| plie(mots).contains(aiguille);
+    let notes = || Some(extrait(&note.notes, passage(&note.notes, aiguille)?));
+    Some(&note.phrase).filter(trouve).cloned().or_else(notes).or_else(|| note.etiquettes.iter().find(trouve).cloned())
 }
 
 #[cfg(test)]

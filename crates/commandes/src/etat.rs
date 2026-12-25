@@ -88,7 +88,7 @@ impl Etat {
         let atelier = self.atelier.as_mut().ok_or_else(pas_d_atelier)?;
         // Une action coupée se finit avant que la suivante lise quoi que ce soit : la mémoire ne la connaît pas encore.
         if historique::terminer(atelier)? {
-            self.annonces.extend([Evenement::Videos { videos: None }, Evenement::Bibliotheque]);
+            self.annonces.extend([Evenement::Videos { videos: None }, Evenement::Bibliotheque, Evenement::Idees]);
         }
         Ok(atelier)
     }

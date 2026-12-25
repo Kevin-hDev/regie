@@ -7,7 +7,7 @@ use crate::horloge::{maintenant, nouvel_id};
 use crate::verrou::{self, Verrou};
 use crate::{etapes, historique};
 use regie_formats::bornes::ATELIER_OCTETS;
-use regie_formats::{CodeErreur, Element, Erreur, Fiche, FicheAtelier, Id, Modele, VERSION_ATELIER};
+use regie_formats::{CodeErreur, Element, Erreur, Fiche, FicheAtelier, Id, Idee, Modele, VERSION_ATELIER};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -19,11 +19,14 @@ pub(crate) struct Atelier {
     pub fiches: Rangees<Fiche>,
     /// La bibliothèque.
     pub elements: Rangees<Element>,
+    pub idees: Rangees<Idee>,
     _verrou: Verrou,
 }
 
 /// Le dossier où Régie copie ce qu'on lui dépose, dans l'atelier.
 pub(crate) const VIDEOS: &str = "Videos";
+/// Et celui où elle crée les vidéos qui n'ont encore aucune image.
+pub(crate) const PROJETS: &str = "Projets";
 pub(crate) const PRINCIPAL: &str = "atelier.json";
 pub(crate) const SANS_IMPORTANCE: [&str; 4] = [".DS_Store", "desktop.ini", "Thumbs.db", ".verrou"];
 
@@ -78,13 +81,13 @@ pub(crate) fn choisir(racine: &Path, donnees: &Path, modele: Modele) -> Result<A
     let verrou = verrou::prendre(racine)?;
     let fiche = FicheAtelier { version: VERSION_ATELIER, id: nouvel_id(), revision: 1, listes: etapes::listes(modele), sources: Vec::new(), comptes: Vec::new(), lecons: Vec::new(), cree_le: maintenant() };
     ecrire(&principal, en_texte(&fiche)?.as_bytes()).map_err(disque)?;
-    Ok(Atelier { racine: racine.into(), donnees: donnees.into(), fiche, fiches: Rangees::default(), elements: Rangees::default(), _verrou: verrou })
+    Ok(Atelier { racine: racine.into(), donnees: donnees.into(), fiche, fiches: Rangees::default(), elements: Rangees::default(), idees: Rangees::default(), _verrou: verrou })
 }
 
 pub(crate) fn ouvrir(racine: &Path, donnees: &Path) -> Result<Atelier, Erreur> {
     let verrou = verrou::prendre(racine)?;
     let fiche = lire_fiche_atelier(racine)?;
-    let mut atelier = Atelier { racine: racine.into(), donnees: donnees.into(), fiche, fiches: Rangees::default(), elements: Rangees::default(), _verrou: verrou };
+    let mut atelier = Atelier { racine: racine.into(), donnees: donnees.into(), fiche, fiches: Rangees::default(), elements: Rangees::default(), idees: Rangees::default(), _verrou: verrou };
     atelier.relire()?;
     Ok(atelier)
 }
@@ -93,13 +96,14 @@ impl Atelier {
     /// Termine ce qu'une coupure a laissé, puis relit tout.
     pub(crate) fn relire(&mut self) -> Result<(), Erreur> {
         // Ceux-là ne servent que plus tard : un atelier piégé se refuse tout de suite. Les autres se lisent ici même.
-        for dossier in ["historique", "textes", "couvertures", "paroles", VIDEOS] {
+        for dossier in ["historique", "textes", "couvertures", "paroles", VIDEOS, PROJETS] {
             morceau(&self.racine, dossier, Sorte::Dossier)?;
         }
         historique::terminer(self)?;
         self.fiche = lire_fiche_atelier(&self.racine)?;
         self.fiches = fiches::charger(&self.racine)?;
         self.elements = fiches::charger(&self.racine)?;
+        self.idees = fiches::charger(&self.racine)?;
         Ok(())
     }
 

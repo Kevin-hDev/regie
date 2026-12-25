@@ -218,7 +218,7 @@ fn dans_l_atelier_de_l_exemple_seul_part_ce_que_regie_y_ecrit() {
         // Rangés parmi les siens, sous un nom presque pareil.
         "Regie/fiches/photo de famille.jpg", "Regie/fiches/photo.json", "Regie/fiches/à moi/a.json", "Regie/historique/a.json", "Regie/historique/a.txt",
         // Le son et sa preuve, copiés là par Régie : l'original a pu être supprimé depuis.
-        "Regie/bibliotheque/son/morceau.mp3", "Regie/bibliotheque/son/preuves/facture.pdf", "Regie/bibliotheque/recette.json",
+        "Regie/bibliotheque/son/morceau.mp3", "Regie/bibliotheque/son/preuves/facture.pdf", "Regie/bibliotheque/recette.json", "Regie/idees/à moi.json", "Regie/idees/recette.json", "Regie/Projets/film/film.mp4",
         "Regie/paroles/chanson.json", "Regie/paroles/chanson.txt",
         "Regie/historique/a/b.json", "Regie/historique/a/b/c.json", "Regie/couvertures/a/photo.jpg", &photo,
         "Regie/textes/roman.txt", "Regie/textes/a/roman/a.txt", "ordinateur/impôts.json", "ordinateur/cache/impôts.pdf",
@@ -228,6 +228,20 @@ fn dans_l_atelier_de_l_exemple_seul_part_ce_que_regie_y_ecrit() {
     let mut attendus = siens.to_vec();
     attendus.sort();
     assert_eq!(gardes(&banc), attendus);
+}
+
+/// Une vidéo créée en essayant : un script vide part, un script où l'on a écrit se garde.
+#[test]
+fn un_script_ecrit_dans_l_exemple_est_garde_et_un_script_vide_ne_l_est_pas() {
+    let banc = Banc::nu();
+    let liste = banc.essayer().unwrap().fiche.listes.remove(0).id;
+    for titre in ["Vide", "Écrite"] {
+        banc.ok(json!({ "type": "creer_video", "titre": titre, "liste": liste, "idee": null, "accroche": null, "source": null }));
+    }
+    banc.idee("idee", "Une idée en essayant");
+    banc.poser("ordi/exemple/Regie/Projets/Écrite/script.txt", "mon script", 1);
+    banc.quitter();
+    assert_eq!(gardes(&banc), ["mon script"]);
 }
 
 /// Un disque qui ne distingue pas les majuscules copie dans le dossier « videos » déjà là, et garde ce nom.

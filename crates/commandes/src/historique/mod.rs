@@ -1,4 +1,4 @@
-//! Inscrire une action annulable : la seule porte qui modifie les fiches, la bibliothèque et `atelier.json`.
+//! Inscrire une action annulable : la seule porte qui modifie les fiches, la bibliothèque, les idées et `atelier.json`.
 mod appliquer;
 mod basculer;
 mod dehors;
@@ -24,7 +24,7 @@ use crate::horloge::{id_date, maintenant};
 use crate::paroles::Geste;
 use crate::reperes::empreinte;
 use appliquer::{appliquer, Inscription};
-use regie_formats::{Auteur, Element, Erreur, Fiche, FicheAtelier, Id, Paroles, Phrase, Piece};
+use regie_formats::{Auteur, Element, Erreur, Fiche, FicheAtelier, Id, Idee, Paroles, Phrase, Piece};
 use serde::{Deserialize, Serialize};
 
 pub(crate) const VERSION_ENTREE: u32 = 1;
@@ -35,6 +35,8 @@ pub(crate) enum Changement {
     Fiche(Id, Option<Box<Fiche>>),
     /// `None` : il sort de la bibliothèque.
     Element(Id, Option<Box<Element>>),
+    /// `None` : elle est retirée.
+    Idee(Id, Option<Box<Idee>>),
     Atelier(Box<FicheAtelier>),
     Paroles(Id, Geste),
 }
@@ -45,6 +47,7 @@ pub(crate) enum Changement {
 pub(crate) enum Defaire {
     Fiche { id: Id, avant: Option<Box<Fiche>>, apres: Option<String> },
     Element { id: Id, avant: Option<Box<Element>>, apres: Option<String> },
+    Idee { id: Id, avant: Option<Box<Idee>>, apres: Option<String> },
     Atelier { avant: Box<FicheAtelier>, apres: String },
     /// Un texte de l'utilisateur ; `version` garde ses octets d'avant.
     Texte {
@@ -83,7 +86,7 @@ impl Defaire {
         match self {
             Self::Fiche { avant: None, .. } | Self::Fiche { apres: None, .. } => None,
             Self::Fiche { id: video, .. } | Self::Texte { video, .. } | Self::Cree { video, .. } | Self::Efface { video, .. } | Self::Couverture { video, .. } | Self::Paroles { video, .. } | Self::Phrase { video, .. } => Some(video),
-            Self::Element { .. } | Self::Atelier { .. } => None,
+            Self::Element { .. } | Self::Idee { .. } | Self::Atelier { .. } => None,
         }
     }
 }

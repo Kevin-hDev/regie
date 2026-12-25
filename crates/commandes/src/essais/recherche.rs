@@ -1,7 +1,7 @@
 //! La recherche, à travers de vraies fiches et de vrais textes.
 use super::*;
 use super::bibliotheque::changer;
-use regie_formats::{Rayon, Trouvaille};
+use regie_formats::{GenreIdee, Rayon, Trouvaille};
 
 fn chercher(banc: &Banc, texte: &str) -> Vec<Trouvaille> {
     let Reponse::Rechercher(t) = banc.ok(json!({ "type": "rechercher", "texte": texte })) else { unreachable!() };
@@ -12,7 +12,8 @@ fn resumer(trouvaille: &Trouvaille) -> (&str, Option<&str>, &str) {
     match trouvaille {
         Trouvaille::Video { titre, fichier, extrait, .. } => (titre, fichier.as_deref(), extrait),
         Trouvaille::Element { titre, rayon, extrait, .. } => (titre, Some(if *rayon == Rayon::Image { "une image" } else { "un son" }), extrait),
-        Trouvaille::Parole { titre, extrait, .. } => (titre, Some("une phrase dite"), extrait), Trouvaille::Idee { phrase, extrait, .. } => (phrase, Some("une idée"), extrait),
+        Trouvaille::Parole { titre, extrait, .. } => (titre, Some("une phrase dite"), extrait),
+        Trouvaille::Idee { genre, phrase, extrait, .. } => (phrase, Some(if *genre == GenreIdee::Accroche { "une accroche" } else { "une idée" }), extrait),
     }
 }
 
@@ -58,4 +59,27 @@ fn un_element_se_trouve_par_son_titre_son_auteur_et_ses_etiquettes() {
     assert_eq!(resume("ete"), ["D'été / un son / D'été", "Dune / une image / ÉTÉ indien", "Marée haute / un son / Zoé Été"]);
     // Ni le lien ni le crédit ne se cherchent.
     assert_eq!((resume("dune").len(), resume("maree").len(), resume("absent").len()), (1, 1, 0));
+}
+
+#[test]
+fn une_idee_se_trouve_par_sa_phrase_ses_notes_et_ses_etiquettes() {
+    let banc = Banc::pret();
+    let ecrire = |genre: &str, phrase: &str, notes: &str, etiquettes: &[&str]| {
+        banc.ok(json!({ "type": "ecrire_idee", "idee": null, "note": { "genre": genre, "phrase": phrase, "notes": notes, "etiquettes": etiquettes, "lien": "https://example.com/dune" } }));
+    };
+    let longues = format!("{} Tourner à l'aube, l'ÉTÉ seulement.", "Un mot. ".repeat(30));
+    ecrire("idee", "Un lac, l'E\u{301}te\u{301}", "", &[]);
+    ecrire("accroche", "Personne ne te le dira", &longues, &[]);
+    ecrire("idee", "La dune", "", &["ÉTÉ indien", "mer"]);
+    let trouvees = chercher(&banc, "ete");
+    let resume: Vec<_> = trouvees.iter().map(resumer).collect();
+    assert_eq!((resume.len(), resume[0], resume[2]), (3, ("La dune", Some("une idée"), "ÉTÉ indien"), ("Un lac, l'E\u{301}te\u{301}", Some("une idée"), "Un lac, l'E\u{301}te\u{301}")));
+    let (phrase, genre, extrait) = resume[1];
+    assert_eq!((phrase, genre), ("Personne ne te le dira", Some("une accroche")));
+    // Des notes, longues, on ne montre que ce qui entoure le mot.
+    assert!(extrait.starts_with('…') && extrait.contains("l'ÉTÉ seulement.") && extrait.chars().count() < 100, "{extrait}");
+    // Le lien ne se cherche pas, et la bibliothèque passe d'abord.
+    assert_eq!((chercher(&banc, "example").len(), chercher(&banc, "absent").len()), (0, 0));
+    changer(&banc, "son", |e| e.titre = "La dune en musique".into()).unwrap();
+    assert_eq!(chercher(&banc, "DUNE").iter().map(resumer).map(|(_, quoi, _)| quoi).collect::<Vec<_>>(), [Some("un son"), Some("une idée")]);
 }

@@ -54,8 +54,10 @@ fn ce_qui_est_annule_se_retablit_apres_une_reouverture() {
     banc.ok(json!({ "type": "retablir", "action": action }));
     assert_eq!(banc.fiche(&id).titre, "Neuf");
     let inconnue = refus(&banc, json!({ "type": "annuler", "action": "absente" }));
-    // Il reste la source, annulée à son tour, puis plus rien.
+    // Il reste la source, annulée à son tour, puis plus rien. Posée sans historique, sa vidéo la retiendrait.
     banc.ok(json!({ "type": "annuler", "action": null }));
+    fs::remove_file(banc.fichier_fiche(&id)).unwrap();
+    banc.relancer();
     banc.ok(json!({ "type": "annuler", "action": null }));
     let rien_a_annuler = refus(&banc, json!({ "type": "annuler", "action": null }));
     let phrases: std::collections::BTreeSet<_> = [rien_a_retablir, pas_annulee, deja, inconnue, rien_a_annuler].into();

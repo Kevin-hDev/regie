@@ -1,5 +1,5 @@
 //! Où en est chaque vidéo quand on arrive dans l'exemple. Les instants et le point montrent ce qu'on voit vraiment dans ces vidéos.
-use super::collection;
+use super::{calendrier, collection};
 use super::contenu::{ARROSAGE, BASILIC, MENTHE, RADIS, SCRIPT, SEMIS, TOMATES, VACANCES};
 use crate::atelier::Atelier;
 use crate::controle::regarde_d_avance;
@@ -94,6 +94,7 @@ pub(super) fn remplir(regie: &Regie, videos: &Path) -> Result<(), Erreur> {
     regie.agir(Action::ChangerComptes { comptes: vec![compte()] })?;
     let consigne = Consigne { phrase: "Le titre arrive après la première image.".into(), exemple: Some(Exemple { video: tomates, instant_s: 0.6 }), verification: Verification::ARegarder {}, compte: None, au_repos: false };
     regie.agir(Action::EcrireLecon { lecon: None, consigne })?;
+    calendrier::remplir(regie, &radis, &id(BASILIC)?)?;
 
     let mut etat = regie.etat()?;
     let atelier = etat.atelier(donnees)?;

@@ -1,4 +1,5 @@
 //! L'exemple : un petit atelier fabriqué, à part, pour essayer sans ses propres vidéos. `reglages.exemple` dit seul si on y est.
+mod calendrier;
 mod collection;
 mod contenu;
 mod depart;

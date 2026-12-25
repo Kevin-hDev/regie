@@ -1,24 +1,20 @@
 //! Copier dans `Videos/` ce qu'on dépose : à côté d'abord, hors du verrou ; sous son nom ensuite, sans jamais rien écraser.
 use super::ajouter::{trop_de_videos, RIEN};
 use super::dupliquer::{departs, dupliquer, nommer, Depart, Posees};
-use super::lieux::{noter, place_pour_une_source};
+use super::lieux::{dossier_de_l_atelier, noter, source_de_l_atelier};
 use super::proposition::Unite;
 use super::rapprocher::nouvelle;
 use super::releve::Fichier;
 use super::reperes::Reperes;
 use crate::atelier::VIDEOS;
-use crate::chemins::{morceau, Sorte};
 use crate::ecriture::{effacer_les_restes, nom_a_cote, pas};
 use crate::erreurs::{disque, fichier_introuvable, refus};
-use crate::etat::Etat;
 use crate::historique::{en_suspens, inscrire, Changement, Entree};
-use crate::horloge::nouvel_id;
 use crate::reconnaitre::titre;
 use crate::Regie;
 use regie_formats::bornes::VIDEOS_MAX;
-use regie_formats::{Bilan, CodeErreur, Decoupe, Erreur, Evenement, Fiche, GenreTravail, Role, Source};
+use regie_formats::{Bilan, CodeErreur, Decoupe, Erreur, Evenement, GenreTravail, Role};
 use std::collections::BTreeMap;
-use std::fs;
 use std::path::Path;
 
 pub(crate) fn copier(regie: &Regie, lieux: &[String]) -> Result<Bilan, Erreur> {
@@ -32,9 +28,8 @@ pub(crate) fn copier(regie: &Regie, lieux: &[String]) -> Result<Bilan, Erreur> {
         (departs, atelier.racine.clone())
     };
     regie.travaux.sur_place(GenreTravail::Copie, |suivi| {
-        let dossier = morceau(&racine, VIDEOS, Sorte::Dossier)?;
-        fs::create_dir_all(&dossier).and_then(|()| effacer_les_restes(&dossier)).map_err(disque)?;
-        let dossier = dossier.canonicalize().map_err(disque)?;
+        let dossier = dossier_de_l_atelier(&racine, VIDEOS)?;
+        effacer_les_restes(&dossier).map_err(disque)?;
         let total: u64 = departs.iter().map(|d| d.trace.octets).sum();
         let (mut faits, mut posees) = (0, Posees::default());
         for depart in &departs {
@@ -53,25 +48,6 @@ fn verifier_la_place(suivies: usize, nouvelles: usize) -> Result<(), Erreur> {
     if suivies + nouvelles > VIDEOS_MAX { Err(trop_de_videos()) } else { Ok(()) }
 }
 
-/// La source `Videos` de l'atelier ; `false` si elle n'existe pas encore.
-fn source_des_copies(etat: &mut Etat, donnees: &Path, dossier: &Path) -> Result<(Source, bool), Erreur> {
-    let emplacements = etat.reglages.emplacements().clone();
-    let atelier = etat.atelier(donnees)?;
-    let ici = |s: &&Source| emplacements.get(&s.id).and_then(|l| Path::new(l).canonicalize().ok()).is_some_and(|l| l == dossier);
-    // Créée par un autre ordinateur, elle n'a pas encore d'emplacement sur celui-ci : ses fichiers la font reconnaître.
-    let fiches = &atelier.fiches.par_id;
-    let venue_d_ailleurs = |s: &&Source| {
-        let est_la = |f: &Fiche| f.source == s.id && f.pieces.values().any(|p| dossier.join(&p.chemin).is_file());
-        !emplacements.contains_key(&s.id) && s.nom == VIDEOS && fiches.values().any(est_la)
-    };
-    let connue = atelier.fiche.sources.iter().find(ici).or_else(|| atelier.fiche.sources.iter().find(venue_d_ailleurs)).cloned();
-    if let Some(source) = connue {
-        return Ok((source, true));
-    }
-    place_pour_une_source(atelier)?;
-    Ok((Source { id: nouvel_id(), nom: VIDEOS.into(), decoupe: Decoupe::Fichier, ignores: Vec::new() }, false))
-}
-
 fn ranger(regie: &Regie, racine: &Path, dossier: &Path, departs: &[Depart], mut posees: Posees) -> Result<Bilan, Erreur> {
     let donnees = &regie.lieux.donnees;
     let mut etat = regie.etat()?;
@@ -80,7 +56,7 @@ fn ranger(regie: &Regie, racine: &Path, dossier: &Path, departs: &[Depart], mut 
         return Err(refus(CodeErreur::ChangeAilleurs, "Tu as changé de dossier de Régie pendant la copie. Dépose à nouveau tes fichiers."));
     }
     verifier_la_place(atelier.fiches.par_id.len(), departs.len())?;
-    let (source, connue) = source_des_copies(&mut etat, donnees, dossier)?;
+    let (source, connue) = source_de_l_atelier(&mut etat, donnees, dossier, VIDEOS, Decoupe::Fichier)?;
     noter(&mut etat, donnees, &source.id, dossier)?;
     let mut reperes = Reperes::new(dossier.to_owned());
     let mut changements = Vec::with_capacity(departs.len() + 1);

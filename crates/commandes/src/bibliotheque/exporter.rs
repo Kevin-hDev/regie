@@ -1,7 +1,7 @@
 //! Le dossier de preuve d'un élément, en un fichier `.zip` à envoyer : un texte, et les preuves sous leur vrai nom.
 use super::dossier::{Dossier, Piece};
 use super::fichiers::{present, preuve};
-use super::noms::nettoyer;
+use crate::noms::nettoyer;
 use super::zip::Zip;
 use super::{connu, usages};
 use crate::chemins::lire_borne;

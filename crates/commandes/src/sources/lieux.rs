@@ -1,10 +1,13 @@
 //! Où une source peut être, et où chacune est sur cet ordinateur.
-use crate::atelier::{Atelier, VIDEOS};
+use crate::atelier::{Atelier, PROJETS, VIDEOS};
+use crate::chemins::{morceau, Sorte};
 use crate::erreurs::{disque, refus};
 use crate::etat::Etat;
+use crate::horloge::nouvel_id;
 use crate::reglages::ecrire_reglages;
 use regie_formats::bornes::SOURCES_MAX;
-use regie_formats::{CodeErreur, Erreur, Id};
+use regie_formats::{CodeErreur, Decoupe, Erreur, Fiche, Id, Source};
+use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
@@ -40,7 +43,7 @@ pub(super) fn verifier(etat: &mut Etat, donnees: &Path, lieu: &str, sauf: Option
         Err(e) if e.code == CodeErreur::PasDAtelier => return Ok(racine),
         Err(e) => return Err(e),
     };
-    if racine.starts_with(&atelier.racine) && !racine.starts_with(atelier.racine.join(VIDEOS)) {
+    if racine.starts_with(&atelier.racine) && [VIDEOS, PROJETS].iter().all(|sien| !racine.starts_with(atelier.racine.join(sien))) {
         return Err(invalide("Ce dossier est à l'intérieur de celui de Régie. Choisis le dossier qui contient tes vidéos."));
     }
     for source in atelier.fiche.sources.iter().filter(|s| Some(&s.id) != sauf) {
@@ -80,4 +83,29 @@ pub(super) fn place_pour_une_source(atelier: &Atelier) -> Result<(), Erreur> {
         return Err(refus(CodeErreur::Plein, &format!("Régie suit {SOURCES_MAX} dossiers au plus. Retires-en un, puis recommence.")));
     }
     Ok(())
+}
+
+/// `Videos/` ou `Projets/`, créé au besoin : son emplacement réel.
+pub(super) fn dossier_de_l_atelier(racine: &Path, nom: &str) -> Result<PathBuf, Erreur> {
+    let dossier = morceau(racine, nom, Sorte::Dossier)?;
+    fs::create_dir_all(&dossier).and_then(|()| dossier.canonicalize()).map_err(disque)
+}
+
+/// La source de l'un de ces dossiers ; `false` si elle n'existe pas encore.
+pub(super) fn source_de_l_atelier(etat: &mut Etat, donnees: &Path, dossier: &Path, nom: &str, decoupe: Decoupe) -> Result<(Source, bool), Erreur> {
+    let emplacements = etat.reglages.emplacements().clone();
+    let atelier = etat.atelier(donnees)?;
+    let ici = |s: &&Source| emplacements.get(&s.id).and_then(|l| Path::new(l).canonicalize().ok()).is_some_and(|l| l == dossier);
+    // Créée par un autre ordinateur, elle n'a pas encore d'emplacement sur celui-ci : ses fichiers la font reconnaître.
+    let fiches = &atelier.fiches.par_id;
+    let venue_d_ailleurs = |s: &&Source| {
+        let est_la = |f: &Fiche| f.source == s.id && f.pieces.values().any(|p| dossier.join(&p.chemin).is_file());
+        !emplacements.contains_key(&s.id) && s.nom == nom && fiches.values().any(est_la)
+    };
+    let connue = atelier.fiche.sources.iter().find(ici).or_else(|| atelier.fiche.sources.iter().find(venue_d_ailleurs)).cloned();
+    if let Some(source) = connue {
+        return Ok((source, true));
+    }
+    place_pour_une_source(atelier)?;
+    Ok((Source { id: nouvel_id(), nom: nom.into(), decoupe, ignores: Vec::new() }, false))
 }

@@ -1,6 +1,8 @@
-//! Les dossiers de vidéos de l'utilisateur : les relever, les ajouter, les relire. Rien n'y est jamais écrit, sauf dans `Videos/`.
+//! Les dossiers de vidéos de l'utilisateur : les relever, les ajouter, les relire. Rien n'y est jamais écrit, sauf ce
+//! qu'il y copie et les vidéos qu'il y crée.
 mod ajouter;
 mod copier;
+mod creer;
 mod depot;
 mod dupliquer;
 mod fil;
@@ -15,6 +17,7 @@ mod terrain;
 
 pub(crate) use ajouter::{ajouter, examiner};
 pub(crate) use copier::copier;
+pub(crate) use creer::{creer, Projet};
 pub(crate) use depot::examiner as examiner_depot;
 pub(crate) use dupliquer::{dupliquer, nommer, nommer_libre, Depart, Ecart};
 pub(crate) use nuage::dans_le_nuage;

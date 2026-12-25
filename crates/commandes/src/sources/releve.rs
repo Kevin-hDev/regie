@@ -96,13 +96,17 @@ fn cache(entree: &DirEntry) -> bool {
     false
 }
 
+/// Un dossier dont le nom suffit à dire qu'il ne contient pas les vidéos de l'utilisateur.
+pub(super) fn jamais_releve(nom: &str) -> bool {
+    nom == "node_modules" || nom.rsplit_once('.').is_some_and(|(_, e)| PAQUETS.iter().any(|p| p.eq_ignore_ascii_case(e)))
+}
+
 fn a_ecarter(entree: &DirEntry) -> bool {
     if entree.depth() == 0 {
         return false;
     }
     let dossier = entree.file_type().is_dir();
-    let paquet = || entree.path().extension().and_then(|e| e.to_str()).is_some_and(|e| PAQUETS.iter().any(|p| p.eq_ignore_ascii_case(e)));
-    cache(entree) || dossier && (entree.file_name() == "node_modules" || paquet() || entree.path().join("atelier.json").is_file())
+    cache(entree) || dossier && (entree.file_name().to_str().is_some_and(jamais_releve) || entree.path().join("atelier.json").is_file())
 }
 
 /// Relatif à `racine`, en « / ». `None` pour un nom qui n'est pas du texte, ou plus long que ce qu'une fiche sait porter :

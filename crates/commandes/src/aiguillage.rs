@@ -1,7 +1,7 @@
 //! Chaque action vers son domaine. Ce qui a changé est annoncé ensuite.
 use crate::etat::Etat;
 use crate::erreurs::refus;
-use crate::{bibliotheque, comptes, controle, couverture, demarrage, exemple, historique, lecons, legendes, medias, modele_ecoute, musique, paroles, pose, recherche, retours, sources, textes, videos, vues, Regie};
+use crate::{bibliotheque, comptes, controle, couverture, demarrage, exemple, historique, idees, lecons, legendes, medias, modele_ecoute, musique, paroles, pose, recherche, retours, sorties, sources, textes, videos, vues, Regie};
 use regie_formats::{Action, CodeErreur, Erreur, Evenement, Fait, Reponse, Role};
 
 /// Les actions qui lisent des dossiers ou attendent un travail prennent elles-mêmes le verrou, le temps qu'il faut.
@@ -80,7 +80,7 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::RevenirA { video, action } => {
             let revenue = historique::revenir_a(etat.atelier(donnees)?, &sources, &video, action.as_ref());
             // Arrêtée en route, elle a pu changer des choses avant.
-            etat.annonces.extend([Evenement::Atelier, Evenement::Videos { videos: Some(vec![video]) }]);
+            etat.annonces.extend([Evenement::Atelier, Evenement::Idees, Evenement::Videos { videos: Some(vec![video]) }]);
             revenue?;
             Reponse::RevenirA(Fait { action: None })
         }
@@ -102,10 +102,16 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
             }
             Reponse::CorrigerPhrase(fait)
         }
-        // Provisoire : disparaît avec le moteur des sorties et des idées (tranche 5).
-        Action::Planifier { .. } | Action::Constater { .. } | Action::NoterChiffres { .. } | Action::RetirerChiffres { .. } | Action::Chiffres {} | Action::Idees {} | Action::EcrireIdee { .. } | Action::RetirerIdees { .. } | Action::Rattacher { .. } | Action::CreerVideo { .. } => {
-            return Err(refus(CodeErreur::Interne, "Les idées et le calendrier ne sont pas encore prêts dans cette version de Régie."));
-        }
+        Action::Planifier { video, reseaux, le } => Reponse::Planifier(sorties::planifier(etat.atelier(donnees)?, &video, reseaux, le)?),
+        Action::Constater { video, reseau, le, lien } => Reponse::Constater(sorties::constater(etat.atelier(donnees)?, &video, reseau, le, lien)?),
+        Action::NoterChiffres { video, reseau, releve, le, chiffres } => Reponse::NoterChiffres(sorties::noter_chiffres(etat.atelier(donnees)?, &video, reseau, releve, le, chiffres)?),
+        Action::RetirerChiffres { video, reseau, releve } => Reponse::RetirerChiffres(sorties::retirer_chiffres(etat.atelier(donnees)?, &video, reseau, &releve)?),
+        Action::Chiffres {} => Reponse::Chiffres(sorties::chiffres(etat.atelier(donnees)?)),
+        Action::Idees {} => Reponse::Idees(idees::lister(etat.atelier(donnees)?)),
+        Action::EcrireIdee { idee, note } => Reponse::EcrireIdee(idees::ecrire(etat.atelier(donnees)?, idee, note)?),
+        Action::RetirerIdees { idees: i } => Reponse::RetirerIdees(idees::retirer(etat.atelier(donnees)?, i)?),
+        Action::Rattacher { video, idee, accroche } => Reponse::Rattacher(idees::rattacher(etat.atelier(donnees)?, &video, idee, accroche)?),
+        Action::CreerVideo { titre, liste, idee, accroche, source } => Reponse::CreerVideo(sources::creer(etat, donnees, sources::Projet { titre, liste, idee, accroche, source })?),
         // Servies par `aiguiller`.
         Action::Bibliotheque {}
         | Action::Element { .. }
@@ -152,14 +158,30 @@ fn annoncer(etat: &mut Etat, reponse: &Reponse) {
             etat.annonces.push(Evenement::Atelier);
             Evenement::Videos { videos: None }
         }
-        Reponse::ChangerListes(f) | Reponse::RetirerSource(f) if f.action.is_some() => Evenement::Atelier,
-        Reponse::Classer(f) | Reponse::Renommer(f) | Reponse::RetirerVideos(f) | Reponse::AjouterRetour(f) | Reponse::ModifierRetour(f) | Reponse::RetirerRetour(f) | Reponse::EcrireLegende(f) if f.action.is_some() => Evenement::Videos { videos: None },
+        // Les vidéos d'une idée se lisent dans les fiches.
+        Reponse::RetirerSource(f) if f.action.is_some() => {
+            etat.annonces.push(Evenement::Idees);
+            Evenement::Atelier
+        }
+        Reponse::Rattacher(f) | Reponse::RetirerVideos(f) if f.action.is_some() => {
+            etat.annonces.push(Evenement::Idees);
+            Evenement::Videos { videos: None }
+        }
+        Reponse::CreerVideo(_) => {
+            etat.annonces.extend([Evenement::Atelier, Evenement::Idees]);
+            Evenement::Videos { videos: None }
+        }
+        Reponse::EcrireIdee(f) | Reponse::RetirerIdees(f) if f.action.is_some() => Evenement::Idees,
+        Reponse::ChangerListes(f) if f.action.is_some() => Evenement::Atelier,
+        Reponse::Classer(f) | Reponse::Renommer(f) | Reponse::AjouterRetour(f) | Reponse::ModifierRetour(f) | Reponse::RetirerRetour(f) | Reponse::EcrireLegende(f) if f.action.is_some() => Evenement::Videos { videos: None },
         Reponse::ModifierElement(f) | Reponse::RetirerElements(f) | Reponse::RetirerPreuve(f) | Reponse::AjouterReclamation(f) | Reponse::ReglerReclamation(f) | Reponse::RetirerReclamation(f) if f.action.is_some() => Evenement::Bibliotheque,
+        Reponse::Planifier(f) | Reponse::Constater(f) | Reponse::NoterChiffres(f) | Reponse::RetirerChiffres(f) if f.action.is_some() => Evenement::Videos { videos: None },
         Reponse::ChoisirMusique(f) | Reponse::ChangerMusique(f) | Reponse::Destiner(f) if f.action.is_some() => Evenement::Videos { videos: None },
         // Rendre le choix à Régie change la fiche sans rien laisser à annuler.
         Reponse::Designer(_) | Reponse::CreerTexte(_) | Reponse::EcrireTexte(regie_formats::TexteEcrit::Ecrit { .. }) => Evenement::Videos { videos: None },
         Reponse::Annuler(a) | Reponse::Retablir(a) => {
-            etat.annonces.push(Evenement::Atelier);
+            // Une fiche qui revient à son état d'avant peut désigner une autre idée.
+            etat.annonces.extend([Evenement::Atelier, Evenement::Idees]);
             // Seule une action hors de toute vidéo a pu toucher la bibliothèque.
             if a.video.is_none() {
                 etat.annonces.push(Evenement::Bibliotheque);

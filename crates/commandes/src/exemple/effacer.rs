@@ -1,6 +1,6 @@
 //! La seule fonction de Régie qui efface un dossier. Elle ne prend pas de chemin, ne suit aucun lien, et met à part ce que Régie n'a pas écrit.
 use super::place::{vrai_dossier, Marque, Place, Pose, Trouve, MARQUE};
-use crate::atelier::{PRINCIPAL, SANS_IMPORTANCE};
+use crate::atelier::{PRINCIPAL, PROJETS, SANS_IMPORTANCE};
 use crate::chemins::lire_borne;
 use crate::ecriture::{effacer as effacer_fichier, effacer_dossier, est_temporaire};
 use crate::erreurs::{disque, refus};
@@ -8,7 +8,7 @@ use crate::horloge::id_date;
 use crate::reconnaitre::{compose, genre};
 use crate::reperes::empreinte;
 use crate::textes::versions::est_une_version;
-use crate::{bibliotheque, couvertures, fiches, historique, journal, paroles, reglages, verrou};
+use crate::{bibliotheque, couvertures, fiches, historique, idees, journal, paroles, reglages, verrou};
 use regie_formats::bornes::ACTION_OCTETS;
 use regie_formats::{CodeErreur, Erreur, Genre, Id};
 use serde::Deserialize;
@@ -37,7 +37,7 @@ struct Signe {
 }
 
 /// Ce que Régie écrit dans un atelier, à la place et sous le nom exacts qu'elle lui donne. `Videos/` n'en est pas : ce qu'on y
-/// a déposé est à l'utilisateur, qui a pu supprimer l'original depuis.
+/// a déposé est à l'utilisateur, qui a pu supprimer l'original depuis. Dans `Projets/`, un script où il a écrit est à lui aussi.
 fn ecrit_dans_l_atelier(chemin: &Path, relatif: &str) -> io::Result<bool> {
     // Une image sous ce nom n'est à Régie que si elle est celle que son nom annonce.
     if let Some(annoncee) = couvertures::empreinte_annoncee(relatif) {
@@ -52,7 +52,7 @@ fn ecrit_dans_l_atelier(chemin: &Path, relatif: &str) -> io::Result<bool> {
     let id = relatif.rsplit('/').next().and_then(|nom| Id::try_from(nom.strip_suffix(".json")?.to_owned()).ok());
     let Some(id) = id else { return Ok(false) };
     let dites = relatif == paroles::chemin(&id);
-    if !(dites || relatif == fiches::chemin(&id) || relatif == bibliotheque::chemin(&id) || historique::est_une_action(relatif, &id)) {
+    if !(dites || relatif == fiches::chemin(&id) || relatif == bibliotheque::chemin(&id) || relatif == idees::chemin(&id) || historique::est_une_action(relatif, &id)) {
         return Ok(false);
     }
     match lire_borne(chemin, ACTION_OCTETS) {
@@ -72,16 +72,19 @@ fn a_nous(place: &Place, marque: &Marque, chemin: &Path) -> io::Result<bool> {
     let pose = depuis(&place.racine).and_then(|relatif| marque.poses.get(compose(&relatif).as_ref()));
     // La taille d'abord : on ne lit en entier que ce qui peut être à nous.
     let intacte = |pose: &Pose| Ok::<_, io::Error>(chemin.metadata()?.len() == pose.octets && empreinte(&fs::read(chemin)?) == pose.empreinte);
+    let texte_vide = || Ok::<_, io::Error>(genre(chemin) == Genre::Texte && chemin.metadata()?.len() == 0);
     if let Some(relatif) = depuis(&place.atelier) {
+        if relatif.starts_with(&format!("{PROJETS}/")) {
+            return texte_vide();
+        }
         return pose.map_or_else(|| ecrit_dans_l_atelier(chemin, &relatif), intacte);
     }
     if let Some(relatif) = depuis(&place.ordinateur) {
         return Ok(relatif == reglages::NOM || relatif == journal::NOM || historique::est_une_intention(&relatif));
     }
-    let texte = genre(chemin) == Genre::Texte;
     match pose {
-        None => Ok(texte && chemin.metadata()?.len() == 0),
-        Some(pose) => Ok(texte || intacte(pose)?),
+        None => texte_vide(),
+        Some(pose) => Ok(genre(chemin) == Genre::Texte || intacte(pose)?),
     }
 }
 

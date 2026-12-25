@@ -41,7 +41,7 @@ fn versions(id: &Id) -> String {
 
 #[test]
 fn un_atelier_dont_un_morceau_est_un_lien_ne_s_ouvre_pas() {
-    for morceau in ["atelier.json", ".verrou", "fiches", "historique", "textes", "Videos"] {
+    for morceau in ["atelier.json", ".verrou", "fiches", "historique", "textes", "Videos", "Projets"] {
         let (mut banc, _) = pret();
         banc.regie.fermer();
         detourner(&banc, morceau, |i| format!("IMG_{i:04}.jpg"));
@@ -107,6 +107,35 @@ fn une_creation_refusee_en_chemin_garde_le_fichier_que_sa_fiche_designera() {
     assert!(banc.chemin("videos/v0/notes.txt").is_file());
 }
 
+fn creer_video(banc: &Banc, source: Option<&str>) -> Result<Reponse, Erreur> {
+    let liste = banc.regie.etat().unwrap().atelier(&banc.regie.lieux.donnees).unwrap().fiche.listes[0].id.clone();
+    banc.agir(json!({ "type": "creer_video", "titre": "Le lac", "liste": liste, "idee": null, "accroche": null, "source": source }))
+}
+
+/// Refusée avant d'être notée, une vidéo ne laisse pas un dossier qui ferait appeler la suivante « Le lac 2 ».
+#[test]
+fn une_video_refusee_ne_laisse_pas_son_dossier() {
+    let (banc, _) = pret();
+    let proteger = |droits: u32| fs::set_permissions(banc.chemin("ordi"), fs::Permissions::from_mode(droits)).unwrap();
+    let avant = (banc.photo("Regie"), banc.photo("videos"));
+    proteger(0o555);
+    let refus = creer_video(&banc, Some("s"));
+    proteger(0o755);
+    assert_eq!(code(refus), CodeErreur::Disque);
+    assert_eq!((banc.photo("Regie"), banc.photo("videos"), banc.chemin("videos/Le lac").exists()), (avant.0, avant.1, false));
+    creer_video(&banc, Some("s")).unwrap();
+    assert!(banc.chemin("videos/Le lac/script.txt").is_file());
+}
+
+#[test]
+fn un_lien_a_la_place_des_projets_ne_recoit_aucune_video() {
+    let (banc, _) = pret();
+    detourner(&banc, "Projets", |i| format!("IMG_{i:04}.jpg"));
+    let avant = banc.photo("dehors");
+    assert_eq!(code(creer_video(&banc, None)), CodeErreur::HorsLimites);
+    assert_eq!((banc.photo("dehors"), banc.sources().len()), (avant, 1));
+}
+
 /// Ce qu'un autre ordinateur peut poser pendant qu'on travaille, sous des noms que Régie pourrait avoir donnés.
 #[test]
 fn un_lien_pose_pendant_que_l_atelier_est_ouvert_ne_mene_nulle_part() {
@@ -138,8 +167,8 @@ fn un_lien_pose_pendant_que_l_atelier_est_ouvert_ne_mene_nulle_part() {
 }
 
 #[test]
-fn un_lien_a_la_place_de_la_bibliotheque_des_couvertures_ou_des_paroles_ne_mene_nulle_part() {
-    for morceau in ["bibliotheque", "couvertures", "paroles"] {
+fn un_lien_a_la_place_de_la_bibliotheque_des_couvertures_des_paroles_ou_des_idees_ne_mene_nulle_part() {
+    for morceau in ["bibliotheque", "couvertures", "paroles", "idees"] {
         let (banc, _) = pret();
         detourner(&banc, morceau, |i| format!("0{i:03}.json"));
         let avant = banc.photo("dehors");

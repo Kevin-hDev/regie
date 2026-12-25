@@ -10,7 +10,7 @@ use crate::erreurs::{change_ailleurs, disque, refus, trop_recent};
 use crate::fiches::{self, Rangee};
 use crate::fusion::fusionner;
 use crate::horloge::maintenant;
-use regie_formats::{CodeErreur, Element, Erreur, Fiche, FicheAtelier, Id, VERSION_ATELIER};
+use regie_formats::{CodeErreur, Element, Erreur, Fiche, FicheAtelier, Id, Idee, VERSION_ATELIER};
 
 /// Ce que ce changement laisse dans l'historique.
 pub(super) enum Inscription {
@@ -99,12 +99,13 @@ pub(super) fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, ins
         return Err(trop_recent());
     }
     let mut lot = Lot::default();
-    let (mut videos, mut elements) = (Suite::<Fiche>::de(atelier), Suite::<Element>::de(atelier));
+    let (mut videos, mut elements, mut idees) = (Suite::<Fiche>::de(atelier), Suite::<Element>::de(atelier), Suite::<Idee>::de(atelier));
     let mut atelier_apres = None;
     for changement in changements {
         match changement {
             Changement::Fiche(id, voulue) => videos.poser(atelier, &mut lot, id, voulue)?,
             Changement::Element(id, voulu) => elements.poser(atelier, &mut lot, id, voulu)?,
+            Changement::Idee(id, voulue) => idees.poser(atelier, &mut lot, id, voulue)?,
             Changement::Atelier(voulu) => {
                 let sur_disque = lire_fiche_atelier(&atelier.racine)?;
                 if sur_disque.version > VERSION_ATELIER {
@@ -124,6 +125,7 @@ pub(super) fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, ins
     }
     videos.verifier(atelier)?;
     elements.verifier(atelier)?;
+    idees.verifier(atelier)?;
     let inscrite = inscrire_au_lot(atelier, &mut lot, inscription)?;
     let (action, dehors) = inscrite.map_or((None, Vec::new()), |(id, dehors)| (Some(id), dehors));
     executer(atelier, Intention::new(lot.ecritures, dehors))?;
@@ -132,6 +134,7 @@ pub(super) fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, ins
     }
     videos.retenir(atelier);
     elements.retenir(atelier);
+    idees.retenir(atelier);
     Ok(action)
 }
 

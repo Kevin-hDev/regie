@@ -1,7 +1,7 @@
 //! Ajouter des sons ou des images : copiés hors du verrou, inscrits ensuite en une seule action.
 use super::examiner::{recevable, Refus};
 use super::fichiers::{fichier, present};
-use super::noms::nettoyer;
+use crate::noms::nettoyer;
 use super::recevoir::{Neuf, Place, Reception, Recu};
 use super::phrase;
 use crate::ecriture::pas;

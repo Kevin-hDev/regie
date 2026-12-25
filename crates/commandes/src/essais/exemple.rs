@@ -4,7 +4,7 @@ use super::plateau::{ffmpeg_sans_fin, vivant};
 use super::*;
 use crate::sources::PENDANT;
 use regie_formats::Exigence::{AucunRetour, Couverture, Legende, Musique};
-use regie_formats::{AtelierVu, ChoixMusique, CodeErreur, Demarrage, EtatFichier, EtatRetour, Evenement, Reseau, Role};
+use regie_formats::{AtelierVu, ChoixMusique, CodeErreur, Demarrage, EtatFichier, EtatRetour, Evenement, GenreIdee, Reseau, Role};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -63,6 +63,15 @@ fn l_exemple_montre_huit_videos_a_plusieurs_etapes() {
     for titre in ["Radis en 25 jours", "Basilic qui repart"] {
         assert_eq!(banc.detail(titre).fiche.musique.choix, ChoixMusique::DejaDedans);
     }
+    // Le calendrier, les chiffres et les idées ont déjà de quoi montrer.
+    let sorties = |titre: &str| banc.detail(titre).fiche.sorties;
+    assert!(sorties("Radis en 25 jours").values().all(|s| s.sortie_le.is_none() && s.prevue_le.as_deref() > Some(maintenant().as_str())));
+    assert_eq!(sorties("Radis en 25 jours").len(), 2);
+    let publiee = sorties("Basilic qui repart");
+    assert!(publiee.len() == 1 && publiee.values().all(|s| s.releves.len() == 2 && s.sortie_le.as_deref().is_some_and(|le| le < s.releves[0].le.as_str())));
+    let idees = banc.idees();
+    let genres = [GenreIdee::Idee, GenreIdee::Accroche].map(|genre| idees.iter().filter(|i| i.idee.note.genre == genre).count());
+    assert_eq!((genres, idees.iter().flat_map(|i| &i.videos).collect::<Vec<_>>()), ([2, 1], vec![&banc.vue("Radis en 25 jours").id]));
     let depart = banc.demarrage().atelier.unwrap();
     assert!(depart.exemple);
     let [compte] = &depart.fiche.comptes[..] else { unreachable!() };

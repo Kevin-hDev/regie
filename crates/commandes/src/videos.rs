@@ -18,6 +18,15 @@ pub(crate) fn fait(atelier: &mut Atelier, quoi: String, video: Option<Id>, chang
     Ok(Fait { action: inscrire(atelier, Entree::nouvelle(quoi, video, Vec::new()), changements)? })
 }
 
+/// Une action annulable sur une vidéo ; rien ne s'écrit si `changement` n'a rien changé.
+pub(crate) fn changer(atelier: &mut Atelier, video: &Id, quoi: &str, changement: impl FnOnce(&mut Fiche) -> Result<(), Erreur>) -> Result<Fait, Erreur> {
+    let avant = atelier.video(video)?;
+    let mut fiche = avant.clone();
+    changement(&mut fiche)?;
+    let changements = if fiche == *avant { Vec::new() } else { vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))] };
+    fait(atelier, quoi.into(), Some(video.clone()), changements)
+}
+
 pub(crate) fn classer(atelier: &mut Atelier, videos: Vec<Id>, etape: Etape) -> Result<Fait, Erreur> {
     if matches!(etape, Etape::EnCours { .. }) && place(&etape, &atelier.fiche.listes).is_none() {
         return Err(refus(CodeErreur::DemandeInvalide, "Cette étape n'existe pas. Choisis-en une dans la liste."));
@@ -40,14 +49,10 @@ pub(crate) fn classer(atelier: &mut Atelier, videos: Vec<Id>, etape: Etape) -> R
 }
 
 pub(crate) fn renommer(atelier: &mut Atelier, video: Id, titre: String) -> Result<Fait, Erreur> {
-    let mut fiche = atelier.video(&video)?.clone();
-    let changements = if fiche.titre == titre {
-        Vec::new()
-    } else {
+    changer(atelier, &video, "Titre changé", |fiche| {
         fiche.titre = titre;
-        vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))]
-    };
-    fait(atelier, "Titre changé".into(), Some(video), changements)
+        Ok(())
+    })
 }
 
 /// Une vidéo faite d'un sous-dossier entier, et non d'un seul fichier.

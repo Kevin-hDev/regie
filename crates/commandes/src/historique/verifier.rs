@@ -10,9 +10,9 @@ use crate::fiches::{self, Rangee};
 use crate::paroles::{self, place, trace};
 use crate::reperes::empreinte;
 use crate::textes::{self, est_texte, versions};
-use regie_formats::bornes::{ELEMENTS_OCTETS, FICHES_OCTETS, TEXTE_OCTETS};
-use regie_formats::{Element, Fiche, Id, Paroles, VERSION_PAROLES};
-use std::collections::BTreeMap;
+use regie_formats::bornes::{ELEMENTS_OCTETS, FICHES_OCTETS, IDEES_OCTETS, TEXTE_OCTETS};
+use regie_formats::{Element, Fiche, FicheAtelier, Id, Idee, Paroles, VERSION_PAROLES};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 /// Ce que les actions déjà regardées ont fait relire : cent actions sur les mêmes trois cents vidéos ne les lisent qu'une fois.
@@ -27,9 +27,9 @@ pub(super) struct Relu {
 }
 
 impl Relu {
-    /// Toutes les fiches et toute la bibliothèque y tiennent : une seule action a pu les changer toutes.
+    /// Toutes les fiches, toute la bibliothèque et toutes les idées y tiennent : une seule action a pu les changer toutes.
     pub(super) fn rien() -> Self {
-        Self { reste: FICHES_OCTETS + ELEMENTS_OCTETS, fiches: BTreeMap::new(), atelier: None, paroles: BTreeMap::new() }
+        Self { reste: FICHES_OCTETS + ELEMENTS_OCTETS + IDEES_OCTETS, fiches: BTreeMap::new(), atelier: None, paroles: BTreeMap::new() }
     }
 
     fn intacte<T: Rangee>(&mut self, atelier: &Path, id: &Id, avant: Option<&T>, apres: &Option<String>) -> bool {
@@ -81,13 +81,21 @@ pub(crate) fn place_libre(atelier: &Atelier, sources: &Sources, video: &Id, rela
     (simple && dossier.is_dir() && matches!(etat(&cible), Ok(None))).then_some(cible)
 }
 
+/// Une source qui repartirait avec l'action laisserait sans dossier les vidéos qu'une action suivante y a mises : c'est elle qu'il faut annuler d'abord.
+fn sans_orpheline(atelier: &Atelier, avant: &FicheAtelier, entree: &Entree) -> bool {
+    let partantes: BTreeSet<&Id> = atelier.fiche.sources.iter().map(|s| &s.id).filter(|id| avant.sources.iter().all(|s| s.id != **id)).collect();
+    let emportees: BTreeSet<&Id> = entree.defaire.iter().filter_map(|d| if let Defaire::Fiche { id, avant: None, .. } = d { Some(id) } else { None }).collect();
+    partantes.is_empty() || atelier.fiches.par_id.values().all(|f| !partantes.contains(&f.source) || emportees.contains(&f.id))
+}
+
 pub(super) fn annulable(atelier: &Atelier, sources: &Sources, entree: &Entree, relu: &mut Relu) -> bool {
     // Hors des fiches, chaque morceau relit un fichier entier. Une action de Régie n'en a qu'un ; une entrée forgée, sans fin.
-    let un_au_plus = entree.defaire.iter().filter(|d| !matches!(d, Defaire::Fiche { .. } | Defaire::Element { .. })).nth(1).is_none();
+    let un_au_plus = entree.defaire.iter().filter(|d| !matches!(d, Defaire::Fiche { .. } | Defaire::Element { .. } | Defaire::Idee { .. })).nth(1).is_none();
     un_au_plus && entree.defaire.iter().all(|d| match d {
         Defaire::Fiche { id, avant, apres } => relu.intacte::<Fiche>(&atelier.racine, id, avant.as_deref(), apres),
         Defaire::Element { id, avant, apres } => relu.intacte::<Element>(&atelier.racine, id, avant.as_deref(), apres),
-        Defaire::Atelier { apres, .. } => relu.atelier(atelier) == Some(apres),
+        Defaire::Idee { id, avant, apres } => relu.intacte::<Idee>(&atelier.racine, id, avant.as_deref(), apres),
+        Defaire::Atelier { apres, avant } => relu.atelier(atelier) == Some(apres) && sans_orpheline(atelier, avant, entree),
         Defaire::Texte { video, chemin, version, apres, avant } => {
             let version = versions::fichier(video, chemin, version);
             poids(&atelier.racine, &version).is_some_and(|octets| octets <= TEXTE_OCTETS as u64) && intact(atelier, sources, video, chemin, &[&avant[..], std::slice::from_ref(apres)].concat(), relu).is_some()

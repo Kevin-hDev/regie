@@ -218,3 +218,20 @@ fn annuler_un_retrait_ne_depasse_pas_le_nombre_de_videos() {
     banc.relancer();
     assert!(banc.demarrage().illisibles.is_empty() && banc.fichier_fiche(&ids[0]).is_file());
 }
+
+/// Le dossier ajouté, puis une vidéo de plus trouvée dedans : défaire l'ajout la laisserait sans dossier.
+#[test]
+fn une_source_ne_repart_pas_sous_les_videos_arrivees_apres_elle() {
+    let banc = Banc::sans_source();
+    banc.poser("clips/un/a.mp4", "a", 1);
+    banc.ajouter("clips", "dossier");
+    let ajout = historique(&banc)[0].id.clone();
+    banc.poser("clips/deux/b.mp4", "b", 1);
+    assert_eq!(banc.relire().ajoutees, 1);
+    assert!(!historique(&banc)[1].annulable);
+    assert_eq!(code(banc.agir(json!({ "type": "annuler", "action": ajout }))), CodeErreur::ChangeAilleurs);
+    assert_eq!((banc.sources().len(), banc.videos().len()), (1, 2));
+    // Dans l'ordre, tout se défait.
+    (0..2).for_each(|_| drop(banc.ok(json!({ "type": "annuler", "action": null }))));
+    assert_eq!((banc.sources().len(), banc.videos().len()), (0, 0));
+}

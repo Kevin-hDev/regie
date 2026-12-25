@@ -1,7 +1,7 @@
 //! Un fichier que l'utilisateur emporte dans le dossier qu'il a choisi : entier ou absent, et sans rien y remplacer.
-use crate::bibliotheque::nettoyer;
 use crate::ecriture::{effacer_les_restes, nom_a_cote, pas, retirer_temporaire};
 use crate::erreurs::disque;
+use crate::noms::nettoyer;
 use crate::sources::nommer_libre;
 use crate::travaux::{Suivi, Travaux};
 use regie_formats::{Erreur, Exporte, GenreTravail};
