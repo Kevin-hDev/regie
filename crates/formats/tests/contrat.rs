@@ -28,6 +28,7 @@ fn les_ecrans_recoivent_les_memes_limites() {
         ("LIEN_CARACTERES", bornes::LIEN_CARACTERES),
         ("LISTES_MAX", bornes::LISTES_MAX),
         ("NOM_CARACTERES", bornes::NOM_CARACTERES),
+        ("ONDE_BARRES", bornes::ONDE_BARRES),
         ("PARTIES_MAX", bornes::PARTIES_MAX),
         ("PISTES_MAX", bornes::PISTES_MAX),
         ("POINTS_VOLUME_MAX", bornes::POINTS_VOLUME_MAX),

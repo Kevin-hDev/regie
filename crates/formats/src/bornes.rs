@@ -64,3 +64,5 @@ pub const VITESSE_MAX: f64 = 1.2;
 pub const LEGENDE_CARACTERES: usize = 5_000;
 /// Ce que Régie retient d'un fichier qu'elle a refait plusieurs fois, pour le reconnaître après une annulation.
 pub const FABRIQUE_VERSIONS: usize = 100;
+/// Une onde se voit encore nette quand les pistes sont agrandies.
+pub const ONDE_BARRES: usize = 1_000;

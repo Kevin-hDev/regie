@@ -42,6 +42,8 @@ pub enum Reponse {
     CreerTexte(FichierVu),
 
     PreparerLecture(Travail),
+    /// `ONDE_BARRES` hauteurs, la plus forte valant 255 ; vide si le fichier n'a pas de son.
+    Onde(Vec<u8>),
 
     Bibliotheque(Vec<ElementVu>),
     Element(Box<ElementDetail>),

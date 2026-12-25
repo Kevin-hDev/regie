@@ -7,6 +7,7 @@ export const LEGENDE_CARACTERES = 5000;
 export const LIEN_CARACTERES = 2000;
 export const LISTES_MAX = 20;
 export const NOM_CARACTERES = 200;
+export const ONDE_BARRES = 1000;
 export const PARTIES_MAX = 60;
 export const PISTES_MAX = 8;
 export const POINTS_VOLUME_MAX = 20;

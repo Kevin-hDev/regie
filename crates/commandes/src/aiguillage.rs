@@ -72,6 +72,7 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         | Action::ChoisirMusique { .. }
         | Action::ChangerMusique { .. }
         | Action::PoserMusique { .. }
+        | Action::Onde { .. }
         | Action::FabriquerCouverture { .. }
         // Servies par `aiguiller`.
         | Action::EssayerExemple {}

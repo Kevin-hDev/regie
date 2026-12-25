@@ -61,6 +61,9 @@ pub enum Action {
 
     /// Prépare une copie que le lecteur sait lire, quand il refuse l'original.
     PreparerLecture { video: Id, chemin: String },
+    /// La forme du son d'un fichier, pour la dessiner. Lue par le moteur : dans un écran, une vidéo de plusieurs Go
+    /// remplirait la mémoire.
+    Onde { video: Id, chemin: String },
 
     // La bibliothèque
     Bibliotheque {},

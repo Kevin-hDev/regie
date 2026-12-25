@@ -121,7 +121,7 @@ impl Action {
             Self::Demarrage {} | Self::Videos {} | Self::Historique { .. } | Self::Travaux {} | Self::RelireSources {} | Self::EssayerExemple {} | Self::QuitterExemple {} => Ok(()),
             Self::Video { .. } | Self::RetirerSource { .. } | Self::RetirerRetour { .. } | Self::ArreterTravail { .. } | Self::Annuler { .. } | Self::Retablir { .. } | Self::RevenirA { .. } => Ok(()),
             Self::Bibliotheque {} | Self::Element { .. } | Self::RetirerPreuve { .. } | Self::ReglerReclamation { .. } | Self::RetirerReclamation { .. } | Self::PoserMusique { .. } => Ok(()),
-            Self::LireTexte { chemin: c, .. } | Self::LireVersion { chemin: c, .. } | Self::PreparerLecture { chemin: c, .. } => chemin(c),
+            Self::LireTexte { chemin: c, .. } | Self::LireVersion { chemin: c, .. } | Self::PreparerLecture { chemin: c, .. } | Self::Onde { chemin: c, .. } => chemin(c),
             Self::Rechercher { texte } if texte.chars().count() > RECHERCHE_CARACTERES => Err(refus("Cette recherche est trop longue.")),
             Self::Rechercher { .. } => Ok(()),
             Self::ChoisirAtelier { lieu, .. } | Self::RetrouverAtelier { lieu } | Self::ExaminerSource { lieu, .. } | Self::RetrouverSource { lieu, .. } => chemin(lieu),
