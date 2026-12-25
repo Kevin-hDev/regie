@@ -13,6 +13,8 @@ export const TITRES = {
 	musiques: 'Musiques',
 	bruitages: 'Bruitages',
 	images: 'Images',
+	outils: 'Boîte à outils',
+	menage: 'Ménage',
 	erreurs: 'Erreurs à ne plus refaire',
 	reglages: 'Réglages',
 	video: 'Vidéo',

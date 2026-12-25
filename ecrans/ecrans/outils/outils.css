@@ -1,0 +1,28 @@
+.boite-haut { display: grid; grid-template-columns: minmax(0, 1fr) min(var(--inspecteur), 50%); align-items: start; border-bottom: var(--trait) solid var(--filet); }
+.boite-haut > .detail { align-self: stretch; }
+.depot-outils { padding: var(--e8); }
+.depot-outils > .message { border: var(--trait-point) dashed var(--filet-fort); border-radius: var(--rayon-grand); }
+.fichiers-outils { padding: var(--e4) var(--e6); }
+.fichiers-outils > li, .fabriques li { display: flex; align-items: center; gap: var(--e6); min-height: var(--ligne-liste); padding: var(--e3) var(--e4); border-radius: var(--rayon); }
+.fichiers-outils > li:nth-child(odd), .fabriques li:nth-child(odd) { background: var(--rayure); }
+.fichiers-outils > li > div, .fabriques li > div:first-child { display: grid; flex: 1; justify-items: start; }
+.reglages-outils { display: grid; gap: var(--e6); align-content: start; }
+.reglages-outils > .bouton { justify-self: start; }
+.choix { display: grid; gap: var(--e3); border: 0; margin: 0; padding: 0; min-width: 0; }
+.choix legend { padding: 0; margin-bottom: var(--e3); font-size: var(--texte-petit); color: var(--encre-2); }
+.choix [role='radiogroup'] { display: flex; flex-wrap: wrap; gap: var(--e3); }
+.choix .bouton .petit { color: var(--encre-2); }
+.choix .bouton.fort .petit { color: var(--encre-forte); }
+.cadrage { display: grid; gap: var(--e3); }
+.cadrage-image { position: relative; width: min(100%, var(--apercu-max) * var(--rapport)); background: var(--vide-image); border-radius: var(--rayon-moyen); overflow: hidden; }
+.cadrage-image img { width: 100%; height: 100%; object-fit: cover; }
+.cadrage-cadre { position: absolute; cursor: move; touch-action: none; outline: var(--trait-point) dashed var(--encre-forte); outline-offset: calc(-1 * var(--trait-point)); box-shadow: 0 0 0 100vmax var(--voile); }
+.cadrage-cadre:focus-visible { outline: var(--anneau) solid var(--accent-anneau); outline-offset: calc(-1 * var(--anneau)); }
+.fabriques { padding: var(--e6) var(--e8) var(--e10); }
+.fabriques h2 { margin-bottom: var(--e4); }
+.fabriques .gestes { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--e4); }
+@media (max-width: 600px) {
+	.boite-haut { grid-template-columns: minmax(0, 1fr); }
+	.boite-haut > .detail { border-inline-start: 0; border-top: var(--trait) solid var(--filet); }
+	.fabriques li { flex-wrap: wrap; }
+}

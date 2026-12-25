@@ -1,0 +1,6 @@
+.case { display: grid; place-items: center; width: var(--commande); height: var(--commande); flex: none; border-radius: var(--rayon); }
+.case i { display: grid; place-items: center; width: var(--e8); height: var(--e8); border-radius: var(--rayon-petit); background: var(--champ); box-shadow: inset 0 0 0 var(--trait) var(--filet-fort); color: var(--encre-forte); }
+.case i .icone { opacity: 0; }
+.case[aria-checked='true'] i { background: var(--accent-fort); box-shadow: none; }
+.case[aria-checked='true'] i .icone { opacity: 1; }
+.case[aria-disabled='true'] { opacity: .45; }

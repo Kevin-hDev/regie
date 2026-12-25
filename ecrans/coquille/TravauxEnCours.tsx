@@ -1,9 +1,10 @@
 // En bas de la barre, les travaux qui tournent. Rien quand il n'y en a pas.
 import { X } from 'lucide-react';
-import { BoutonIcone } from '../composants/Bouton.tsx';
+import { Bouton, BoutonIcone } from '../composants/Bouton.tsx';
 import { useAvis } from '../composants/Avis.tsx';
 import { useAction } from '../donnees/useAction.ts';
 import { useLecture } from '../donnees/useLecture.ts';
+import { rouvrir } from '../ecrans/envoi/demande.ts';
 import { tourne } from '../donnees/relecture.ts';
 import { enErreur } from '../plateforme/plateforme.ts';
 import { EN_ATTENTE, GENRES, TRAVAUX, arreter } from '../textes/coquille.ts';
@@ -19,8 +20,11 @@ export function TravauxEnCours() {
 		<ul className="travaux" aria-label={TRAVAUX}>
 			{travaux.map(({ id, genre, etat }) => (
 				<li key={id}>
-					<span className="coupe">{fr(GENRES[genre])}</span>
-					<em>{fr(etat.type === 'en_cours' ? `${Math.round(etat.part * 100)} %` : EN_ATTENTE)}</em>
+					{/* Un envoi n'avance pas : il reste ouvert, et son nom rouvre sa feuille. */}
+					{genre === 'envoi' ? <Bouton genre="lien" onClick={rouvrir}>{GENRES[genre]}</Bouton> : <>
+						<span className="coupe">{fr(GENRES[genre])}</span>
+						<em>{fr(etat.type === 'en_cours' ? `${Math.round(etat.part * 100)} %` : EN_ATTENTE)}</em>
+					</>}
 					<BoutonIcone icone={X} nom={arreter(GENRES[genre])} onClick={() => agir({ type: 'arreter_travail', travail: id }).catch((cause: unknown) => dire(enErreur(cause).message, { erreur: true }))} />
 				</li>
 			))}

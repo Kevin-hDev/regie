@@ -17,6 +17,11 @@ import { enErreur } from '../../../plateforme/plateforme.ts';
 import { fr } from '../../../textes/francais.ts';
 import { jourHeure, poids } from '../../../textes/temps.ts';
 import * as T from '../../../textes/video.ts';
+import { ENVOYER } from '../../../textes/envoi.ts';
+import { OUVRIR_BOITE } from '../../../textes/outils.ts';
+import { aller, lien } from '../../../coquille/route.ts';
+import { useEnvoyer } from '../../envoi/useEnvoyer.ts';
+import { ajouterAuxOutils } from '../../outils/liste.ts';
 import { seRegarde } from '../regarde.ts';
 
 const ICONES: Record<Genre, LucideIcon> = { video: Film, son: Music, image: Image, texte: FileText, autre: File };
@@ -30,6 +35,8 @@ export function VoletFichiers({ detail: { fiche, fichiers, tronque }, regarde }:
 	const dire = useAvis();
 	const signaler = (cause: unknown) => dire(enErreur(cause).message, { erreur: true });
 	const video = fiche.id;
+	const envoyer = useEnvoyer();
+	const versLaBoite = (chemin: string) => { ajouterAuxOutils([{ type: 'video', video, chemin }], dire); aller(lien('outils')); };
 	const designer = (role: Role, chemin: string | null) => agir({ type: 'designer', video, role, chemin }).then((fait) => direAvecAnnuler(role === 'regarder' ? T.CHOIX_NOTE : T.ROLE_CHANGE, fait), signaler);
 	// Le système prend le geste en main : la page ne déplace rien elle-même. Un fichier à la fois.
 	const glisser = (evenement: DragEvent, chemin: string) => { evenement.preventDefault(); plateforme.glisser([{ type: 'video', video, chemin }]).catch(signaler); };
@@ -38,7 +45,12 @@ export function VoletFichiers({ detail: { fiche, fichiers, tronque }, regarde }:
 	const sources = useLecture({ type: 'demarrage' }).donnees?.atelier?.sources;
 	const unDossier = fiche.dossier !== '' && sources?.find(({ id }) => id === fiche.source)?.decoupe === 'dossier';
 	const sections = (fichier: FichierVu) => [
-		{ entrees: [{ cle: 'montrer', texte: T.montrerDans(MAC), faire: () => void plateforme.montrer({ type: 'video', video, chemin: fichier.chemin }).catch(signaler) }] },
+		{ entrees: [
+			{ cle: 'montrer', texte: T.montrerDans(MAC), faire: () => void plateforme.montrer({ type: 'video', video, chemin: fichier.chemin }).catch(signaler) },
+			{ cle: 'envoyer', texte: ENVOYER, faire: () => envoyer([{ type: 'video', video, chemin: fichier.chemin }]) },
+			// La boîte à outils ne prend que ces trois genres.
+			...(['video', 'son', 'image'].includes(fichier.genre) ? [{ cle: 'boite', texte: OUVRIR_BOITE, faire: () => versLaBoite(fichier.chemin) }] : []),
+		] },
 		{ titre: T.ROLES_TITRE, entrees: ROLES_POSSIBLES[fichier.genre].map((role) => {
 			const tenu = fiche.pieces[role]?.chemin === fichier.chemin || fichier.role === role;
 			return { cle: role, texte: T.ROLES[role], coche: tenu, faire: () => void designer(role, tenu ? null : fichier.chemin) };

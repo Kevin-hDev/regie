@@ -13,3 +13,4 @@
 .barre .bas { margin-top: auto; padding-top: var(--e7); display: grid; gap: var(--e2); }
 .travaux li { display: flex; align-items: center; gap: var(--e3); padding-inline-start: var(--e4); font-size: var(--texte-petit); color: var(--encre-2); }
 .travaux em { margin-inline-start: auto; font-style: normal; color: var(--encre-3); }
+.travaux li > .bouton { justify-content: flex-start; font-size: var(--texte-petit); margin-inline: calc(-1 * var(--e3)) auto; }

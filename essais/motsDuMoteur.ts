@@ -28,6 +28,11 @@ export const REFUS = {
 	ecouteRatee: refus('fichier_illisible', "L'écoute n'a pas abouti. Recommence. Si elle échoue encore, efface le modèle dans Réglages, puis télécharge-le à nouveau."),
 	parolesIllisibles: refus('fichier_illisible', 'Les paroles de cette vidéo sont illisibles. Récupère une copie de sauvegarde du dossier de Régie, puis recommence.'),
 	sansCurl: refus('programme_absent', 'Il manque curl, le programme qui télécharge. Choisis le modèle parmi tes fichiers, ou installe curl, puis relance Régie.'),
+	illisible: refus('fichier_illisible', 'Ce fichier ne se lit pas.'),
+	dejaLeger: refus('demande_invalide', 'Ce fichier fait déjà moins que ça.'),
+	sansCorbeille: refus('programme_absent', 'Régie ne sait pas encore jeter un fichier sur cet ordinateur. Montre-le dans son dossier, puis jette-le de là.'),
+	jeteChange: refus('change_ailleurs', 'Ce fichier a changé depuis la recherche. Relance-la avant de le jeter.'),
+	sansReseau: refus('introuvable', "Cet ordinateur n'est sur aucun réseau. Connecte-le au même Wi-Fi que ton téléphone, puis recommence."),
 };
 
 /** La phrase d'une licence Creative Commons 4.0. `modifie` : sous une vidéo, toujours ; sur la fiche d'un élément, jamais. */

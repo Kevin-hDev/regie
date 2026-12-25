@@ -19,6 +19,8 @@ const RECETTES: Record<string, string[]> = {
 	...Object.fromEntries(Object.entries(TAILLES).map(([nom, taille]) => [`${nom}.webm`, [...image(taille), ...SON, ...VP9]])),
 	'son.webm': [...SON, '-c:a', 'libopus'],
 	'h264.mp4': [...image('360x640', 3), '-f', 'lavfi', '-i', 'sine=d=3', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest'],
+	// Un film large et lourd : il y a de quoi l'alléger et le recadrer.
+	'lourde.mp4': ['-f', 'lavfi', '-i', 'testsrc2=s=1280x720:r=30:d=3', '-f', 'lavfi', '-i', 'sine=d=3', '-vf', 'noise=alls=40:allf=t', '-c:v', 'libx264', '-preset', 'ultrafast', '-b:v', '8M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest'],
 	'court.mp4': [...image('180x320', 1), '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p'],
 	'saine.mp4': courte(),
 	'basse.mp4': courte({ volume: '0dB' }),

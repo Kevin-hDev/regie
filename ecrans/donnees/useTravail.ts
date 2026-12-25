@@ -10,7 +10,7 @@ import { ajouterTravail, tourne } from './relecture.ts';
 import { useAction } from './useAction.ts';
 import { useLecture } from './useLecture.ts';
 
-type Demande = Extract<Action, { type: 'ecouter' | 'telecharger_modele' | 'choisir_modele' }>;
+type Demande = Extract<Action, { type: 'ecouter' | 'telecharger_modele' | 'choisir_modele' | 'chercher_menage' }>;
 
 /** video null : un travail qui ne concerne aucune vidéo. */
 export function useTravail(genre: Travail['genre'], video: Id | null) {

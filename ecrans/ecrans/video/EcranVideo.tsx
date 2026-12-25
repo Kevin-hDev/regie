@@ -1,5 +1,5 @@
 // L'écran d'une vidéo et sa barre du haut : le titre modifiable sur place, ce qui manque, l'étape, la vidéo d'avant et d'après.
-import { ChevronLeft, ChevronRight, ListChecks, Pencil } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ListChecks, Pencil, Smartphone } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { BoutonIcone } from '../../composants/Bouton.tsx';
@@ -17,10 +17,13 @@ import { enErreur } from '../../plateforme/plateforme.ts';
 import { OUVRIR } from '../../textes/controle.ts';
 import { fr } from '../../textes/francais.ts';
 import * as T from '../../textes/video.ts';
+import { ENVOYER } from '../../textes/envoi.ts';
+import { useEnvoyer } from '../envoi/useEnvoyer.ts';
 import { nomEtape } from '../../textes/videos.ts';
 import { sectionsEtapes, useClassement } from '../videos/classement.ts';
 import { CLE_ORDRE } from '../videos/ordre.ts';
 import { reponseDe } from './controle/reponse.ts';
+import { fichierRegarde } from './regarde.ts';
 
 /** L'ordre de la liste d'où l'on vient ; à défaut, celui de toutes les vidéos. */
 function ordreVu(id: string, toutes: string[]): string[] {
@@ -89,6 +92,10 @@ export function EcranVideo({ detail, children }: { detail: VideoDetail; children
 	const { classer } = useClassement([vue], listes);
 	const sections = sectionsEtapes(listes, (etape) => void classer([fiche.id], etape), { actuelle: fiche.etape, fins: ['a_trier', 'publiee', 'abandonnee'] });
 	const voisine = (pas: number) => aller(lienVideo(ordre[rang + pas]));
+	const envoyer = useEnvoyer();
+	// La version regardée, et la couverture quand elle est là ; la légende suit la vidéo.
+	const couverture = detail.fichiers.find(({ chemin }) => chemin === fiche.pieces.couverture?.chemin);
+	const aEnvoyer = [fichierRegarde(detail), couverture].flatMap((un) => (un ? [{ type: 'video' as const, video: fiche.id, chemin: un.chemin }] : []));
 	const entete = (
 		<>
 			<Titre video={fiche.id} titre={fiche.titre} />
@@ -98,6 +105,7 @@ export function EcranVideo({ detail, children }: { detail: VideoDetail; children
 	const outils = (
 		<>
 			<Menu nom={T.ETAPE} texte={nomEtape(fiche.etape, listes)} icone={ListChecks} sections={sections} />
+			<BoutonIcone icone={Smartphone} nom={ENVOYER} disabled={fichierRegarde(detail) === null} onClick={() => envoyer(aEnvoyer, fiche.id)} />
 			<div className="voisines">
 				<BoutonIcone icone={ChevronLeft} nom={T.PRECEDENTE} disabled={rang <= 0} onClick={() => voisine(-1)} />
 				<BoutonIcone icone={ChevronRight} nom={T.SUIVANTE} disabled={rang < 0 || rang >= ordre.length - 1} onClick={() => voisine(1)} />
