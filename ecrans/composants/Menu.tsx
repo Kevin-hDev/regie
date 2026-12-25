@@ -26,7 +26,8 @@ export function Menu({ nom, texte, icone: Icone, sections, actif = false, classe
 	};
 	const surBascule = ({ newState }: { newState: string }) => {
 		setOuvert(newState === 'open');
-		if (newState !== 'open' || couche.current === null) return;
+		// Le navigateur l'annonce après coup : une touche a déjà pu choisir une ligne, qu'il ne faut pas lui reprendre.
+		if (newState !== 'open' || couche.current === null || couche.current.contains(document.activeElement)) return;
 		(couche.current.querySelector<HTMLButtonElement>('[aria-checked="true"]') ?? entrees()[0])?.focus();
 	};
 	const surTouche = (evenement: KeyboardEvent) => {

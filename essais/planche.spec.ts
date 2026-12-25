@@ -32,6 +32,20 @@ test('les couches flottantes restent entières', async ({ page }) => {
 	await capture(page, 'planche-fenetre');
 });
 
+test('une touche plus rapide que l’ouverture du menu garde la ligne qu’elle a choisie', async ({ page }) => {
+	const choisie = await page.getByRole('button', { name: 'Vitesse', exact: true }).evaluate(async (bouton: HTMLButtonElement) => {
+		const menu = bouton.popoverTargetElement as HTMLElement;
+		const ouvert = new Promise((suite) => menu.addEventListener('toggle', suite, { once: true }));
+		bouton.click();
+		const autre = menu.querySelector<HTMLButtonElement>('[aria-checked="false"]')!;
+		autre.focus();
+		await ouvert;
+		await new Promise(requestAnimationFrame);
+		return document.activeElement === autre;
+	});
+	expect(choisie).toBe(true);
+});
+
 test('tout se parcourt au clavier, le focus toujours visible', async ({ page }) => {
 	const invisibles: string[] = [];
 	const vus = new Set<string>();
