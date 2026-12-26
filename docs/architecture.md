@@ -106,6 +106,10 @@ Données de Régie/         ce que l'appli note pour elle, détaillé ci-dessous
 
 *Pourquoi trois dossiers : qui part de zéro range ses fichiers dans les deux premiers sans croiser les notes de l'appli.* Un dossier d'avant ce rangement est converti à son ouverture (`atelier/convertir.rs`) : que des renommages, `atelier.json` en dernier, donc une coupure se reprend à l'ouverture suivante.
 
+`commandes/emplacement.rs` dit où il est, et lui seul. Dans un dossier déjà rempli, un projet par exemple, il devient `<projet>/Régie`. *Ses notes ne se mêlent pas aux fichiers du projet.* Il se déplace en entier, vers un autre endroit du même disque : un seul renommage, puis `reglages.json`, qui remet le dossier à sa place s'il ne s'écrit pas. Coupé entre les deux, Régie le dit perdu et l'utilisateur le montre. *D'un disque à l'autre il faudrait copier, et une copie coupée laisserait deux moitiés.* Ce geste n'est pas dans l'historique, qui est dans le dossier : l'annuler, c'est le remettre où il était.
+
+Une vidéo naît dans « Mes vidéos », dans un dossier déjà suivi, ou dans un dossier désigné (`sources/endroit.rs`), que Régie se met alors à suivre.
+
 Dans « Données de Régie » :
 
 ```
@@ -241,22 +245,25 @@ Régie ne lit aucun réseau et ne met rien en ligne : tout ce qu'elle sait ici v
 
 ## La porte des IA
 
-Une IA installée sur l'ordinateur lit l'atelier et y écrit huit choses. Fermée par défaut, elle s'ouvre dans les réglages.
+Une IA installée sur l'ordinateur tient l'atelier à la place de l'utilisateur, présent ou non : tout ce qu'il fait dans l'appli, elle le fait par ici. Fermée par défaut, la porte s'ouvre dans les réglages.
 
 ```
 IA ⇄ regie --ia <porte.json> (crates/ia)  ⇄  127.0.0.1  ⇄  commandes/porte_ia → Regie::agir
 ```
 
-- **`DemandeIa` est la liste fermée de ce qu'une IA peut demander** : dix lectures, huit écritures (créer une vidéo, changer son étape, répondre à un retour, noter une idée, écrire un script, une légende, des chiffres, montrer une version). Rien n'y supprime, ne publie, n'annule ni ne règle ; vider un texte est refusé. Chaque écriture passe par `Regie::agir`, avec ses contrôles. *Ouvrir `Action` entière donnerait à un texte piégé, lu par l'IA, tout ce que peut l'utilisateur.*
+- **`agir` prend un lot d'`Action`, les mêmes que celles des écrans.** Chacune passe par `Regie::agir` avec ses contrôles ; une refusée laisse passer les suivantes, et la réponse dit lesquelles. Le lot est une seule ligne d'historique, dont l'identifiant est celui du lot : il s'annule d'un geste. Les autres demandes de `DemandeIa` sont des raccourcis pour le quotidien : lire, écrire un script, répondre à un retour. *Une première porte ne laissait faire que huit choses. L'IA devait renvoyer l'utilisateur à l'écran pour tout le reste, et l'appli ne lui apportait rien de plus que ses fichiers.*
+- **Régie ne refuse que ce qui ferait perdre quelque chose**, comme récrire un texte changé depuis sa lecture ; ce qu'elle jette va à la corbeille. Trois gestes restent à l'utilisateur : ouvrir ou fermer la porte, débrancher Claude Code, et répondre à une question que l'IA lui pose. *Les deux premiers la couperaient sans qu'elle puisse revenir ; au troisième, elle se répondrait à elle-même.* Régie ne publie rien, pour personne.
+- **Un `lieu` donné par l'IA vaut un dossier déposé par l'utilisateur** : en ouvrant la porte, il la laisse en désigner.
+- **Régie fermée se réveille sans fenêtre** quand une IA l'appelle (`ia/reveil.rs`, `appli/sommeil.rs`), et se rendort après dix minutes sans demande. Ouverte par l'utilisateur pendant ce temps, elle devient une Régie ordinaire. Porte fermée, elle repart aussitôt, et l'IA apprend pourquoi.
+- **`a_faire` dit ce qui attend, et quel guide ouvrir.** L'IA n'a pas à deviner par où commencer, ni l'utilisateur à lui dire.
+- **`poser_question` n'arrête rien** : la question attend à l'accueil, l'IA continue le reste et lit la réponse à son prochain `a_faire`.
+- **Le guide est un seul skill, `commandes/guide/`** : `regie.md`, court, et six sujets ouverts selon le besoin. L'extension de Claude Code est écrite dans les données de l'appli à chaque ouverture de la porte et lue sur place : elle suit les mises à jour de Régie. Les autres IA le lisent par la demande `guide`. La forme des actions vient des types (`formats/formes.rs`), jamais d'une copie.
+- **« Brancher Claude Code » passe par son propre programme**, trouvé sur l'ordinateur et lancé sans interpréteur de commandes ; à défaut, l'écran donne les lignes à copier.
 - **Tout est derrière un jeton au hasard**, neuf à chaque ouverture et écrit dans `porte.json`, que seul le compte de l'utilisateur peut lire (sous Windows, par les droits de son dossier). Un jeton faux ferme la connexion sans un mot, et sans trace : *un inconnu les remplirait*. *Un programme du même compte peut lire ce fichier ; il pouvait déjà lire et écrire l'atelier.*
 - **Seulement sur `127.0.0.1`, une connexion et une demande à la fois** : une ligne d'un million d'octets au plus, reçue en 5 s, une ligne rendue. Limite connue : un programme de l'ordinateur peut occuper la place 5 s à chaque fois et faire attendre l'IA, sans rien lire.
-- **Chaque écriture s'annonce (`ParIa`), porte la marque de l'IA et s'annule.** Soixante par heure au plus, refermer la porte ne remet pas le compte à zéro. Une IA a ses propres places dans l'historique. Au-delà de dix récritures d'affilée d'un même texte, les deux plus anciennes n'en font plus qu'une ; la dernière reste entière, pour que « Annuler » rende le texte d'avant elle. *Sans cela, une IA qui boucle chasserait les actions et les textes que l'utilisateur voudrait retrouver.* Un texte qu'elle remet comme avant se dit et s'annule aussi.
-- **Elle ne lit et ne montre que les fichiers de la vidéo qu'elle nomme**, ceux que `lire_video` donne ; l'utilisateur, lui, ouvre tout ce que sa source contient. *Une source peut être un dossier où dort autre chose que des vidéos.*
-- **Un texte se récrit avec l'empreinte de sa dernière lecture**, et seulement s'il est le script ou la légende désignés de la vidéo. Changé entre-temps, il est refusé. *Un fichier de notes ou de code du même dossier n'est pas à elle.*
-- **Un retour que l'utilisateur a clos le reste** : une IA peut y répondre, pas le rouvrir. Elle dit un retour fait, elle ne le clôt jamais.
-- **Elle ne donne que les étapes de fabrication.** Dire une vidéo en ligne ou abandonnée, ou revenir dessus, reste à l'utilisateur. *Régie n'affirme jamais qu'une vidéo est en ligne ; une IA qui se trompe l'affirmerait à sa place.*
-- **`lire_dossier` rend le chemin du dossier d'une vidéo**, pour que l'IA y range les images, les voix et les films qu'elle fabrique, avec ses propres droits. Régie n'écrit pas ces fichiers et ne peut pas les annuler : l'écran le dit avant d'ouvrir la porte. Refusé pour une vidéo d'un seul fichier, dont le dossier est à toutes les autres. *Sans ce chemin, l'IA range ailleurs et l'utilisateur déplace tout à la main. Les faire passer par la porte demanderait d'y envoyer des films entiers.*
-- **Aucun autre chemin de l'ordinateur, ni adresse de média, ni jeton** dans une réponse, une trace ou le journal, qui note le nom de la demande (`ia_servie`, `ia_refusee`) sans son contenu.
+- **Chaque écriture s'annonce (`ParIa`), porte la marque de l'IA et s'annule.** Une IA a ses propres places dans l'historique. Au-delà de dix récritures d'affilée d'un même texte, les deux plus anciennes n'en font plus qu'une ; la dernière reste entière, pour que « Annuler » rende le texte d'avant elle. *Sans cela, une IA qui boucle chasserait les actions et les textes que l'utilisateur voudrait retrouver.*
+- **`lire_dossier` rend le chemin du dossier d'une vidéo**, pour que l'IA y range les images, les voix et les films qu'elle fabrique, avec ses propres droits. Régie n'écrit pas ces fichiers et ne peut pas les annuler : l'écran le dit avant d'ouvrir la porte. Refusé pour une vidéo d'un seul fichier, dont le dossier est à toutes les autres.
+- **Ni jeton ni adresse de média** dans une réponse, une trace ou le journal, qui note le nom de la demande (`ia_servie`, `ia_refusee`) sans son contenu.
 - **Fermer coupe tout** : l'interrupteur éteint ou Régie quittée, l'adresse s'efface et la connexion en attente est coupée. Une demande déjà comprise se finit, 2 s au plus. Un `porte.json` resté d'un arrêt brutal est effacé au lancement.
 - **Le branchement ne garde rien** : `porte.json` est relu à chaque demande. *Régie se ferme et se rouvre sans que l'utilisateur ait à relancer son IA.*
 - **Deux époques de la norme sont servies**, sans réglage : jusqu'à `2025-11-25`, la conversation s'ouvre par `initialize` ; depuis `2026-07-28`, chaque demande dit sa version. La sortie standard ne porte que des réponses.
