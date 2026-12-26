@@ -14,6 +14,8 @@ sha2.workspace = true
 uuid.workspace = true
 time.workspace = true
 unicode-normalization.workspace = true
+base64 = "=0.22.1"
+form_urlencoded = "=1.2.3"
 walkdir.workspace = true
 dunce.workspace = true
 crc32fast.workspace = true

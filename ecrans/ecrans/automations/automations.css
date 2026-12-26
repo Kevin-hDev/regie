@@ -20,10 +20,6 @@
 .remplir { display: grid; gap: var(--e7); align-content: start; justify-items: center; }
 .gauche > .remplir { flex: 1 1 0; min-height: 0; align-content: safe center; padding: var(--e8); }
 .gauche > .remplir > p { color: var(--encre-2); text-align: center; text-wrap: balance; }
-.facons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--e6); width: min(100%, 46rem); }
-.facons > section { display: flex; flex-direction: column; gap: var(--e4); padding: var(--e7); border-radius: var(--rayon-moyen); background: var(--rayure); }
-.facons > section > div { display: flex; flex-wrap: wrap; gap: var(--e3); margin-block: var(--e2); }
-.facons .adresse { overflow-wrap: anywhere; color: var(--encre-2); }
 .feuille-fewchat { display: grid; gap: var(--e6); }
 .feuille-fewchat .par-instagram { display: grid; gap: var(--e3); }
 .feuille-fewchat .par-instagram .bouton { width: 100%; justify-content: center; }

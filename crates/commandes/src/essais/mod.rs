@@ -48,6 +48,10 @@ mod menage;
 mod menage_jeter;
 mod menage_proteges;
 mod menage_restes;
+#[cfg(unix)]
+mod metricool;
+#[cfg(unix)]
+mod metricool_fiches;
 mod musique;
 mod onde;
 mod outils;

@@ -89,6 +89,9 @@ fn une(regie: &Regie, mut valeur: Value) -> Result<Value, Erreur> {
     if matches!(action, Action::BrancherClaude { branche: false }) {
         return Err(demande_invalide("Seul l'utilisateur débranche Claude Code, dans les réglages de Régie : débranchée d'ici, une IA ne pourrait pas se rebrancher."));
     }
+    if matches!(action, Action::ConnecterMetricool {} | Action::OublierMetricool {}) {
+        return Err(demande_invalide("Seul l'utilisateur connecte ou déconnecte Metricool, à la page Calendrier ou à la page Chiffres : l'accord se donne dans son navigateur. Tu peux lire Metricool par ton propre connecteur, si tu en as un, et tout noter ici."));
+    }
     if matches!(action, Action::ConnecterFewchat { .. } | Action::OublierFewchat {}) {
         return Err(demande_invalide("Seul l'utilisateur connecte ou déconnecte Fewchat, à la page Automations : sa clé ne passe pas par toi. Tu peux noter ses automations avec noter_automation."));
     }

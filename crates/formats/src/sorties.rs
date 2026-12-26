@@ -1,5 +1,5 @@
-//! Quand une vidéo sort, sur quel réseau, et ce qu'elle y fait. Régie ne lit aucun réseau : tout vient de l'utilisateur,
-//! ou de l'IA qu'il a branchée.
+//! Quand une vidéo sort, sur quel réseau, et ce qu'elle y fait. Tout vient de l'utilisateur, de l'IA qu'il a branchée,
+//! ou de Metricool s'il l'a connecté.
 //! Un instant s'écrit ici comme partout, « 2026-12-25T10:30:00Z ». Les écrans le montrent à l'heure de l'ordinateur.
 use crate::{Auteur, Id, Reseau};
 use serde::{Deserialize, Serialize};

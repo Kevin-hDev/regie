@@ -2860,8 +2860,10 @@ dependencies = [
 name = "regie-commandes"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "crc32fast",
  "dunce",
+ "form_urlencoded",
  "regie-formats",
  "regie-telephone",
  "rustix",

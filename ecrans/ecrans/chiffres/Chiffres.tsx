@@ -7,6 +7,7 @@ import { Message, Zone } from '../../composants/Zone.tsx';
 import { Ecran } from '../../coquille/Ecran.tsx';
 import { RechercheGlobale } from '../../coquille/RechercheGlobale.tsx';
 import { noterParametres } from '../../coquille/route.ts';
+import { useEtroit } from '../../coquille/useEtroit.ts';
 import { useVideos } from '../../donnees/dossierChoisi.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
 import { useMaintenant } from '../../donnees/useMaintenant.ts';
@@ -14,6 +15,7 @@ import type { Reseau } from '../../plateforme/contrat/Reseau.ts';
 import * as T from '../../textes/chiffres.ts';
 import { TITRES } from '../../textes/ecrans.ts';
 import { RESEAUX } from '../../textes/francais.ts';
+import { useAccesMetricool } from '../metricool/accesMetricool.tsx';
 import { Graphique } from './Graphique.tsx';
 import { depuis, lignesDe, type Periode } from './lignes.ts';
 import { TableauChiffres } from './TableauChiffres.tsx';
@@ -28,6 +30,7 @@ export function Chiffres({ parametres }: { parametres: URLSearchParams }) {
 	const chiffres = useLecture({ type: 'chiffres' });
 	const videos = useVideos();
 	const maintenant = useMaintenant();
+	const metricool = useAccesMetricool({ enIcone: useEtroit() });
 	const lignes = lignesDe(chiffres.donnees ?? [], videos.donnees ?? []);
 	// Les deux lectures font un seul écran : « aucune sortie » ne se dit pas avant que les vidéos soient là.
 	const etat = { confirme: chiffres.etat.confirme && videos.etat.confirme, lent: chiffres.etat.lent || videos.etat.lent, erreur: chiffres.etat.erreur ?? videos.etat.erreur };
@@ -43,8 +46,9 @@ export function Chiffres({ parametres }: { parametres: URLSearchParams }) {
 	const montrees = lignes.filter((ligne) => ligne.reseau === reseau && Date.parse(ligne.le) >= debut);
 
 	return (
-		<Ecran titre={TITRES.chiffres} outils={<RechercheGlobale />}>
-			<Zone etat={etat} vide={lignes.length === 0} reessayer={reessayer} siVide={<Message icone={ChartNoAxesColumn} texte={T.AUCUNE_SORTIE} />}>
+		<Ecran titre={TITRES.chiffres} outils={<>{metricool.bouton}<RechercheGlobale /></>}>
+			{metricool.bandeau}
+			<Zone etat={etat} vide={lignes.length === 0} reessayer={reessayer} siVide={<Message icone={ChartNoAxesColumn} texte={T.AUCUNE_SORTIE} action={metricool.proposer} />}>
 				<div className="chiffres">
 					<div className="choix-chiffres">
 						<Capsule nom={T.PERIODE} valeur={periode} quand={(suite) => noterParametres({ periode: suite })} choix={PERIODES.map((valeur) => ({ valeur, texte: T.PERIODES[valeur] }))} />
@@ -59,6 +63,7 @@ export function Chiffres({ parametres }: { parametres: URLSearchParams }) {
 					)}
 				</div>
 			</Zone>
+			{metricool.feuille}
 		</Ecran>
 	);
 }

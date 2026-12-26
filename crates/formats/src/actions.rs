@@ -151,6 +151,18 @@ pub enum Action {
     /// Toutes les sorties en ligne, la plus récente d'abord.
     Chiffres {},
 
+    // Metricool : lu, jamais changé
+    Metricool {},
+    /// Ouvre le navigateur de l'utilisateur, attend sa réponse, puis range la connexion dans le trousseau de l'ordinateur.
+    ConnecterMetricool {},
+    /// Quelques dizaines de secondes. Remplit le calendrier, les liens et les chiffres des vidéos reconnues.
+    LireMetricool {},
+    OublierMetricool {},
+    /// À quelle vidéo correspond chaque publication ; null : à aucune, elle est mise de côté. Remplit aussitôt les fiches.
+    RelierPublications { choix: BTreeMap<String, Option<Id>> },
+    /// Celles mises de côté reviennent à relier.
+    RevoirPublications {},
+
     // Les idées et les accroches
     Idees {},
     /// `idee` null : une nouvelle.

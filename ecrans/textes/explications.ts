@@ -42,22 +42,22 @@ export const EXPLICATIONS: Record<string, Explication> = {
 	},
 	'videos/programmees': {
 		sert: "Les vidéos qui ont une date de sortie, la plus proche d'abord.",
-		vient: `Du calendrier, et de l'onglet « ${ONGLETS.sorties} » de chaque vidéo. Régie n'est reliée à aucun réseau : ces dates sont celles que tu as notées.`,
+		vient: `Du calendrier, et de l'onglet « ${ONGLETS.sorties} » de chaque vidéo. Si tu connectes Metricool, ce que tu y as programmé arrive aussi.`,
 		faire: "Publie toi-même la vidéo le jour venu, ou laisse faire l'outil dont tu te sers. Régie te demandera ensuite si elle est en ligne.",
 	},
 	'videos/publiees': {
 		sert: 'Les vidéos déjà sorties.',
-		vient: 'De toi ou de ton IA. Régie ne va pas vérifier sur les réseaux.',
+		vient: "De toi, de ton IA, ou de Metricool si tu l'as connecté.",
 		faire: 'Ouvre une vidéo pour garder son lien et noter ses chiffres.',
 	},
 	calendrier: {
 		sert: 'Ce qui sort, jour par jour et réseau par réseau.',
-		vient: "Des dates posées ici ou dans une vidéo. Rien n'arrive de tes comptes, et rien n'y part.",
+		vient: "Des dates posées ici ou dans une vidéo, et de Metricool si tu l'as connecté. Rien ne part d'ici vers tes comptes.",
 		faire: 'Clique sur un jour pour y poser une vidéo. Pour changer sa date, glisse-la sur un autre jour.',
 	},
 	chiffres: {
 		sert: "Ce que chaque vidéo a donné une fois sortie : vues, J'aime, temps regardé.",
-		vient: "De ce que tu recopies depuis tes réseaux. Régie n'y est pas reliée. Si ton IA a accès à tes statistiques, elle les note pour toi.",
+		vient: "De Metricool, que Régie lit elle-même si tu l'as connecté. Sinon, de ce que tu recopies depuis tes réseaux, ou de ton IA si elle a accès à tes statistiques.",
 		faire: `Ouvre une vidéo sortie, onglet « ${ONGLETS.sorties} », puis « ${NOTER_LES_CHIFFRES} ». Un chiffre que tu n'as pas reste « pas noté », jamais zéro.`,
 	},
 	retours: {

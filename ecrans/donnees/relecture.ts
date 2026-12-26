@@ -48,11 +48,11 @@ export function relire(client: QueryClient, evenement: Evenement): void {
 		case 'videos':
 			// null : tout a pu changer.
 			if (evenement.videos === null) return perimer(client);
-			for (const cle of ['videos', 'historique', 'rechercher', 'lecons', 'idees', 'questions', 'chiffres', ...BIBLIOTHEQUE]) invalider(cle);
+			for (const cle of ['videos', 'historique', 'rechercher', 'lecons', 'idees', 'questions', 'chiffres', 'metricool', ...BIBLIOTHEQUE]) invalider(cle);
 			for (const id of evenement.videos) invalider('video', id);
 			return;
 		case 'atelier':
-			for (const cle of ['demarrage', 'videos', 'video', 'historique', 'rechercher', 'lecons', 'idees', 'questions', 'chiffres', 'automations', ...BIBLIOTHEQUE]) invalider(cle);
+			for (const cle of ['demarrage', 'videos', 'video', 'historique', 'rechercher', 'lecons', 'idees', 'questions', 'chiffres', 'automations', 'metricool', ...BIBLIOTHEQUE]) invalider(cle);
 			return;
 		case 'bibliotheque':
 			// La vidéo ouverte montre les titres, les crédits et les alertes de ses morceaux ; la recherche trouve les éléments.
@@ -64,6 +64,9 @@ export function relire(client: QueryClient, evenement: Evenement): void {
 			return;
 		case 'automations':
 			for (const cle of ['automations', 'historique']) invalider(cle);
+			return;
+		case 'metricool':
+			for (const cle of ['metricool', 'historique']) invalider(cle);
 			return;
 		case 'questions':
 			for (const cle of ['questions', 'historique']) invalider(cle);

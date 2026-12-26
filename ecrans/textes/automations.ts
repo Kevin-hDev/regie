@@ -41,12 +41,8 @@ export const resume = (enService: number, luLe: string | null, maintenant: Insta
 export const REMPLIR = 'Remplir la liste';
 export const VIDE = "Aucune automation ici pour l'instant. Deux façons de remplir la liste, au choix :";
 export const IA = {
-	titre: 'Demander à ton IA',
 	texte: 'Avec Fewchat, ManyChat ou un autre outil. Ton IA lit ce que tu as déjà et note tout ici. Régie ne demande aucun mot de passe.',
-	copier: 'Copier la demande',
 	demande: "Note mes automations dans Régie. Ouvre d'abord son guide « automations ». Lis ensuite l'outil qui envoie mes messages privés (Fewchat, ManyChat ou un autre) et note chaque automation que tu y trouves. Ne change rien dans cet outil et ne tape aucun mot de passe : si tu n'y as pas accès, dis-le-moi et je me connecterai.",
-	reliee: "Ton IA n'est pas encore reliée à Régie ?",
-	relier: 'La relier',
 };
 export const FEWCHAT = {
 	titre: 'Connecter Fewchat',

@@ -1,0 +1,11 @@
+.feuille-metricool { display: grid; gap: var(--e8); }
+.feuille-metricool > section { display: grid; gap: var(--e4); justify-items: start; }
+.feuille-metricool > .relie { padding: var(--e7); border-radius: var(--rayon-moyen); background: var(--rayure); }
+.feuille-metricool .relie > div, .feuille-metricool .tout { display: flex; flex-wrap: wrap; gap: var(--e3); }
+.feuille-metricool .de-cote { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--e3); }
+.publications { width: 100%; }
+.publications > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e4) var(--e6); padding: var(--e5) 0; border-top: var(--trait) solid var(--filet); }
+.publications .laquelle { flex: 1 1 16rem; display: grid; gap: var(--e2); min-width: 0; }
+.publications .gestes { display: flex; align-items: center; gap: var(--e3); margin-inline-start: auto; }
+.ou-et-quand { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e1) var(--e5); }
+.premiers-mots { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-weight: 500; }

@@ -19,7 +19,7 @@ const APRES: usize = 120;
 /// Un mot courant est dit cent fois : une seule vidéo cacherait toutes les autres.
 const PHRASES_PAR_VIDEO: usize = 5;
 
-fn plie(texte: &str) -> String {
+pub(crate) fn plie(texte: &str) -> String {
     let mut rendu = String::with_capacity(texte.len());
     texte.chars().for_each(|c| plier(c, |p| rendu.push(p)));
     rendu
@@ -51,7 +51,7 @@ fn extrait(texte: &str, passage: Range<usize>) -> String {
 }
 
 /// `None` : parti, resté en ligne, trop gros, ou pas un texte. La recherche passe au suivant.
-fn lire(racines: &mut Racines, fiche: &Fiche, chemin: &str) -> Option<String> {
+pub(crate) fn lire(racines: &mut Racines, fiche: &Fiche, chemin: &str) -> Option<String> {
     let fichier = resoudre_dans(racines.de(&fiche.source)?, chemin).ok()?;
     if !est_texte(&fichier) || dans_le_nuage(&fichier.metadata().ok()?) {
         return None;

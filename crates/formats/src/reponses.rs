@@ -90,6 +90,13 @@ pub enum Reponse {
     RetirerChiffres(Fait),
     Chiffres(Vec<LigneChiffres>),
 
+    Metricool(MetricoolVu),
+    ConnecterMetricool(MetricoolVu),
+    LireMetricool(MetricoolLu),
+    OublierMetricool(MetricoolVu),
+    RelierPublications(MetricoolLu),
+    RevoirPublications(MetricoolVu),
+
     /// La plus récente d'abord.
     Idees(Vec<IdeeVue>),
     EcrireIdee(Fait),

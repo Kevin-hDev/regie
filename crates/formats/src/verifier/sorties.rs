@@ -1,8 +1,11 @@
 use super::bibliotheque::{jour, lien};
 use super::finition::entre;
 use super::{noms_courts, refus};
-use crate::{bornes::*, Chiffres, Erreur, Fiche, Reseau};
+use crate::{bornes::*, Chiffres, Erreur, Fiche, Id, Reseau};
 use std::collections::{BTreeMap, BTreeSet};
+
+/// Le numéro d'une publication, tel que Régie l'a rendu.
+const NUMERO_CARACTERES: usize = 120;
 
 /// « 2026-12-25T10:30:00Z », et cet instant existe.
 pub(super) fn instant(texte: &str) -> Result<(), Erreur> {
@@ -20,6 +23,17 @@ pub(super) fn instant(texte: &str) -> Result<(), Erreur> {
 pub(super) fn planifier(reseaux: &BTreeSet<Reseau>, le: Option<&str>) -> Result<(), Erreur> {
     au_moins_un(reseaux.len())?;
     le.map_or(Ok(()), instant)
+}
+
+/// Des réponses de l'utilisateur, au plus une par publication.
+pub(super) fn relier(choix: &BTreeMap<String, Option<Id>>) -> Result<(), Erreur> {
+    if choix.is_empty() {
+        return Err(refus("Choisis au moins une publication à relier."));
+    }
+    if choix.len() > PUBLICATIONS_MAX || choix.keys().any(|cle| cle.is_empty() || cle.len() > NUMERO_CARACTERES) {
+        return Err(refus("C'est trop de publications d'un coup."));
+    }
+    Ok(())
 }
 
 pub(super) fn constater(le: Option<&str>, liens: &BTreeMap<Reseau, String>) -> Result<(), Erreur> {

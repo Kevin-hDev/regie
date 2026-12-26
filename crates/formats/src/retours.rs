@@ -26,6 +26,8 @@ pub enum Auteur {
     #[default]
     Utilisateur,
     Ia,
+    /// Lu par Régie chez Metricool : des chiffres seulement.
+    Metricool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]

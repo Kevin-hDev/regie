@@ -1,4 +1,5 @@
 // Les mots des chiffres relevés sur les réseaux, et la façon de les écrire et de les lire.
+import type { Auteur } from '../plateforme/contrat/Auteur.ts';
 import { CHIFFRE_MAX } from '../plateforme/contrat/bornes.ts';
 import type { Chiffres } from '../plateforme/contrat/Chiffres.ts';
 import { combien, fr } from './francais.ts';
@@ -90,4 +91,5 @@ export const NOTES = 'Chiffres notés.';
 export const CORRIGES = 'Relevé corrigé.';
 export const RETIRE = 'Relevé retiré.';
 export const RETIRER_LE_RELEVE = 'Retirer ce relevé';
-export const PAR_IA = 'noté par ton IA';
+/** D'où vient un relevé, quand ce n'est pas l'utilisateur qui l'a noté. */
+export const VENU_DE: Partial<Record<Auteur, string>> = { ia: 'noté par ton IA', metricool: 'lu dans Metricool' };

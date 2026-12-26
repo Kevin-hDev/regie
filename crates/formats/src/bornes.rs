@@ -78,6 +78,11 @@ pub const AUTOMATION_OCTETS: u64 = 4 * 1024 * 1024;
 pub const AUTOMATIONS_OCTETS: u64 = 64 * 1024 * 1024;
 /// Par vidéo et par réseau : un par jour pendant six mois.
 pub const RELEVES_MAX: usize = 200;
+/// Publications gardées de Metricool, les plus récentes : plusieurs années de plusieurs comptes.
+pub const PUBLICATIONS_MAX: usize = 5_000;
+/// La plus longue légende qu'accepte un réseau tient dedans.
+pub const PUBLICATION_CARACTERES: usize = 5_000;
+pub const METRICOOL_OCTETS: u64 = 64 * 1024 * 1024;
 /// Mille milliards : au-delà, un chiffre est une faute de frappe.
 pub const CHIFFRE_MAX: u64 = 1_000_000_000_000;
 /// Une licence qui finit plus tôt que cela est signalée.

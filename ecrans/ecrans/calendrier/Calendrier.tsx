@@ -6,7 +6,7 @@ import { Capsule } from '../../composants/Capsule.tsx';
 import { Zone } from '../../composants/Zone.tsx';
 import { Ecran } from '../../coquille/Ecran.tsx';
 import { noterParametres } from '../../coquille/route.ts';
-import { useEtroit } from '../../coquille/useEtroit.ts';
+import { useEtroit, useSerre } from '../../coquille/useEtroit.ts';
 import { lirePreference, noterPreference } from '../../donnees/preferences.ts';
 import { sortiesDe } from '../../donnees/sorties.ts';
 import { useVideos } from '../../donnees/dossierChoisi.ts';
@@ -18,6 +18,7 @@ import { fr } from '../../textes/francais.ts';
 import { ajouterJours, ajouterMois, estJour, joursAffiches, memeMois, type Jour, type Periode } from '../../textes/jours.ts';
 import { POSER, nombreSorties } from '../../textes/sorties.ts';
 import { cleJour } from '../../textes/temps.ts';
+import { useAccesMetricool } from '../metricool/accesMetricool.tsx';
 import { Poser } from '../sorties/Poser.tsx';
 import '../videos/videos.css';
 import { Grille } from './Grille.tsx';
@@ -42,8 +43,10 @@ export function Calendrier({ parametres }: { parametres: URLSearchParams }) {
 	// Les jours des mois voisins se voient, mais le titre ne parle que de ce mois.
 	const comptees = sorties.map(({ le }) => cleJour(le)).filter((un) => (periode === 'mois' ? memeMois(un, jour) : affiches.includes(un)));
 	const surAujourdhui = periode === 'mois' ? memeMois(aujourdhui, jour) : affiches.includes(aujourdhui);
+	const metricool = useAccesMetricool({ enIcone: useSerre() });
 	const outils = (
 		<>
+			{metricool.bouton}
 			{etroit ? <BoutonIcone icone={CalendarPlus} nom={POSER} onClick={() => setPose({})} /> : <Bouton icone={CalendarPlus} onClick={() => setPose({})}>{POSER}</Bouton>}
 			<Bouton aria-disabled={surAujourdhui || undefined} onClick={() => montrer(aujourdhui)}>{T.AUJOURDHUI}</Bouton>
 			<div className="avant-apres">
@@ -55,10 +58,12 @@ export function Calendrier({ parametres }: { parametres: URLSearchParams }) {
 	);
 	return (
 		<Ecran titre={majuscule(T.nomPeriode(jour, periode, aujourdhui))} sousTitre={videos && nombreSorties(comptees.length)} outils={outils} className="calendrier defile">
+			{metricool.bandeau}
 			<Zone etat={etat} vide={videos === undefined} siVide={null} reessayer={reessayer}>
 				{sorties.length === 0 && <p className="aide discret">{fr(T.VIDE)}</p>}
 				<Grille sorties={sorties} jour={jour} periode={periode} maintenant={maintenant} montrer={montrer} poser={(un) => setPose({ jour: un })} planifier={planifier} enRoute={enRoute} />
 			</Zone>
+			{metricool.feuille}
 			{pose && <Poser jour={pose.jour} quandFerme={() => setPose(null)} />}
 		</Ecran>
 	);

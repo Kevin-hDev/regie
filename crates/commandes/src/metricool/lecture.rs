@@ -1,0 +1,132 @@
+//! Les publications et leurs chiffres, tels que Metricool les donne. Une seule réponse manque : rien n'est gardé.
+use super::chiffres::{noter, par_lien, TABLEAUX};
+use super::liens::propre;
+use super::serveur::{Lecture, Serveur};
+use crate::erreurs::refus;
+use crate::horloge::{date, millis, relue};
+use crate::travaux::Suivi;
+use regie_formats::bornes::{PUBLICATIONS_MAX, PUBLICATION_CARACTERES};
+use regie_formats::{CodeErreur, Erreur, EtatPublication, PublicationLue, PublicationReseau, Reseau};
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
+
+pub(super) type Publications = BTreeMap<String, PublicationLue>;
+
+const JOUR_MS: u64 = 24 * 60 * 60 * 1000;
+const EN_ARRIERE_MS: u64 = 365 * JOUR_MS;
+const EN_AVANT_MS: u64 = 180 * JOUR_MS;
+const MARQUES_MAX: usize = 20;
+pub(super) const TITRE_CARACTERES: usize = 200;
+
+/// Du plus loin que Régie regarde, à la dernière programmation possible. Metricool veut le décalage en toutes lettres.
+pub(super) struct Periode {
+    pub de: String,
+    pub a: String,
+}
+
+impl Periode {
+    pub(super) fn maintenant() -> Self {
+        let la = millis();
+        Self { de: date(la.saturating_sub(EN_ARRIERE_MS)), a: date(la + EN_AVANT_MS) }
+    }
+}
+
+pub(super) fn incomplet() -> Erreur {
+    refus(CodeErreur::Occupe, "Metricool a répondu autrement que prévu. Rien n'a changé dans Régie. Recommence plus tard.")
+}
+
+pub(super) fn tout(serveur: &mut Serveur<'_>, periode: &Periode, suivi: &Suivi<'_>) -> Result<Publications, Erreur> {
+    let decale = |le: &str| le.replace('Z', "+00:00");
+    let reponse = serveur.lire(Lecture::Marques, &json!({}))?;
+    let marques = liste(&reponse)?;
+    if marques.len() > MARQUES_MAX {
+        return Err(refus(CodeErreur::HorsLimites, &format!("Ton Metricool a plus de {MARQUES_MAX} marques. Régie n'en lit pas autant.")));
+    }
+    let etapes = (marques.len() * (1 + TABLEAUX.len())).max(1) as f64;
+    let (mut faites, mut publications) = (0.0, Publications::new());
+    let mut avancer = |de: f64| {
+        faites += de;
+        suivi.avancer(faites / etapes);
+        suivi.continuer()
+    };
+    let mut tableaux = Vec::new();
+    for marque in marques {
+        let numero_de_marque = marque.get("id").and_then(cle).ok_or_else(incomplet)?;
+        let demande = json!({ "brandId": numero_de_marque, "fromDate": decale(&periode.de), "toDate": decale(&periode.a), "timezone": "UTC" });
+        let lues = serveur.lire(Lecture::Publications, &demande)?;
+        publications.extend(liste(&lues)?.iter().filter_map(publication));
+        avancer(1.0)?;
+        for tableau in &TABLEAUX {
+            if marque.pointer(&format!("/networksData/{}", tableau.branche)).is_some_and(|branche| !branche.is_null()) {
+                let colonnes: Vec<&str> = [tableau.date, tableau.lien, tableau.texte].into_iter().chain(tableau.mesures.iter().map(|(nom, _)| *nom)).collect();
+                let demande = json!({ "brandId": numero_de_marque, "from": decale(&periode.de), "to": decale(&date(millis())), "metrics": colonnes });
+                tableaux.push((tableau, serveur.lire(Lecture::Chiffres, &demande)?));
+            }
+            avancer(1.0)?;
+        }
+    }
+    // Après toutes les publications : une ligne de chiffres sans la sienne en devient une.
+    let mut par_lien = par_lien(&publications);
+    for (tableau, reponse) in &tableaux {
+        noter(tableau, reponse, &mut publications, &mut par_lien)?;
+    }
+    if publications.len() > PUBLICATIONS_MAX {
+        let mut dates: Vec<_> = publications.values().map(|p| p.le.clone()).collect();
+        dates.sort_unstable_by(|a, b| b.cmp(a));
+        let limite = dates.swap_remove(PUBLICATIONS_MAX);
+        publications.retain(|_, p| p.le > limite);
+    }
+    Ok(publications)
+}
+
+fn liste(reponse: &Value) -> Result<&Vec<Value>, Erreur> {
+    reponse.get("data").and_then(Value::as_array).ok_or_else(incomplet)
+}
+
+/// Un numéro, écrit en chiffres ou en texte.
+fn cle(valeur: &Value) -> Option<String> {
+    let texte = valeur.as_u64().map(|n| n.to_string()).or_else(|| valeur.as_str().map(str::to_owned))?;
+    (!texte.is_empty() && texte.len() <= 100 && texte.bytes().all(|o| o.is_ascii_alphanumeric() || o == b'-')).then_some(texte)
+}
+
+pub(super) fn court(texte: &str, max: usize) -> String {
+    texte.trim().chars().filter(|c| !c.is_control() || *c == '\n').take(max).collect()
+}
+
+/// None : un brouillon, sans date, ou sur des réseaux que Régie ne suit pas.
+fn publication(brute: &Value) -> Option<(String, PublicationLue)> {
+    let texte = |chemin: &str| brute.pointer(chemin).and_then(Value::as_str).unwrap_or_default();
+    if brute.get("draft").and_then(Value::as_bool) == Some(true) {
+        return None;
+    }
+    let numero = cle(brute.get("id")?)?;
+    // Demandée en temps universel, l'heure revient sans le dire.
+    let le = relue(&format!("{}Z", texte("/publicationDate/dateTime").get(..19)?))?;
+    let reseaux = brute.get("providers")?.as_array()?.iter().filter_map(|p| Some((reseau(p.get("network")?.as_str()?)?, sur_un_reseau(p)))).collect::<BTreeMap<_, _>>();
+    let titre = ["/youtubeData/title", "/tiktokData/title"].map(texte).into_iter().find(|t| !t.trim().is_empty()).unwrap_or_default();
+    (!reseaux.is_empty()).then(|| (numero, PublicationLue { le, titre: court(titre, TITRE_CARACTERES), texte: court(texte("/text"), PUBLICATION_CARACTERES), reseaux }))
+}
+
+fn reseau(nom: &str) -> Option<Reseau> {
+    Some(match nom.to_ascii_lowercase().as_str() {
+        "instagram" => Reseau::Instagram,
+        "tiktok" => Reseau::Tiktok,
+        "youtube" => Reseau::Youtube,
+        "facebook" => Reseau::Facebook,
+        "linkedin" => Reseau::Linkedin,
+        "twitter" | "x" => Reseau::X,
+        _ => return None,
+    })
+}
+
+fn sur_un_reseau(brut: &Value) -> PublicationReseau {
+    let texte = |nom: &str| brut.get(nom).and_then(Value::as_str).unwrap_or_default();
+    let statut = texte("status").to_ascii_uppercase();
+    let etat = match statut.as_str() {
+        "PUBLISHED" => EtatPublication::EnLigne,
+        s if s.contains("ERROR") || s.contains("FAIL") => EtatPublication::Echouee,
+        _ => EtatPublication::Programmee,
+    };
+    let lien = if etat == EtatPublication::EnLigne { propre(texte("publicUrl")) } else { String::new() };
+    PublicationReseau { etat, lien, chiffres: None }
+}

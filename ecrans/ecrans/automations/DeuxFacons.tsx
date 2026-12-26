@@ -1,14 +1,13 @@
 // Les deux façons de remplir la liste, au choix de l'utilisateur : son IA, ou Régie qui lit Fewchat elle-même.
 import { useAvis } from '../../composants/Avis.tsx';
 import { Bouton } from '../../composants/Bouton.tsx';
-import { Copier } from '../../composants/Copier.tsx';
-import { lien } from '../../coquille/route.ts';
 import { useAction } from '../../donnees/useAction.ts';
 import { useMaintenant } from '../../donnees/useMaintenant.ts';
 import type { FewchatVu } from '../../plateforme/contrat/FewchatVu.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
 import * as T from '../../textes/automations.ts';
 import { fr } from '../../textes/francais.ts';
+import { ParTonIa } from '../facons/ParTonIa.tsx';
 import type { LectureFewchat } from './useFewchat.ts';
 
 export function DeuxFacons({ fewchat: { possible, adresse, connexion, lu_le: lu }, lecture: { enRoute, relire }, connecter }: { fewchat: FewchatVu; lecture: LectureFewchat; connecter: () => void }) {
@@ -20,12 +19,7 @@ export function DeuxFacons({ fewchat: { possible, adresse, connexion, lu_le: lu 
 	const deconnecter = () => void agir({ type: 'oublier_fewchat' }).then(() => dire(T.FEWCHAT.deconnectee), (cause: unknown) => dire(enErreur(cause).message, { erreur: true }));
 	return (
 		<div className="facons">
-			<section>
-				<h2>{fr(T.IA.titre)}</h2>
-				<p>{fr(T.IA.texte)}</p>
-				<div><Copier texte={T.IA.demande} nom={T.IA.copier} /></div>
-				<p className="discret petit">{fr(T.IA.reliee)} <a href={lien('reglages')}>{T.IA.relier}</a></p>
-			</section>
+			<ParTonIa texte={T.IA.texte} demande={T.IA.demande} />
 			{possible && adresse === null && (
 				<section>
 					<h2>{fr(T.FEWCHAT.titre)}</h2>

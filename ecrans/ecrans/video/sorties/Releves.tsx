@@ -9,7 +9,7 @@ import { fr } from '../../../textes/francais.ts';
 import { jourHeure } from '../../../textes/temps.ts';
 
 const notees = ({ chiffres }: Releve) => (Object.keys(T.MESURES) as T.Mesure[]).flatMap((mesure) => (chiffres[mesure] === null ? [] : [T.phrase(mesure, chiffres[mesure])])).join(' · ');
-const date = ({ le, par }: Releve) => `${T.RELEVE_DU} ${jourHeure(le)}${par === 'ia' ? ` · ${T.PAR_IA}` : ''}`;
+const date = ({ le, par }: Releve) => `${T.RELEVE_DU} ${jourHeure(le)}${T.VENU_DE[par] === undefined ? '' : ` · ${T.VENU_DE[par]}`}`;
 
 type Props = { nom: string; sortie: Sortie; noter: (releve: Releve | null) => void };
 

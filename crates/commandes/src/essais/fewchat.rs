@@ -2,7 +2,7 @@
 use super::automations::{contenu, liste};
 use super::plateau::script;
 use super::*;
-use crate::{Coffre, PanneCoffre};
+use crate::{Coffre, PanneCoffre, Secret};
 use regie_formats::{AutomationsVues, CodeErreur, ConnexionFewchat, ContenuAutomation, EtatAutomation, GenreDeclencheur, OrigineAutomation};
 use std::sync::{Arc, Mutex};
 
@@ -23,15 +23,15 @@ printf 'not found\n404'"#;
 pub(super) struct FauxCoffre(pub Arc<Mutex<Option<String>>>, pub Arc<Mutex<bool>>);
 
 impl Coffre for FauxCoffre {
-    fn garder(&self, secret: &str) -> Result<(), PanneCoffre> {
+    fn garder(&self, _: Secret, secret: &str) -> Result<(), PanneCoffre> {
         if *self.1.lock().unwrap() { return Err(PanneCoffre) }
         *self.0.lock().unwrap() = Some(secret.into());
         Ok(())
     }
-    fn lire(&self) -> Result<Option<String>, PanneCoffre> {
+    fn lire(&self, _: Secret) -> Result<Option<String>, PanneCoffre> {
         if *self.1.lock().unwrap() { Err(PanneCoffre) } else { Ok(self.0.lock().unwrap().clone()) }
     }
-    fn oublier(&self) -> Result<(), PanneCoffre> {
+    fn oublier(&self, _: Secret) -> Result<(), PanneCoffre> {
         if *self.1.lock().unwrap() { return Err(PanneCoffre) }
         *self.0.lock().unwrap() = None;
         Ok(())

@@ -1,7 +1,7 @@
 //! Chaque action vers son domaine. Ce qui a changé est annoncé ensuite.
 use crate::etat::Etat;
 use crate::erreurs::refus;
-use crate::{automations, bibliotheque, comptes, controle, couverture, demarrage, emplacement, envoi, exemple, fewchat, historique, idees, lecons, legendes, medias, menage, modele_ecoute, musique, outils, paroles, questions, porte_ia, pose, recherche, retours, sorties, sources, textes, versions, videos, vues, Regie};
+use crate::{automations, bibliotheque, comptes, controle, couverture, demarrage, emplacement, envoi, exemple, fewchat, historique, idees, lecons, legendes, medias, menage, metricool, modele_ecoute, musique, outils, paroles, questions, porte_ia, pose, recherche, retours, sorties, sources, textes, versions, videos, vues, Regie};
 use regie_formats::{Action, CodeErreur, Erreur, Evenement, Fait, Reponse, Role};
 
 /// Les actions qui lisent des dossiers ou attendent un travail prennent elles-mêmes le verrou, le temps qu'il faut.
@@ -61,6 +61,12 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::ConnecterFewchat { adresse, cle } => Reponse::ConnecterFewchat(fewchat::connecter(regie, &adresse, &cle)?),
         Action::LireFewchat {} => Reponse::LireFewchat(fewchat::relire(regie)?),
         Action::OublierFewchat {} => Reponse::OublierFewchat(fewchat::oublier(regie)?),
+        Action::Metricool {} => Reponse::Metricool(metricool::voir(regie)?),
+        Action::ConnecterMetricool {} => Reponse::ConnecterMetricool(metricool::connecter(regie)?),
+        Action::LireMetricool {} => Reponse::LireMetricool(metricool::lire(regie)?),
+        Action::OublierMetricool {} => Reponse::OublierMetricool(metricool::oublier(regie)?),
+        Action::RelierPublications { choix } => Reponse::RelierPublications(metricool::relier(regie, choix)?),
+        Action::RevoirPublications {} => Reponse::RevoirPublications(metricool::revoir(regie)?),
         Action::Version {} => Reponse::Version(versions::voir(regie)?),
         Action::ChercherVersions { oui } => Reponse::ChercherVersions(versions::regler(regie, oui)?),
         Action::Envoi {} => Reponse::Envoi(regie.envois.voir()),
@@ -192,6 +198,12 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         | Action::ConnecterFewchat { .. }
         | Action::LireFewchat {}
         | Action::OublierFewchat {}
+        | Action::Metricool {}
+        | Action::ConnecterMetricool {}
+        | Action::LireMetricool {}
+        | Action::OublierMetricool {}
+        | Action::RelierPublications { .. }
+        | Action::RevoirPublications {}
         | Action::Version {}
         | Action::ChercherVersions { .. } => return Err(refus(CodeErreur::Interne, "Régie n'a pas pu faire cette action. Relance-la, puis recommence.")),
     };

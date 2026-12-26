@@ -5,7 +5,7 @@ mod page;
 
 use crate::automations::lister;
 use crate::chemins::lire_borne;
-use crate::coffre::Coffre;
+use crate::coffre::{Coffre, Secret};
 use crate::ecriture::{ecrire, effacer};
 use crate::erreurs::{disque, refus};
 use crate::horloge::{date, maintenant, nouvel_id};
@@ -27,7 +27,7 @@ const NOM: &str = "fewchat.json";
 const EN_TOUT: Duration = Duration::from_secs(10 * 60);
 /// Les dossiers à ouvrir pour trouver une première automation.
 const DOSSIERS_MAX: usize = 20;
-const TROUSSEAU: &str = "L'ordinateur n'a pas voulu ouvrir son trousseau de mots de passe. Recommence, et accepte s'il te le demande.";
+pub(crate) const TROUSSEAU: &str = "L'ordinateur n'a pas voulu ouvrir son trousseau de mots de passe. Recommence, et accepte s'il te le demande.";
 
 pub(crate) fn voir(regie: &Regie) -> Result<AutomationsVues, Erreur> {
     let mut etat = regie.etat()?;
@@ -78,7 +78,7 @@ fn ranger(regie: &Regie, coffre: &dyn Coffre, secret: &str, copie: &CopieFewchat
         quittee
     };
     // Hors du verrou de l'état : le trousseau peut attendre une réponse de l'utilisateur.
-    if coffre.garder(secret).is_err() {
+    if coffre.garder(Secret::Fewchat, secret).is_err() {
         // Il a encore l'ancienne clé : l'ancienne connexion reprend sa place.
         if let Some(ancienne) = quittee {
             let _etat = regie.etat()?;
@@ -89,7 +89,7 @@ fn ranger(regie: &Regie, coffre: &dyn Coffre, secret: &str, copie: &CopieFewchat
     let ecrite = regie.etat().and_then(|_etat| ecrire_copie(regie, copie));
     if ecrite.is_err() && !chemin(regie).exists() {
         // Pas connectée : la clé ne reste pas derrière.
-        coffre.oublier().map_err(|_| refus(CodeErreur::Interne, TROUSSEAU))?;
+        coffre.oublier(Secret::Fewchat).map_err(|_| refus(CodeErreur::Interne, TROUSSEAU))?;
     }
     ecrite
 }
@@ -98,7 +98,7 @@ pub(crate) fn relire(regie: &Regie) -> Result<AutomationsVues, Erreur> {
     let coffre = coffre(regie)?;
     let deconnecte = || refus(CodeErreur::Introuvable, "Fewchat n'est pas connecté.");
     let CopieFewchat { adresse, connexion, .. } = lire_copie(regie)?.ok_or_else(deconnecte)?;
-    let secret = coffre.lire().map_err(|_| refus(CodeErreur::Interne, TROUSSEAU))?;
+    let secret = coffre.lire(Secret::Fewchat).map_err(|_| refus(CodeErreur::Interne, TROUSSEAU))?;
     let secret = secret.ok_or_else(|| refus(CodeErreur::Introuvable, "La connexion à Fewchat n'est plus dans ton ordinateur. Connecte Fewchat à nouveau."))?;
     let copie = regie.travaux.sur_place(GenreTravail::Automations, |suivi| lire(regie, adresse, connexion, &secret, suivi))?;
     {
@@ -117,7 +117,7 @@ pub(crate) fn oublier(regie: &Regie) -> Result<AutomationsVues, Erreur> {
     // Une lecture en route se servirait encore de la clé oubliée.
     regie.travaux.arreter_genre(GenreTravail::Automations);
     // La clé d'abord : coupée ici, Régie se dit encore connectée et l'utilisateur recommence.
-    coffre.oublier().map_err(|_| refus(CodeErreur::Interne, TROUSSEAU))?;
+    coffre.oublier(Secret::Fewchat).map_err(|_| refus(CodeErreur::Interne, TROUSSEAU))?;
     {
         let _etat = regie.etat()?;
         effacer(&chemin(regie)).map_err(disque)?;

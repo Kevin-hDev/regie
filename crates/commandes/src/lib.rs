@@ -14,6 +14,7 @@ mod comptes;
 mod controle;
 mod couverture;
 mod couvertures;
+mod demande_web;
 mod demarrage;
 mod emplacement;
 mod ecriture;
@@ -32,13 +33,14 @@ mod historique;
 mod horloge;
 mod idees;
 mod questions;
-pub use coffre::{Coffre, PanneCoffre};
+pub use coffre::{Coffre, PanneCoffre, Secret};
 mod identite;
 mod journal;
 mod lecons;
 mod legendes;
 mod medias;
 mod menage;
+mod metricool;
 mod modele_ecoute;
 mod musique;
 mod noms;
@@ -67,7 +69,8 @@ mod essais;
 use annonces::Annonces;
 use controle::Analyses;
 pub use envoi::AdresseLocale;
-pub use fewchat::{COOKIE_FEWCHAT};
+pub use fewchat::COOKIE_FEWCHAT;
+pub use metricool::Navigateur;
 use envoi::Envois;
 use etat::Etat;
 use journal::{nom_de, Journal, Ligne};
@@ -121,6 +124,9 @@ pub struct Regie {
     menage: Arc<Menage>,
     corbeille: Option<Corbeille>,
     coffre: Option<Box<dyn Coffre>>,
+    navigateur: Option<Navigateur>,
+    /// La copie de Metricool, une écriture à la fois. Pris avant `etat`.
+    metricool: Mutex<()>,
     envois: Arc<Envois>,
     reseau: Option<Arc<AdresseLocale>>,
     porte_ia: porte_ia::PorteIa,
@@ -145,7 +151,7 @@ impl Regie {
         let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces)));
         let modele = Arc::new(Modele::new(ModeleAttendu::default(), &lieux.donnees, Arc::clone(&medias), Arc::clone(&annonces)));
         let envois = Arc::new(Envois::new(Arc::clone(&annonces), Duration::from_secs(ENVOI_S)));
-        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), menage: Arc::default(), corbeille: None, coffre: None, envois, reseau: None, porte_ia: Default::default(), versions: Default::default() })
+        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), menage: Arc::default(), corbeille: None, coffre: None, navigateur: None, metricool: Mutex::default(), envois, reseau: None, porte_ia: Default::default(), versions: Default::default() })
     }
 
     /// Un autre modèle que celui de Régie : minuscule, pour les essais et le banc. Aucune action ne le permet.
@@ -160,9 +166,15 @@ impl Regie {
         self
     }
 
-    /// Sans lui, Régie ne se connecte pas à Fewchat : elle n'écrit jamais une clé dans un fichier.
+    /// Sans lui, Régie ne se connecte ni à Fewchat ni à Metricool : elle n'écrit jamais une clé dans un fichier.
     pub fn avec_coffre(mut self, coffre: Box<dyn Coffre>) -> Self {
         self.coffre = Some(coffre);
+        self
+    }
+
+    /// Celui de l'utilisateur. Sans lui, Régie ne se connecte pas à Metricool.
+    pub fn avec_navigateur(mut self, navigateur: Navigateur) -> Self {
+        self.navigateur = Some(navigateur);
         self
     }
 

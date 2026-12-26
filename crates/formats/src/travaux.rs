@@ -36,6 +36,10 @@ pub enum GenreTravail {
     Automations,
     /// Fewchat cherché à l'adresse donnée, avant d'ouvrir une fenêtre dessus.
     ConnexionFewchat,
+    /// La réponse de l'utilisateur attendue dans son navigateur.
+    ConnexionMetricool,
+    /// Les publications et les chiffres lus chez Metricool.
+    Metricool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]

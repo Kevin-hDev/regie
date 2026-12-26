@@ -44,7 +44,7 @@ export const ETAPES_CHANGEES = 'Étapes modifiées.';
 
 export const HISTORIQUE = 'Historique';
 export const AUCUNE_ACTION = "Rien pour l'instant. Ce que tu changes s'inscrit ici, pour pouvoir l'annuler.";
-export const PAR: Record<Auteur, string> = { utilisateur: 'toi', ia: 'une IA' };
+export const PAR: Record<Auteur, string> = { utilisateur: 'toi', ia: 'une IA', metricool: 'Metricool' };
 export const annulerQuoi = (quoi: string): string => `Annuler : ${quoi}`;
 
 export const DOSSIER_REGIE = 'Le dossier de Régie';

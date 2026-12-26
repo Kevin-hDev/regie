@@ -7,8 +7,12 @@ use std::path::Path;
 
 const BOUT: u64 = 64 * 1024;
 
+pub(crate) fn octets_de(contenu: &[u8]) -> [u8; 32] {
+    Sha256::digest(contenu).into()
+}
+
 pub(crate) fn empreinte(octets: &[u8]) -> String {
-    Sha256::digest(octets).iter().map(|o| format!("{o:02x}")).collect()
+    octets_de(octets).iter().map(|o| format!("{o:02x}")).collect()
 }
 
 pub(crate) fn repere(chemin: &Path) -> std::io::Result<Repere> {
