@@ -27,7 +27,7 @@ use crate::paroles::Geste;
 use crate::reperes::empreinte;
 use appliquer::{appliquer, Inscription};
 use regie_formats::bornes::HISTORIQUE_OCTETS;
-use regie_formats::{Auteur, Element, Erreur, Fiche, FicheAtelier, Id, Idee, Paroles, Phrase, Piece};
+use regie_formats::{Auteur, Element, Erreur, Fiche, FicheAtelier, Id, Idee, Paroles, Phrase, Piece, Question};
 use serde::{Deserialize, Serialize};
 
 pub(crate) const VERSION_ENTREE: u32 = 1;
@@ -40,6 +40,8 @@ pub(crate) enum Changement {
     Element(Id, Option<Box<Element>>),
     /// `None` : elle est retirée.
     Idee(Id, Option<Box<Idee>>),
+    /// `None` : elle est retirée.
+    Question(Id, Option<Box<Question>>),
     Atelier(Box<FicheAtelier>),
     Paroles(Id, Geste),
 }
@@ -51,6 +53,7 @@ pub(crate) enum Defaire {
     Fiche { id: Id, avant: Option<Box<Fiche>>, apres: Option<String> },
     Element { id: Id, avant: Option<Box<Element>>, apres: Option<String> },
     Idee { id: Id, avant: Option<Box<Idee>>, apres: Option<String> },
+    Question { id: Id, avant: Option<Box<Question>>, apres: Option<String> },
     Atelier { avant: Box<FicheAtelier>, apres: String },
     /// Un texte de l'utilisateur ; `version` garde ses octets d'avant.
     Texte {
@@ -97,7 +100,7 @@ impl Defaire {
         match self {
             Self::Fiche { avant: None, .. } | Self::Fiche { apres: None, .. } => None,
             Self::Fiche { id: video, .. } | Self::Texte { video, .. } | Self::Cree { video, .. } | Self::Efface { video, .. } | Self::Couverture { video, .. } | Self::Paroles { video, .. } | Self::Phrase { video, .. } => Some(video),
-            Self::Element { .. } | Self::Idee { .. } | Self::Atelier { .. } => None,
+            Self::Element { .. } | Self::Idee { .. } | Self::Question { .. } | Self::Atelier { .. } => None,
         }
     }
 }

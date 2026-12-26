@@ -8,7 +8,7 @@ use crate::horloge::id_date;
 use crate::reconnaitre::{compose, genre};
 use crate::reperes::empreinte;
 use crate::textes::versions::est_une_version;
-use crate::{bibliotheque, couvertures, fiches, historique, idees, journal, paroles, reglages, verrou};
+use crate::{bibliotheque, couvertures, fiches, historique, idees, journal, paroles, questions, reglages, verrou};
 use regie_formats::bornes::ACTION_OCTETS;
 use regie_formats::{CodeErreur, Erreur, Genre, Id};
 use serde::Deserialize;
@@ -52,7 +52,7 @@ fn ecrit_dans_l_atelier(chemin: &Path, relatif: &str) -> io::Result<bool> {
     let id = relatif.rsplit('/').next().and_then(|nom| Id::try_from(nom.strip_suffix(".json")?.to_owned()).ok());
     let Some(id) = id else { return Ok(false) };
     let dites = relatif == paroles::chemin(&id);
-    if !(dites || relatif == fiches::chemin(&id) || relatif == bibliotheque::chemin(&id) || relatif == idees::chemin(&id) || historique::est_une_action(relatif, &id)) {
+    if !(dites || relatif == fiches::chemin(&id) || relatif == bibliotheque::chemin(&id) || relatif == idees::chemin(&id) || relatif == questions::chemin(&id) || historique::est_une_action(relatif, &id)) {
         return Ok(false);
     }
     match lire_borne(chemin, ACTION_OCTETS) {

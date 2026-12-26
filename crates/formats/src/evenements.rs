@@ -12,6 +12,7 @@ pub enum Evenement {
     Atelier,
     Bibliotheque,
     Idees,
+    Questions,
     /// Le modèle qui écoute est arrivé ou parti.
     OutilEcoute,
     /// La page du téléphone s'est ouverte, a été vue, ou s'est fermée.

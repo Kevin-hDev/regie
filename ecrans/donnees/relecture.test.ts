@@ -8,7 +8,7 @@ import { cleDe } from './cles.ts';
 import { creerClient, reprendre } from './client.ts';
 import { poserEtape, relire, relireOuvertes } from './relecture.ts';
 
-const CLES = [['demarrage'], ['videos'], ['video', 'a'], ['video', 'a', 'texte', 's.md'], ['video', 'a', 'paroles'], ['video', 'b'], ['historique'], ['rechercher', 'pain'], ['bibliotheque'], ['element', 'e'], ['travaux'], ['lecons'], ['idees'], ['chiffres'], ['outil_ecoute'], ['transformations'], ['menage'], ['envoi']];
+const CLES = [['demarrage'], ['videos'], ['video', 'a'], ['video', 'a', 'texte', 's.md'], ['video', 'a', 'paroles'], ['video', 'b'], ['historique'], ['rechercher', 'pain'], ['bibliotheque'], ['element', 'e'], ['travaux'], ['lecons'], ['idees'], ['questions'], ['chiffres'], ['outil_ecoute'], ['transformations'], ['menage'], ['envoi']];
 
 function rempli() {
 	const client = creerClient();
@@ -20,7 +20,7 @@ const perimees = (client: ReturnType<typeof creerClient>) => CLES.filter((cle) =
 test('une vidéo qui change relit la liste, sa fiche, ses textes, ses paroles, l’historique, la recherche, où servent les éléments et combien de fois une erreur est revenue', () => {
 	const client = rempli();
 	relire(client, { type: 'videos', videos: ['a'] });
-	assert.deepEqual(perimees(client), ['videos', 'video/a', 'video/a/texte/s.md', 'video/a/paroles', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e', 'lecons', 'idees', 'chiffres']);
+	assert.deepEqual(perimees(client), ['videos', 'video/a', 'video/a/texte/s.md', 'video/a/paroles', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e', 'lecons', 'idees', 'questions', 'chiffres']);
 	client.clear();
 });
 
@@ -56,6 +56,13 @@ test('une transformation, une recherche de fichiers en trop et un envoi ne relis
 	assert.deepEqual(apres({ type: 'envoi' }), ['envoi']);
 });
 
+test('une question posée ou répondue ne relit qu’elles et l’historique', () => {
+	const client = rempli();
+	relire(client, { type: 'questions' });
+	assert.deepEqual(perimees(client), ['historique', 'questions']);
+	client.clear();
+});
+
 test('les idées qui changent ne relisent qu’elles, l’historique et la recherche', () => {
 	const client = rempli();
 	relire(client, { type: 'idees' });
@@ -86,7 +93,7 @@ test('videos null relit tout, sauf l’onde et les images d’un fichier qui n�
 test('atelier relit le démarrage, les vidéos, l’historique, la recherche, la bibliothèque et les erreurs à ne plus refaire', () => {
 	const client = rempli();
 	relire(client, { type: 'atelier' });
-	assert.deepEqual(perimees(client), ['demarrage', 'videos', 'video/a', 'video/a/texte/s.md', 'video/a/paroles', 'video/b', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e', 'lecons', 'idees', 'chiffres']);
+	assert.deepEqual(perimees(client), ['demarrage', 'videos', 'video/a', 'video/a/texte/s.md', 'video/a/paroles', 'video/b', 'historique', 'rechercher/pain', 'bibliotheque', 'element/e', 'lecons', 'idees', 'questions', 'chiffres']);
 	client.clear();
 });
 

@@ -56,6 +56,13 @@ pub const IDEE_NOTES_CARACTERES: usize = 5_000;
 pub const IDEE_OCTETS: u64 = 256 * 1024;
 /// Toutes les idées ensemble.
 pub const IDEES_OCTETS: u64 = 64 * 1024 * 1024;
+pub const QUESTIONS_MAX: usize = 200;
+pub const QUESTION_CARACTERES: usize = 1_000;
+pub const QUESTION_CHOIX_MAX: usize = 4;
+pub const QUESTION_CHOIX_CARACTERES: usize = 80;
+pub const QUESTION_OCTETS: u64 = 64 * 1024;
+/// Toutes les questions ensemble.
+pub const QUESTIONS_OCTETS: u64 = QUESTIONS_MAX as u64 * QUESTION_OCTETS;
 /// Par vidéo et par réseau : un par jour pendant six mois.
 pub const RELEVES_MAX: usize = 200;
 /// Mille milliards : au-delà, un chiffre est une faute de frappe.

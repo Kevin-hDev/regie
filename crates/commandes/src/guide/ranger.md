@@ -1,0 +1,48 @@
+# Tout ranger
+
+Chaque vidéo a sa place : une étape de fabrication, « En ligne » ou « Abandonnée ». Tu vides « À trier ».
+
+## Classer les vidéos à trier
+
+1. Tu demandes `lire_videos` avec l'étape « À trier », page par page. Chaque vidéo arrive avec son `source` et son `dossier`. `etapes` donne le nom de toutes les étapes.
+2. Tu décides d'après le nom du dossier. C'est l'utilisateur qui l'a choisi, et il dit souvent tout :
+
+   | Dossier | Étape |
+   |---|---|
+   | « publiées », « en ligne », « sorties », « done » | « En ligne » |
+   | « prêtes », « planifiées », « à publier » | la dernière étape de fabrication |
+   | « en cours », « montage », « brouillons » | l'étape de fabrication du même sens |
+   | « abandonnées », « archives », « vieux » | « Abandonnée » |
+
+3. Quand le nom ne dit rien, tu regardes ce que contient la vidéo avec `lire_video` : une vidéo finie avec sa couverture et sa légende est à la dernière étape ; un script seul est à la première. Tu n'as pas besoin de regarder le film.
+4. Tu ranges tout un groupe d'un coup avec `changer_etape`, qui prend une liste de vidéos.
+5. Ce qui reste douteux va à l'étape la moins avancée des deux. Une vidéo rangée trop tôt revient dans la liste de travail, alors qu'une vidéo rangée trop tard disparaît de la vue. Si tout un dossier est douteux, une seule question suffit pour le dossier.
+
+Une vidéo rangée en ligne sans date garde sa sortie vide. Quand tu connais la date et le réseau, tu les notes en suivant le guide `sorties`.
+
+## Ajouter un dossier de vidéos
+
+Régie lit les dossiers là où ils sont, sans rien déplacer. Tu regardes d'abord ce qu'elle y trouverait, puis tu l'ajoutes :
+
+```json
+{ "type": "examiner_source", "lieu": "/Volumes/Disque/Films/Cuisine", "decoupe": null }
+```
+
+`decoupe` vaut « dossier » quand chaque vidéo a son dossier, « fichier » quand les films sont tous ensemble. Tu reprends celle de l'examen, sauf si les titres trouvés sont manifestement faux. `ignores` écarte des dossiers qui ne contiennent pas de vidéos à suivre, comme des plans bruts ou des essais.
+
+```json
+{ "type": "ajouter_source", "lieu": "/Volumes/Disque/Films/Cuisine", "nom": "Cuisine", "decoupe": "dossier", "ignores": ["rushs"] }
+```
+
+## Un fichier a disparu ou changé de place
+
+- Un seul film manque : `lire_video` montre les fichiers encore là. S'il y en a un autre à montrer, tu utilises `montrer_version`.
+- Tout un dossier manque : il a été déplacé, ou le disque est débranché. Si tu trouves le nouvel emplacement, tu le donnes à Régie. Sinon, tu poses la question.
+
+```json
+{ "type": "retrouver_source", "source": "s1", "lieu": "/Volumes/Disque/Films/Cuisine 2026" }
+```
+
+## Fini quand
+
+`a_faire` ne parle plus de vidéos à trier ni de fichiers disparus, ou il ne reste que celles dont tu as posé la question.

@@ -246,12 +246,27 @@ fn une_demande_inconnue_ou_tordue_est_refusee() {
     }
 }
 
-/// Quatre noms sont communs aux deux listes. Les autres actions passent par `agir`, où chacune se vérifie.
+#[test]
+fn une_question_et_sa_reponse_sont_courtes_et_ses_choix_differents() {
+    let poser = |texte: &str, choix: serde_json::Value| json!({ "type": "poser_question", "texte": texte, "video": null, "choix": choix });
+    assert!(!refusee(poser("On garde le début ?", json!([]))));
+    assert!(!refusee(poser("On garde le début ?", json!(["Oui", "Non"]))));
+    assert!(refusee(poser(" ", json!([]))));
+    assert!(refusee(poser(&"é".repeat(bornes::QUESTION_CARACTERES + 1), json!([]))));
+    assert!(refusee(poser("Laquelle ?", json!(["a", "a"]))));
+    assert!(refusee(poser("Laquelle ?", json!(["a", "b", "c", "d", "e"]))));
+    assert!(refusee(poser("Laquelle ?", json!(["a", " "]))));
+    assert!(refusee(json!({ "type": "repondre_question", "question": "a", "reponse": " " })));
+    assert!(refusee(json!({ "type": "retirer_questions", "questions": [] })));
+    assert!(refusee(json!({ "type": "retirer_questions", "questions": ["a", "a"] })));
+}
+
+/// Cinq noms sont communs aux deux listes. Les autres actions passent par `agir`, où chacune se vérifie.
 #[test]
 fn une_ia_a_ses_demandes_courtes_et_toutes_les_actions_par_agir() {
     let connue = |nom: &str| !from_value::<DemandeIa>(json!({ "type": nom })).is_err_and(|e| e.to_string().contains("unknown variant"));
     let permises: Vec<String> = noms(&Action::decl(&Config::new())).into_iter().filter(|nom| connue(nom)).collect();
-    assert_eq!(permises, ["creer_video", "ecrire_legende", "lire_texte", "noter_chiffres"]);
+    assert_eq!(permises, ["creer_video", "ecrire_legende", "lire_texte", "noter_chiffres", "poser_question"]);
 
     let demande = |d: serde_json::Value| from_value::<DemandeIa>(d);
     assert!(demande(json!({ "type": "agir", "quoi": "Ranger", "actions": [{ "type": "renommer" }] })).unwrap().est_une_ecriture());

@@ -67,7 +67,7 @@ export function ConnecterIa() {
 								<ACopier titre={T.POUR_CLAUDE} aide={T.AIDE_CLAUDE} texte={vue.branchement.commande} quoi={T.LA_LIGNE} />
 								<ACopier titre={T.POUR_AUTRE} aide={T.AIDE_AUTRE} texte={vue.branchement.reglage} quoi={T.LE_REGLAGE} />
 								<p className="discret petit">
-									{derniere ? T.derniereDemande(cleJour(derniere) === cleJour(maintenant) ? heure(derniere) : jourHeure(derniere)) : fr(T.AUCUNE_DEMANDE)} {fr(T.RESTER_OUVERTE)}
+									{derniere ? T.derniereDemande(cleJour(derniere) === cleJour(maintenant) ? heure(derniere) : jourHeure(derniere)) : fr(T.AUCUNE_DEMANDE)} {fr(T.SE_REVEILLE)}
 								</p>
 							</>
 						)}

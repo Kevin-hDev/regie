@@ -93,6 +93,11 @@ pub enum Reponse {
     Idees(Vec<IdeeVue>),
     EcrireIdee(Fait),
     RetirerIdees(Fait),
+    /// La plus ancienne d'abord.
+    Questions(Vec<Question>),
+    PoserQuestion(Fait),
+    RepondreQuestion(Fait),
+    RetirerQuestions(Fait),
     Rattacher(Fait),
     CreerVideo(VideoCreee),
 

@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { ActionPassee } from '../../plateforme/contrat/ActionPassee.ts';
 import type { Exigence } from '../../plateforme/contrat/Exigence.ts';
 import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
-import { aFinir, ceQuiManque, recentes, resumeManques } from './choix.ts';
+import { QUESTION_POSEE } from '../../textes/questions.ts';
+import { aFinir, ceQuiManque, faitParLIa, recentes, resumeManques } from './choix.ts';
 
 const manque = (quoi: Exigence, maintenant = true) => ({ quoi, etape: 'x', maintenant });
 const video = (id: string, etape: VideoVue['etape'], suite: Partial<VideoVue> = {}): VideoVue => ({ id, titre: id, source: 's', dossier: '', etape, fichier: 'present', mesures: null, affiche: null, retours_ouverts: 0, sorties: [], manque: [], modifiee_le: '2026-06-01T08:00:00Z', ...suite });
@@ -22,6 +24,12 @@ test('à finir : le moins d’étapes restantes d’abord, puis la dernière mod
 	const avant = videos.map(({ id }) => id);
 	assert.deepEqual(aFinir(videos, [liste('longue', 'a', 'b', 'c', 'd', 'e'), liste('courte', 'a', 'b')]).map(({ id }) => id), ['prete', 'prete-ancienne', 'premiere-sur-deux', 'troisieme-sur-cinq', 'inconnue']);
 	assert.deepEqual(videos.map(({ id }) => id), avant);
+});
+
+test('ce que l’IA a fait : ses gestes de la semaine, sans ceux déjà annulés ni les questions posées', () => {
+	const geste = (id: string, suite: Partial<ActionPassee> = {}): ActionPassee => ({ id, le: '2026-06-03T10:00:00Z', quoi: 'Légendes écrites', video: null, par: 'ia', annulable: true, annulee: false, ...suite });
+	const tous = [geste('a'), geste('b', { par: 'utilisateur' }), geste('c', { annulee: true }), geste('d', { quoi: QUESTION_POSEE }), geste('e', { le: '2026-05-20T10:00:00Z' })];
+	assert.deepEqual(faitParLIa(tous, Date.parse('2026-06-04T10:00:00Z')).map(({ id }) => id), ['a']);
 });
 
 test('récentes : ni abandonnées, ni à trier', () => {

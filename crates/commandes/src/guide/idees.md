@@ -1,0 +1,25 @@
+# Idées
+
+Tu gardes les idées de vidéos et les accroches, et tu en fais des vidéos quand l'utilisateur l'a voulu.
+
+## Noter une idée ou une accroche
+
+Une idée dit de quoi parler. Une accroche est la première phrase d'une vidéo. Tu lis d'abord `lire_idees` pour ne pas noter deux fois la même, puis tu utilises `noter_idee`. Dans `notes`, tu écris d'où elle vient et pourquoi elle peut marcher : dans un mois, la phrase seule ne dira plus rien.
+
+## Créer la vidéo
+
+`creer_video` crée la vidéo à la première étape, avec son dossier et un script vide. Tu donnes l'identifiant de l'idée pour garder le lien entre les deux. Tu écris ensuite le script en suivant le guide `avancer`.
+
+Tu ne crées une vidéo que pour une idée que l'utilisateur a choisie, ou s'il t'a laissé produire seul. Une liste pleine de vidéos vides cache celles qui avancent. Pour savoir laquelle il veut, tu poses une seule question avec tes trois meilleures idées comme réponses.
+
+## Relier une vidéo qui existe déjà
+
+```json
+{ "type": "rattacher", "video": "a1", "idee": "b2", "accroche": null }
+```
+
+L'idée et l'accroche se donnent ensemble : celle que tu laisses à `null` est détachée. Tu lis donc `lire_idees` avant, où `videos` dit ce qui est déjà relié.
+
+## Fini quand
+
+Chaque idée utilisée par une vidéo lui est rattachée. Une idée sans vidéo peut attendre : c'est une réserve, pas un retard.

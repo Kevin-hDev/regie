@@ -154,6 +154,19 @@ pub enum Action {
     /// `idee` null : une nouvelle.
     EcrireIdee { idee: Option<Id>, note: Note },
     RetirerIdees { idees: Vec<Id> },
+
+    // Ce que les IA demandent à l'utilisateur
+    Questions {},
+    PoserQuestion {
+        texte: String,
+        video: Option<Id>,
+        /// Des réponses toutes prêtes.
+        #[serde(default)]
+        choix: Vec<String>,
+    },
+    RepondreQuestion { question: Id, reponse: String },
+    RetirerQuestions { questions: Vec<Id> },
+
     /// D'où vient cette vidéo ; null : de nulle part.
     Rattacher { video: Id, idee: Option<Id>, accroche: Option<Id> },
     /// Une vidéo sans image, à la première étape de `liste`, dans un dossier à son nom ; l'accroche y ouvre son script.

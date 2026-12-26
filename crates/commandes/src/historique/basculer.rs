@@ -42,6 +42,7 @@ pub(super) fn basculer(atelier: &mut Atelier, sources: &Sources, lieu: Lieu, mut
             Defaire::Fiche { id, avant, .. } => changements.push(Changement::Fiche(id.clone(), rendre(atelier, &id, avant)?)),
             Defaire::Element { id, avant, .. } => changements.push(Changement::Element(id.clone(), rendre(atelier, &id, avant)?)),
             Defaire::Idee { id, avant, .. } => changements.push(Changement::Idee(id.clone(), rendre(atelier, &id, avant)?)),
+            Defaire::Question { id, avant, .. } => changements.push(Changement::Question(id.clone(), rendre(atelier, &id, avant)?)),
             Defaire::Atelier { avant, .. } => {
                 atelier.fiche = lire_fiche_atelier(&atelier.racine)?;
                 changements.push(Changement::Atelier(avant));

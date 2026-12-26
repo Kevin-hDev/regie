@@ -6,6 +6,19 @@ use ts_rs::TS;
 
 pub const VERSION_PORTE_IA: u32 = 2;
 
+/// Un guide par besoin. `Actions` : la forme exacte de chacune.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GuideIa {
+    Ranger,
+    Avancer,
+    Finition,
+    Sorties,
+    Chiffres,
+    Idees,
+    Actions,
+}
+
 /// Tout ce qu'une IA peut demander. `Agir` porte les actions de l'appli telles quelles ; le reste est plus court à écrire pour une IA :
 /// une étape s'y dit par son nom, un script sans connaître les identifiants.
 /// Les longueurs se vérifient dans l'action que chaque demande devient.
@@ -13,6 +26,10 @@ pub const VERSION_PORTE_IA: u32 = 2;
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum DemandeIa {
     // Lire
+    /// Comment tenir Régie : par où commencer, ou un sujet précis.
+    Guide { sujet: Option<GuideIa> },
+    /// Ce qui attend dans l'atelier, et le guide qui dit comment le faire.
+    AFaire {},
     /// `etape` : son nom, tel que cette lecture le montre. `page` : à partir de 1.
     LireVideos { etape: Option<String>, page: Option<u32> },
     LireVideo { video: Id },
@@ -28,6 +45,8 @@ pub enum DemandeIa {
     Chercher { texte: String },
 
     // Écrire
+    /// L'utilisateur répond quand il revient ; l'IA continue le reste.
+    PoserQuestion { texte: String, video: Option<Id>, #[serde(default)] choix: Vec<String> },
     /// Dans « Mes vidéos », à la première étape de la première liste.
     CreerVideo { titre: String, idee: Option<Id> },
     /// `etape` : son nom, comme dans `LireVideos`.
@@ -51,8 +70,8 @@ impl DemandeIa {
     pub fn est_une_ecriture(&self) -> bool {
         match self {
             Self::LireVideos { .. } | Self::LireVideo { .. } | Self::LireDossier { .. } | Self::LireRetours { .. } | Self::LireTexte { .. } | Self::LireParoles { .. } => false,
-            Self::LireErreurs {} | Self::LireIdees {} | Self::LireChiffres {} | Self::Chercher { .. } => false,
-            Self::CreerVideo { .. } | Self::ChangerEtape { .. } => true,
+            Self::Guide { .. } | Self::AFaire {} | Self::LireErreurs {} | Self::LireIdees {} | Self::LireChiffres {} | Self::Chercher { .. } => false,
+            Self::PoserQuestion { .. } | Self::CreerVideo { .. } | Self::ChangerEtape { .. } => true,
             Self::RepondreRetour { .. } | Self::NoterIdee { .. } | Self::EcrireScript { .. } => true,
             Self::EcrireLegende { .. } | Self::NoterChiffres { .. } | Self::MontrerVersion { .. } | Self::Agir { .. } => true,
         }

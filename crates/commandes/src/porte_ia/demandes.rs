@@ -1,8 +1,9 @@
 //! Une demande d'IA, de la ligne reçue à la ligne rendue. Tout ce qui arrive est hostile jusqu'à ce que le jeton soit reconnu.
-use super::{ecritures, lectures, lots, prendre};
+use super::{a_faire, ecritures, lectures, lots, prendre};
 use crate::auteur::au_nom_de_l_ia;
 use crate::erreurs::{detail, refus, remis};
 use crate::horloge::{maintenant, nouvel_id};
+use crate::guide;
 use crate::journal::{nom_de, Ligne};
 use crate::reperes::empreinte;
 use crate::Regie;
@@ -50,6 +51,8 @@ fn servir(regie: &Regie, demande: Value) -> Result<Value, Erreur> {
 fn aiguiller(regie: &Regie, demande: DemandeIa) -> Result<Value, Erreur> {
     let _ia = au_nom_de_l_ia(None);
     let faite = match demande {
+        DemandeIa::Guide { sujet } => return Ok(guide::texte(sujet).into()),
+        DemandeIa::AFaire {} => return a_faire::lire(regie),
         DemandeIa::LireVideos { etape, page } => return lectures::videos(regie, etape, page),
         DemandeIa::LireVideo { video } => return lectures::video(regie, video),
         DemandeIa::LireDossier { video } => return lectures::dossier(regie, video),
@@ -64,6 +67,7 @@ fn aiguiller(regie: &Regie, demande: DemandeIa) -> Result<Value, Erreur> {
         DemandeIa::Agir { quoi, actions } => return lots::agir(regie, &quoi, actions),
         DemandeIa::ChangerEtape { videos, etape } => ecritures::etape(regie, videos, &etape),
         DemandeIa::RepondreRetour { video, retour, reponse, fait } => ecritures::retour(regie, video, retour, reponse, fait),
+        DemandeIa::PoserQuestion { texte, video, choix } => ecritures::question(regie, texte, video, choix),
         DemandeIa::NoterIdee { note } => ecritures::idee(regie, note),
         DemandeIa::EcrireScript { video, chemin: Some(chemin), contenu, empreinte } => ecritures::script(regie, video, chemin, contenu, empreinte),
         DemandeIa::EcrireScript { video, chemin: None, contenu, .. } => ecritures::premier_script(regie, video, contenu),

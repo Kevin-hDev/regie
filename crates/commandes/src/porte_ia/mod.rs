@@ -1,4 +1,5 @@
 //! La porte des IA : son interrupteur, et `porte.json`, que ce module seul écrit et efface.
+mod a_faire;
 mod branchement;
 mod demandes;
 mod ecoute;

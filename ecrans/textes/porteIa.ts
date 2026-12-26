@@ -9,6 +9,7 @@ export const PEUT = [
 	'Tout ce que tu fais dans Régie : trier, écrire, dater, poser une musique, relever des chiffres, ranger',
 	"Agir sur beaucoup de vidéos d'un coup : tu annules le tout d'un geste, dans l'historique",
 	'Lire tes vidéos, leurs textes et leurs paroles, tes idées et tes notes',
+	"Te poser une question sans s'arrêter : tu y réponds dans l'accueil, quand tu reviens",
 	'Ajouter à Régie un dossier de cet ordinateur',
 	"Savoir où est le dossier d'une vidéo, pour y ranger ce qu'elle fabrique",
 ];
@@ -18,6 +19,7 @@ export const NE_PEUT_PAS = [
 	'Publier sur tes réseaux : Régie ne le fait pour personne',
 	"Effacer une vidéo pour de bon : ce qu'elle jette va dans la corbeille",
 	'Ouvrir ou fermer cette porte',
+	"Répondre à ta place aux questions qu'elle te pose",
 ];
 export const POUR_CLAUDE = 'Pour Claude Code';
 export const AIDE_CLAUDE = 'Colle cette ligne dans un terminal, une seule fois.';
@@ -28,5 +30,5 @@ export const LA_LIGNE = 'la ligne pour Claude Code';
 export const LE_REGLAGE = 'le réglage pour une autre IA';
 export const AUCUNE_DEMANDE = "Aucune demande depuis l'ouverture de Régie.";
 export const derniereDemande = (quand: string): string => fr(`Dernière demande : ${quand}`);
-export const RESTER_OUVERTE = 'Régie doit rester ouverte.';
+export const SE_REVEILLE = "Fermée, Régie se réveille sans fenêtre quand ton IA l'appelle.";
 export const uneIa = (quoi: string): string => `Une IA : ${quoi}`;

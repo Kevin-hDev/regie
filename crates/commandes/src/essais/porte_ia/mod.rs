@@ -1,4 +1,6 @@
 //! La porte des IA, par la vraie connexion : ce qu'elle rend, ce qu'elle refuse, et qui peut s'en servir.
+mod a_faire;
+mod guide;
 mod attaques;
 mod degats;
 mod dossier;

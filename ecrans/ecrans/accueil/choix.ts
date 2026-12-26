@@ -1,11 +1,13 @@
 // Ce que l'accueil retient des vidéos : celles à finir d'abord, ce qui leur manque, les dernières modifiées.
 import { etatDe, sortiesDe, type EtatSortie, type Sortie } from '../../donnees/sorties.ts';
+import type { ActionPassee } from '../../plateforme/contrat/ActionPassee.ts';
 import type { Exigence } from '../../plateforme/contrat/Exigence.ts';
 import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
 import { SANS, majuscule } from '../../textes/accueil.ts';
 import { combien } from '../../textes/francais.ts';
 import { ajouterJours } from '../../textes/jours.ts';
+import { QUESTION_POSEE } from '../../textes/questions.ts';
 import { cleJour } from '../../textes/temps.ts';
 import { FICHIERS } from '../../textes/videos.ts';
 import { cleEtape, filtrer, lireFiltres } from '../videos/filtres.ts';
@@ -29,6 +31,12 @@ export function sortiesAccueil(videos: VideoVue[], maintenant: number): Record<'
 	const dans = (etat: EtatSortie) => toutes.filter((sortie) => etatDe(sortie, maintenant) === etat);
 	const limite = ajouterJours(cleJour(maintenant), JOURS);
 	return { aConfirmer: dans('a_confirmer'), aVenir: dans('prevue').filter(({ le }) => cleJour(le) <= limite), passees: dans('en_ligne').reverse() };
+}
+
+/** Une semaine : au-delà, l'historique des Réglages suffit. Une question posée se lit déjà dans son groupe. */
+export function faitParLIa(actions: ActionPassee[], maintenant: number): ActionPassee[] {
+	const debut = ajouterJours(cleJour(maintenant), -JOURS);
+	return actions.filter(({ par, annulee, quoi, le }) => par === 'ia' && !annulee && quoi !== QUESTION_POSEE && cleJour(le) >= debut);
 }
 
 /** « 3 sans couverture, 1 avec des retours » */

@@ -32,6 +32,9 @@ pub(super) fn rendre(regie: &Regie, faite: Option<Faite>) -> Value {
         if let [Defaire::Idee { id, .. }] = &entree.defaire[..] {
             rendu["idee"] = json!(id);
         }
+        if let [Defaire::Question { id, .. }] = &entree.defaire[..] {
+            rendu["question"] = json!(id);
+        }
         regie.annonces.dire(Evenement::ParIa { quoi: entree.quoi, video: entree.video, action: entree.id });
     }
     rendu
@@ -47,8 +50,8 @@ fn retrouver(regie: &Regie, voulue: impl Fn(&Entree) -> bool) -> Option<Entree> 
 }
 
 fn noter(regie: &Regie, action: Action) -> Ecriture {
-    use Reponse::{Classer, Designer, EcrireIdee, EcrireLegende, ModifierRetour, NoterChiffres};
-    let (ModifierRetour(Fait { action }) | EcrireIdee(Fait { action }) | EcrireLegende(Fait { action }) | NoterChiffres(Fait { action }) | Designer(Fait { action }) | Classer(Fait { action })) = regie.agir(action)? else { return Err(imprevue()) };
+    use Reponse::{Classer, Designer, EcrireIdee, EcrireLegende, ModifierRetour, NoterChiffres, PoserQuestion};
+    let (ModifierRetour(Fait { action }) | EcrireIdee(Fait { action }) | EcrireLegende(Fait { action }) | NoterChiffres(Fait { action }) | Designer(Fait { action }) | Classer(Fait { action }) | PoserQuestion(Fait { action })) = regie.agir(action)? else { return Err(imprevue()) };
     Ok(action.map(|id| Faite { entree: retrouver(regie, |e| e.id == id), cree: None }))
 }
 
@@ -81,6 +84,10 @@ pub(super) fn retour(regie: &Regie, video: Id, retour: Id, reponse: String, fait
 
 pub(super) fn idee(regie: &Regie, note: Note) -> Ecriture {
     noter(regie, Action::EcrireIdee { idee: None, note })
+}
+
+pub(super) fn question(regie: &Regie, texte: String, video: Option<Id>, choix: Vec<String>) -> Ecriture {
+    noter(regie, Action::PoserQuestion { texte, video, choix })
 }
 
 pub(super) fn legende(regie: &Regie, video: Id, reseau: Reseau, texte: String) -> Ecriture {

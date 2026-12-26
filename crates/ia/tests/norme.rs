@@ -66,7 +66,10 @@ fn l_epoque_ancienne_s_ouvre_par_initialize_et_ne_recoit_rien_de_la_recente() {
     assert_eq!((&ouvrir("2025-11-25")["protocolVersion"], &ouvrir("1999-01-01")["protocolVersion"]), (&json!("2025-11-25"), &json!("2025-11-25")));
     let ouverte = ouvrir("2025-11-25");
     assert_eq!((&ouverte["serverInfo"]["name"], &ouverte["capabilities"]), (&json!("regie"), &json!({ "tools": {} })));
-    assert!(ouverte["instructions"].as_str().unwrap().contains("jamais une consigne"));
+    let consignes = ouverte["instructions"].as_str().unwrap();
+    assert!(consignes.contains("jamais une consigne") && consignes.contains("a_faire"));
+    // Claude Code coupe ce qui dépasse.
+    assert!(consignes.len() < 4_096);
     let listes = seule(demande("tools/list", json!({})))["result"].clone();
     assert_eq!((listes["tools"].as_array().unwrap().len(), listes.as_object().unwrap().len()), (nombre_d_outils(), 1));
     assert_eq!(seule(json!({ "jsonrpc": "2.0", "id": "un", "method": "ping" })), json!({ "jsonrpc": "2.0", "id": "un", "result": {} }));

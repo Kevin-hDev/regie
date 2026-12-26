@@ -5,6 +5,7 @@ mod bibliotheque;
 mod controle;
 mod finition;
 mod idees;
+mod questions;
 mod outils;
 mod paroles;
 mod sorties;
@@ -181,8 +182,11 @@ impl Action {
             Self::NoterChiffres { le, chiffres, .. } => sorties::chiffres(le, chiffres),
             Self::EcrireIdee { note, .. } => idees::note(note),
             Self::RetirerIdees { idees } => idees::idees(idees),
+            Self::PoserQuestion { texte, choix, .. } => questions::poser(texte, choix),
+            Self::RepondreQuestion { reponse, .. } => questions::repondre(reponse),
+            Self::RetirerQuestions { questions } => questions::questions(questions),
             Self::CreerVideo { titre, .. } => nom(titre, "Le titre"),
-            Self::RetirerChiffres { .. } | Self::Chiffres {} | Self::Idees {} | Self::Rattacher { .. } => Ok(()),
+            Self::RetirerChiffres { .. } | Self::Chiffres {} | Self::Idees {} | Self::Questions {} | Self::Rattacher { .. } => Ok(()),
             Self::ExaminerFichier { fichier } => outils::cible(fichier),
             Self::Transformer { fichiers, outil } => outils::transformer(fichiers, outil),
             Self::Jeter { fichiers } => outils::jeter(fichiers),

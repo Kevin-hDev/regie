@@ -22,4 +22,9 @@
 .dernieres li > .bouton { margin-inline-end: var(--e4); }
 .a-confirmer li { flex-wrap: wrap; gap: var(--e4); padding: var(--e4); }
 .a-confirmer .ligne-sortie { flex: 1 1 20em; }
+.a-confirmer .question { flex: 1 1 20em; display: grid; justify-items: start; overflow-wrap: anywhere; }
+.a-confirmer .question b { font-weight: 500; }
+.a-confirmer .question a { display: inline; min-height: 0; padding: 0; text-decoration: underline; }
+.a-confirmer .reponse { flex: 1 1 100%; display: flex; align-items: end; gap: var(--e3); }
+.a-confirmer .reponse .champ { flex: 1; }
 .a-confirmer .boutons { display: flex; flex-wrap: wrap; gap: var(--e3); }

@@ -12,7 +12,7 @@ use crate::horloge::{maintenant, nouvel_id};
 use crate::verrou::{self, Verrou};
 use crate::{etapes, historique};
 use regie_formats::bornes::ATELIER_OCTETS;
-use regie_formats::{CodeErreur, Element, Erreur, Fiche, FicheAtelier, Id, Idee, Modele, VERSION_ATELIER};
+use regie_formats::{CodeErreur, Element, Erreur, Fiche, FicheAtelier, Id, Idee, Modele, Question, VERSION_ATELIER};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -26,6 +26,7 @@ pub(crate) struct Atelier {
     /// La bibliothèque.
     pub elements: Rangees<Element>,
     pub idees: Rangees<Idee>,
+    pub questions: Rangees<Question>,
     _verrou: Verrou,
 }
 
@@ -84,7 +85,7 @@ pub(crate) fn choisir(lieu: &Path, donnees: &Path, modele: Modele) -> Result<Ate
     creer_les_visibles(lieu)?;
     let fiche = FicheAtelier { version: VERSION_ATELIER, id: nouvel_id(), revision: 1, listes: etapes::listes(modele), sources: Vec::new(), comptes: Vec::new(), lecons: Vec::new(), cree_le: maintenant() };
     ecrire(&morceau(&racine, PRINCIPAL, Sorte::Fichier)?, en_texte(&fiche)?.as_bytes()).map_err(disque)?;
-    Ok(Atelier { racine, donnees: donnees.into(), fiche, fiches: Rangees::default(), elements: Rangees::default(), idees: Rangees::default(), _verrou: verrou })
+    Ok(Atelier { racine, donnees: donnees.into(), fiche, fiches: Rangees::default(), elements: Rangees::default(), idees: Rangees::default(), questions: Rangees::default(), _verrou: verrou })
 }
 
 pub(crate) fn ouvrir(lieu: &Path, donnees: &Path) -> Result<Atelier, Erreur> {
@@ -93,7 +94,7 @@ pub(crate) fn ouvrir(lieu: &Path, donnees: &Path) -> Result<Atelier, Erreur> {
     let verrou = verrou::prendre(&racine)?;
     convertir::convertir(lieu, &racine)?;
     let fiche = lire_fiche_atelier(&racine)?;
-    let mut atelier = Atelier { racine, donnees: donnees.into(), fiche, fiches: Rangees::default(), elements: Rangees::default(), idees: Rangees::default(), _verrou: verrou };
+    let mut atelier = Atelier { racine, donnees: donnees.into(), fiche, fiches: Rangees::default(), elements: Rangees::default(), idees: Rangees::default(), questions: Rangees::default(), _verrou: verrou };
     atelier.relire()?;
     Ok(atelier)
 }
@@ -115,6 +116,7 @@ impl Atelier {
         self.fiches = fiches::charger(&self.racine)?;
         self.elements = fiches::charger(&self.racine)?;
         self.idees = fiches::charger(&self.racine)?;
+        self.questions = fiches::charger(&self.racine)?;
         Ok(())
     }
 

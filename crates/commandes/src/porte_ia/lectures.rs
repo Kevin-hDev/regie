@@ -55,8 +55,8 @@ pub(super) fn etape_nommee(listes: &[ListeEtapes], d_abord: Option<&Id>, nom: &s
 }
 
 /// Même origine que les étapes.
-fn manques(manque: &[Manquant]) -> Vec<&'static str> {
-    let phrase = |m: &Manquant| match m.quoi {
+pub(super) fn manque(quoi: Exigence) -> &'static str {
+    match quoi {
         Exigence::Video => "Vidéo à exporter",
         Exigence::Script => "Script à écrire",
         Exigence::Couverture => "Couverture à poser",
@@ -64,8 +64,11 @@ fn manques(manque: &[Manquant]) -> Vec<&'static str> {
         Exigence::Musique => "Musique à régler",
         Exigence::AucunRetour => "Retours à traiter",
         Exigence::Controle => "Contrôle à passer",
-    };
-    manque.iter().map(phrase).collect()
+    }
+}
+
+fn manques(manquants: &[Manquant]) -> Vec<&'static str> {
+    manquants.iter().map(|m| manque(m.quoi)).collect()
 }
 
 pub(super) fn videos(regie: &Regie, etape: Option<String>, page: Option<u32>) -> Result<Value, Erreur> {

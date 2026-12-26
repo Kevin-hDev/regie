@@ -48,11 +48,11 @@ export function relire(client: QueryClient, evenement: Evenement): void {
 		case 'videos':
 			// null : tout a pu changer.
 			if (evenement.videos === null) return perimer(client);
-			for (const cle of ['videos', 'historique', 'rechercher', 'lecons', 'idees', 'chiffres', ...BIBLIOTHEQUE]) invalider(cle);
+			for (const cle of ['videos', 'historique', 'rechercher', 'lecons', 'idees', 'questions', 'chiffres', ...BIBLIOTHEQUE]) invalider(cle);
 			for (const id of evenement.videos) invalider('video', id);
 			return;
 		case 'atelier':
-			for (const cle of ['demarrage', 'videos', 'video', 'historique', 'rechercher', 'lecons', 'idees', 'chiffres', ...BIBLIOTHEQUE]) invalider(cle);
+			for (const cle of ['demarrage', 'videos', 'video', 'historique', 'rechercher', 'lecons', 'idees', 'questions', 'chiffres', ...BIBLIOTHEQUE]) invalider(cle);
 			return;
 		case 'bibliotheque':
 			// La vidéo ouverte montre les titres, les crédits et les alertes de ses morceaux ; la recherche trouve les éléments.
@@ -61,6 +61,9 @@ export function relire(client: QueryClient, evenement: Evenement): void {
 		case 'idees':
 			// Une idée se cherche, et ses changements s'annulent.
 			for (const cle of ['idees', 'historique', 'rechercher']) invalider(cle);
+			return;
+		case 'questions':
+			for (const cle of ['questions', 'historique']) invalider(cle);
 			return;
 		case 'outil_ecoute':
 			invalider('outil_ecoute');

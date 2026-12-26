@@ -38,8 +38,8 @@ pub(crate) fn demarrage(etat: &mut Etat, lieux: &Lieux, version_appli: &str) -> 
         }
         atelier_vu = Some(vue(etat, &lieux.donnees)?);
         let atelier = etat.atelier(&lieux.donnees)?;
-        illisibles = [atelier.fiches.illisibles.as_slice(), &atelier.elements.illisibles, &atelier.idees.illisibles].concat();
-        conflits = [conflits_du_principal(&atelier.racine)?, atelier.fiches.conflits.clone(), atelier.elements.conflits.clone(), atelier.idees.conflits.clone()].concat();
+        illisibles = [atelier.fiches.illisibles.as_slice(), &atelier.elements.illisibles, &atelier.idees.illisibles, &atelier.questions.illisibles].concat();
+        conflits = [conflits_du_principal(&atelier.racine)?, atelier.fiches.conflits.clone(), atelier.elements.conflits.clone(), atelier.idees.conflits.clone(), atelier.questions.conflits.clone()].concat();
     }
     let propose = etat.autorisations.ajouter(&[lieux.personnel.join("Régie")])?.remove(0);
     let modeles = Modele::TOUS.iter().flat_map(|&modele| etapes::listes(modele).into_iter().map(move |liste| ModeleVu { modele, liste })).collect();

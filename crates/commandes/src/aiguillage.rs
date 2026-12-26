@@ -1,7 +1,7 @@
 //! Chaque action vers son domaine. Ce qui a changé est annoncé ensuite.
 use crate::etat::Etat;
 use crate::erreurs::refus;
-use crate::{bibliotheque, comptes, controle, couverture, demarrage, envoi, exemple, historique, idees, lecons, legendes, medias, menage, modele_ecoute, musique, outils, paroles, porte_ia, pose, recherche, retours, sorties, sources, textes, versions, videos, vues, Regie};
+use crate::{bibliotheque, comptes, controle, couverture, demarrage, envoi, exemple, historique, idees, lecons, legendes, medias, menage, modele_ecoute, musique, outils, paroles, questions, porte_ia, pose, recherche, retours, sorties, sources, textes, versions, videos, vues, Regie};
 use regie_formats::{Action, CodeErreur, Erreur, Evenement, Fait, Reponse, Role};
 
 /// Les actions qui lisent des dossiers ou attendent un travail prennent elles-mêmes le verrou, le temps qu'il faut.
@@ -123,6 +123,10 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::Chiffres {} => Reponse::Chiffres(sorties::chiffres(etat.atelier(donnees)?)),
         Action::Idees {} => Reponse::Idees(idees::lister(etat.atelier(donnees)?)),
         Action::EcrireIdee { idee, note } => Reponse::EcrireIdee(idees::ecrire(etat.atelier(donnees)?, idee, note)?),
+        Action::Questions {} => Reponse::Questions(questions::lister(etat.atelier(donnees)?)),
+        Action::PoserQuestion { texte, video, choix } => Reponse::PoserQuestion(questions::poser(etat.atelier(donnees)?, texte, video, choix)?),
+        Action::RepondreQuestion { question, reponse } => Reponse::RepondreQuestion(questions::repondre(etat.atelier(donnees)?, question, reponse)?),
+        Action::RetirerQuestions { questions: q } => Reponse::RetirerQuestions(questions::retirer(etat.atelier(donnees)?, q)?),
         Action::RetirerIdees { idees: i } => Reponse::RetirerIdees(idees::retirer(etat.atelier(donnees)?, i)?),
         Action::Rattacher { video, idee, accroche } => Reponse::Rattacher(idees::rattacher(etat.atelier(donnees)?, &video, idee, accroche)?),
         Action::CreerVideo { titre, liste, idee, accroche, source } => Reponse::CreerVideo(sources::creer(etat, donnees, sources::Projet { titre, liste, idee, accroche, source })?),
@@ -200,6 +204,7 @@ fn annoncer(etat: &mut Etat, reponse: &Reponse) {
             Evenement::Videos { videos: None }
         }
         Reponse::EcrireIdee(f) | Reponse::RetirerIdees(f) if f.action.is_some() => Evenement::Idees,
+        Reponse::PoserQuestion(f) | Reponse::RepondreQuestion(f) | Reponse::RetirerQuestions(f) if f.action.is_some() => Evenement::Questions,
         Reponse::ChangerListes(f) if f.action.is_some() => Evenement::Atelier,
         Reponse::Classer(f) | Reponse::Renommer(f) | Reponse::AjouterRetour(f) | Reponse::ModifierRetour(f) | Reponse::RetirerRetour(f) | Reponse::EcrireLegende(f) if f.action.is_some() => Evenement::Videos { videos: None },
         Reponse::ModifierElement(f) | Reponse::RetirerElements(f) | Reponse::RetirerPreuve(f) | Reponse::AjouterReclamation(f) | Reponse::ReglerReclamation(f) | Reponse::RetirerReclamation(f) if f.action.is_some() => Evenement::Bibliotheque,
@@ -209,7 +214,7 @@ fn annoncer(etat: &mut Etat, reponse: &Reponse) {
         Reponse::Designer(_) | Reponse::CreerTexte(_) | Reponse::EcrireTexte(regie_formats::TexteEcrit::Ecrit { .. }) => Evenement::Videos { videos: None },
         Reponse::Annuler(a) | Reponse::Retablir(a) => {
             // Une fiche qui revient à son état d'avant peut désigner une autre idée.
-            etat.annonces.extend([Evenement::Atelier, Evenement::Idees]);
+            etat.annonces.extend([Evenement::Atelier, Evenement::Idees, Evenement::Questions]);
             // Seule une action hors de toute vidéo a pu toucher la bibliothèque.
             if a.video.is_none() {
                 etat.annonces.push(Evenement::Bibliotheque);

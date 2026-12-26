@@ -1,0 +1,98 @@
+//! Ce qui attend dans l'atelier, le plus pressé d'abord. Chaque ligne nomme le guide qui dit comment la faire : une IA seule sait par où continuer.
+use super::lectures::{imprevue, manque};
+use crate::horloge::instant;
+use crate::Regie;
+use regie_formats::{Action, Erreur, Etape, EtatFichier, Exigence, GuideIa, Id, LigneChiffres, Question, Reponse, VideoVue};
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
+use std::time::{Duration, SystemTime};
+
+/// Le compte est toujours entier ; la suite se demande une fois celles-ci faites.
+const MONTREES: usize = 20;
+const QUESTIONS_MONTREES: usize = 20;
+const JOUR: Duration = Duration::from_secs(86_400);
+/// Avant un jour, une sortie n'a rien à dire. Après un mois, ses chiffres ne bougent presque plus.
+const SUIVIE: Duration = Duration::from_secs(30 * 86_400);
+const RELEVE_TOUS_LES: Duration = Duration::from_secs(7 * 86_400);
+
+/// Les manques qui se règlent, dans l'ordre où une vidéo se fait. Les retours ont leur ligne à eux.
+const MANQUES: [(Exigence, GuideIa); 6] = [
+    (Exigence::Script, GuideIa::Avancer),
+    (Exigence::Video, GuideIa::Avancer),
+    (Exigence::Musique, GuideIa::Finition),
+    (Exigence::Couverture, GuideIa::Finition),
+    (Exigence::Legende, GuideIa::Finition),
+    (Exigence::Controle, GuideIa::Finition),
+];
+
+struct Liste<'a> {
+    titres: BTreeMap<&'a Id, &'a str>,
+    lignes: Vec<Value>,
+}
+
+impl<'a> Liste<'a> {
+    fn ajouter(&mut self, quoi: &str, guide: GuideIa, videos: impl Iterator<Item = &'a Id>) {
+        let ids: Vec<&Id> = videos.collect();
+        if ids.is_empty() {
+            return;
+        }
+        let montrees: Vec<Value> = ids.iter().take(MONTREES).map(|id| json!({ "video": id, "titre": self.titres.get(id) })).collect();
+        self.lignes.push(json!({ "quoi": quoi, "guide": guide, "combien": ids.len(), "videos": montrees }));
+    }
+}
+
+fn depuis(date: &str, maintenant: SystemTime) -> Option<Duration> {
+    maintenant.duration_since(instant(date)?).ok()
+}
+
+/// La règle de `sorties.ts` : l'heure est passée, et personne n'a dit si elle est en ligne.
+fn a_confirmer(video: &VideoVue, maintenant: SystemTime) -> bool {
+    video.sorties.iter().any(|s| s.sortie_le.is_none() && s.prevue_le.as_deref().is_some_and(|le| depuis(le, maintenant).is_some()))
+}
+
+/// L'autre règle de `sorties.ts` : tout ce qui était prévu est en ligne, et la vidéo est encore rangée ailleurs.
+fn a_classer(video: &VideoVue) -> bool {
+    let attend = video.sorties.iter().any(|s| s.sortie_le.is_none() && s.prevue_le.is_some());
+    video.etape != Etape::Publiee && !attend && video.sorties.iter().any(|s| s.sortie_le.is_some())
+}
+
+fn a_relever(ligne: &LigneChiffres, maintenant: SystemTime) -> bool {
+    let Some(age) = depuis(&ligne.sortie_le, maintenant).filter(|age| *age >= JOUR) else { return false };
+    let vieux = |le: &str| depuis(le, maintenant).is_some_and(|depuis| depuis >= RELEVE_TOUS_LES);
+    ligne.dernier.as_ref().is_none_or(|dernier| age <= SUIVIE && vieux(&dernier.le))
+}
+
+fn question(q: &Question) -> Value {
+    json!({ "question": q.id, "texte": q.texte, "video": q.video, "reponse": (!q.attend()).then_some(&q.reponse) })
+}
+
+pub(super) fn lire(regie: &Regie) -> Result<Value, Erreur> {
+    let Reponse::Videos(videos) = regie.agir(Action::Videos {})? else { return Err(imprevue()) };
+    let Reponse::Chiffres(chiffres) = regie.agir(Action::Chiffres {})? else { return Err(imprevue()) };
+    let Reponse::Questions(questions) = regie.agir(Action::Questions {})? else { return Err(imprevue()) };
+    let Reponse::Idees(idees) = regie.agir(Action::Idees {})? else { return Err(imprevue()) };
+    let maintenant = SystemTime::now();
+    let mut liste = Liste { titres: videos.iter().map(|v| (&v.id, v.titre.as_str())).collect(), lignes: Vec::new() };
+    let mut qui = |quoi: &str, guide: GuideIa, garder: &dyn Fn(&VideoVue) -> bool| liste.ajouter(quoi, guide, videos.iter().filter(|v| garder(v)).map(|v| &v.id));
+
+    qui("Retours de l'utilisateur à traiter", GuideIa::Avancer, &|v| v.retours_ouverts > 0 && !matches!(v.etape, Etape::Publiee | Etape::Abandonnee));
+    qui("Sorties dont l'heure est passée : en ligne ou pas ?", GuideIa::Sorties, &|v| a_confirmer(v, maintenant));
+    qui("Vidéos sorties, à ranger dans « En ligne »", GuideIa::Sorties, &a_classer);
+    qui("Vidéos à trier", GuideIa::Ranger, &|v| v.etape == Etape::ATrier);
+    qui("Vidéos dont le fichier a disparu ou changé de place", GuideIa::Ranger, &|v| v.fichier == EtatFichier::Introuvable);
+    for (exigence, guide) in MANQUES {
+        qui(manque(exigence), guide, &|v| v.manque.iter().any(|m| m.maintenant && m.quoi == exigence));
+    }
+    let mut a_lire: Vec<&Id> = chiffres.iter().filter(|l| a_relever(l, maintenant)).map(|l| &l.video).collect();
+    // Une vidéo a une ligne par réseau, et elles se suivent.
+    a_lire.dedup();
+    liste.ajouter("Chiffres à relever", GuideIa::Chiffres, a_lire.into_iter());
+    let neuves = idees.iter().filter(|i| i.videos.is_empty()).count();
+    if neuves > 0 {
+        liste.lignes.push(json!({ "quoi": "Idées et accroches encore sans vidéo", "guide": GuideIa::Idees, "combien": neuves }));
+    }
+
+    let (attendent, repondues): (Vec<&Question>, Vec<&Question>) = questions.iter().partition(|q| q.attend());
+    let montrer = |questions: &[&Question]| questions.iter().take(QUESTIONS_MONTREES).map(|q| question(q)).collect::<Vec<_>>();
+    Ok(json!({ "reponses_de_l_utilisateur": montrer(&repondues), "questions_en_attente": montrer(&attendent), "a_faire": liste.lignes }))
+}

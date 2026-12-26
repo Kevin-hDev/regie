@@ -18,6 +18,8 @@ import { AConfirmer } from './AConfirmer.tsx';
 import { ARegarder } from './ARegarder.tsx';
 import { Bande } from './Bande.tsx';
 import { aFinir, recentes, resumeManques, sortiesAccueil } from './choix.ts';
+import { ElleAFait } from './ElleAFait.tsx';
+import { ElleDemande } from './ElleDemande.tsx';
 import { GroupeSorties } from './GroupeSorties.tsx';
 import { SansVideo } from './SansVideo.tsx';
 import '../videos/videos.css';
@@ -32,6 +34,8 @@ export function Accueil() {
 	const { donnees: videos = [], etat, reessayer } = useLecture({ type: 'videos' });
 	// Elle ne retient pas la page : sa ligne, rare, vient en dernier.
 	const { donnees: elements = [] } = useLecture({ type: 'bibliotheque' });
+	const { donnees: questions = [] } = useLecture({ type: 'questions' });
+	const { donnees: actions = [] } = useLecture({ type: 'historique', video: null });
 	const listes = demarrage?.atelier?.fiche.listes ?? [];
 	const finir = aFinir(videos, listes);
 	const dernieres = recentes(videos).slice(0, LIGNES);
@@ -42,6 +46,9 @@ export function Accueil() {
 			<div className="accueil">
 				{/* Un dossier absent se dit même quand les vidéos ne se lisent pas, mais jamais avant elles : la page sauterait. */}
 				{demarrage && (etat.confirme || etat.erreur) && <ARegarder demarrage={demarrage} videos={videos} elements={elements} />}
+				{/* Même sans vidéo : une IA peut avoir commencé avant elles. */}
+				{etat.confirme && <ElleDemande questions={questions} videos={videos} />}
+				{etat.confirme && <ElleAFait actions={actions} maintenant={maintenant} />}
 				<Zone etat={etat} vide={videos.length === 0} reessayer={reessayer} siVide={<SansVideo />}>
 					<AConfirmer sorties={aConfirmer} maintenant={maintenant} />
 					<Groupe nom={TITRES.finir} memoire="accueil-finir" resume={resumeManques(finir)} action={finir.length > 0 && <a className="tout-voir" href={lien('videos/finir')}>{TOUT_VOIR}</a>}>

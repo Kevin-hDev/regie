@@ -37,7 +37,7 @@ pub(super) fn agir(regie: &Regie, quoi: &str, actions: Vec<Value>) -> Result<Val
     if let Some(ligne) = &ligne {
         regie.annonces.dire(Evenement::ParIa { quoi: ligne.quoi.clone(), video: ligne.video.clone(), action: ligne.id.clone() });
     }
-    Ok(json!({ "faites": faites, "refusees": rendus.len() - faites, "lot": ligne.map(|l| l.id), "actions": rendus }))
+    Ok(json!({ "faites": faites, "refusees": rendus.len() - faites, "lot": ligne.map(|l| l.id), "actions": rendus, "suite": "a_faire dit ce qui reste, et quel guide ouvrir." }))
 }
 
 fn rendre(resultat: Result<Value, Erreur>, place: &mut usize) -> Value {
@@ -63,6 +63,9 @@ fn une(regie: &Regie, mut valeur: Value) -> Result<Value, Erreur> {
     })?;
     if matches!(action, Action::OuvrirPorteIa { .. }) {
         return Err(demande_invalide("Seul l'utilisateur ouvre ou ferme la porte des IA, dans les réglages de Régie : fermée d'ici, elle ne se rouvrirait pas."));
+    }
+    if matches!(action, Action::RepondreQuestion { .. }) {
+        return Err(demande_invalide("Seul l'utilisateur répond aux questions : une autre IA prendrait ta réponse pour la sienne. Si elle ne se pose plus, retire-la."));
     }
     let reponse = serde_json::to_value(regie.agir(action)?);
     let mut reponse = reponse.map_err(|_| super::lectures::imprevue())?;

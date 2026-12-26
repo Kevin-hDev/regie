@@ -29,11 +29,11 @@ test('fermée : on lit ce qu’elle peut avant d’ouvrir, et il n’y a rien à
 	const erreurs = suivreErreurs(page);
 	const { section, interrupteur } = await reglages(page);
 	await expect(interrupteur).toHaveAttribute('aria-checked', 'false');
-	await expect(section.getByRole('group', { name: 'Elle peut' }).getByRole('listitem')).toHaveCount(8);
+	await expect(section.getByRole('group', { name: 'Elle peut' }).getByRole('listitem')).toHaveCount(6);
 	await expect(section.getByRole('group', { name: 'Elle peut' })).toContainText('tes notes comprises');
 	await expect(section.getByRole('group', { name: 'Elle ne peut pas' }).getByRole('listitem')).toHaveCount(4);
 	await expect(section.locator('pre')).toHaveCount(0);
-	await expect(section).not.toContainText('Régie doit rester ouverte.');
+	await expect(section).not.toContainText('se réveille');
 	await section.scrollIntoViewIfNeeded();
 	await capture(page, 'porte-ia-fermee');
 	await sansFauteGrave(page);
@@ -52,7 +52,7 @@ test('ouvrir montre les deux textes, qui se copient au caractère près, puis la
 	await expect.poll(lu).toBe(COMMANDE);
 	await section.getByRole('button', { name: 'Copier le réglage pour une autre IA' }).click();
 	await expect.poll(lu).toBe(REGLAGE);
-	await expect(section).toContainText("Aucune demande depuis l'ouverture de Régie. Régie doit rester ouverte.");
+	await expect(section).toContainText("Aucune demande depuis l'ouverture de Régie. Fermée, Régie se réveille sans fenêtre");
 	await section.scrollIntoViewIfNeeded();
 	await capture(page, 'porte-ia-ouverte');
 	await sansFauteGrave(page);

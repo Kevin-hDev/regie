@@ -1,5 +1,6 @@
 // L'accueil, avec un banc joué.
 import { expect, test, type Page } from '@playwright/test';
+import type { Erreur } from '../ecrans/plateforme/contrat/Erreur.ts';
 import { ABSENTE, A_FINIR, A_TRIER, FINIES, banc } from './accueilDonnees.ts';
 import { EN_COURS, LISTES, atelier, video } from './donneesEcrans.ts';
 import { REFUS } from './motsDuMoteur.ts';
@@ -123,7 +124,7 @@ test('des vidéos, mais rien à finir : une phrase', async ({ page }) => {
 });
 
 test('en panne : la raison, le dossier absent, et « Réessayer » qui ramène les vidéos', async ({ page }) => {
-	const refus: { videos?: object } = { videos: REFUS.rate };
+	const refus: { videos?: Erreur } = { videos: REFUS.rate };
 	await banc(page, A_FINIR, { complet: atelier({ sources: [ABSENTE] }), refus });
 	await expect(contenu(page)).toContainText(REFUS.rate.message);
 	await expect(contenu(page)).toContainText('Vieux disque');
