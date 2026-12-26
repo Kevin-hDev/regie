@@ -2,6 +2,11 @@
 use super::*;
 use std::time::Instant;
 
+/// Un autre essai peut reprendre le port un instant ; notre porte, restée ouverte, répondrait toujours.
+fn port_rendu(port: u16) {
+    crate::essais::fabrique::attendre("le port rendu", || TcpStream::connect(("127.0.0.1", port)).is_err().then_some(()));
+}
+
 #[test]
 fn fermee_par_defaut_elle_n_a_ni_port_ni_adresse() {
     let porte = Porte::lancer(Banc::pret());
@@ -15,7 +20,7 @@ fn ouverte_elle_repond_se_laisse_brancher_et_se_referme_sans_rien_laisser() {
     let vue = porte.vue();
     assert_eq!((vue.ouverte, vue.empechee, vue.derniere_le), (true, None, None));
     let branchement = vue.branchement.unwrap();
-    assert!(branchement.commande.contains(PROGRAMME) && branchement.reglage.contains("porte.json"), "{branchement:?}");
+    assert!(branchement.commande.contains(std::path::absolute(PROGRAMME).unwrap().to_str().unwrap()) && branchement.reglage.contains("porte.json"), "{branchement:?}");
     let adresse = porte.adresse();
     assert!(!format!("{branchement:?}").contains(&adresse.jeton), "le jeton ne se copie pas");
     porte.lire(json!({ "type": "lire_idees" }));
@@ -26,7 +31,8 @@ fn ouverte_elle_repond_se_laisse_brancher_et_se_referme_sans_rien_laisser() {
 
     let vue = porte.basculer(false);
     assert_eq!((vue.ouverte, vue.branchement, vue.empechee), (false, None, None));
-    assert!(!porte.fichier().exists() && TcpStream::connect(("127.0.0.1", adresse.port)).is_err());
+    assert!(!porte.fichier().exists());
+    port_rendu(adresse.port);
     porte.basculer(true);
     let neuve = porte.adresse();
     assert!(neuve.jeton != adresse.jeton);
@@ -57,7 +63,7 @@ fn laissee_ouverte_elle_se_rouvre_au_lancement_avec_un_jeton_neuf() {
     let _muette = relier(avant.port);
     porte.regie.fermer();
     assert!(debut.elapsed() < Duration::from_secs(5) && !porte.fichier().exists(), "une connexion ouverte ne retient pas Régie : {:?}", debut.elapsed());
-    assert!(TcpStream::connect(("127.0.0.1", avant.port)).is_err());
+    port_rendu(avant.port);
     let porte = porte.relancer();
     assert!(porte.vue().branchement.is_some() && porte.adresse().jeton != avant.jeton);
     porte.lire(json!({ "type": "lire_idees" }));
@@ -86,7 +92,7 @@ fn empechee_elle_dit_pourquoi_et_l_interrupteur_reste_allume() {
     let vue = porte.vue();
     assert_eq!((vue.ouverte, vue.branchement), (true, None));
     let phrase = vue.empechee.unwrap();
-    assert!(!phrase.contains("ordi") && !phrase.is_empty(), "{phrase}");
+    assert!(!phrase.contains("porte.json") && !phrase.contains(std::path::MAIN_SEPARATOR) && !phrase.is_empty(), "{phrase}");
     porte.ok(json!({ "type": "videos" }));
 }
 

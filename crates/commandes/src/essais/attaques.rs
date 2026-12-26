@@ -38,6 +38,16 @@ fn chemin_absolu() {
     refuse_partout(&banc, &id, banc.chemin("secret.txt").to_str().unwrap(), CodeErreur::HorsLimites);
 }
 
+/// Windows ouvrirait un appareil à la place du fichier. Sur Mac, ce sont des noms comme les autres.
+#[cfg(windows)]
+#[test]
+fn un_nom_reserve_n_est_pas_un_fichier() {
+    let (banc, id) = pret();
+    for nom in ["NUL", "v0/con.txt", "v0/COM1", "nul/s.txt"] {
+        refuse_partout(&banc, &id, nom, CodeErreur::HorsLimites);
+    }
+}
+
 /// Sous Windows, un tel chemin s'écrit autrement que sa source.
 #[test]
 fn un_chemin_tres_long_reste_dans_sa_source() {

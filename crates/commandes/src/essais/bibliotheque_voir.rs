@@ -108,7 +108,6 @@ fn chaque_changement_s_annonce_une_fois_et_une_annulation_aussi() {
 }
 
 /// Le relevé d'un fichier resté en ligne : ni perdu, ni lu.
-#[cfg(target_os = "macos")]
 #[test]
 fn un_fichier_de_la_bibliotheque_reste_en_ligne_n_est_ni_absent_ni_lu() {
     let banc = Banc::sans_source();
@@ -116,7 +115,7 @@ fn un_fichier_de_la_bibliotheque_reste_en_ligne_n_est_ni_absent_ni_lu() {
     banc.poser("achats/a.pdf", "un", 1);
     banc.preuves(&id, &["achats/a.pdf"]).unwrap();
     for chemin in banc.photo("Regie/bibliotheque").into_keys().filter(|c| c.extension().is_some_and(|e| e != "json")) {
-        assert!(std::process::Command::new("/usr/bin/chflags").arg("nodump").arg(chemin).status().unwrap().success());
+        super::fabrique::en_ligne(&chemin, true);
     }
     let recu = banc.ecouter();
     let detail = banc.element(&id);

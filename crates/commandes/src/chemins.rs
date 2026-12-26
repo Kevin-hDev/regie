@@ -1,6 +1,7 @@
 //! Résoudre et comparer : rien venu d'un écran ne touche le disque sans passer par `resoudre`,
 //! et rien de l'atelier, qui peut venir de quelqu'un d'autre, sans passer par `morceau`.
 use crate::erreurs::{disque, fichier_introuvable, refus};
+use crate::textes::nom_reserve;
 use regie_formats::{CodeErreur, Erreur};
 use std::fs::File;
 use std::io::{self, ErrorKind, Read};
@@ -11,7 +12,8 @@ fn hors_limites() -> Erreur {
 }
 
 fn simple(relatif: &str) -> bool {
-    !relatif.is_empty() && !relatif.contains('\0') && Path::new(relatif).components().all(|c| matches!(c, Component::Normal(_)))
+    let sain = |c: Component| matches!(c, Component::Normal(nom) if !(cfg!(windows) && nom_reserve(&nom.to_string_lossy())));
+    !relatif.is_empty() && !relatif.contains('\0') && Path::new(relatif).components().all(sain)
 }
 
 /// Relatif, sans `..`, résolu liens compris, puis comparé à la racine.

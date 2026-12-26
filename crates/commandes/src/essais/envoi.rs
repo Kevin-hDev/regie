@@ -104,8 +104,10 @@ fn un_envoi_s_ouvre_se_voit_se_prend_et_se_ferme() {
     let debut = std::time::Instant::now();
     let fermer = json!({ "type": "fermer_envoi" });
     assert_eq!(banc.ok(fermer.clone()), Reponse::FermerEnvoi(Fait { action: None }));
+    // Avant de frapper au port : Windows insiste deux secondes sur un port fermé.
+    let duree = debut.elapsed();
     port_rendu(&vu.adresse);
-    assert!(debut.elapsed().as_millis() < 1000, "{:?}", debut.elapsed());
+    assert!(duree.as_millis() < 1000, "{duree:?}");
     assert_eq!((banc.envoi(), annonces()), (None, 1));
     attendre("la fin du travail", || matches!(banc.etats_d_envoi()[..], [EtatTravail::Fini { .. }]).then_some(()));
     banc.ok(fermer);

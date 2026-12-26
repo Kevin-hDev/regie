@@ -90,7 +90,7 @@ fn aucune_action_hors_du_tableau_ne_se_demande_par_la_porte() {
     let id = banc.poser_fiches(1).remove(0);
     banc.retour(&id, "Trop lent").unwrap();
     let porte = Porte::ouverte(banc);
-    let photo = || walkdir::WalkDir::new(porte.chemin("Regie")).into_iter().map(Result::unwrap).filter(|e| e.file_type().is_file()).map(|e| (e.path().to_owned(), fs::read(e.path()).unwrap())).collect::<Vec<_>>();
+    let photo = || walkdir::WalkDir::new(porte.chemin("Regie")).into_iter().map(Result::unwrap).filter(|e| e.file_type().is_file() && e.file_name() != ".verrou").map(|e| (e.path().to_owned(), fs::read(e.path()).unwrap())).collect::<Vec<_>>();
     let avant = photo();
     // Tous les champs que les actions connaissent, puis aucun : celui de trop n'est pas ce qui les fait refuser.
     let champs = json!({ "video": id, "videos": [id], "etape": { "type": "publiee" }, "titre": "Pris", "action": null, "ouverte": false, "texte": "x", "source": "s", "lieu": "/", "role": "script", "chemin": null });

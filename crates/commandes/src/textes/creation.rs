@@ -14,12 +14,16 @@ use std::path::Path;
 /// Ce que Windows refuse dans un nom de fichier.
 pub(crate) const SIGNES_REFUSES: [char; 9] = ['/', '\\', '<', '>', ':', '"', '|', '?', '*'];
 
-/// Un nom qui marche sur Mac comme sur Windows, puisqu'un atelier passe de l'un à l'autre.
-pub(crate) fn nom_permis(nom: &str) -> bool {
+/// Windows y voit un appareil, pas un fichier, même au fond d'un dossier.
+pub(crate) fn nom_reserve(nom: &str) -> bool {
     let souche = nom.split('.').next().unwrap_or("").trim_end().to_ascii_uppercase();
     let numerote = |p: &str| souche.strip_prefix(p).is_some_and(|n| matches!(n.as_bytes(), [b'0'..=b'9']) || matches!(n, "¹" | "²" | "³"));
-    let reserve = matches!(souche.as_str(), "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$") || numerote("COM") || numerote("LPT");
-    !(reserve || nom.contains(SIGNES_REFUSES) || nom.chars().any(char::is_control) || nom.starts_with('.') || nom.ends_with(['.', ' ']))
+    matches!(souche.as_str(), "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$") || numerote("COM") || numerote("LPT")
+}
+
+/// Un nom qui marche sur Mac comme sur Windows, puisqu'un atelier passe de l'un à l'autre.
+pub(crate) fn nom_permis(nom: &str) -> bool {
+    !(nom_reserve(nom) || nom.contains(SIGNES_REFUSES) || nom.chars().any(char::is_control) || nom.starts_with('.') || nom.ends_with(['.', ' ']))
 }
 
 fn nom_complet(nom: &str) -> Result<String, Erreur> {

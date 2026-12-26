@@ -43,6 +43,8 @@ impl Ecoute {
         let vu = Arc::clone(&arret);
         thread::Builder::new().name("porte-ia".into()).spawn(move || {
             let _fil = fil;
+            // Reprise après `_fil`, donc lâchée avant : qui apprend la fin du fil trouve le port déjà rendu.
+            let porte = porte;
             servir(&porte, &vu, repondre);
         })?;
         Ok(Self { port, arret, fini })

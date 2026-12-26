@@ -20,8 +20,9 @@ pub(super) fn poser(banc: &Banc, relatif: &str, octets: &[u8]) -> PathBuf {
 
 /// Un fichier creux : sa taille sans sa place sur le disque.
 pub(super) fn creux(banc: &Banc, relatif: &str, octets: u64, jours: u64) {
-    let fichier = fs::File::create(banc.chemin(relatif)).unwrap();
-    fichier.set_len(octets).unwrap();
+    let chemin = banc.chemin(relatif);
+    let fichier = fs::File::create(&chemin).unwrap();
+    super::fabrique::creuser(&chemin, octets);
     fichier.set_modified(SystemTime::now() - Duration::from_secs(jours * 86_400 + 600)).unwrap();
 }
 
@@ -137,7 +138,7 @@ fn ce_qui_n_a_pas_ete_regarde_est_dit() {
     for relatif in ["videos/a.mp4", "videos/b.mp4", "nuage/c.mp4"] {
         poser(&banc, relatif, &contenu(1));
     }
-    assert!(std::process::Command::new("/usr/bin/chflags").arg("nodump").arg(banc.chemin("nuage/c.mp4")).status().unwrap().success());
+    super::fabrique::en_ligne(&banc.chemin("nuage/c.mp4"), true);
     let bilan = banc.bilan();
     assert_eq!(bilan.incompletes, ["disque", "nuage"]);
     assert_eq!(exemplaires(&bilan.doublons[0]), ["s:a.mp4", "s:b.mp4"]);

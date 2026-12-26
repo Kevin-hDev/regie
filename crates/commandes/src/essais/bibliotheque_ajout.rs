@@ -127,25 +127,23 @@ fn chaque_refus_dit_pourquoi_et_le_reste_entre() {
     assert_eq!(code(banc.agir(json!({ "type": "ajouter_elements", "rayon": "image", "lieux": [banc.chemin("perso/x.png")] }))), CodeErreur::HorsLimites);
 }
 
-#[cfg(target_os = "macos")]
 #[test]
 fn un_fichier_reste_en_ligne_n_est_ni_lu_ni_telecharge() {
     let banc = Banc::sans_source();
     banc.poser("sons/loin.wav", son(1), 1);
-    assert!(std::process::Command::new("/usr/bin/chflags").arg("nodump").arg(banc.chemin("sons/loin.wav")).status().unwrap().success());
+    super::fabrique::en_ligne(&banc.chemin("sons/loin.wav"), true);
     let ajout = banc.ajouter_elements("musique", &["sons/loin.wav"]);
     assert!(ajout.ajoutes.is_empty() && ajout.refuses[0].message.contains("en ligne"), "{ajout:?}");
 }
 
 /// Gardé depuis un retrait, puis rangé en ligne : vérifier que c'est bien lui le téléchargerait, alors qu'on l'a sous la main.
-#[cfg(target_os = "macos")]
 #[test]
 fn un_fichier_garde_puis_range_en_ligne_n_est_pas_relu() {
     let banc = Banc::sans_source();
     let id = banc.musique(1);
     banc.geste(json!({ "type": "retirer_elements", "elements": [id] })).unwrap();
     let place = banc.chemin(&format!("Regie/bibliotheque/{id}/air 1.wav"));
-    assert!(std::process::Command::new("/usr/bin/chflags").arg("nodump").arg(&place).status().unwrap().success());
+    super::fabrique::en_ligne(&place, true);
     assert_eq!(banc.musique(1), id);
     assert_eq!((banc.elements()[&id].fichier.as_str(), place.is_file()), ("air 1 2.wav", true));
 }

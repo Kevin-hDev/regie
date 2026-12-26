@@ -123,6 +123,8 @@ fn une_action_coupee_se_finit_avant_que_la_suivante_compte_dessus() {
     assert!(finies_apres > 5, "trop peu de coupures en route : {finies_apres}");
 }
 
+/// Windows ne laisse pas renommer un dossier dont un fichier est ouvert : l'essai ne peut pas y débrancher le sien.
+#[cfg(unix)]
 #[test]
 fn un_dossier_debranche_ne_perd_pas_l_action_en_suspens() {
     let banc = Banc::pret();

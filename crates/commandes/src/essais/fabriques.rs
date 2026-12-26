@@ -96,6 +96,9 @@ fn un_fichier_de_l_utilisateur_n_est_jamais_remplace() {
     fs::create_dir(films.join("été-finale-4.mp4")).unwrap();
     #[cfg(unix)]
     std::os::unix::fs::symlink("nulle part", films.join("été-finale-5.mp4")).unwrap();
+    // Sous Windows, poser un lien demande des droits que tout le monde n'a pas.
+    #[cfg(windows)]
+    fs::create_dir(films.join("été-finale-5.mp4")).unwrap();
     fs::write(films.join("été-finale-3.mp4"), "retouché aussi").unwrap();
     assert_eq!(atelier.simple("trois").chemin, "films/été-finale-6.mp4");
     let contenus = ["été-finale.mp4", "été-finale-2.mp4", "été-finale-3.mp4", "été-finale-6.mp4"].map(|n| atelier.lire(n));

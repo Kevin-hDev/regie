@@ -8,10 +8,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 /// Le fichier derrière un chemin : deux écritures, deux sources ou deux noms y mènent peut-être.
-#[cfg(unix)]
 pub(super) type Identite = (u64, u64);
-#[cfg(not(unix))]
-pub(super) type Identite = std::path::PathBuf;
 
 #[cfg(unix)]
 pub(super) fn identite(chemin: &Path) -> Option<Identite> {
@@ -19,9 +16,13 @@ pub(super) fn identite(chemin: &Path) -> Option<Identite> {
     chemin.metadata().ok().map(|m| (m.dev(), m.ino()))
 }
 
-#[cfg(not(unix))]
+#[cfg(windows)]
 pub(super) fn identite(chemin: &Path) -> Option<Identite> {
-    dunce::canonicalize(chemin).ok()
+    use std::os::windows::fs::OpenOptionsExt;
+    // Aucun droit demandé : ni un fichier ouvert ailleurs, ni un fichier rangé en ligne ne s'y opposent.
+    let ouvert = std::fs::File::options().access_mode(0).open(chemin).ok()?;
+    let infos = winapi_util::file::information(winapi_util::Handle::from_file(ouvert)).ok()?;
+    Some((infos.volume_serial_number(), infos.file_index()))
 }
 
 /// Un fichier qu'une fiche désigne, présent ou non.

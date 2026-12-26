@@ -42,8 +42,9 @@ fn le_clic_l_arret_du_travail_et_la_fermeture_de_regie_coupent_tout() {
         attendre("le départ du travail", || matches!(banc.etats_d_envoi()[..], [EtatTravail::EnCours { .. }]).then_some(()));
         let debut = Instant::now();
         finir(&banc);
+        let duree = debut.elapsed();
         port_rendu(&adresse);
-        assert!(debut.elapsed() < Duration::from_secs(1), "{:?}", debut.elapsed());
+        assert!(duree < Duration::from_secs(1), "{duree:?}");
         assert!(banc.regie.envois.voir().is_none());
         coupe(telephone);
     }

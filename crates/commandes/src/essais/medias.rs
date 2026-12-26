@@ -110,11 +110,10 @@ fn une_video_en_cours_d_export_n_est_ni_mesuree_ni_gardee_fausse() {
 }
 
 #[test]
-#[cfg(target_os = "macos")]
 fn un_fichier_reste_en_ligne_n_est_jamais_ouvert() {
     let banc = avec_films();
     let chemin = banc.chemin("clips/lac/film.mp4");
-    let en_ligne = |oui: bool| assert!(std::process::Command::new("/usr/bin/chflags").arg(if oui { "nodump" } else { "dump" }).arg(&chemin).status().unwrap().success());
+    let en_ligne = |oui: bool| super::fabrique::en_ligne(&chemin, oui);
     en_ligne(true);
     banc.ajouter("clips", "dossier");
     let vue = banc.vue("lac");

@@ -3,7 +3,7 @@ pub(crate) mod codage;
 mod creation;
 pub(crate) mod versions;
 
-pub(crate) use creation::{creer, nom_permis, SIGNES_REFUSES};
+pub(crate) use creation::{creer, nom_permis, nom_reserve, SIGNES_REFUSES};
 
 use crate::atelier::Atelier;
 use crate::auteur::auteur;

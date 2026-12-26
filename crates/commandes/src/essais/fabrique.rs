@@ -73,9 +73,9 @@ impl Banc {
         liste.into_iter().map(|a| a.quoi).collect()
     }
 
-    /// Tout ce qu'il y a dans un dossier, avec l'empreinte de chaque fichier.
+    /// Tout ce qu'il y a dans un dossier, avec l'empreinte de chaque fichier. Sauf le verrou, vide, que Windows refuse de lire tant qu'il est tenu.
     pub(super) fn photo(&self, relatif: &str) -> BTreeMap<PathBuf, String> {
-        let fichiers = WalkDir::new(self.chemin(relatif)).into_iter().map(Result::unwrap).filter(|e| e.file_type().is_file());
+        let fichiers = WalkDir::new(self.chemin(relatif)).into_iter().map(Result::unwrap).filter(|e| e.file_type().is_file() && e.file_name() != ".verrou");
         fichiers.map(|e| (e.path().to_owned(), crate::reperes::empreinte(&fs::read(e.path()).unwrap()))).collect()
     }
 }
@@ -89,16 +89,34 @@ pub(super) fn chemin_de(fiche: &Fiche, role: Role) -> Option<&str> {
     fiche.pieces.get(&role).map(|p| p.chemin.as_str())
 }
 
-/// Attend qu'une chose arrive, dix secondes au plus.
+/// Les machines Windows de GitHub ont quatre cœurs pour tous les essais à la fois.
+const PATIENCE: Duration = Duration::from_secs(if cfg!(windows) { 60 } else { 10 });
+
+/// Attend qu'une chose arrive.
 pub(super) fn attendre<T>(quoi: &str, mut essai: impl FnMut() -> Option<T>) -> T {
     let debut = std::time::Instant::now();
     loop {
         if let Some(rendu) = essai() {
             return rendu;
         }
-        assert!(debut.elapsed() < Duration::from_secs(10), "jamais arrivé : {quoi}");
+        assert!(debut.elapsed() < PATIENCE, "jamais arrivé : {quoi}");
         std::thread::sleep(Duration::from_millis(10));
     }
+}
+
+/// Range un fichier en ligne, ou l'en ramène : le drapeau seul, sans aucun nuage derrière.
+#[cfg(any(target_os = "macos", windows))]
+pub(super) fn en_ligne(chemin: &Path, oui: bool) {
+    let (programme, signes) = if cfg!(windows) { ("attrib", ["-O", "+O"]) } else { ("/usr/bin/chflags", ["dump", "nodump"]) };
+    assert!(std::process::Command::new(programme).arg(signes[usize::from(oui)]).arg(chemin).status().unwrap().success());
+}
+
+/// Cette taille pour le système, presque rien sur le disque. Windows prend toute la place tant qu'on ne le lui dit pas.
+pub(super) fn creuser(chemin: &Path, octets: u64) {
+    if cfg!(windows) {
+        assert!(std::process::Command::new("fsutil").args(["sparse", "setflag"]).arg(chemin).status().unwrap().success());
+    }
+    fs::File::options().write(true).open(chemin).unwrap().set_len(octets).unwrap();
 }
 
 /// Un tube nommé : qui l'ouvre pour lire attend pour toujours que quelqu'un y écrive.

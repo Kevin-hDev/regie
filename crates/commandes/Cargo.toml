@@ -22,6 +22,10 @@ crc32fast.workspace = true
 [target.'cfg(target_os = "macos")'.dependencies]
 rustix.workspace = true
 
+# Le numéro d'un fichier, que la bibliothèque standard ne donne pas encore sous Windows. `walkdir` l'emploie déjà.
+[target.'cfg(windows)'.dependencies]
+winapi-util.workspace = true
+
 [dev-dependencies]
 tempfile = "=3.27.0"
 

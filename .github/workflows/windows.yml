@@ -74,13 +74,14 @@ jobs:
           for f in crates/appli/programmes/*.exe; do cp "$f" "$RUNNER_TEMP/livres/$(basename "$f" -x86_64-pc-windows-msvc.exe).exe"; done
           export PATH="$RUNNER_TEMP/livres:$PATH"
           cargo test --locked --workspace --no-fail-fast
-          cargo test --locked -p regie-appli vraie_corbeille -- --ignored
       # Avec une corbeille d'1 Mo : Windows efface d'ordinaire pour de bon ce qui n'y tient pas.
-      - name: Un fichier trop gros pour la corbeille
+      - name: La vraie corbeille, puis un fichier trop gros pour elle
         id: corbeille
         continue-on-error: true
         shell: pwsh
         run: |
+          cargo test --locked -p regie-appli vraie_corbeille -- --ignored
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $volume = (Get-Volume -DriveLetter ($env:TEMP[0])).UniqueId -replace '^.*(\{.+\}).*$', '$1'
           $cle = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\BitBucket\Volume\$volume"
           New-Item -Path $cle -Force | Out-Null

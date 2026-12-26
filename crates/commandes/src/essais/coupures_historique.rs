@@ -28,7 +28,7 @@ fn rien_de_perdu(banc: &Banc, attendus: &[&str]) {
 /// Le même banc, dans un autre dossier. Le refaire action par action attendrait le disque des centaines de fois.
 fn copie(modele: &Banc) -> Banc {
     let dossier = tempfile::tempdir().unwrap();
-    let (de, vers) = (modele.chemin(""), dunce::canonicalize(dossier.path()).unwrap());
+    let [de, vers] = [modele.dossier.path(), dossier.path()].map(|d| dunce::canonicalize(d).unwrap());
     for entree in walkdir::WalkDir::new(&de).min_depth(1).into_iter().map(Result::unwrap) {
         let place = vers.join(entree.path().strip_prefix(&de).unwrap());
         if entree.file_type().is_dir() {
@@ -39,7 +39,10 @@ fn copie(modele: &Banc) -> Banc {
     }
     let reglages = vers.join("ordi/reglages.json");
     let texte = fs::read_to_string(&reglages).unwrap();
-    fs::write(&reglages, texte.replace(de.to_str().unwrap().trim_end_matches('/'), vers.to_str().unwrap())).unwrap();
+    // Comme le fichier les écrit : les barres d'un chemin de Windows y sont doublées.
+    let [de, vers] = [&de, &vers].map(|d| serde_json::to_string(d).unwrap().trim_matches('"').to_owned());
+    assert!(texte.contains(&de));
+    fs::write(&reglages, texte.replace(&de, &vers)).unwrap();
     let regie = ouvrir(dossier.path(), "ordi");
     let banc = Banc { dossier, regie };
     banc.ok(json!({ "type": "demarrage" }));
@@ -56,7 +59,9 @@ fn aller_retour(geste: impl Fn(&Banc, &Id), attendus: &[&str]) {
         pas.push(couper(|| (copie(&modele), json!({ "type": sens, "action": null })), etat, |banc, _| rien_de_perdu(banc, attendus)));
         basculer(&modele, sens);
     }
-    assert!(pas.iter().all(|pas| *pas >= 6), "trop peu de pas coupés : {pas:?}");
+    // Windows n'a pas de troisième pas par écriture, celui qui rend le nom durable.
+    let moins = if cfg!(windows) { 4 } else { 6 };
+    assert!(pas.iter().all(|pas| *pas >= moins), "trop peu de pas coupés : {pas:?}");
 }
 
 #[test]

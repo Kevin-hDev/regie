@@ -99,7 +99,8 @@ fn coupee_en_fondant_deux_recritures_tout_s_annule_encore() {
         }
         ratees += 1;
     }
-    assert!(ratees >= 5, "trop peu de coupures : {ratees}");
+    // Windows n'a pas de troisième pas par écriture, celui qui rend le nom durable.
+    assert!(ratees >= if cfg!(windows) { 4 } else { 5 }, "trop peu de coupures : {ratees}");
 }
 
 #[test]

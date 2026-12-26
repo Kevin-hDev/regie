@@ -23,7 +23,7 @@ fn ouvrir_zip(banc: &Banc, zip: &str, vers: &str) -> std::collections::BTreeMap<
     } else {
         assert!(Command::new("tar").arg("-xf").arg(&zip).arg("-C").arg(&vers).status().unwrap().success());
     }
-    let relatif = |c: PathBuf| crate::reconnaitre::compose(c.strip_prefix(&vers).unwrap().to_str().unwrap()).into_owned();
+    let relatif = |c: PathBuf| crate::reconnaitre::compose(&c.strip_prefix(&vers).unwrap().to_str().unwrap().replace('\\', "/")).into_owned();
     walkdir::WalkDir::new(&vers).into_iter().map(Result::unwrap).filter(|e| e.file_type().is_file()).map(|e| (relatif(e.path().to_owned()), fs::read_to_string(e.path()).unwrap())).collect()
 }
 

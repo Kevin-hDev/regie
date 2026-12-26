@@ -111,9 +111,8 @@ fn relever_tout(liste: &[(Id, String)], racines: &mut Racines, incompletes: &mut
                 noter(incompletes, nom_source);
                 continue;
             };
-            // Deux sources qui se recouvrent, ou deux noms du même fichier : un seul fichier. Copie hors Unix seulement.
-            #[allow(clippy::clone_on_copy)]
-            if !deja.insert(identite.clone()) {
+            // Deux sources qui se recouvrent, ou deux noms du même fichier : un seul fichier.
+            if !deja.insert(identite) {
                 continue;
             }
             if vus.len() == ENTREES_MAX {

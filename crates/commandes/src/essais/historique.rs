@@ -207,8 +207,7 @@ fn les_entrees_trop_grosses_ne_se_lisent_pas_dossier_apres_dossier() {
     for id in &ids {
         for rang in 0..9 {
             forger(&banc, &format!("{id}/zz{rang}"), &format!("zz{rang}"), json!([]));
-            // Creux : 500 Mo pour le système, rien sur le disque.
-            fs::OpenOptions::new().write(true).open(dossier(&banc, id).join(format!("zz{rang}.json"))).unwrap().set_len(500 << 20).unwrap();
+            super::fabrique::creuser(&dossier(&banc, id).join(format!("zz{rang}.json")), 500 << 20);
         }
     }
     let debut = std::time::Instant::now();
