@@ -1,5 +1,6 @@
 //! Entrer dans l'exemple, s'en servir, en sortir : l'atelier de l'utilisateur n'en sait rien.
 use super::fabrique::chemin_de;
+#[cfg(unix)]
 use super::plateau::{ffmpeg_sans_fin, vivant};
 use super::*;
 use crate::sources::PENDANT;

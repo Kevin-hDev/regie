@@ -8,6 +8,15 @@ travail=$(cd "$1" && pwd)
 shift
 voulues=" $* "
 
+# Une source déjà ouverte n'est pas rouverte, ni refabriquée : avec d'autres versions, c'est l'ancienne qui serait livrée.
+for f in sources.txt fabriquer.sh; do
+	if [ -f "$travail/$f" ] && ! cmp -s "$ici/$f" "$travail/$f"; then
+		echo "$f a changé depuis que ce dossier de travail a servi : donne-en un neuf." >&2
+		exit 1
+	fi
+	cp "$ici/$f" "$travail/$f"
+done
+
 ouvrir() { # archive dossier
 	mkdir -p "$2"
 	case "$1" in

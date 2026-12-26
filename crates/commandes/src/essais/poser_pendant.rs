@@ -1,6 +1,8 @@
 //! Critère 3 : ce qui change, se ferme ou se coupe pendant une pose. Ni fichier sans fiche, ni fiche fausse, ni version abîmée.
+#[cfg(unix)]
 use super::fabrique::attendre;
 use super::historique::{actions, basculer};
+#[cfg(unix)]
 use super::plateau::{ffmpeg_retenu, vivant};
 use super::poser::{a, regle, DEPART, FINALE};
 use super::*;
@@ -9,6 +11,7 @@ use crate::pose::Pose;
 use regie_formats::{CodeErreur, EtatPose, EtatTravail, Role, Travail};
 
 /// Une pose arrêtée au milieu de son travail, prête à repartir quand `bloque` s'en va.
+#[cfg(unix)]
 struct EnRoute {
     banc: Banc,
     id: Id,
@@ -18,6 +21,7 @@ struct EnRoute {
     _faux: TempDir,
 }
 
+#[cfg(unix)]
 impl EnRoute {
     fn partie() -> Self {
         let faux = tempfile::tempdir().unwrap();
@@ -48,6 +52,7 @@ impl EnRoute {
     }
 }
 
+#[cfg(unix)]
 #[test]
 fn la_fiche_change_pendant_la_pose() {
     let route = EnRoute::partie();
@@ -67,6 +72,7 @@ fn la_fiche_change_pendant_la_pose() {
     assert_eq!(banc.pose(), EtatPose::AJour);
 }
 
+#[cfg(unix)]
 #[test]
 fn la_video_change_pendant_la_pose() {
     let route = EnRoute::partie();
@@ -87,6 +93,7 @@ fn la_video_change_juste_avant_l_ecriture() {
     assert!(banc.fiche(&id).fabriques.is_empty());
 }
 
+#[cfg(unix)]
 #[test]
 fn la_video_s_en_va_pendant_la_pose() {
     let route = EnRoute::partie();
@@ -94,6 +101,7 @@ fn la_video_s_en_va_pendant_la_pose() {
     route.echoue("Cette vidéo n'est plus là. Reviens à la liste.");
 }
 
+#[cfg(unix)]
 #[test]
 fn l_atelier_change_pendant_la_pose() {
     let route = EnRoute::partie();
@@ -106,6 +114,7 @@ fn l_atelier_change_pendant_la_pose() {
     assert!(route.banc.fiche(&route.id).fabriques.is_empty());
 }
 
+#[cfg(unix)]
 #[test]
 fn regie_se_ferme_pendant_la_pose() {
     let mut route = EnRoute::partie();

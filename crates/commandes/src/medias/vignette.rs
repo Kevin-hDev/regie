@@ -44,12 +44,23 @@ pub(crate) fn de_la_famille_mp4(chemin: &Path) -> io::Result<bool> {
     Ok(tete.ends_with(b"ftyp"))
 }
 
-/// À poser avant le fichier. FFmpeg prend un JPEG pour le début d'une série d'images, qu'il n'a pas le droit d'ouvrir : on le lui nomme.
-/// Un fichier qui ne s'ouvre pas, c'est FFmpeg qui le dira.
+/// À poser avant le fichier. FFmpeg prend un JPEG, ou une image nommée « photo {1}.png », pour une série d'images, qu'il n'a pas
+/// le droit d'ouvrir : on lui nomme le format. Un fichier qui ne s'ouvre pas, c'est FFmpeg qui le dira.
 pub(crate) fn lecteur(chemin: &Path) -> &'static [&'static str] {
-    let mut tete = [0; 3];
-    let jpeg = File::open(chemin).and_then(|mut f| f.read_exact(&mut tete)).is_ok() && tete == [0xff, 0xd8, 0xff];
-    if jpeg { &["-f", "jpeg_pipe"] } else { &[] }
+    let mut tete = Vec::new();
+    if File::open(chemin).and_then(|f| f.take(21).read_to_end(&mut tete)).is_err() {
+        return &[];
+    }
+    match tete.as_slice() {
+        [0xff, 0xd8, 0xff, ..] => &["-f", "jpeg_pipe"],
+        [0x89, b'P', b'N', b'G', ..] => &["-f", "png_pipe"],
+        [b'I', b'I', 42, 0, ..] | [b'M', b'M', 0, 42, ..] => &["-f", "tiff_pipe"],
+        [b'B', b'M', ..] => &["-f", "bmp_pipe"],
+        // Animée : l'autre lecteur n'en ouvre aucune.
+        [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', b'V', b'P', b'8', b'X', _, _, _, _, drapeaux, ..] if drapeaux & 2 != 0 => &["-f", "webp_anim"],
+        [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', ..] => &["-f", "webp_pipe"],
+        _ => &[],
+    }
 }
 
 #[derive(Default)]

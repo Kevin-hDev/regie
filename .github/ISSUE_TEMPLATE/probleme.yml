@@ -34,4 +34,4 @@ body:
     id: journal
     attributes:
       label: Le journal
-      description: Dans les Réglages, « Montrer le journal ». Glisse le fichier ici. Il ne contient ni nom de fichier, ni texte à toi.
+      description: Dans les Réglages, « Montrer le journal ». Glisse le fichier ici ; si GitHub le refuse, colle ses dernières lignes. Il ne contient ni nom de fichier, ni texte à toi.

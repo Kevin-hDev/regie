@@ -1,6 +1,9 @@
 //! La boîte à outils vue des écrans : ce qui est fabriqué, où, et ce qui ne bouge pas.
+#[cfg(unix)]
 use super::fabrique::attendre;
-use super::plateau::{fabriquer, ffmpeg_retenu, ffmpeg_sans_fin, ffmpeg_sans_place, programmes, vivant};
+use super::plateau::{fabriquer, programmes};
+#[cfg(unix)]
+use super::plateau::{ffmpeg_retenu, ffmpeg_sans_fin, ffmpeg_sans_place, vivant};
 use super::*;
 use regie_formats::{CodeErreur, EtatTravail, GenreTravail, Rangement, Transformation, Travail};
 use std::sync::atomic::AtomicBool;

@@ -159,7 +159,8 @@ fn sans_programme_l_extension_decide() {
     assert_eq!(banc.elements()[&id].mesures, None);
 }
 
-/// Un nom que Windows refuse, ou que FFmpeg lirait comme une suite d'images.
+/// Un nom que Windows refuse, ou que FFmpeg lirait comme une suite d'images. Windows ne laisse pas créer ces fichiers.
+#[cfg(unix)]
 #[test]
 fn le_nom_range_marche_partout_et_le_titre_reste_le_sien() {
     let banc = Banc::avec(programmes());

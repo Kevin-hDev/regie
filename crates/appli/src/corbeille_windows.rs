@@ -7,7 +7,7 @@ use windows::core::{implement, Ref, Result, HRESULT, HSTRING, PCWSTR};
 use windows::Win32::Foundation::E_ABORT;
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_APARTMENTTHREADED};
 use windows::Win32::UI::Shell::{
-    FileOperation, IFileOperation, IFileOperationProgressSink, IFileOperationProgressSink_Impl, IShellItem, SHCreateItemFromParsingName, FOFX_ADDUNDORECORD, FOFX_EARLYFAILURE, FOFX_RECYCLEONDELETE, FOF_NO_UI,
+    FileOperation, IFileOperation, IFileOperationProgressSink, IFileOperationProgressSink_Impl, IShellItem, SHCreateItemFromParsingName, FOFX_ADDUNDORECORD, FOFX_EARLYFAILURE, FOFX_RECYCLEONDELETE, FOF_NO_UI, FOF_WANTNUKEWARNING,
 };
 
 /// TSF_DELETE_RECYCLE_IF_POSSIBLE : sans lui, Windows effacerait pour de bon (clé USB, fichier trop gros pour la corbeille).
@@ -62,7 +62,8 @@ fn jeter(fichier: &Path) -> std::result::Result<(), PanneCorbeille> {
     let pour_le_fil = suite.clone();
     // Un fil neuf par fichier : Windows veut y être réglé d'une façon que celui qui appelle ne garantit pas.
     let rendu = std::thread::Builder::new().spawn(move || dans_son_fil(&nom, pour_le_fil)).map_err(|_| PanneCorbeille::Refusee)?.join();
-    if suite.jete.load(Ordering::SeqCst) {
+    // Effacé pour de bon : seulement si l'utilisateur l'a accepté dans la question de Windows.
+    if suite.jete.load(Ordering::SeqCst) || matches!(rendu, Ok(Ok(()))) && !fichier.exists() {
         return Ok(());
     }
     // Le code seul : le message de Windows peut porter le chemin.
@@ -84,7 +85,8 @@ fn demander(nom: &HSTRING, suite: Suite) -> Result<()> {
     // SAFETY: des appels ordinaires à Windows, sur des objets qui vivent jusqu'à la fin de cette fonction.
     unsafe {
         let geste: IFileOperation = CoCreateInstance(&FileOperation, None, CLSCTX_ALL)?;
-        geste.SetOperationFlags(FOF_NO_UI | FOFX_ADDUNDORECORD | FOFX_RECYCLEONDELETE | FOFX_EARLYFAILURE)?;
+        // Rien à l'écran, sauf la question de Windows si un fichier allait être effacé malgré `PreDeleteItem`.
+        geste.SetOperationFlags(FOF_NO_UI | FOF_WANTNUKEWARNING | FOFX_ADDUNDORECORD | FOFX_RECYCLEONDELETE | FOFX_EARLYFAILURE)?;
         let element: IShellItem = SHCreateItemFromParsingName(nom, None)?;
         geste.DeleteItem(&element, &guet)?;
         geste.PerformOperations()
@@ -101,6 +103,21 @@ mod essais {
         assert!(std::fs::write(&fichier, "essai").is_ok());
         assert!(super::jeter(&fichier).is_ok());
         assert!(!fichier.exists());
+    }
+
+    /// À lancer avec une corbeille réglée à 1 Mo : `windows.yml` le fait.
+    #[test]
+    #[ignore = "demande une corbeille réglée à 1 Mo"]
+    fn un_fichier_trop_gros_pour_la_corbeille_reste_a_sa_place() {
+        let fichier = std::env::temp_dir().join(format!("regie-essai-trop-gros-{}.bin", std::process::id()));
+        assert!(std::fs::write(&fichier, vec![1; 8 * 1024 * 1024]).is_ok());
+        let (envoi, retour) = std::sync::mpsc::channel();
+        let pour_le_fil = fichier.clone();
+        std::thread::spawn(move || envoi.send(super::jeter(&pour_le_fil).is_ok()));
+        // Sans réponse : Windows pose sa question, et personne ne répond.
+        let rendu = retour.recv_timeout(std::time::Duration::from_secs(20));
+        println!("jeté : {rendu:?}, encore là : {}", fichier.exists());
+        assert!(rendu != Ok(true) && fichier.exists());
     }
 
     #[test]

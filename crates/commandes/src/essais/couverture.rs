@@ -1,4 +1,5 @@
 //! La couverture d'après chaque départ, chaque format et chaque sens de photo, relue point par point.
+#[cfg(unix)]
 use super::fabrique::tube;
 use super::plateau::FFMPEG;
 use super::studio::Studio;

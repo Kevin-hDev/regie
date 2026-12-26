@@ -38,6 +38,23 @@ fn chemin_absolu() {
     refuse_partout(&banc, &id, banc.chemin("secret.txt").to_str().unwrap(), CodeErreur::HorsLimites);
 }
 
+/// Sous Windows, un tel chemin s'écrit autrement que sa source.
+#[test]
+fn un_chemin_tres_long_reste_dans_sa_source() {
+    let banc = Banc::pret();
+    let relatif = ["a", "b", "c", "d"].map(|lettre| lettre.repeat(80)).join("/");
+    fs::create_dir_all(banc.chemin("videos").join(&relatif)).unwrap();
+    fs::write(banc.chemin("videos").join(&relatif).join("s.txt"), "x").unwrap();
+    assert!(crate::chemins::resoudre(&banc.chemin("videos"), &format!("{relatif}/s.txt")).is_ok_and(|reel| reel.is_file()));
+}
+
+#[test]
+fn un_disque_reseau_s_ecrit_comme_l_explorateur_le_veut() {
+    let ecrit = |chemin: &str| crate::chemins::pour_le_systeme(chemin.into()).to_str().unwrap().to_owned();
+    assert_eq!(ecrit(r"\\?\UNC\serveur\films\a.mp4"), r"\\serveur\films\a.mp4");
+    assert_eq!(ecrit(r"C:\films\a.mp4"), r"C:\films\a.mp4");
+}
+
 #[cfg(unix)]
 #[test]
 fn lien_symbolique_qui_sort() {

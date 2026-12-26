@@ -3,6 +3,7 @@
 use super::proteges::{cites, identite, Proteges};
 use super::{PanneCorbeille, Trouve};
 use crate::atelier::Atelier;
+use crate::chemins::pour_le_systeme;
 use crate::erreurs::{fichier_introuvable, refus};
 use crate::etat::Racines;
 use crate::sources::{dans_le_nuage, Trace};
@@ -69,7 +70,7 @@ fn un(regie: &Regie, racine: &Path, cible: &Cible, sur_disque: &Proteges, racine
     if autres.is_some_and(|autres| !reste_un_exemplaire(regie, &autres, &reel)) {
         return Err(refus(CodeErreur::DemandeInvalide, "C'est le dernier exemplaire : Régie le garde."));
     }
-    corbeille(&reel).map_err(|panne| match panne {
+    corbeille(&pour_le_systeme(reel)).map_err(|panne| match panne {
         PanneCorbeille::Absente => refus(CodeErreur::Disque, "Ce disque n'a pas de corbeille. Montre le fichier dans son dossier pour l'effacer toi-même."),
         PanneCorbeille::Refusee => refus(CodeErreur::Disque, "L'ordinateur a refusé de jeter ce fichier. Vérifie qu'il n'est pas ouvert ailleurs, puis recommence."),
     })?;

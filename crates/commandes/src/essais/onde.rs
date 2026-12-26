@@ -1,10 +1,12 @@
 //! L'onde d'un son : juste, lue une seule fois, arrêtable, et sans rien garder du son en mémoire.
+#[cfg(unix)]
 use super::fabrique::attendre;
 use super::plateau::*;
 use super::*;
 use regie_formats::bornes::ONDE_BARRES;
 use regie_formats::{CodeErreur, EtatTravail};
 use std::process::Command;
+#[cfg(unix)]
 use std::time::{Duration, Instant};
 
 impl Banc {

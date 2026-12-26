@@ -202,7 +202,7 @@ impl Regie {
 
     /// Le chemin réel de ce que l'utilisateur veut montrer ou glisser dehors.
     pub fn montrable(&self, cible: &Cible) -> Result<PathBuf, Erreur> {
-        cibles::chemin(self, cible)
+        cibles::chemin(self, cible).map(chemins::pour_le_systeme)
     }
 
     /// Le chemin réel d'un fichier d'une vidéo.

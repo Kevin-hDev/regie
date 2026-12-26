@@ -28,10 +28,22 @@ pub(crate) fn resoudre_dans(racine: &Path, relatif: &str) -> Result<PathBuf, Err
         ErrorKind::NotFound | ErrorKind::NotADirectory => fichier_introuvable(),
         _ => disque(panne),
     })?;
-    if reel.starts_with(racine) {
+    // Sous Windows, un chemin très long garde l'écriture `\\?\` et sa racine, plus courte, l'a perdue : comparés tous deux avec elle.
+    #[allow(clippy::disallowed_methods)]
+    let brute = || racine.canonicalize().is_ok_and(|racine| reel.starts_with(racine));
+    if reel.starts_with(racine) || cfg!(windows) && brute() {
         Ok(reel)
     } else {
         Err(hors_limites())
+    }
+}
+
+/// Un chemin résolu, tel que l'Explorateur et la corbeille de Windows le comprennent : ils refusent l'écriture `\\?\UNC\`,
+/// que prend un fichier d'un disque réseau une fois résolu.
+pub(crate) fn pour_le_systeme(reel: PathBuf) -> PathBuf {
+    match reel.to_str().and_then(|chemin| chemin.strip_prefix(r"\\?\UNC\")) {
+        Some(reste) => PathBuf::from(format!(r"\\{reste}")),
+        None => reel,
     }
 }
 

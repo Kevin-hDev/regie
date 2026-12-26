@@ -56,13 +56,17 @@ Ouvre une [demande sur GitHub](https://github.com/Kevin-hDev/regie/issues). Join
 
 ## Le construire soi-même
 
-Il faut Rust, Node.js 22 ou plus récent, et trois programmes : `ffmpeg`, `ffprobe` et `whisper-cli`. La recette `outils/programmes/fabriquer.sh` les fabrique ; son début dit ce qu'elle demande sur Mac et pour Windows. [Le fichier de GitHub](.github/workflows/windows.yml) montre la fabrication complète pour Windows.
+Il faut Rust, Node.js 22 ou plus récent, `tauri-cli` 2 et trois programmes livrés avec l'appli : `ffmpeg`, `ffprobe` et `whisper-cli`. La recette `outils/programmes/fabriquer.sh` les fabrique ; son début dit ce qu'elle demande sur Mac et pour Windows.
+
+Sur Mac, avec un dossier de travail neuf pour la recette :
 
 ```bash
 npm ci
-npm run build
-cargo build --release -p regie-appli
+outils/programmes/fabriquer.sh ~/regie-programmes
+outils/livrer-mac.sh
 ```
+
+L'installateur arrive dans `target/release/bundle/dmg`. Pour Windows, suis [le fichier de GitHub](.github/workflows/windows.yml), qui montre la fabrication complète.
 
 L'organisation du code et ses raisons sont dans [docs/architecture.md](docs/architecture.md).
 

@@ -1,8 +1,10 @@
 //! Copies de lecture, arrêts et fermeture : rien ne tourne ni ne traîne après.
+#[cfg(unix)]
 use super::fabrique::attendre;
 use super::plateau::*;
 use super::*;
 use regie_formats::{CodeErreur, EtatTravail, Evenement, GenreTravail};
+#[cfg(unix)]
 use std::time::{Duration, Instant};
 
 fn adresse(etat: EtatTravail) -> String {

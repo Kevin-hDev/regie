@@ -29,9 +29,23 @@ fn chaque_format_accepte_s_ouvre() {
     faits.extend(["ogg", "opus"].map(|e| (format!("voix.{e}"), format!("{SON} -ar 48000 -c:a flac -f ogg"))));
     faits.extend(["jpg", "jpeg", "png", "gif", "tif", "tiff", "bmp"].map(|e| (format!("photo.{e}"), format!("{IMAGE} -frames:v 1"))));
     faits.push(("animee.png".into(), format!("{IMAGE} -f apng")));
-    for (nom, arguments) in faits {
-        let chemin = dossier.path().join(&nom);
-        fabriquer(&chemin, &arguments);
+    let mut chemins: Vec<(String, std::path::PathBuf)> = faits
+        .into_iter()
+        .map(|(nom, arguments)| {
+            let chemin = dossier.path().join(&nom);
+            fabriquer(&chemin, &arguments);
+            (nom, chemin)
+        })
+        .collect();
+    // Des noms que FFmpeg prend pour une série d'images.
+    for extension in ["jpg", "png", "gif", "tif", "bmp"] {
+        for nom in ["photo {1}", "rendu%02d"].map(|n| format!("{n}.{extension}")) {
+            let chemin = dossier.path().join(&nom);
+            fs::copy(dossier.path().join(format!("photo.{extension}")), &chemin).unwrap();
+            chemins.push((nom, chemin));
+        }
+    }
+    for (nom, chemin) in chemins {
         assert!(ouvrir_avec_ffmpeg(&chemin).is_some(), "{nom}");
         assert!(mesurer(&programmes(), &chemin, &AtomicBool::new(false)).is_ok(), "{nom}");
         assert!(nom.starts_with("voix") || taille_vue(&programmes(), &chemin, &AtomicBool::new(false)).is_ok_and(|vue| vue == (64, 64)), "{nom}");
