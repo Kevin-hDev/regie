@@ -10,6 +10,7 @@ mod ecritures;
 mod interrupteur;
 mod lectures;
 mod lots;
+mod metricool;
 mod reprises;
 
 use super::*;

@@ -14,7 +14,7 @@ Les heures s'écrivent en heure universelle, avec un Z à la fin. 18 h à Paris 
 
 ## Confirmer ce qui est sorti
 
-Quand l'heure est passée, Régie ne sait pas si la vidéo est vraiment en ligne. Tu vérifies là où tu peux : l'outil qui a programmé la sortie, ou la page du compte. Puis tu le notes avec les liens :
+Quand l'heure est passée, Régie ne sait pas si la vidéo est vraiment en ligne. Si l'utilisateur a connecté Metricool, `lire_metricool` règle d'un coup ce qui est passé par lui : le guide `chiffres` dit comment. Sinon tu vérifies là où tu peux : l'outil qui a programmé la sortie, ou la page du compte. Puis tu le notes avec les liens :
 
 ```json
 { "type": "constater", "video": "a1", "le": "2026-02-03T17:00:00Z", "liens": { "tiktok": "https://www.tiktok.com/@moi/video/1", "instagram": "" } }

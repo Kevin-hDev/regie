@@ -42,6 +42,7 @@ fn les_ecrans_recoivent_les_memes_limites() {
         ("OUBLIE_JOURS", bornes::OUBLIE_JOURS as usize),
         ("OUBLIE_OCTETS_MIN", bornes::OUBLIE_OCTETS_MIN as usize),
         ("OUTILS_FICHIERS", bornes::OUTILS_FICHIERS),
+        ("METRICOOL_RELU_S", bornes::METRICOOL_RELU_S as usize),
         ("PARTIES_MAX", bornes::PARTIES_MAX),
         ("PHRASE_CARACTERES", bornes::PHRASE_CARACTERES),
         ("PISTES_MAX", bornes::PISTES_MAX),

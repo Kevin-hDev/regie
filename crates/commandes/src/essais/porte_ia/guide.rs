@@ -27,7 +27,7 @@ fn chaque_action_montree_passe_le_vrai_controle() {
 fn chaque_mot_de_code_nomme_un_outil_une_action_ou_un_champ() {
     let outils = include_str!("../../../../ia/src/outils.json");
     let formes = texte(Some(Actions));
-    let lectures = concat!(include_str!("../../porte_ia/lectures.rs"), include_str!("../../porte_ia/lots.rs"));
+    let lectures = concat!(include_str!("../../porte_ia/lectures.rs"), include_str!("../../porte_ia/lots.rs"), include_str!("../../metricool/vue.rs"));
     for texte in SUJETS.map(texte) {
         let hors_blocs: String = texte.split("```").step_by(2).collect();
         for mot in hors_blocs.split('`').skip(1).step_by(2).filter(|mot| mot.chars().all(|c| c.is_ascii_lowercase() || c == '_')) {

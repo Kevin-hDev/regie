@@ -5,14 +5,12 @@ import { tourne } from '../../donnees/relecture.ts';
 import { useAction } from '../../donnees/useAction.ts';
 import { useAnnulation } from '../../donnees/useAnnulation.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
+import { METRICOOL_RELU_S } from '../../plateforme/contrat/bornes.ts';
 import type { Erreur } from '../../plateforme/contrat/Erreur.ts';
 import type { GenreTravail } from '../../plateforme/contrat/GenreTravail.ts';
 import type { Id } from '../../plateforme/contrat/Id.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
 import * as T from '../../textes/metricool.ts';
-
-/** Metricool ne met ses chiffres à jour qu'une fois par jour ; les dates prévues, elles, bougent dans la journée. */
-const ANCIENNE_MS = 6 * 3_600_000;
 
 export function useMetricool() {
 	const { agir: agirLecture, enCours: lectureDemandee } = useAction();
@@ -40,7 +38,7 @@ export function useMetricool() {
 
 	// Une fois par visite : en panne, elle ne se relance pas toute seule.
 	const demandee = useRef(false);
-	const aRelire = travaux !== undefined && !enLecture && !enConnexion && vu?.connecte === true && (vu.lu_le === null || Date.now() - Date.parse(vu.lu_le) > ANCIENNE_MS);
+	const aRelire = travaux !== undefined && !enLecture && !enConnexion && vu?.connecte === true && (vu.lu_le === null || Date.now() - Date.parse(vu.lu_le) > METRICOOL_RELU_S * 1000);
 	useEffect(() => {
 		if (!aRelire || demandee.current) return;
 		demandee.current = true;

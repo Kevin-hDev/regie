@@ -186,8 +186,9 @@ pub(super) fn idees(regie: &Regie) -> Result<Value, Erreur> {
 
 pub(super) fn chiffres(regie: &Regie) -> Result<Value, Erreur> {
     let Reponse::Chiffres(lignes) = regie.agir(Action::Chiffres {})? else { return Err(imprevue()) };
+    let Reponse::Metricool(metricool) = regie.agir(Action::Metricool {})? else { return Err(imprevue()) };
     let sorties = lignes.iter().map(|l| json!({ "video": l.video, "reseau": l.reseau, "sortie_le": l.sortie_le, "dernier_le": l.dernier.as_ref().map(|d| &d.le), "chiffres": l.chiffres, "releves": l.releves }));
-    Ok(json!({ "sorties": sorties.collect::<Vec<_>>() }))
+    Ok(json!({ "sorties": sorties.collect::<Vec<_>>(), "metricool": { "connecte": metricool.connecte, "lu_le": metricool.lu_le } }))
 }
 
 pub(super) fn chercher(regie: &Regie, texte: String) -> Result<Value, Erreur> {

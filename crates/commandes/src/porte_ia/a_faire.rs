@@ -2,6 +2,7 @@
 use super::lectures::{imprevue, manque};
 use crate::horloge::instant;
 use crate::Regie;
+use regie_formats::bornes::METRICOOL_RELU_S;
 use regie_formats::{Action, Erreur, Etape, EtatFichier, Exigence, GuideIa, Id, LigneChiffres, OrigineAutomation, Question, Reponse, VideoVue};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashSet};
@@ -41,6 +42,13 @@ impl<'a> Liste<'a> {
         let montrees: Vec<Value> = ids.iter().take(MONTREES).map(|id| json!({ "video": id, "titre": self.titres.get(id) })).collect();
         self.lignes.push(json!({ "quoi": quoi, "guide": guide, "combien": ids.len(), "videos": montrees }));
     }
+
+    /// Ce qui ne se rattache à aucune vidéo.
+    fn compter(&mut self, quoi: &str, guide: GuideIa, combien: usize) {
+        if combien > 0 {
+            self.lignes.push(json!({ "quoi": quoi, "guide": guide, "combien": combien }));
+        }
+    }
 }
 
 fn depuis(date: &str, maintenant: SystemTime) -> Option<Duration> {
@@ -74,8 +82,14 @@ pub(super) fn lire(regie: &Regie) -> Result<Value, Erreur> {
     let Reponse::Questions(questions) = regie.agir(Action::Questions {})? else { return Err(imprevue()) };
     let Reponse::Idees(idees) = regie.agir(Action::Idees {})? else { return Err(imprevue()) };
     let Reponse::Automations(automations) = regie.agir(Action::Automations {})? else { return Err(imprevue()) };
+    let Reponse::Metricool(metricool) = regie.agir(Action::Metricool {})? else { return Err(imprevue()) };
     let maintenant = SystemTime::now();
     let mut liste = Liste { titres: videos.iter().map(|v| (&v.id, v.titre.as_str())).collect(), lignes: Vec::new() };
+    // En tête : relu, il règle seul une partie de la suite, comme les sorties à confirmer.
+    let vieux = metricool.lu_le.as_deref().is_none_or(|le| depuis(le, maintenant).is_some_and(|age| age.as_secs() >= METRICOOL_RELU_S));
+    liste.compter("Metricool à relire", GuideIa::Chiffres, usize::from(metricool.connecte && vieux));
+    liste.compter("Publications de Metricool à relier à leur vidéo", GuideIa::Chiffres, metricool.a_relier.len());
+    liste.compter("Publications que Metricool n'a pas pu publier", GuideIa::Chiffres, metricool.pas_parties.len());
     let mut qui = |quoi: &str, guide: GuideIa, garder: &dyn Fn(&VideoVue) -> bool| liste.ajouter(quoi, guide, videos.iter().filter(|v| garder(v)).map(|v| &v.id));
 
     qui("Retours de l'utilisateur à traiter", GuideIa::Avancer, &|v| v.retours_ouverts > 0 && !matches!(v.etape, Etape::Publiee | Etape::Abandonnee));
@@ -90,15 +104,10 @@ pub(super) fn lire(regie: &Regie) -> Result<Value, Erreur> {
     let mut vues = HashSet::new();
     let a_lire = chiffres.iter().filter(|l| a_relever(l, maintenant)).map(|l| &l.video).filter(|video| vues.insert(*video));
     liste.ajouter("Chiffres à relever", GuideIa::Chiffres, a_lire);
-    let neuves = idees.iter().filter(|i| i.videos.is_empty()).count();
-    if neuves > 0 {
-        liste.lignes.push(json!({ "quoi": "Idées et accroches encore sans vidéo", "guide": GuideIa::Idees, "combien": neuves }));
-    }
+    liste.compter("Idées et accroches encore sans vidéo", GuideIa::Idees, idees.iter().filter(|i| i.videos.is_empty()).count());
     // Celles que Régie lit elle-même se tiennent à jour sans l'IA.
     let vieilles = automations.liste.iter().filter(|a| matches!(&a.origine, OrigineAutomation::Notee { le, .. } if depuis(le, maintenant).is_some_and(|age| age >= AUTOMATION_VERIFIEE_TOUS_LES))).count();
-    if vieilles > 0 {
-        liste.lignes.push(json!({ "quoi": "Automations à vérifier dans leur outil", "guide": GuideIa::Automations, "combien": vieilles }));
-    }
+    liste.compter("Automations à vérifier dans leur outil", GuideIa::Automations, vieilles);
 
     let (attendent, repondues): (Vec<&Question>, Vec<&Question>) = questions.iter().partition(|q| q.attend());
     let montrer = |questions: &[&Question]| questions.iter().take(QUESTIONS_MONTREES).map(|q| question(q)).collect::<Vec<_>>();

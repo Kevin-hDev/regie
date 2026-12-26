@@ -2,11 +2,11 @@
 use super::*;
 use regie_formats::{Evenement, Question, Reponse};
 
-fn liste(porte: &Porte) -> Value {
+pub(super) fn liste(porte: &Porte) -> Value {
     porte.lire(json!({ "type": "a_faire" }))
 }
 
-fn ligne<'a>(liste: &'a Value, quoi: &str) -> Option<&'a Value> {
+pub(super) fn ligne<'a>(liste: &'a Value, quoi: &str) -> Option<&'a Value> {
     liste["a_faire"].as_array().unwrap().iter().find(|l| l["quoi"].as_str().unwrap().contains(quoi))
 }
 

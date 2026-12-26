@@ -130,7 +130,7 @@ couvertures/<video>/<empreinte>.jpg    les 10 dernières images fabriquées pour
 .verrou
 ```
 
-L'ordinateur, dans `Lieux::donnees` : `reglages.json` (emplacement de l'atelier et des sources), `cache/` (5 Go au plus, les plus anciens retirés d'abord), `journal.jsonl` (5 Mo au plus), `porte.json` (où frapper et avec quel jeton ; seulement pendant que la porte des IA est ouverte), `modeles/` (celui qui écoute les paroles, 1,6 Go, hors du cache : *il serait à reprendre sans prévenir*), `fewchat.json` (l'adresse et la copie de ce que Régie y a lu ; sa présence veut dire « connecté »), `intention-<atelier>.json` (ce qu'on est en train d'écrire, relu après une coupure ; gardé hors de l'atelier pour qu'un autre ordinateur ne le rejoue pas).
+L'ordinateur, dans `Lieux::donnees` : `reglages.json` (emplacement de l'atelier et des sources), `cache/` (5 Go au plus, les plus anciens retirés d'abord), `journal.jsonl` (5 Mo au plus), `porte.json` (où frapper et avec quel jeton ; seulement pendant que la porte des IA est ouverte), `modeles/` (celui qui écoute les paroles, 1,6 Go, hors du cache : *il serait à reprendre sans prévenir*), `fewchat.json` (l'adresse et la copie de ce que Régie y a lu ; sa présence veut dire « connecté »), `metricool.json` (la copie de ce que Régie y a lu, et à quelle vidéo chaque publication est reliée ; même règle), `intention-<atelier>.json` (ce qu'on est en train d'écrire, relu après une coupure ; gardé hors de l'atelier pour qu'un autre ordinateur ne le rejoue pas).
 
 L'exemple, dans `Lieux::donnees` lui aussi :
 
@@ -260,6 +260,21 @@ Une automation répond en message privé à qui commente un mot. Elle vit dans u
 - **La clé, mot de passe ou connexion, va dans le trousseau du système** (`Coffre`, tenu par l'appli : Trousseau d'accès sur Mac, Gestionnaire d'informations d'identification sous Windows). Elle n'est ni dans un fichier, ni dans le journal, ni dans une réponse. Sans trousseau, la connexion n'est pas proposée. *Limite connue : un programme lancé dans la session de l'utilisateur, l'outil d'une IA compris, peut la demander au trousseau comme Régie le fait. L'écran le dit.*
 - **Se connecter et se déconnecter restent à l'utilisateur** : la porte des IA refuse ces deux actions. Relire est permis.
 - **Relue à l'ouverture de la page** si la copie a plus d'un jour. *Fewchat se lit une page par automation, et chacune lui fait interroger Instagram sur le quota de ses envois.*
+
+## Metricool
+
+Metricool programme des publications et garde leurs chiffres. Régie le lit pour remplir les dates prévues, les liens et les chiffres (`metricool/`). Elle n'y écrit rien.
+
+- **Deux façons, au choix de l'utilisateur** : Régie le lit elle-même, ou une IA qui a déjà un accès le lit et note le résultat avec les actions ordinaires (`planifier`, `constater`, `noter_chiffres`).
+- **La lecture seule est tenue par Metricool, pas par nous** : Régie ne demande que le droit `mcp:read`, et refuse une connexion qui en donnerait un autre. *Un bogue de Régie ne peut donc pas publier.*
+- **L'accord se donne dans le navigateur de l'utilisateur** (`autorisation.rs`, `retour.rs`) : il y est déjà connecté, et Régie ne voit jamais son mot de passe. La réponse revient sur `127.0.0.1`, à un port ouvert le temps de la réponse ; une réponse qui ne porte pas le bon numéro est refusée.
+- **Les clés vont dans le trousseau du système**, comme celle de Fewchat, avec la même limite. Sans trousseau, la connexion n'est pas proposée.
+- **La fiche de la vidéo fait foi** (`rapprochement.rs`, `report.rs`). Une publication se relie seule quand son lien est déjà dans une fiche, ou quand son texte n'appartient qu'à une vidéo. Sinon Régie propose ou demande. *Les chiffres d'une vidéo posés sur une autre se verraient trop tard.* Une publication déjà reliée ne se relie plus jamais seule : ce que l'utilisateur défait reste défait.
+- **Une date corrigée dans Régie reste**, tant que celle de Metricool ne bouge pas.
+- **Une vidéo dont toutes les sorties prévues sont en ligne passe seule dans « En ligne »**, et l'historique l'annule. *L'utilisateur l'aurait fait à la main pour chacune.*
+- **Un chiffre que Metricool ne donne pas reste « pas noté »**. Ses chiffres couvrent Instagram, TikTok et YouTube, avec environ un jour de retard.
+- **Relu à l'ouverture du calendrier ou des chiffres** si la copie a plus de `METRICOOL_RELU_S`, une fois par visite.
+- **Se connecter et se déconnecter restent à l'utilisateur** : la porte des IA refuse ces deux actions. Relire, relier et mettre de côté sont permis.
 
 ## La porte des IA
 

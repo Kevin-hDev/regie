@@ -4,7 +4,7 @@ use super::*;
 use regie_formats::bornes::{HISTORIQUES_VIDEOS, IA_ACTIONS_LOT};
 use regie_formats::{Auteur, EtatRetour, Reseau};
 
-fn agir(quoi: &str, actions: Vec<Value>) -> Value {
+pub(super) fn agir(quoi: &str, actions: Vec<Value>) -> Value {
     json!({ "type": "agir", "quoi": quoi, "actions": actions })
 }
 

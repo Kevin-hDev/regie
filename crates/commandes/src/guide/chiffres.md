@@ -2,7 +2,30 @@
 
 Tu relèves ce que chaque vidéo a fait sur chaque réseau, puis tu en tires ce qui aide à faire la suivante.
 
-## Relever
+## Avec Metricool
+
+Metricool programme des publications et garde leurs chiffres. `lire_chiffres` dit dans `metricool` si Régie le lit elle-même.
+
+Quand `connecte` est vrai, tu ne recopies rien :
+
+1. Tu lances `{ "type": "lire_metricool" }` avec `agir`. Régie note les dates prévues, les sorties, les liens et les chiffres des vidéos qu'elle reconnaît.
+2. `{ "type": "metricool" }` rend dans `a_relier` les publications dont elle ne connaît pas la vidéo. `video` porte sa proposition, ou `null`. Tu compares le texte et la date avec ceux de la vidéo.
+3. Tu relies celles dont tu es sûr, plusieurs d'un coup, avec le numéro que chacune porte dans `publication`. `null` met de côté une publication dont la vidéo n'est pas dans Régie :
+
+```json
+{ "type": "relier_publications", "choix": { "1204": "a1", "1180": null } }
+```
+
+4. Quand deux vidéos se ressemblent trop, tu poses la question, avec leurs titres comme réponses. Une mauvaise réponse mettrait les chiffres d'une vidéo sur une autre.
+5. `pas_parties` donne ce que Metricool n'a pas pu publier. Régie ne peut pas le relancer : tu le dis à l'utilisateur avec `poser_question`.
+
+Seul l'utilisateur connecte Metricool, à la page Calendrier ou à la page Chiffres. Si la lecture est refusée parce que la connexion est terminée, tu le lui dis de la même façon, et tu continues.
+
+Quand `connecte` est faux et que tu as toi-même accès à son Metricool, par un connecteur, c'est toi qui recopies : les dates prévues avec `planifier`, les sorties et leurs liens avec `constater`, les chiffres avec `noter_chiffres`. Tu n'y prends que les outils qui lisent, car programmer ou changer une publication touche son compte. Ses heures se convertissent en temps universel, et ses chiffres ont environ un jour de retard.
+
+## Relever ailleurs
+
+Metricool ne donne à Régie que les chiffres d'Instagram, de TikTok et de YouTube. Pour le reste, ou sans lui :
 
 1. `lire_chiffres` donne toutes les sorties, avec la date du dernier relevé.
 2. Tu lis les chiffres là où tu peux : un outil de mesure, ou la page de la vidéo. Le lien est dans `lire_video`.
