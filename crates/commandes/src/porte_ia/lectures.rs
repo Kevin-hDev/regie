@@ -1,12 +1,16 @@
-//! Ce qu'une IA lit de l'atelier. Chaque champ est choisi : ni adresse de média, ni dossier de l'ordinateur ne passe d'ici.
-use crate::erreurs::refus;
+//! Ce qu'une IA lit de l'atelier. Chaque champ est choisi : ni adresse de média, ni dossier de l'ordinateur, sauf celui que rend `dossier`.
+use crate::atelier::D_UNE_VIDEO;
+use crate::chemins::{morceau, Sorte};
+use crate::erreurs::{disque, refus};
 use crate::etapes::place;
 use crate::noms::raccourcir;
 use crate::reconnaitre::compose;
+use crate::videos::est_un_dossier;
 use crate::Regie;
 use regie_formats::bornes::{IA_LIGNE_OCTETS, IA_RETOURS_MAX, IA_VIDEOS_PAGE};
 use regie_formats::{Action, CodeErreur, Erreur, Etape, EtatRetour, Exigence, Fiche, FichierVu, Id, ListeEtapes, Manquant, Reponse, Retour, Role};
 use serde_json::{json, Value};
+use std::io::ErrorKind;
 
 const A_TRIER: &str = "À trier";
 const EN_LIGNE: &str = "En ligne";
@@ -88,6 +92,21 @@ pub(super) fn video(regie: &Regie, video: Id) -> Result<Value, Erreur> {
         "titre": vue.titre, "etape": nom_d_etape(&vue.etape, &listes), "manques": manques(&vue.manque), "fichiers": fichiers, "tronque": detail.tronque,
         "legendes": fiche.legendes, "retours": retours, "controle": controle, "sorties": sorties,
     }))
+}
+
+/// L'IA y dépose elle-même ce qu'elle fabrique : Régie n'y est pour rien, et ne peut pas l'annuler. `places` : ses sous-dossiers.
+pub(super) fn dossier(regie: &Regie, video: Id) -> Result<Value, Erreur> {
+    let mut etat = regie.etat()?;
+    let atelier = etat.atelier(&regie.lieux.donnees)?;
+    let fiche = atelier.video(&video)?.clone();
+    if !atelier.fiche.sources.iter().any(|s| s.id == fiche.source && est_un_dossier(&fiche, s)) {
+        // Le dossier autour est à toutes les vidéos : un film de plus y en serait une nouvelle.
+        return Err(refus(CodeErreur::DemandeInvalide, "Cette vidéo est un seul fichier, sans dossier à elle. Demande à l'utilisateur où ranger ce que tu fabriques."));
+    }
+    let dossier = etat.sources().fichier(&fiche, &fiche.dossier)?;
+    let places: Vec<&str> = D_UNE_VIDEO.into_iter().filter(|nom| morceau(&dossier, nom, Sorte::Dossier).is_ok_and(|p| p.is_dir())).collect();
+    let dossier = dossier.to_str().ok_or_else(|| disque(ErrorKind::InvalidData.into()))?;
+    Ok(json!({ "dossier": dossier, "places": places }))
 }
 
 pub(super) fn retours(regie: &Regie, video: Option<Id>) -> Result<Value, Erreur> {

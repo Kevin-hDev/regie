@@ -8,16 +8,18 @@ export const ELLE_PEUT = 'Elle peut';
 export const PEUT = [
 	'Lire tes vidéos : ce qui leur manque, leurs textes, leurs paroles, tes retours et leurs chiffres',
 	'Lire tes idées et tes erreurs à ne plus refaire, et chercher dans ta bibliothèque',
+	'Créer une vidéo et changer son étape',
+	"Savoir où est le dossier d'une vidéo, pour y ranger ce qu'elle fabrique",
 	'Répondre à un retour et le passer à fait',
 	'Écrire un script, une légende ou une idée',
 	'Noter des chiffres',
 	'Choisir la version à regarder',
 ];
-export const TES_NOTES_COMPRISES = "Dans le dossier d'une vidéo, elle lit tous les fichiers texte, tes notes comprises.";
+export const TES_NOTES_COMPRISES = "Dans le dossier d'une vidéo, elle lit tous les fichiers texte, tes notes comprises. Les fichiers qu'elle y dépose elle-même, Régie ne peut pas les annuler.";
 export const ELLE_NE_PEUT_PAS = 'Elle ne peut pas';
 export const NE_PEUT_PAS = [
-	'Supprimer quoi que ce soit',
-	'Publier, programmer ou envoyer au téléphone',
+	'Supprimer quoi que ce soit dans Régie',
+	'Publier, programmer, dire une vidéo en ligne ou envoyer au téléphone',
 	'Changer tes réglages ou tes dossiers',
 	'Lancer un programme',
 ];

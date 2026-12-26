@@ -104,7 +104,7 @@ fn aucune_action_hors_du_tableau_ne_se_demande_par_la_porte() {
     let avant = photo();
     // Tous les champs que les actions connaissent, puis aucun : celui de trop n'est pas ce qui les fait refuser.
     let champs = json!({ "video": id, "videos": [id], "etape": { "type": "publiee" }, "titre": "Pris", "action": null, "ouverte": false, "texte": "x", "source": "s", "lieu": "/", "role": "script", "chemin": null });
-    let permises = ["lire_texte", "ecrire_legende", "noter_chiffres"];
+    let permises = ["lire_texte", "creer_video", "ecrire_legende", "noter_chiffres"];
     for nom in &actions {
         for mut demande in [champs.clone(), json!({}), json!({ "video": id }), json!({ "action": null })] {
             demande["type"] = (*nom).into();

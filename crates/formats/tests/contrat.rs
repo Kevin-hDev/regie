@@ -246,12 +246,12 @@ fn une_demande_inconnue_ou_tordue_est_refusee() {
     }
 }
 
-/// Trois noms sont communs aux deux listes ; aucune autre action n'est à la portée d'une IA.
+/// Quatre noms sont communs aux deux listes ; aucune autre action n'est à la portée d'une IA.
 #[test]
 fn une_ia_ne_peut_demander_que_ce_qui_est_dans_sa_liste() {
     let connue = |nom: &str| !from_value::<DemandeIa>(json!({ "type": nom })).is_err_and(|e| e.to_string().contains("unknown variant"));
     let permises: Vec<String> = noms(&Action::decl(&Config::new())).into_iter().filter(|nom| connue(nom)).collect();
-    assert_eq!(permises, ["ecrire_legende", "lire_texte", "noter_chiffres"]);
+    assert_eq!(permises, ["creer_video", "ecrire_legende", "lire_texte", "noter_chiffres"]);
 
     let demande = |d: serde_json::Value| from_value::<DemandeIa>(d);
     assert!(!demande(json!({ "type": "lire_videos" })).unwrap().est_une_ecriture());

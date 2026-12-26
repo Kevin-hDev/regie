@@ -14,6 +14,8 @@ pub enum DemandeIa {
     /// `etape` : son nom, tel que cette lecture le montre. `page` : à partir de 1.
     LireVideos { etape: Option<String>, page: Option<u32> },
     LireVideo { video: Id },
+    /// Où est son dossier sur l'ordinateur, pour y ranger ce que l'IA fabrique.
+    LireDossier { video: Id },
     /// Les retours encore ouverts, d'une vidéo ou de toutes, le plus ancien d'abord.
     LireRetours { video: Option<Id> },
     LireTexte { video: Id, chemin: String },
@@ -24,6 +26,10 @@ pub enum DemandeIa {
     Chercher { texte: String },
 
     // Écrire
+    /// Dans « Mes vidéos », à la première étape de la première liste.
+    CreerVideo { titre: String, idee: Option<Id> },
+    /// `etape` : son nom, comme dans `LireVideos`.
+    ChangerEtape { video: Id, etape: String },
     /// `fait` : le retour passe à « fait ». Le clore reste à l'utilisateur.
     RepondreRetour { video: Id, retour: Id, reponse: String, fait: bool },
     /// Toujours une nouvelle : celles qui existent ne se changent pas d'ici.
@@ -40,8 +46,9 @@ pub enum DemandeIa {
 impl DemandeIa {
     pub fn est_une_ecriture(&self) -> bool {
         match self {
-            Self::LireVideos { .. } | Self::LireVideo { .. } | Self::LireRetours { .. } | Self::LireTexte { .. } | Self::LireParoles { .. } => false,
+            Self::LireVideos { .. } | Self::LireVideo { .. } | Self::LireDossier { .. } | Self::LireRetours { .. } | Self::LireTexte { .. } | Self::LireParoles { .. } => false,
             Self::LireErreurs {} | Self::LireIdees {} | Self::LireChiffres {} | Self::Chercher { .. } => false,
+            Self::CreerVideo { .. } | Self::ChangerEtape { .. } => true,
             Self::RepondreRetour { .. } | Self::NoterIdee { .. } | Self::EcrireScript { .. } => true,
             Self::EcrireLegende { .. } | Self::NoterChiffres { .. } | Self::MontrerVersion { .. } => true,
         }

@@ -1,4 +1,4 @@
-//! Les six écritures : à qui elles sont, comment elles s'annulent, et où elles s'arrêtent.
+//! Les huit écritures : à qui elles sont, comment elles s'annulent, et où elles s'arrêtent.
 use super::*;
 use regie_formats::bornes::IA_ECRITURES_HEURE;
 use regie_formats::{ActionPassee, Auteur, CodeErreur, EtatRetour, Reseau, Role};
@@ -51,13 +51,16 @@ fn contenu(porte: &Porte, id: &Id) -> Value {
         fiche.as_object_mut().unwrap().remove(cle);
     }
     let Reponse::Idees(idees) = porte.ok(json!({ "type": "idees" })) else { unreachable!() };
-    json!([fiche, idees, script(porte)])
+    let Reponse::Videos(videos) = porte.ok(json!({ "type": "videos" })) else { unreachable!() };
+    json!([fiche, idees, script(porte), videos.iter().map(|v| &v.id).collect::<Vec<_>>()])
 }
 
 #[test]
-fn les_six_ecritures_sont_marquees_annoncees_et_s_annulent() {
+fn les_huit_ecritures_sont_marquees_annoncees_et_s_annulent() {
     let (porte, id, retour) = pret();
     let demandes = [
+        json!({ "type": "creer_video", "titre": "Le pain" }),
+        json!({ "type": "changer_etape", "video": id, "etape": "Finition" }),
         json!({ "type": "repondre_retour", "video": id, "retour": retour, "reponse": "Accéléré", "fait": true }),
         idee("Le lac"),
         ecrire(&porte, &id, "v0/script.txt", "après"),

@@ -54,6 +54,7 @@ fn aiguiller(regie: &Regie, demande: DemandeIa) -> Result<Value, Erreur> {
     let faite = match demande {
         DemandeIa::LireVideos { etape, page } => return lectures::videos(regie, etape, page),
         DemandeIa::LireVideo { video } => return lectures::video(regie, video),
+        DemandeIa::LireDossier { video } => return lectures::dossier(regie, video),
         DemandeIa::LireRetours { video } => return lectures::retours(regie, video),
         DemandeIa::LireTexte { video, chemin } => return lectures::texte(regie, video, chemin),
         DemandeIa::LireParoles { video } => return lectures::paroles(regie, video),
@@ -61,6 +62,8 @@ fn aiguiller(regie: &Regie, demande: DemandeIa) -> Result<Value, Erreur> {
         DemandeIa::LireIdees {} => return lectures::idees(regie),
         DemandeIa::LireChiffres {} => return lectures::chiffres(regie),
         DemandeIa::Chercher { texte } => return lectures::chercher(regie, texte),
+        DemandeIa::CreerVideo { titre, idee } => ecritures::creer(regie, titre, idee),
+        DemandeIa::ChangerEtape { video, etape } => ecritures::etape(regie, video, &etape),
         DemandeIa::RepondreRetour { video, retour, reponse, fait } => ecritures::retour(regie, video, retour, reponse, fait),
         DemandeIa::NoterIdee { note } => ecritures::idee(regie, note),
         DemandeIa::EcrireScript { video, chemin: Some(chemin), contenu, empreinte } => ecritures::script(regie, video, chemin, contenu, empreinte),

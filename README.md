@@ -39,7 +39,7 @@ Elle ne fait pas de montage et ne publie rien à ta place.
 
 ## Avec une IA
 
-Une IA installée sur ton ordinateur, comme Claude Code, peut lire tes vidéos et tes retours, écrire un script ou une légende, ou noter une idée. Cet accès est fermé tant que tu ne l'ouvres pas dans les Réglages. L'IA ne peut rien supprimer, et tu annules d'un clic ce qu'elle a écrit.
+Une IA installée sur ton ordinateur, comme Claude Code, peut lire tes vidéos et tes retours, créer une vidéo, écrire un script ou une légende, noter une idée, et ranger ce qu'elle fabrique dans le dossier de la vidéo. Cet accès est fermé tant que tu ne l'ouvres pas dans les Réglages. Régie ne lui laisse rien supprimer ni publier, et tu annules d'un clic ce qu'elle y a changé. Les fichiers qu'elle dépose elle-même dans un dossier, c'est à toi de les retirer.
 
 ## Ce qui passe par Internet
 

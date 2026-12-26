@@ -56,7 +56,7 @@ pub(crate) fn renommer(atelier: &mut Atelier, video: Id, titre: String) -> Resul
 }
 
 /// Une vidéo faite d'un sous-dossier entier, et non d'un seul fichier.
-fn est_un_dossier(fiche: &Fiche, source: &Source) -> bool {
+pub(crate) fn est_un_dossier(fiche: &Fiche, source: &Source) -> bool {
     source.decoupe == Decoupe::Dossier && !fiche.dossier.is_empty()
 }
 

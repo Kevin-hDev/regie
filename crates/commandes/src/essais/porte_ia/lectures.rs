@@ -1,4 +1,4 @@
-//! Les neuf lectures : ce qu'elles disent, et ce qu'elles taisent.
+//! Les dix lectures : ce qu'elles disent, et ce qu'elles taisent.
 use super::*;
 use crate::reperes::repere;
 use regie_formats::bornes::{IA_LIGNE_OCTETS, IA_RETOURS_MAX, IA_VIDEOS_PAGE};
@@ -27,8 +27,9 @@ fn charge() -> (Porte, Id) {
     (Porte::ouverte(banc), id)
 }
 
+/// `lire_dossier` est la seule qui dise où est quelque chose : elle a ses essais dans `dossier.rs`.
 #[test]
-fn aucune_lecture_ne_rend_d_adresse_de_media_ni_de_dossier_de_l_ordinateur() {
+fn aucune_autre_lecture_ne_rend_d_adresse_de_media_ni_de_dossier_de_l_ordinateur() {
     let (porte, id) = charge();
     let lus: Vec<(Value, &str)> = vec![
         (json!({ "type": "lire_videos" }), "Vidéo 0"),
