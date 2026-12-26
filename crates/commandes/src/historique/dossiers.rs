@@ -63,9 +63,11 @@ pub(super) fn de_l_ia(atelier: &Path, lieu: &Lieu) -> bool {
     tete(atelier, lieu).is_some_and(|e| e.par == Auteur::Ia)
 }
 
-/// Aucun geste de l'utilisateur dans ce dossier.
-fn rien_que_l_ia(atelier: &Path, video: &Id) -> bool {
-    ids(atelier, &dossier(Some(video)), ".json").is_ok_and(|ids| ids.into_iter().rev().all(|id| de_l_ia(atelier, &Lieu { video: Some(video.clone()), id })))
+/// Aucun geste de l'utilisateur dans ce dossier, et les lots dont il a une action.
+fn resume(atelier: &Path, video: &Id) -> (bool, HashSet<Id>) {
+    let Ok(ids) = ids(atelier, &dossier(Some(video)), ".json") else { return Default::default() };
+    let tetes: Vec<_> = ids.into_iter().map(|id| tete(atelier, &Lieu { video: Some(video.clone()), id })).collect();
+    (tetes.iter().all(|t| t.as_ref().is_some_and(|e| e.par == Auteur::Ia)), tetes.into_iter().filter_map(|t| Some(t?.lot?.id)).collect())
 }
 
 fn lot(atelier: &Path, lieu: &Lieu) -> Option<Id> {
@@ -94,14 +96,26 @@ pub(super) fn gardees(atelier: &Path) -> impl FnMut(&Lieu) -> bool + '_ {
     move |lieu| place(de_l_ia(atelier, lieu), lot(atelier, lieu))
 }
 
-/// Les vidéos dont l'historique se garde, puis les autres.
+/// Les vidéos dont l'historique se garde, puis les autres. Un lot gardé dans l'une l'est dans toutes, même retouchées depuis.
 fn partager(atelier: &Path) -> Result<(Vec<Id>, Vec<Id>), Erreur> {
     let mut place = places(HISTORIQUES_VIDEOS);
-    let dernier_lot = |video: &Id| {
-        let id = ids(atelier, &dossier(Some(video)), ".json").ok()?.pop()?;
-        lot(atelier, &Lieu { video: Some(video.clone()), id })
-    };
-    Ok(videos(atelier)?.into_iter().partition(|video| place(rien_que_l_ia(atelier, video), dernier_lot(video))))
+    let mut reste: Vec<_> = videos(atelier)?.into_iter().map(|video| (resume(atelier, &video), video)).collect();
+    let (mut gardees, mut lots) = (Vec::new(), HashSet::new());
+    // Une vidéo gardée pour un lot en amène d'autres : on repasse tant qu'il en vient. Les places, elles, se donnent au premier passage.
+    loop {
+        let avant = reste.len();
+        reste.retain(|((de_l_ia, siens), video)| {
+            let garde = !siens.is_disjoint(&lots) || place(*de_l_ia, None);
+            if garde {
+                lots.extend(siens.iter().cloned());
+                gardees.push(video.clone());
+            }
+            !garde
+        });
+        if reste.len() == avant {
+            return Ok((gardees, reste.into_iter().map(|(_, video)| video).collect()));
+        }
+    }
 }
 
 /// Les actions d'une vidéo, ou toutes ; la plus récente d'abord. Aucune n'est lue en entier.

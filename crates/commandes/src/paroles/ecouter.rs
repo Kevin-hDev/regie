@@ -15,6 +15,7 @@ use crate::horloge::maintenant;
 use crate::medias::{mesurer, Demande, Medias, ILLISIBLE};
 use crate::modele_ecoute::Modele;
 use crate::pose::fiche::depart;
+use crate::programmes::arrete;
 use crate::reperes::repere;
 use crate::sources::Trace;
 use crate::travaux::Suivi;
@@ -22,6 +23,7 @@ use crate::Regie;
 use regie_formats::bornes::INSTANT_MAX_S;
 use regie_formats::{CodeErreur, Erreur, EtatFichier, Evenement, GenreTravail, Id, Langue, Mesures, Paroles, Travail, VERSION_PAROLES};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 /// Où sont les paroles d'une vidéo, et le fichier où elle parle : le sien, sans la musique posée par Régie.
@@ -110,10 +112,10 @@ impl Ecoute {
         let duree_s = mesures.duree_s.min(INSTANT_MAX_S);
         let entendu = entendre(&self.medias, &self.modele, &prete.chemin, duree_s, self.langue, suivi)?;
         suivi.noter("paroles_entendues", format!("{duree_s:.1} s, {} phrases", entendu.phrases.len()));
-        self.finir(&prete, entendu)
+        self.finir(&prete, entendu, suivi.arret)
     }
 
-    fn finir(&self, prete: &Prete, entendu: Entendu) -> Result<(), Erreur> {
+    fn finir(&self, prete: &Prete, entendu: Entendu, arret: &AtomicBool) -> Result<(), Erreur> {
         let repere = repere(&prete.chemin).map_err(disque)?;
         // Après l'avoir relu : c'est bien le fichier écouté.
         if prete.chemin.metadata().map(|m| Trace::new(&m)).ok() != Some(prete.trace) {
@@ -121,7 +123,10 @@ impl Ecoute {
         }
         let Entendu { phrases, langue } = entendu;
         let paroles = Paroles { version: VERSION_PAROLES, revision: 0, video: self.video.clone(), repere, langue, modele: self.modele.attendu.nom.clone(), ecoutees_le: maintenant(), phrases };
-        let ecrites = prete.origine.rouvrir(&self.etat, &self.donnees, |atelier| self.ecrire(atelier, paroles));
+        let ecrites = prete.origine.rouvrir(&self.etat, &self.donnees, |atelier| {
+            // Relu sous le verrou : l'annulation d'un lot, qui le tient aussi, ne passe pas entre les deux.
+            if arret.load(Ordering::Relaxed) { Err(arrete()) } else { self.ecrire(atelier, paroles) }
+        });
         if ecrites.is_ok() {
             self.annonces.dire(Evenement::Videos { videos: Some(vec![self.video.clone()]) });
         }
@@ -139,6 +144,6 @@ impl Ecoute {
 impl Ecoute {
     /// La fin d'une écoute qui a entendu ceci. Sur le fil de l'essai : les coupures d'essai ne valent que sur le leur.
     pub(crate) fn finir_avec(&self, entendu: Entendu) -> Result<(), Erreur> {
-        self.finir(&self.preparer()?, entendu)
+        self.finir(&self.preparer()?, entendu, &AtomicBool::new(false))
     }
 }

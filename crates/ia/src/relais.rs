@@ -20,6 +20,8 @@ const ADRESSE_OCTETS: u64 = 4_096;
 const CONNEXION: Duration = Duration::from_secs(2);
 /// Une réponse arrive d'un coup, une fois prête : la plus lente relit tout un grand dossier.
 const REPONSE: Duration = Duration::from_secs(60);
+/// Cent actions, dont chacune peut fabriquer une image.
+const REPONSE_D_UN_LOT: Duration = Duration::from_secs(600);
 
 pub(crate) fn demander(porte: &Path, programme: Option<&Path>, demande: Value) -> Result<Value, String> {
     let ouverte = || match joindre(porte) {
@@ -27,12 +29,13 @@ pub(crate) fn demander(porte: &Path, programme: Option<&Path>, demande: Value) -
         vue => Some(vue),
     };
     let (jeton, flux) = ouverte().or_else(|| reveiller(programme?, ouverte)).unwrap_or(Err(FERMEE))?;
+    let patience = if demande["type"] == "agir" { REPONSE_D_UN_LOT } else { REPONSE };
     let mut ligne = serde_json::to_vec(&LettreIa { version: VERSION_PORTE_IA, jeton, demande }).map_err(|_| ILLISIBLE)?;
     if ligne.len() > IA_LIGNE_OCTETS {
         return Err(TROP_LONGUE.into());
     }
     ligne.push(b'\n');
-    let recu = echanger(flux, &ligne).map_err(|_| SANS_REPONSE)?;
+    let recu = echanger(flux, &ligne, patience).map_err(|_| SANS_REPONSE)?;
     match serde_json::from_slice(&recu).map_err(|_| ILLISIBLE)? {
         RetourIa::Donnees(donnees) => Ok(donnees),
         RetourIa::Refus(refus) => Err(refus),
@@ -56,9 +59,9 @@ fn adresse(porte: &Path) -> io::Result<AdressePorte> {
     Ok(serde_json::from_slice(&octets)?)
 }
 
-fn echanger(mut flux: TcpStream, ligne: &[u8]) -> io::Result<Vec<u8>> {
+fn echanger(mut flux: TcpStream, ligne: &[u8], patience: Duration) -> io::Result<Vec<u8>> {
     flux.set_write_timeout(Some(REPONSE))?;
-    flux.set_read_timeout(Some(REPONSE))?;
+    flux.set_read_timeout(Some(patience))?;
     flux.write_all(ligne)?;
     let mut recu = Vec::new();
     BufReader::new(flux).take(IA_LIGNE_OCTETS as u64 + 1).read_until(b'\n', &mut recu)?;

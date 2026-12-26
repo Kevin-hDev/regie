@@ -4,9 +4,10 @@ use super::dossiers::{annulee, lieux, tete, Lieu};
 use super::liste::{en_une_ligne, entree, entrees, passee};
 use super::Entree;
 use crate::atelier::Atelier;
-use crate::auteur::Lot;
+use crate::auteur::{auteur, Lot};
 use crate::erreurs::refus;
 use crate::etat::Sources;
+use crate::horloge::maintenant;
 use regie_formats::bornes::HISTORIQUE_OCTETS;
 use regie_formats::{ActionPassee, CodeErreur, Erreur, Id};
 
@@ -24,18 +25,19 @@ fn designee(atelier: &Atelier, action: &Id) -> Result<Option<(Lieu, Entree)>, Er
 }
 
 /// `None` : la plus récente qui ne soit pas déjà annulée, avec tout son lot. `action` est le nom d'une action, ou d'un lot.
-pub(crate) fn annuler(atelier: &mut Atelier, sources: &Sources, action: Option<Id>) -> Result<ActionPassee, Erreur> {
+/// `arreter` : ce qu'un lot a encore en route.
+pub(crate) fn annuler(atelier: &mut Atelier, sources: &Sources, action: Option<Id>, arreter: impl Fn(&Id) -> Option<Lot>) -> Result<ActionPassee, Erreur> {
     let (lieu, entree) = match action {
         Some(action) => match designee(atelier, &action)? {
             Some(trouvee) => trouvee,
-            None => return basculer_le_lot(atelier, sources, &action, false),
+            None => return annuler_le_lot(atelier, sources, &action, arreter),
         },
         None => {
             let faites = lieux(&atelier.racine, None)?.into_iter().filter(|lieu| annulee(&atelier.racine, lieu).is_none());
             let derniere = entrees(&atelier.racine, faites, HISTORIQUE_OCTETS).find(|(_, e)| e.annulee.is_none());
             let (lieu, entree) = derniere.ok_or_else(|| introuvable(RIEN_A_ANNULER))?;
             if let Some(lot) = &entree.lot {
-                return basculer_le_lot(atelier, sources, &lot.id, false);
+                return annuler_le_lot(atelier, sources, &lot.id, arreter);
             }
             (lieu, entree)
         }
@@ -82,6 +84,16 @@ pub(crate) fn lot_en_une_ligne(atelier: &Atelier, lot: &Lot) -> Result<Option<Ac
     Ok(en_une_ligne(lot, &actions))
 }
 
+/// Ce qu'il a lancé s'arrête d'abord : fini après coup, un travail se noterait sous un lot déjà annulé.
+fn annuler_le_lot(atelier: &mut Atelier, sources: &Sources, lot: &Id, arreter: impl Fn(&Id) -> Option<Lot>) -> Result<ActionPassee, Erreur> {
+    if let Some(arrete) = arreter(lot) {
+        if du_lot(atelier, lot)?.iter().all(|(_, tete)| tete.annulee.is_some()) {
+            return Ok(ActionPassee { id: arrete.id, le: maintenant(), quoi: arrete.nom, video: None, par: auteur(), annulable: false, annulee: true });
+        }
+    }
+    basculer_le_lot(atelier, sources, lot, false)
+}
+
 /// Une action après l'autre, chacune entière. Celles qui ont changé depuis restent comme elles sont, et n'empêchent pas les autres.
 /// Coupé au milieu, le reste du lot se bascule encore.
 fn basculer_le_lot(atelier: &mut Atelier, sources: &Sources, lot: &Id, annulees: bool) -> Result<ActionPassee, Erreur> {
@@ -89,7 +101,7 @@ fn basculer_le_lot(atelier: &mut Atelier, sources: &Sources, lot: &Id, annulees:
     // Rétablir remonte le temps dans l'autre sens : la dernière annulée d'abord. Sinon, elles gardent l'ordre de l'historique.
     visees.sort_by(|a, b| b.1.annulee.cmp(&a.1.annulee));
     let nom = visees.first().and_then(|(_, tete)| tete.lot.clone()).ok_or_else(|| introuvable("Cette action n'est plus dans l'historique."))?;
-    let (total, mut faites, mut echec) = (visees.len(), Vec::new(), None);
+    let (total, mut faites, mut echec, mut raison) = (visees.len(), Vec::new(), None, "le reste a changé depuis");
     for (lieu, _) in visees {
         let Some(entree) = entree(&atelier.racine, &lieu) else { continue };
         match basculer(atelier, sources, lieu, entree) {
@@ -98,6 +110,7 @@ fn basculer_le_lot(atelier: &mut Atelier, sources: &Sources, lot: &Id, annulees:
             // Le disque a lâché : les suivantes échoueraient aussi.
             Err(panne) => {
                 echec = Some(panne);
+                raison = "la suite a échoué, recommence";
                 break;
             }
         }
@@ -106,7 +119,7 @@ fn basculer_le_lot(atelier: &mut Atelier, sources: &Sources, lot: &Id, annulees:
         return Err(echec.unwrap_or_else(|| introuvable(if annulees { RIEN_A_RETABLIR } else { RIEN_A_ANNULER })));
     };
     if faites.len() < total {
-        ligne.quoi = format!("{} ({} actions sur {total}, le reste a changé depuis)", nom.nom, faites.len());
+        ligne.quoi = format!("{} ({} sur {total}, {raison})", nom.nom, faites.len());
     }
     Ok(ligne)
 }

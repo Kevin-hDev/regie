@@ -3,7 +3,7 @@
 use super::ajouter::trop_de_videos;
 use super::dossier_video::DossierVideo;
 use super::endroit;
-use super::lieux::{dossier_de_l_atelier, source_de_l_atelier};
+use super::lieux::{dossier_de_l_atelier, source_de_l_atelier, suivre};
 use super::proposition::Unite;
 use super::rapprocher::nouvelle;
 use super::reperes::Reperes;
@@ -61,6 +61,10 @@ pub(crate) fn creer(etat: &mut Etat, donnees: &Path, projet: Projet) -> Result<V
     // Quelqu'un d'autre a pu y poser le sien entre-temps : celui-là ne s'efface pas.
     let script = pas().and_then(|()| File::create_new(&fichier)).map_err(disque)?;
     let inscrite = ecrire_le_script(script, &ouverture).and_then(|()| repere(&fichier)).map_err(disque).and_then(|repere| {
+        if !etat.atelier(donnees)?.fiche.sources.iter().any(|s| s.id == source.id) {
+            suivre(etat, donnees, &racine, &source)?;
+        }
+        let atelier = etat.atelier(donnees)?;
         let unite = Unite { dossier: &dossier.nom, titre, pieces: BTreeMap::new(), fichiers: Vec::new() };
         let pieces = BTreeMap::from([(Role::Script, Piece { chemin, repere, choisi: true })]);
         let fiche = Fiche { etape, idee, accroche, pieces, ..nouvelle(&source.id, &unite, &mut Reperes::new(racine)) };
@@ -70,7 +74,7 @@ pub(crate) fn creer(etat: &mut Etat, donnees: &Path, projet: Projet) -> Result<V
         action.map(|action| VideoCreee { video, action }).ok_or_else(|| disque(ErrorKind::Other.into()))
     });
     // Notée, la fiche se finira, et son dossier doit être là. Sinon rien n'en reste.
-    if inscrite.is_ok() || en_suspens(atelier) {
+    if inscrite.is_ok() || etat.atelier.as_ref().is_some_and(en_suspens) {
         dossier.garder();
     } else {
         ranger_plus_tard(effacer(&fichier).map_err(disque));

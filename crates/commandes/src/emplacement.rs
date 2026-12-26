@@ -6,7 +6,7 @@ use crate::erreurs::{disque, refus};
 use crate::etat::Etat;
 use crate::reglages::ecrire_reglages;
 use crate::Lieux;
-use regie_formats::{AtelierVu, CodeErreur, Erreur, Evenement, Modele, ReglagesOrdinateur};
+use regie_formats::{AtelierVu, CodeErreur, Erreur, Evenement, Modele, ReglagesOrdinateur, Source};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -35,9 +35,10 @@ fn place(voulu: PathBuf) -> Result<PathBuf, Erreur> {
 }
 
 /// Les dossiers de vidéos rangés chez Régie l'ont suivie : on les cherche au même endroit, dans son dossier d'aujourd'hui.
-fn suivre(reglages: &mut ReglagesOrdinateur, neuf: &Path) {
+/// Les `siennes` seulement : celles d'un autre dossier de Régie, débranché peut-être, l'attendent où elles sont.
+fn suivre(reglages: &mut ReglagesOrdinateur, neuf: &Path, siennes: &[Source]) {
     let Some(ancien) = reglages.atelier.as_ref().map(PathBuf::from) else { return };
-    for lieu in reglages.sources.values_mut() {
+    for (_, lieu) in reglages.sources.iter_mut().filter(|(id, _)| siennes.iter().any(|s| s.id == **id)) {
         let Ok(reste) = Path::new(lieu).strip_prefix(&ancien) else { continue };
         let la = neuf.join(reste);
         if let Some(texte) = la.to_str().filter(|_| la.is_dir() && !Path::new(lieu).is_dir()) {
@@ -53,7 +54,9 @@ pub(crate) fn choisir_atelier(etat: &mut Etat, lieux: &Lieux, lieu: &str, modele
     // Le nouveau s'ouvre avant de lâcher l'ancien : un échec, même en notant le choix, laisse où on était.
     let nouveau = if deja_ouvert { None } else { Some(atelier::choisir(&lieu, &lieux.donnees, modele)?) };
     let mut reglages = etat.reglages.clone();
-    suivre(&mut reglages, &lieu);
+    if let Some(nouveau) = &nouveau {
+        suivre(&mut reglages, &lieu, &nouveau.fiche.sources);
+    }
     reglages.atelier = Some(en_texte(lieu)?);
     // Le dossier de l'exemple, s'il en venait, part au démarrage suivant.
     reglages.exemple = None;
@@ -80,7 +83,8 @@ pub(crate) fn deplacer_atelier(etat: &mut Etat, lieux: &Lieux, lieu: &str) -> Re
         return Err(invalide("Tu es dans l'exemple. Quitte-le, puis choisis la place de Régie."));
     }
     let voulu = etat.autorisations.exiger(lieu)?;
-    let ancien = etat.atelier(&lieux.donnees)?.lieu().to_owned();
+    let atelier = etat.atelier(&lieux.donnees)?;
+    let (ancien, siennes) = (atelier.lieu().to_owned(), atelier.fiche.sources.clone());
     let (Some(nom), Some(dessus)) = (ancien.file_name(), ancien.parent()) else {
         return Err(invalide("Le dossier de Régie est un disque entier : il ne se déplace pas."));
     };
@@ -109,7 +113,7 @@ pub(crate) fn deplacer_atelier(etat: &mut Etat, lieux: &Lieux, lieu: &str) -> Re
     })?;
     // Coupé ici, l'écran du dossier perdu le retrouve, et ses vidéos avec.
     let mut reglages = etat.reglages.clone();
-    suivre(&mut reglages, &neuf);
+    suivre(&mut reglages, &neuf, &siennes);
     reglages.atelier = Some(texte);
     if let Err(panne) = ecrire_reglages(&lieux.donnees, &reglages) {
         // Rien n'est noté : il revient là où Régie le cherchera.

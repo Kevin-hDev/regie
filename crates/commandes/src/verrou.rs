@@ -7,20 +7,20 @@ use std::path::Path;
 
 pub(crate) const NOM: &str = ".verrou";
 
-/// L'atelier est à nous tant que cette valeur existe. `None` : son disque ne connaît pas les verrous.
+/// Le dossier est à nous tant que cette valeur existe. `None` : son disque ne connaît pas les verrous.
 pub(crate) struct Verrou(Option<File>);
 
 impl Drop for Verrou {
     /// Fermer le fichier ne suffit pas : un programme en train de démarrer en a, un court instant, une copie ouverte.
     fn drop(&mut self) {
         if let Some(Err(panne)) = self.0.as_ref().map(File::unlock) {
-            eprintln!("verrou de l'atelier non rendu : {:?}", panne.kind());
+            eprintln!("verrou non rendu : {:?}", panne.kind());
         }
     }
 }
 
-pub(crate) fn prendre(atelier: &Path) -> Result<Verrou, Erreur> {
-    let lieu = morceau(atelier, NOM, Sorte::Fichier)?;
+pub(crate) fn prendre(dossier: &Path) -> Result<Verrou, Erreur> {
+    let lieu = morceau(dossier, NOM, Sorte::Fichier)?;
     let fichier = OpenOptions::new().create(true).truncate(false).write(true).open(lieu).map_err(disque)?;
     Ok(Verrou(tenu(fichier.try_lock())?.then_some(fichier)))
 }

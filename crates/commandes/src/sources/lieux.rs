@@ -115,17 +115,22 @@ pub(super) fn source_de_l_atelier(etat: &mut Etat, donnees: &Path, dossier: &Pat
         noter(etat, donnees, &source.id, dossier)?;
         return Ok(source);
     }
-    suivre(etat, donnees, dossier, MES_VIDEOS)
+    let source = neuve(MES_VIDEOS.into());
+    suivre(etat, donnees, dossier, &source)?;
+    Ok(source)
 }
 
-/// Une source de plus, où chaque sous-dossier est une vidéo. Ce qu'elle contient déjà se découvre à la relecture suivante.
-pub(super) fn suivre(etat: &mut Etat, donnees: &Path, dossier: &Path, nom: &str) -> Result<Source, Erreur> {
+/// Chaque sous-dossier y est une vidéo. Pas encore suivie.
+pub(super) fn neuve(nom: String) -> Source {
+    Source { id: nouvel_id(), nom, decoupe: Decoupe::Dossier, ignores: Vec::new() }
+}
+
+/// Une source de plus. Ce qu'elle contient déjà se découvre à la relecture suivante.
+pub(super) fn suivre(etat: &mut Etat, donnees: &Path, dossier: &Path, source: &Source) -> Result<(), Erreur> {
     place_pour_une_source(etat.atelier(donnees)?)?;
-    let source = Source { id: nouvel_id(), nom: nom.into(), decoupe: Decoupe::Dossier, ignores: Vec::new() };
     noter(etat, donnees, &source.id, dossier)?;
     let atelier = etat.atelier(donnees)?;
     let mut voulu = atelier.fiche.clone();
     voulu.sources.push(source.clone());
-    inscrire(atelier, Entree::nouvelle(format!("Dossier « {nom} » ajouté"), None, Vec::new()), vec![Changement::Atelier(Box::new(voulu))])?;
-    Ok(source)
+    inscrire(atelier, Entree::nouvelle(format!("Dossier « {} » ajouté", source.nom), None, Vec::new()), vec![Changement::Atelier(Box::new(voulu))]).map(drop)
 }

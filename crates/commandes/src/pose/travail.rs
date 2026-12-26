@@ -9,6 +9,7 @@ use crate::etat::{diffuser, Etat};
 use crate::fabriques::{EnCours, Fabrication, Neuve, FINALE, FINALE_SON};
 use crate::historique::{inscrire, Changement, Entree};
 use crate::medias::Medias;
+use crate::programmes::arrete;
 use crate::reconnaitre::{compose, genre};
 use crate::reperes::repere;
 use crate::sources::Trace;
@@ -16,7 +17,7 @@ use crate::travaux::Suivi;
 use crate::Regie;
 use regie_formats::{CodeErreur, Erreur, Evenement, Fabrique, Genre, GenreTravail, Id, Piece, Repere, Role, Travail};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 pub(crate) struct Pose {
@@ -70,7 +71,10 @@ impl Pose {
         let neuve = Neuve { empreinte, depart: Some(prete.depart.clone()), reglages: prete.reglages.clone(), element: None };
         let mut notee = false;
         let installee = fabrication(prete, ancienne.as_ref()).installer(en_cours, neuve, &self.medias.cache, arret, |fabrique| {
-            prete.origine.rouvrir(&self.etat, &self.donnees, |atelier| self.noter(atelier, prete, fabrique, &repere))?;
+            prete.origine.rouvrir(&self.etat, &self.donnees, |atelier| {
+                // Relu sous le verrou : l'annulation d'un lot, qui le tient aussi, ne passe pas entre les deux.
+                if arret.load(Ordering::Relaxed) { Err(arrete()) } else { self.noter(atelier, prete, fabrique, &repere) }
+            })?;
             notee = true;
             Ok(())
         });

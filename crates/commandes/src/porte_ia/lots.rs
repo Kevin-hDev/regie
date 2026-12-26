@@ -31,13 +31,21 @@ pub(super) fn agir(regie: &Regie, quoi: &str, actions: Vec<Value>) -> Result<Val
     let _ia = au_nom_de_l_ia(Some(lot.clone()));
     // Ce qui est fait est fait : une réponse trop longue pour la ligne ne doit pas passer pour un échec.
     let mut place = IA_LIGNE_OCTETS / 2;
-    let rendus: Vec<Value> = actions.into_iter().map(|action| rendre(une(regie, action), &mut place)).collect();
+    let rendus: Vec<Value> = actions.into_iter().map(|action| rendre(encore_ouverte(regie).and_then(|()| une(regie, action)), &mut place)).collect();
     let faites = rendus.iter().filter(|r| r["fait"] == true).count();
-    let ligne = historique::lot_en_une_ligne(regie.etat()?.atelier(&regie.lieux.donnees)?, &lot)?;
-    if let Some(ligne) = &ligne {
-        regie.annonces.dire(Evenement::ParIa { quoi: ligne.quoi.clone(), video: ligne.video.clone(), action: ligne.id.clone() });
+    // Rendue en refus, une annonce manquée ferait croire à l'IA que rien n'est fait, et elle recommencerait.
+    match regie.etat().and_then(|mut etat| historique::lot_en_une_ligne(etat.atelier(&regie.lieux.donnees)?, &lot)) {
+        Ok(Some(ligne)) => regie.annonces.dire(Evenement::ParIa { quoi: ligne.quoi, video: ligne.video, action: ligne.id }),
+        Ok(None) => {}
+        Err(panne) => super::noter(regie, "porte_ia_lot_sans_annonce", Some(format!("{:?}", panne.code))),
     }
-    Ok(json!({ "faites": faites, "refusees": rendus.len() - faites, "lot": ligne.map(|l| l.id), "actions": rendus, "suite": "a_faire dit ce qui reste, et quel guide ouvrir." }))
+    // Toujours le numéro : un travail encore en cours s'arrête avec, même quand rien d'autre ne s'annule.
+    Ok(json!({ "faites": faites, "refusees": rendus.len() - faites, "lot": lot.id, "actions": rendus, "suite": "a_faire dit ce qui reste, et quel guide ouvrir." }))
+}
+
+/// L'utilisateur qui ferme la porte arrête aussi le lot en route.
+fn encore_ouverte(regie: &Regie) -> Result<(), Erreur> {
+    if regie.etat()?.reglages.porte_ia { Ok(()) } else { Err(refus(CodeErreur::Arrete, "L'utilisateur a fermé la porte des IA pendant ce lot : cette action n'est pas faite.")) }
 }
 
 fn rendre(resultat: Result<Value, Erreur>, place: &mut usize) -> Value {

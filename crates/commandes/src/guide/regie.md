@@ -47,7 +47,7 @@ Une date de sortie notée dans Régie ne publie rien. Si tu as aussi un outil qu
 
 - Une action refusée n'arrête pas les autres du lot. Sa réponse dit pourquoi : tu corriges et tu la renvoies seule.
 - « Régie ne répond pas » : le plus souvent, l'utilisateur n'y laisse pas entrer d'IA. Lui seul peut l'autoriser, dans les réglages de Régie. Tu le lui dis et tu t'arrêtes là.
-- Pour revenir sur un lot, tu envoies à `agir` l'action `{ "type": "annuler", "action": "a1" }`, où `a1` est le numéro rendu dans `lot`.
+- Pour revenir sur un lot, tu envoies à `agir` l'action `{ "type": "annuler", "action": "a1" }`, où `a1` est le numéro rendu dans `lot`. Un travail que le lot a lancé et qui tourne encore s'arrête aussi.
 
 ## Avant de finir
 

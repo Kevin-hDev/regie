@@ -92,3 +92,19 @@ fn dans_le_dossier_de_regie_c_est_mes_videos() {
     fs::create_dir(banc.chemin("Regie/Mes vidéos/Série")).unwrap();
     assert_eq!(creer(&banc, "Regie/Mes vidéos/Série", true).dossier, "Série/Le lac");
 }
+
+#[cfg(unix)]
+#[test]
+fn un_dossier_ou_rien_ne_s_ecrit_n_est_pas_suivi() {
+    use std::os::unix::fs::PermissionsExt;
+    let banc = Banc::pret();
+    fs::create_dir_all(banc.chemin("projet/rushs")).unwrap();
+    let demande = demande(&banc, "projet", false);
+    let suivis = || banc.demarrage().atelier.unwrap().fiche.sources;
+    let avant = suivis();
+    fs::set_permissions(banc.chemin("projet"), fs::Permissions::from_mode(0o555)).unwrap();
+    let refusee = banc.agir(demande).is_err();
+    fs::set_permissions(banc.chemin("projet"), fs::Permissions::from_mode(0o755)).unwrap();
+    assert!(refusee);
+    assert_eq!(suivis(), avant);
+}

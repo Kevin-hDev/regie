@@ -152,3 +152,17 @@ fn regie_sert_une_ia_tant_que_la_porte_est_ouverte_et_qu_on_y_passe() {
     porte.basculer(false);
     assert!(!porte.regie.sert_une_ia(heure));
 }
+
+/// Deux IA la réveillent ensemble : la seconde Régie n'a pas le dossier, elle ne prend pas la place de la première.
+#[test]
+fn deux_regie_ensemble_n_ont_qu_une_porte() {
+    let porte = Porte::ouverte(Banc::pret());
+    let adresse = porte.adresse();
+    let seconde = Arc::new(ouvrir(porte.dossier.path(), "ordi").avec_programme_ia(PROGRAMME.into()));
+    seconde.reprendre_porte_ia();
+    let Reponse::PorteIa(vue) = seconde.agir(action(json!({ "type": "porte_ia" }))).unwrap() else { unreachable!() };
+    assert!(vue.branchement.is_none() && vue.empechee.is_some(), "{vue:?}");
+    seconde.fermer();
+    assert_eq!(porte.adresse().jeton, adresse.jeton);
+    porte.lire(json!({ "type": "a_faire" }));
+}

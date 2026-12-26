@@ -1,7 +1,7 @@
-//! Où naît une vidéo quand on désigne un dossier précis : dans quelle source il est, et où dedans. Régie se met à suivre celui
-//! qu'elle ne connaît pas.
+//! Où naît une vidéo quand on désigne un dossier précis : dans quelle source il est, et où dedans. Celui qu'elle ne
+//! connaît pas rend une source neuve, à suivre une fois la vidéo posée dedans.
 use super::creer::par_dossier;
-use super::lieux::{suivre, verifier};
+use super::lieux::{neuve, verifier};
 use super::releve::{jamais_releve, lignee, relatif};
 use crate::atelier::est_un_atelier;
 use crate::erreurs::{disque, refus};
@@ -25,8 +25,7 @@ pub(super) fn trouver(etat: &mut Etat, donnees: &Path, lieu: &str) -> Result<(So
     let Some((source, racine)) = proche else {
         let racine = verifier(etat, donnees, lieu, None)?;
         let nom = racine.file_name().map_or_else(|| lieu.into(), |n| n.to_string_lossy());
-        let source = suivre(etat, donnees, &racine, &nom.chars().take(NOM_CARACTERES).collect::<String>())?;
-        return Ok((source, racine, String::new()));
+        return Ok((neuve(nom.chars().take(NOM_CARACTERES).collect()), racine, String::new()));
     };
     par_dossier(source)?;
     let dans = relatif(&racine, &voulu).filter(|_| voulu.is_dir()).ok_or_else(sans_suivi)?;

@@ -15,6 +15,7 @@ use crate::journal::Ligne;
 use crate::medias::hasard;
 use crate::reglages::ecrire_reglages;
 use crate::reperes::empreinte;
+use crate::verrou::{self, Verrou};
 use crate::{Regie, FERMETURE_MAX};
 use ecoute::Ecoute;
 use regie_formats::{AdressePorte, Branchement, Erreur, Evenement, PorteIaVue, ReglagesOrdinateur, VERSION_PORTE_IA};
@@ -26,9 +27,16 @@ const NOM: &str = "porte.json";
 const SANS_PROGRAMME: &str = "Régie ne retrouve pas son propre programme. Relance-la, puis rouvre la porte.";
 const IMPOSSIBLE: &str = "Régie n'a pas pu ouvrir sa porte sur cet ordinateur. Relance-la, puis recommence.";
 
+struct Ouverte {
+    ecoute: Ecoute,
+    branchement: Branchement,
+    /// Une seule Régie écrit l'adresse. Deux IA la réveillent parfois ensemble : la seconde y mettrait une Régie sans dossier.
+    _seule: Verrou,
+}
+
 #[derive(Default)]
 struct Place {
-    ouverte: Option<(Ecoute, Branchement)>,
+    ouverte: Option<Ouverte>,
     empechee: Option<String>,
 }
 
@@ -52,7 +60,7 @@ pub(crate) fn voir(regie: &Regie) -> Result<PorteIaVue, Erreur> {
     let place = prendre(&regie.porte_ia.place);
     Ok(PorteIaVue {
         ouverte: regie.etat()?.reglages.porte_ia,
-        branchement: place.ouverte.as_ref().map(|(_, branchement)| branchement.clone()),
+        branchement: place.ouverte.as_ref().map(|o| o.branchement.clone()),
         empechee: place.empechee.clone(),
         derniere_le: prendre(&regie.porte_ia.derniere_le).clone(),
     })
@@ -79,8 +87,10 @@ pub(crate) fn reprendre(regie: &Arc<Regie>) {
     if regie.porte_ia.regie.set(Arc::downgrade(regie)).is_err() {
         return;
     }
-    // Resté d'un arrêt brutal : il désigne une porte qui n'existe plus.
-    retirer_l_adresse(regie);
+    // Resté d'un arrêt brutal, il désigne une porte qui n'existe plus. Sinon, c'est celle d'une autre Régie.
+    if verrou::prendre(&regie.lieux.donnees).is_ok() {
+        retirer_l_adresse(regie);
+    }
     aligner(regie);
 }
 
@@ -118,7 +128,8 @@ fn aligner(regie: &Regie) {
 }
 
 /// Un jeton neuf à chaque fois : celui d'une porte fermée n'ouvre plus rien.
-fn installer(regie: &Regie) -> Result<(Ecoute, Branchement), String> {
+fn installer(regie: &Regie) -> Result<Ouverte, String> {
+    let _seule = verrou::prendre(&regie.lieux.donnees).map_err(|refus| refus.message)?;
     let (programme, faible) = regie.porte_ia.programme.as_ref().zip(regie.porte_ia.regie.get()).ok_or(SANS_PROGRAMME)?;
     let chemin = regie.lieux.donnees.join(NOM);
     let (branchement, reglage) = branchement::pour(programme, &chemin, &claude::dossier(&regie.lieux.donnees))?;
@@ -132,13 +143,13 @@ fn installer(regie: &Regie) -> Result<(Ecoute, Branchement), String> {
         retirer_l_adresse(regie);
         return Err(disque(panne).message);
     }
-    Ok((ecoute, branchement))
+    Ok(Ouverte { ecoute, branchement, _seule })
 }
 
 fn condamner(regie: &Regie, place: &mut Place, echeance: Instant) {
-    if let Some((ecoute, _)) = place.ouverte.take() {
+    if let Some(ouverte) = place.ouverte.take() {
         retirer_l_adresse(regie);
-        ecoute.fermer(echeance);
+        ouverte.ecoute.fermer(echeance);
     }
 }
 

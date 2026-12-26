@@ -92,7 +92,7 @@ fn ce_qui_a_change_depuis_reste_et_le_dit() {
     let lot = porte.lire(agir("Légendes", ids.iter().map(|id| legende(id, "Enfin")).collect()))["lot"].clone();
     porte.ok(legende(&ids[1], "retouchée"));
     let Reponse::Annuler(ligne) = porte.ok(json!({ "type": "annuler", "action": lot })) else { unreachable!() };
-    assert!(ligne.quoi.contains("2 actions sur 3"), "{}", ligne.quoi);
+    assert!(ligne.quoi.contains("(2 sur 3, le reste a changé depuis)"), "{}", ligne.quoi);
     assert_eq!(legendes(&porte, &ids), [None, Some("retouchée".into()), None]);
 }
 
@@ -130,4 +130,67 @@ fn un_lot_a_un_nom_et_cent_actions_au_plus() {
     assert!(porte.refus(agir("a\nb", vec![une()])).contains("quoi"));
     assert!(porte.refus(agir("Rien", vec![])).contains("1 à 100"));
     assert!(porte.refus(agir("Trop", vec![une(); IA_ACTIONS_LOT + 1])).contains("1 à 100"));
+}
+
+/// Douze vidéos retouchées depuis prennent toutes les places : les autres du lot gardent quand même leur historique.
+#[test]
+fn un_lot_s_annule_encore_apres_douze_retouches() {
+    let (porte, ids) = nombreuses(3 * HISTORIQUES_VIDEOS);
+    let rendu = porte.lire(agir("Légendes", ids.iter().map(|id| legende(id, "Enfin")).collect()));
+    for id in &ids[..HISTORIQUES_VIDEOS] {
+        porte.lire(agir("Retouche", vec![legende(id, "Retouchée")]));
+    }
+    let Reponse::Annuler(ligne) = porte.ok(json!({ "type": "annuler", "action": rendu["lot"] })) else { unreachable!() };
+    assert!(ligne.quoi.contains("(24 sur 36, le reste a changé depuis)"), "{}", ligne.quoi);
+    let restent = legendes(&porte, &ids);
+    assert!(restent[..HISTORIQUES_VIDEOS].iter().all(|l| l.as_deref() == Some("Retouchée")));
+    assert_eq!(restent[HISTORIQUES_VIDEOS..], vec![None; 2 * HISTORIQUES_VIDEOS]);
+}
+
+#[test]
+fn un_disque_qui_lache_ne_se_dit_pas_changement() {
+    let mut dites = Vec::new();
+    for pas in 1..40 {
+        let (porte, ids) = nombreuses(3);
+        let rendu = porte.lire(agir("Légendes", ids.iter().map(|id| legende(id, "Enfin")).collect()));
+        crate::ecriture::coupure::apres(Some(pas));
+        let retour = porte.agir(json!({ "type": "annuler", "action": rendu["lot"] }));
+        crate::ecriture::coupure::apres(None);
+        if let Ok(Reponse::Annuler(ligne)) = retour {
+            dites.push(ligne.quoi);
+        }
+        if dites.len() == 3 {
+            break;
+        }
+    }
+    assert!(dites.iter().any(|d| d.contains("la suite a échoué, recommence")), "{dites:?}");
+    assert!(!dites.iter().any(|d| d.contains("a changé depuis")), "{dites:?}");
+}
+
+#[test]
+fn sans_dossier_ce_qui_est_fait_se_dit_quand_meme() {
+    let porte = Porte::ouverte(Banc::nu());
+    let rendu = porte.lire(agir("Regarder", vec![json!({ "type": "demarrage" })]));
+    assert_eq!((&rendu["faites"], &rendu["refusees"]), (&json!(1), &json!(0)));
+}
+
+#[test]
+fn fermer_la_porte_arrete_le_lot_en_route() {
+    let (porte, ids) = nombreuses(40);
+    porte.regie.ecouter(Box::new(|evenement| if matches!(evenement, Evenement::Videos { .. }) { std::thread::sleep(Duration::from_millis(50)) }));
+    let adresse = porte.adresse();
+    let lot = agir("Légendes", ids.iter().map(|id| legende(id, "Enfin")).collect());
+    let ecrites = || legendes(&porte, &ids).iter().filter(|l| l.is_some()).count();
+    std::thread::scope(|fils| {
+        let demande = fils.spawn(|| demander_a(&adresse, &lot));
+        while ecrites() < 3 {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        porte.basculer(false);
+        let a_la_fermeture = ecrites();
+        let _coupee = demande.join();
+        std::thread::sleep(Duration::from_millis(300));
+        assert_eq!(ecrites(), a_la_fermeture);
+        assert!(a_la_fermeture < ids.len());
+    });
 }

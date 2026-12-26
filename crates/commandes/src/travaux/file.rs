@@ -1,5 +1,6 @@
 //! La file des travaux : qui attend, qui tourne, qui a fini. Un seul à la fois par genre.
 use super::ferme;
+use crate::auteur::{lot, Lot};
 use crate::erreurs::refus;
 use crate::horloge::nouvel_id;
 use regie_formats::{CodeErreur, Erreur, EtatTravail, GenreTravail, Id, Travail};
@@ -14,6 +15,8 @@ const EN_ROUTE_MAX: usize = 100;
 pub(super) struct Place {
     pub travail: Travail,
     pub arret: Arc<AtomicBool>,
+    /// Celui dont l'annulation l'arrête.
+    lot: Option<Lot>,
     /// Quand sa progression a été annoncée.
     pub dit: Option<Instant>,
     cle: Option<String>,
@@ -57,9 +60,20 @@ impl Registre {
         self.verifier(1)?;
         let travail = Travail { id: nouvel_id(), genre, video, etat: EtatTravail::EnAttente };
         let arret = Arc::new(AtomicBool::new(false));
-        self.places.push_back(Place { travail: travail.clone(), arret: Arc::clone(&arret), dit: None, cle, a_part });
+        self.places.push_back(Place { travail: travail.clone(), arret: Arc::clone(&arret), lot: lot(), dit: None, cle, a_part });
         self.vivants += 1;
         Ok((travail, arret))
+    }
+
+    /// `None` s'il n'avait rien en route.
+    pub(super) fn arreter_lot(&self, lot: &Id) -> Option<Lot> {
+        let siens = self.places.iter().filter(|p| en_route(&p.travail) && p.lot.as_ref().is_some_and(|l| l.id == *lot));
+        let mut arrete = None;
+        for place in siens {
+            place.arret.store(true, Ordering::Relaxed);
+            arrete.clone_from(&place.lot);
+        }
+        arrete
     }
 
     pub(super) fn place(&mut self, id: &Id) -> Option<&mut Place> {

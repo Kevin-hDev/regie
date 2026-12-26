@@ -5,6 +5,7 @@ mod suivi;
 pub(crate) use suivi::Suivi;
 
 use crate::annonces::Annonces;
+use crate::auteur::Lot;
 use crate::erreurs::refus;
 use crate::journal::{Journal, Ligne};
 use crate::programmes::arrete;
@@ -54,6 +55,13 @@ impl Travaux {
         place.arret.store(true, Ordering::Relaxed);
         self.change.notify_all();
         Ok(())
+    }
+
+    /// Tout ce qu'un lot a encore en route. Le lot, s'il y avait quelque chose à arrêter.
+    pub(crate) fn arreter_lot(&self, lot: &Id) -> Option<Lot> {
+        let arrete = self.registre().arreter_lot(lot);
+        self.change.notify_all();
+        arrete
     }
 
     /// Dans son propre fil. Le même travail (`cle`) déjà en route n'est pas fait deux fois.

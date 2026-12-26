@@ -151,3 +151,34 @@ fn regie_se_ferme_en_route() {
     assert!(!vivant(&scene.faux("numero")));
     rien_d_ecrit(&scene);
 }
+
+/// Rend la scène, le lot et son écoute arrêtée au milieu. `avec` : le lot a aussi écrit une légende.
+fn lot_en_pleine_ecoute(avec: bool) -> (Scene, Id, Id) {
+    use crate::auteur::{au_nom_de_l_ia, Lot};
+    let scene = Scene::prete();
+    scene.regler("bloque");
+    let lot = Id::try_from("lot".to_owned()).unwrap();
+    let travail = {
+        let _ia = au_nom_de_l_ia(Some(Lot { id: lot.clone(), nom: "Finir".into() }));
+        if avec {
+            scene.banc.ok(json!({ "type": "ecrire_legende", "video": scene.id, "reseau": "tiktok", "texte": "Enfin" }));
+        }
+        scene.ecouter().unwrap()
+    };
+    scene.attendre_le_programme();
+    (scene, lot, travail.id)
+}
+
+#[test]
+fn un_lot_annule_arrete_l_ecoute_qu_il_a_lancee() {
+    for avec in [true, false] {
+        let (scene, lot, travail) = lot_en_pleine_ecoute(avec);
+        let Reponse::Annuler(ligne) = scene.banc.ok(json!({ "type": "annuler", "action": lot })) else { unreachable!() };
+        assert!(ligne.quoi == "Finir" && ligne.annulee, "{ligne:?}");
+        scene.deregler("bloque");
+        assert!(matches!(scene.banc.fin(&travail), EtatTravail::Arrete));
+        assert!(scene.vues().ecoute.is_none());
+        let Reponse::Historique(actions) = scene.banc.ok(json!({ "type": "historique", "video": null })) else { unreachable!() };
+        assert!(actions.iter().all(|a| a.id != lot || a.annulee), "{actions:?}");
+    }
+}

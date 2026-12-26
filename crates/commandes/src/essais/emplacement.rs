@@ -176,3 +176,19 @@ fn deplacee_a_la_main_puis_retrouvee_ses_videos_suivent() {
     assert!(banc.chemin("ailleurs/Mes vidéos/La mer").is_dir());
     assert_eq!(banc.demarrage().atelier.unwrap().fiche.sources.len(), 2);
 }
+
+/// Son disque débranché, on en a pris un autre entre-temps : le premier retrouve ses vidéos, pas celles du second.
+#[test]
+fn un_ancien_dossier_retrouve_a_encore_ses_videos() {
+    let mut banc = Banc::pret();
+    let video = creer(&banc, "Le lac");
+    banc.regie.fermer();
+    fs::rename(banc.chemin("Regie"), banc.chemin("debranche")).unwrap();
+    banc.regie = ouvrir(banc.dossier.path(), "ordi");
+    fs::create_dir(banc.chemin("neuf")).unwrap();
+    choisir(&banc, "neuf").unwrap();
+    fs::rename(banc.chemin("debranche"), banc.chemin("Regie")).unwrap();
+    let lieu = banc.autoriser("Regie");
+    banc.ok(json!({ "type": "retrouver_atelier", "lieu": lieu }));
+    assert!(suivie(&banc, &video));
+}

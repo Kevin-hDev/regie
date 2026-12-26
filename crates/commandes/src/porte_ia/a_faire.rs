@@ -4,7 +4,7 @@ use crate::horloge::instant;
 use crate::Regie;
 use regie_formats::{Action, Erreur, Etape, EtatFichier, Exigence, GuideIa, Id, LigneChiffres, Question, Reponse, VideoVue};
 use serde_json::{json, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::time::{Duration, SystemTime};
 
 /// Le compte est toujours entier ; la suite se demande une fois celles-ci faites.
@@ -83,10 +83,10 @@ pub(super) fn lire(regie: &Regie) -> Result<Value, Erreur> {
     for (exigence, guide) in MANQUES {
         qui(manque(exigence), guide, &|v| v.manque.iter().any(|m| m.maintenant && m.quoi == exigence));
     }
-    let mut a_lire: Vec<&Id> = chiffres.iter().filter(|l| a_relever(l, maintenant)).map(|l| &l.video).collect();
-    // Une vidéo a une ligne par réseau, et elles se suivent.
-    a_lire.dedup();
-    liste.ajouter("Chiffres à relever", GuideIa::Chiffres, a_lire.into_iter());
+    // Une vidéo a une ligne par réseau, rangées par date de sortie.
+    let mut vues = HashSet::new();
+    let a_lire = chiffres.iter().filter(|l| a_relever(l, maintenant)).map(|l| &l.video).filter(|video| vues.insert(*video));
+    liste.ajouter("Chiffres à relever", GuideIa::Chiffres, a_lire);
     let neuves = idees.iter().filter(|i| i.videos.is_empty()).count();
     if neuves > 0 {
         liste.lignes.push(json!({ "quoi": "Idées et accroches encore sans vidéo", "guide": GuideIa::Idees, "combien": neuves }));

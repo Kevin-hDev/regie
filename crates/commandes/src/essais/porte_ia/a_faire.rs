@@ -104,3 +104,15 @@ fn une_question_retiree_revient_quand_on_annule() {
     porte.ok(json!({ "type": "annuler", "action": null }));
     assert_eq!(questions(&porte)[0].texte, "On garde le début ?");
 }
+
+/// Rangées par date, les sorties d'une vidéo ne se suivent pas toujours.
+#[test]
+fn une_video_sur_deux_reseaux_ne_compte_qu_une_fois() {
+    let banc = Banc::pret();
+    let ids = banc.poser_fiches(2);
+    let porte = Porte::ouverte(banc);
+    for (id, reseau, le) in [(&ids[0], "tiktok", "2026-01-05T10:00:00Z"), (&ids[1], "tiktok", "2026-01-05T12:00:00Z"), (&ids[0], "instagram", "2026-01-05T18:00:00Z")] {
+        porte.ok(json!({ "type": "constater", "video": id, "le": le, "liens": { reseau: "" } }));
+    }
+    assert_eq!(ligne(&liste(&porte), "Chiffres").unwrap()["combien"], 2);
+}
