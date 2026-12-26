@@ -64,6 +64,9 @@ fn une(regie: &Regie, mut valeur: Value) -> Result<Value, Erreur> {
     if matches!(action, Action::OuvrirPorteIa { .. }) {
         return Err(demande_invalide("Seul l'utilisateur ouvre ou ferme la porte des IA, dans les réglages de Régie : fermée d'ici, elle ne se rouvrirait pas."));
     }
+    if matches!(action, Action::BrancherClaude { branche: false }) {
+        return Err(demande_invalide("Seul l'utilisateur débranche Claude Code, dans les réglages de Régie : débranchée d'ici, une IA ne pourrait pas se rebrancher."));
+    }
     if matches!(action, Action::RepondreQuestion { .. }) {
         return Err(demande_invalide("Seul l'utilisateur répond aux questions : une autre IA prendrait ta réponse pour la sienne. Si elle ne se pose plus, retire-la."));
     }

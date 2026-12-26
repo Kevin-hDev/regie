@@ -191,7 +191,7 @@ impl Action {
             Self::Transformer { fichiers, outil } => outils::transformer(fichiers, outil),
             Self::Jeter { fichiers } => outils::jeter(fichiers),
             Self::OuvrirEnvoi { fichiers, .. } => outils::envoi(fichiers),
-            Self::Transformations {} | Self::ChercherMenage {} | Self::Menage {} | Self::ViderReste { .. } | Self::Envoi {} | Self::FermerEnvoi {} | Self::PorteIa {} | Self::OuvrirPorteIa { .. } | Self::Version {} | Self::ChercherVersions { .. } => Ok(()),
+            Self::Transformations {} | Self::ChercherMenage {} | Self::Menage {} | Self::ViderReste { .. } | Self::Envoi {} | Self::FermerEnvoi {} | Self::PorteIa {} | Self::OuvrirPorteIa { .. } | Self::ClaudeCode {} | Self::BrancherClaude { .. } | Self::Version {} | Self::ChercherVersions { .. } => Ok(()),
             Self::Analyser { .. } | Self::Planche { .. } | Self::Lecons {} | Self::RetirerLecon { .. } => Ok(()),
         }
     }

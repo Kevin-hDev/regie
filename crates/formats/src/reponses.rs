@@ -118,6 +118,8 @@ pub enum Reponse {
 
     PorteIa(PorteIaVue),
     OuvrirPorteIa(PorteIaVue),
+    ClaudeCode(ClaudeCode),
+    BrancherClaude(ClaudeCode),
     Version(VersionVue),
     ChercherVersions(VersionVue),
 

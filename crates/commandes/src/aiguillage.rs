@@ -55,6 +55,8 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::OuvrirEnvoi { fichiers, legende_de } => Reponse::OuvrirEnvoi(envoi::ouvrir(regie, &fichiers, legende_de)?),
         Action::PorteIa {} => Reponse::PorteIa(porte_ia::voir(regie)?),
         Action::OuvrirPorteIa { ouverte } => Reponse::OuvrirPorteIa(porte_ia::ouvrir(regie, ouverte)?),
+        Action::ClaudeCode {} => Reponse::ClaudeCode(porte_ia::claude::voir(regie)?),
+        Action::BrancherClaude { branche } => Reponse::BrancherClaude(porte_ia::claude::brancher(regie, branche)?),
         Action::Version {} => Reponse::Version(versions::voir(regie)?),
         Action::ChercherVersions { oui } => Reponse::ChercherVersions(versions::regler(regie, oui)?),
         Action::Envoi {} => Reponse::Envoi(regie.envois.voir()),
@@ -176,6 +178,8 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         | Action::FermerEnvoi {}
         | Action::PorteIa {}
         | Action::OuvrirPorteIa { .. }
+        | Action::ClaudeCode {}
+        | Action::BrancherClaude { .. }
         | Action::Version {}
         | Action::ChercherVersions { .. } => return Err(refus(CodeErreur::Interne, "Régie n'a pas pu faire cette action. Relance-la, puis recommence.")),
     };

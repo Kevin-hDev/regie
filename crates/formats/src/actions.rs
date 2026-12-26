@@ -197,6 +197,10 @@ pub enum Action {
     // La porte des IA
     PorteIa {},
     OuvrirPorteIa { ouverte: bool },
+    /// Demandé à Claude Code lui-même : une demi-seconde environ.
+    ClaudeCode {},
+    /// Lui donne le skill de Régie et ses outils, ou les lui retire.
+    BrancherClaude { branche: bool },
 
     // Les versions de Régie
     Version {},

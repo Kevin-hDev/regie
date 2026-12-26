@@ -2,12 +2,13 @@
 use std::env;
 use std::path::PathBuf;
 
-/// À côté de l'exécutable, puis dans le `PATH`, puis là où Homebrew les pose.
+/// À côté de l'exécutable, puis dans le `PATH`, puis là où les installateurs les posent : une appli lancée par le Finder n'a presque pas de `PATH`.
 pub fn trouver(nom: &str) -> Option<PathBuf> {
     let voisin = env::current_exe().ok().and_then(|exe| exe.parent().map(PathBuf::from));
     let chemins = env::var_os("PATH").map(|p| env::split_paths(&p).collect::<Vec<_>>()).unwrap_or_default();
     let habituels = ["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from);
-    premier(nom, voisin.into_iter().chain(chemins).chain(habituels))
+    let le_sien = env::home_dir().map(|maison| maison.join(".local/bin"));
+    premier(nom, voisin.into_iter().chain(chemins).chain(le_sien).chain(habituels))
 }
 
 fn premier(nom: &str, dossiers: impl Iterator<Item = PathBuf>) -> Option<PathBuf> {

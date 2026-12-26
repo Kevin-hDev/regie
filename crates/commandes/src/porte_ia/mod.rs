@@ -1,6 +1,7 @@
 //! La porte des IA : son interrupteur, et `porte.json`, que ce module seul écrit et efface.
 mod a_faire;
 mod branchement;
+pub(crate) mod claude;
 mod demandes;
 mod ecoute;
 mod ecritures;
@@ -120,7 +121,8 @@ fn aligner(regie: &Regie) {
 fn installer(regie: &Regie) -> Result<(Ecoute, Branchement), String> {
     let (programme, faible) = regie.porte_ia.programme.as_ref().zip(regie.porte_ia.regie.get()).ok_or(SANS_PROGRAMME)?;
     let chemin = regie.lieux.donnees.join(NOM);
-    let branchement = branchement::pour(programme, &chemin)?;
+    let (branchement, reglage) = branchement::pour(programme, &chemin, &claude::dossier(&regie.lieux.donnees))?;
+    claude::ecrire_le_plugin(regie, &reglage).map_err(|panne| disque(panne).message)?;
     let jeton = hasard();
     let (faible, attendue) = (faible.clone(), empreinte(jeton.as_bytes()));
     let ecoute = Ecoute::ouvrir(move |ligne| demandes::repondre(&*faible.upgrade()?, &attendue, ligne)).map_err(|_| IMPOSSIBLE)?;

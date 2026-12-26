@@ -21,7 +21,7 @@ fn ouverte_elle_repond_se_laisse_brancher_et_se_referme_sans_rien_laisser() {
     let vue = porte.vue();
     assert_eq!((vue.ouverte, vue.empechee, vue.derniere_le), (true, None, None));
     let branchement = vue.branchement.unwrap();
-    assert!(branchement.commande.contains(std::path::absolute(PROGRAMME).unwrap().to_str().unwrap()) && branchement.reglage.contains("porte.json"), "{branchement:?}");
+    assert!(branchement.commande.contains("claude-code") && branchement.reglage.contains("porte.json"), "{branchement:?}");
     let adresse = porte.adresse();
     assert!(!format!("{branchement:?}").contains(&adresse.jeton), "le jeton ne se copie pas");
     porte.lire(json!({ "type": "lire_idees" }));

@@ -94,6 +94,8 @@ pub struct Programmes {
     /// `whisper-cli`, de whisper.cpp.
     pub whisper: Option<PathBuf>,
     pub curl: Option<PathBuf>,
+    /// Claude Code.
+    pub claude: Option<PathBuf>,
 }
 
 pub struct Regie {

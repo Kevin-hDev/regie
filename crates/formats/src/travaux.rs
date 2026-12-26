@@ -30,6 +30,8 @@ pub enum GenreTravail {
     Jeter,
     /// La page du téléphone, tant qu'elle est ouverte.
     Envoi,
+    /// Claude Code, à qui Régie demande de la prendre.
+    ClaudeCode,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]

@@ -105,11 +105,23 @@ pub enum RetourIa<D> {
     Refus(String),
 }
 
+/// Claude Code, sur cet ordinateur.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum ClaudeCode {
+    /// Régie ne le trouve pas. Il est peut-être là, ailleurs que d'habitude.
+    Absent,
+    ABrancher,
+    /// Il a le skill de Régie, et ses outils.
+    Branche,
+}
+
 /// De quoi brancher une IA, à copier.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 #[ts(export)]
 pub struct Branchement {
-    /// Pour Claude Code, dans un terminal.
+    /// Pour Claude Code, dans un terminal : deux lignes.
     pub commande: String,
     /// Pour les autres : le réglage qu'elles attendent, en JSON.
     pub reglage: String,

@@ -48,7 +48,7 @@ fn ouvrir(appli: &AppHandle, sans_fenetre: bool) -> Result<(), Erreur> {
         // Pas « Documents » : macOS en demande l'accès, et iCloud ou OneDrive le synchronisent souvent.
         personnel: chemins.home_dir().map_err(|_| sans_dossier())?,
     };
-    let programmes = Programmes { ffmpeg: regie_medias::trouver("ffmpeg"), ffprobe: regie_medias::trouver("ffprobe"), whisper: regie_medias::trouver("whisper-cli"), curl: regie_medias::trouver("curl") };
+    let programmes = Programmes { ffmpeg: regie_medias::trouver("ffmpeg"), ffprobe: regie_medias::trouver("ffprobe"), whisper: regie_medias::trouver("whisper-cli"), curl: regie_medias::trouver("curl"), claude: regie_medias::trouver("claude") };
     let regie = Regie::ouvrir(lieux, programmes, env!("CARGO_PKG_VERSION"))?;
     let mut regie = crate::reseau::brancher(crate::corbeille::brancher(regie));
     // Introuvable, la porte des IA le dira à qui voudra l'ouvrir.

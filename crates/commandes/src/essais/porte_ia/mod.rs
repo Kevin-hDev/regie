@@ -2,6 +2,8 @@
 mod a_faire;
 mod guide;
 mod attaques;
+#[cfg(unix)]
+mod claude;
 mod degats;
 mod dossier;
 mod ecritures;

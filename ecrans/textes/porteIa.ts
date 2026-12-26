@@ -22,11 +22,15 @@ export const NE_PEUT_PAS = [
 	"Répondre à ta place aux questions qu'elle te pose",
 ];
 export const POUR_CLAUDE = 'Pour Claude Code';
-export const AIDE_CLAUDE = 'Colle cette ligne dans un terminal, une seule fois.';
+export const CLAUDE_A_BRANCHER = "Un clic lui donne le mode d'emploi de Régie et ses outils, pour toutes ses conversations sur cet ordinateur.";
+export const BRANCHER = 'Brancher Claude Code';
+export const CLAUDE_BRANCHE = "Branché. Il connaît Régie dès sa prochaine conversation, et son mode d'emploi suit les mises à jour de Régie.";
+export const DEBRANCHER = 'Débrancher Claude Code';
+export const AIDE_CLAUDE = "Colle ces deux lignes dans un terminal, une seule fois. Elles lui donnent le mode d'emploi de Régie et ses outils.";
 export const POUR_AUTRE = 'Pour une autre IA';
 export const AIDE_AUTRE = 'Ajoute ce réglage là où elle le demande.';
 /** Ce que copie chaque bouton, pour un lecteur d'écran. */
-export const LA_LIGNE = 'la ligne pour Claude Code';
+export const LES_LIGNES = 'les lignes pour Claude Code';
 export const LE_REGLAGE = 'le réglage pour une autre IA';
 export const AUCUNE_DEMANDE = "Aucune demande depuis l'ouverture de Régie.";
 export const derniereDemande = (quand: string): string => fr(`Dernière demande : ${quand}`);

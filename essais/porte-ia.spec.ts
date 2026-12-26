@@ -1,23 +1,26 @@
 // La porte des IA : la section des réglages, l'avis quand une IA écrit, la marque sur sa réponse. Banc joué.
 import { expect, test, type Page } from '@playwright/test';
+import type { ClaudeCode } from '../ecrans/plateforme/contrat/ClaudeCode.ts';
 import type { Erreur } from '../ecrans/plateforme/contrat/Erreur.ts';
 import type { PorteIaVue } from '../ecrans/plateforme/contrat/PorteIaVue.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 import { banc, detail, retour } from './videoDonnees.ts';
 
 // Ni espaces ni ponctuation retouchés à la copie : « : » et un long mot sans coupure compris.
-const COMMANDE = `claude mcp add --scope user regie -- '/Applications/Régie.app/Contents/MacOS/regie' --ia '/donnees/${'un-long-dossier'.repeat(8)} : suite/porte.json'`;
+const COMMANDE = `claude plugin marketplace add '/donnees/${'un-long-dossier'.repeat(8)} : suite/claude-code'\nclaude plugin install regie@regie --scope user`;
 const REGLAGE = '{\n  "mcpServers": {\n    "regie": {\n      "command": "regie",\n      "args": ["--ia", "porte.json"]\n    }\n  }\n}';
 const FERMEE: PorteIaVue = { ouverte: false, branchement: null, empechee: null, derniere_le: null };
 const OUVERTE: PorteIaVue = { ...FERMEE, ouverte: true, branchement: { commande: COMMANDE, reglage: REGLAGE } };
 const PHRASE_REFUS = "Régie n'a pas pu écrire ce réglage. Libère de la place, puis recommence.";
 const REFUS: Erreur = { code: 'disque', message: PHRASE_REFUS, reessayable: false };
 
-async function reglages(page: Page, depart: PorteIaVue = FERMEE, refus: { porte_ia?: Erreur; ouvrir_porte_ia?: Erreur } = {}) {
-	const etat = { vue: depart };
+async function reglages(page: Page, depart: PorteIaVue = FERMEE, refus: { porte_ia?: Erreur; ouvrir_porte_ia?: Erreur; brancher_claude?: Erreur } = {}, claude: ClaudeCode = 'absent') {
+	const etat = { vue: depart, claude };
 	const joue = await banc(page, {
 		porte_ia: () => etat.vue,
 		ouvrir_porte_ia: ({ ouverte }: { ouverte: boolean }) => (etat.vue = ouverte ? OUVERTE : FERMEE),
+		claude_code: () => etat.claude,
+		brancher_claude: ({ branche }: { branche: boolean }) => (etat.claude = branche ? 'branche' : 'a_brancher'),
 	}, refus);
 	await page.goto('/#/reglages');
 	const section = page.getByRole('region', { name: 'Connecter une IA' });
@@ -48,7 +51,7 @@ test('ouvrir montre les deux textes, qui se copient au caractère près, puis la
 	await expect(interrupteur).toHaveAttribute('aria-checked', 'true');
 	await expect(section.locator('pre')).toHaveText([COMMANDE, REGLAGE], { useInnerText: true });
 	const lu = () => page.evaluate(() => navigator.clipboard.readText());
-	await section.getByRole('button', { name: 'Copier la ligne pour Claude Code' }).click();
+	await section.getByRole('button', { name: 'Copier les lignes pour Claude Code' }).click();
 	await expect.poll(lu).toBe(COMMANDE);
 	await section.getByRole('button', { name: 'Copier le réglage pour une autre IA' }).click();
 	await expect.poll(lu).toBe(REGLAGE);
@@ -66,6 +69,29 @@ test('ouvrir montre les deux textes, qui se copient au caractère près, puis la
 	etat.vue = { ...OUVERTE, derniere_le: le.toISOString() };
 	await annoncer({ type: 'porte_ia' });
 	await expect(section).toContainText(/Dernière demande\s: \d+\s\S+ à 18\sh\s40/);
+});
+
+test('Claude Code trouvé : un clic le branche, un autre le débranche, et rien à copier pour lui', async ({ page }) => {
+	const { section, demandes } = await reglages(page, OUVERTE, {}, 'a_brancher');
+	const lui = section.getByRole('group', { name: 'Pour Claude Code' });
+	await expect(section.locator('pre')).toHaveText([REGLAGE], { useInnerText: true });
+	await lui.scrollIntoViewIfNeeded();
+	await capture(page, 'porte-ia-a-brancher');
+	await lui.getByRole('button', { name: 'Brancher Claude Code', exact: true }).click();
+	await expect(lui).toContainText('Branché.');
+	expect(demandes.filter(({ type }) => type === 'brancher_claude')).toEqual([{ type: 'brancher_claude', branche: true }]);
+	await capture(page, 'porte-ia-branche');
+	await sansFauteGrave(page);
+	await lui.getByRole('button', { name: 'Débrancher Claude Code' }).click();
+	await expect(lui.getByRole('button', { name: 'Brancher Claude Code', exact: true })).toBeEnabled();
+});
+
+test('Claude Code refuse : la phrase de Régie, et les lignes à copier apparaissent', async ({ page }) => {
+	const phrase = 'Claude Code ne répond pas comme prévu. Copie les lignes dans un terminal.';
+	const { section } = await reglages(page, OUVERTE, { brancher_claude: { code: 'interne', message: phrase, reessayable: false } }, 'a_brancher');
+	await section.getByRole('button', { name: 'Brancher Claude Code' }).click();
+	await expect(page.getByRole('status')).toContainText('ne répond pas');
+	await expect(section.locator('pre')).toHaveText([COMMANDE, REGLAGE], { useInnerText: true });
 });
 
 test('empêchée : la phrase de Régie, l’interrupteur allumé, rien à copier', async ({ page }) => {
@@ -108,7 +134,7 @@ test('tout au clavier, et rien ne défile de côté en fenêtre étroite', async
 	await jusqua(interrupteur);
 	await page.keyboard.press('Space');
 	await expect(interrupteur).toHaveAttribute('aria-checked', 'true');
-	const copier = section.getByRole('button', { name: 'Copier la ligne pour Claude Code' });
+	const copier = section.getByRole('button', { name: 'Copier les lignes pour Claude Code' });
 	await jusqua(copier);
 	await page.keyboard.press('Enter');
 	await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(COMMANDE);

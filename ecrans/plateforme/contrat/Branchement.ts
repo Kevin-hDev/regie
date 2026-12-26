@@ -5,7 +5,7 @@
  */
 export type Branchement = { 
 /**
- * Pour Claude Code, dans un terminal.
+ * Pour Claude Code, dans un terminal : deux lignes.
  */
 commande: string, 
 /**

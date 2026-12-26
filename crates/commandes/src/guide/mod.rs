@@ -4,9 +4,26 @@ use regie_formats::{formes_des_actions, GuideIa};
 const REGIE: &str = include_str!("regie.md");
 const ACTIONS: &str = "# La forme des actions\n\nChaque élément de `actions`, dans l'outil `agir`, est l'une de ces actions. Tous ses champs se donnent : `null` là où il est permis dit « rien », et un champ en trop fait refuser l'action. Les identifiants viennent des outils qui lisent. Les heures s'écrivent en heure universelle, comme 2026-02-03T17:00:00Z.\n\n";
 
+const SUJETS: [(&str, GuideIa); 7] = [
+    ("ranger", GuideIa::Ranger),
+    ("avancer", GuideIa::Avancer),
+    ("finition", GuideIa::Finition),
+    ("sorties", GuideIa::Sorties),
+    ("chiffres", GuideIa::Chiffres),
+    ("idees", GuideIa::Idees),
+    ("actions", GuideIa::Actions),
+];
+
 /// L'en-tête d'un skill ne sert qu'à celui qui le range.
 fn sans_en_tete(texte: &str) -> &str {
     texte.strip_prefix("---\n").and_then(|reste| reste.split_once("\n---\n")).map_or(texte, |(_, corps)| corps.trim_start())
+}
+
+/// Les fichiers du skill : le principal, et les autres à côté.
+pub(crate) fn fichiers_du_skill() -> Vec<(String, String)> {
+    let principal = format!("{REGIE}\nTous ces guides sont aussi à côté de ce fichier, dans `guides/`.\n");
+    let autres = SUJETS.map(|(nom, sujet)| (format!("guides/{nom}.md"), texte(Some(sujet))));
+    std::iter::once(("SKILL.md".into(), principal)).chain(autres).collect()
 }
 
 /// `None` : par où commencer, et quel guide ouvrir selon le besoin.

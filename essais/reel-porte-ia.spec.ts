@@ -1,5 +1,5 @@
-// La porte des IA contre le vrai moteur et le vrai programme « --ia », lancé avec la ligne que l'écran montre.
-import { execFileSync, spawn } from 'node:child_process';
+// La porte des IA contre le vrai moteur et le vrai programme « --ia », lancé d'après le réglage que l'écran montre.
+import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
@@ -9,11 +9,9 @@ import { test } from './vraiBanc.ts';
 
 const PROGRAMME = path.resolve('target/debug/regie');
 
-/** La ligne relue par un vrai terminal, comme quand on la colle : ce qui suit « -- » est le programme et ses arguments. */
-function brancher(commande: string) {
-	const mots = execFileSync('/bin/sh', ['-c', `printf '%s\\n' ${commande.replace(/^claude /, '')}`], { encoding: 'utf8' }).trimEnd().split('\n');
-	const [programme, ...arguments_] = mots.slice(mots.indexOf('--') + 1);
-	const processus = spawn(programme!, arguments_, { stdio: ['pipe', 'pipe', 'inherit'] });
+function brancher(reglage: string) {
+	const { command, args } = JSON.parse(reglage).mcpServers.regie as { command: string; args: string[] };
+	const processus = spawn(command, args, { stdio: ['pipe', 'pipe', 'inherit'] });
 	const lignes = createInterface(processus.stdout)[Symbol.asyncIterator]();
 	const dire = async (method: string, params: object) => {
 		processus.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method, params })}\n`);
@@ -27,7 +25,6 @@ function brancher(commande: string) {
 }
 
 test('une IA se branche, répond à un retour, se voit, s’annule, et ne passe plus la porte refermée', async ({ page, reel }) => {
-	test.skip(process.platform === 'win32', 'la ligne se relit ici par /bin/sh');
 	expect(existsSync(PROGRAMME), 'lance « cargo build -p regie-appli »').toBe(true);
 	const erreurs = suivreErreurs(page);
 	reel.options = ['--programme-ia', PROGRAMME];
@@ -41,8 +38,8 @@ test('une IA se branche, répond à un retour, se voit, s’annule, et ne passe 
 	const section = page.getByRole('region', { name: 'Connecter une IA' });
 	const interrupteur = section.getByRole('switch', { name: 'Laisser une IA se connecter' });
 	await interrupteur.click();
-	await expect(section.locator('pre').first()).toContainText('--ia');
-	const ia = brancher((await section.locator('pre').first().textContent())!);
+	await expect(section.locator('pre').last()).toContainText('--ia');
+	const ia = brancher((await section.locator('pre').last().textContent())!);
 	try {
 		await ia.dire('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'essai', version: '1' } });
 		const ecrit = await ia.outil('repondre_retour', { video, retour: retourId, reponse: "Le début est coupé.", fait: true });

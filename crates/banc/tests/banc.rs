@@ -252,7 +252,8 @@ fn la_porte_des_ia_s_ouvre_annonce_une_ecriture_et_disparait_avec_le_banc() {
     poster(banc.port, "/agir", json!({"type": "choisir_atelier", "lieu": atelier, "modele": "vide"}));
     assert!(!porte.exists(), "fermée par défaut");
     let (statut, reponse) = poster(banc.port, "/agir", json!({"type": "ouvrir_porte_ia", "ouverte": true}));
-    assert!(statut == 200 && reponse["donnees"]["branchement"]["commande"].as_str().unwrap().contains(std::path::absolute("/un dossier/regie").unwrap().to_str().unwrap()), "{reponse}");
+    let reglage: Value = serde_json::from_str(reponse["donnees"]["branchement"]["reglage"].as_str().unwrap()).unwrap();
+    assert!(statut == 200 && reglage["mcpServers"]["regie"]["command"] == json!(std::path::absolute("/un dossier/regie").unwrap()), "{reponse}");
 
     let mut flux = ecoute(banc.port);
     let adresse: Value = serde_json::from_slice(&std::fs::read(&porte).unwrap()).unwrap();

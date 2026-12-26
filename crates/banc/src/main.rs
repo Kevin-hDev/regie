@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::{env, process, thread};
 
-const OPTIONS: [&str; 10] = ["--port", "--donnees", "--personnel", "--choix", "--ecrans", "--origine", "--ecoute", "--corbeille", "--telephone", "--programme-ia"];
+const OPTIONS: [&str; 11] = ["--port", "--donnees", "--personnel", "--choix", "--ecrans", "--origine", "--ecoute", "--corbeille", "--telephone", "--programme-ia", "--claude"];
 
 fn lancer() -> Result<(), String> {
     let mut donnes = HashMap::new();
@@ -26,7 +26,7 @@ fn lancer() -> Result<(), String> {
         personnel: dossier("--personnel").ok_or("--personnel manque")?,
     };
     let port = donnes.get("--port").map_or(Ok(0), |p| p.parse::<u16>()).map_err(|_| "--port n'est pas un numéro")?;
-    let mut programmes = Programmes { ffmpeg: regie_medias::trouver("ffmpeg"), ffprobe: regie_medias::trouver("ffprobe"), whisper: regie_medias::trouver("whisper-cli"), curl: regie_medias::trouver("curl") };
+    let mut programmes = Programmes { ffmpeg: regie_medias::trouver("ffmpeg"), ffprobe: regie_medias::trouver("ffprobe"), whisper: regie_medias::trouver("whisper-cli"), curl: regie_medias::trouver("curl"), claude: donnes.get("--claude").map(PathBuf::from) };
     let faux = dossier("--ecoute").map(|d| ecoute::lire(&d)).transpose()?;
     if let Some(faux) = &faux {
         (programmes.whisper, programmes.curl) = (faux.whisper.clone(), faux.curl.clone());
