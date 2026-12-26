@@ -26,10 +26,12 @@ export function aSignaler(video: VideoVue): { genre: 'manque' | 'erreur' | 'neut
 	return manques.length === 0 ? null : { genre: 'manque', texte: autresManques(MANQUES[manques[0].quoi], manques.length - 1) };
 }
 
-export function LigneVideo({ video, listes }: { video: VideoVue; listes: ListeEtapes[] }) {
+type Props = { video: VideoVue; listes: ListeEtapes[]; /** À trier, où elle est rangée en dit plus que son étape. */ lieu?: string };
+
+export function LigneVideo({ video, listes, lieu }: Props) {
 	const affiche = useAffiche();
 	const signal = aSignaler(video);
-	const etape = nomEtape(video.etape, listes);
+	const etape = lieu ?? nomEtape(video.etape, listes);
 	return (
 		<div className="ligne-video">
 			<Affiche adresse={affiche(video)} petite />
@@ -38,7 +40,7 @@ export function LigneVideo({ video, listes }: { video: VideoVue; listes: ListeEt
 				<span className="discret coupe resume">{fr(signal?.texte ?? etape)}</span>
 			</div>
 			<span className="discret fin large">{video.mesures && duree(video.mesures.duree_s)}</span>
-			<div className="etats">
+			<div className="etats" data-seul={(lieu !== undefined && signal === null) || undefined}>
 				<span className="discret coupe">{fr(etape)}</span>
 				<span className="coupe">{signal && <Etat {...signal} />}</span>
 			</div>
@@ -47,9 +49,9 @@ export function LigneVideo({ video, listes }: { video: VideoVue; listes: ListeEt
 	);
 }
 
-export function CarteVideo({ video, listes }: { video: VideoVue; listes: ListeEtapes[] }) {
+export function CarteVideo({ video, listes, lieu }: Props) {
 	const affiche = useAffiche();
-	const dit = aSignaler(video)?.texte ?? nomEtape(video.etape, listes);
+	const dit = aSignaler(video)?.texte ?? lieu?.replace('…/', '') ?? nomEtape(video.etape, listes);
 	return (
 		<div className="carte-video">
 			<Affiche adresse={affiche(video)} />

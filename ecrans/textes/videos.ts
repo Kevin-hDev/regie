@@ -31,13 +31,14 @@ export const RECHERCHER = 'Rechercher une vidéo';
 export const AFFICHAGE = 'Affichage';
 export const AFFICHAGES = { liste: 'Liste', grille: "Grille d'affiches", colonnes: 'Colonnes par étape' };
 export const TRIER_PAR = 'Trier par';
-export const TRIS = { date: 'Dernière modification', titre: 'Titre', duree: 'Durée', sortie: 'Date de sortie' };
+export const TRIS = { date: 'Dernière modification', titre: 'Titre', duree: 'Durée', sortie: 'Date de sortie', dossier: 'Dossier' };
 export const FILTRES = 'Filtres';
 export const filtresEnPlace = (nombre: number): string => `Filtres, ${nombre} en place`;
 export const FILTRE_ETAPE = 'Étape';
 export const FILTRE_MANQUE = 'Il manque';
 export const FILTRE_DOSSIER = 'Dossier';
 export const TOUS_LES_DOSSIERS = 'Tous';
+export const avecNombre = (nom: string, nombre: number): string => `${nom} (${nombre})`;
 export const RETOURS_OUVERTS = 'Retours ouverts';
 export const RETIRER_FILTRES = 'Retirer les filtres';
 
@@ -57,7 +58,7 @@ export const autresManques = (texte: string, autres: number): string => (autres 
 
 export const APERCU = 'Vidéo choisie';
 export const LARGEUR_APERCU = "Largeur de l'aperçu";
-export const DETAILS = { etape: 'Étape', duree: 'Durée', modifiee: 'Modifiée', retours: 'Retours ouverts', sortie: 'Sortie prévue' };
+export const DETAILS = { etape: 'Étape', duree: 'Durée', modifiee: 'Modifiée', retours: 'Retours ouverts', sortie: 'Sortie prévue', dossier: 'Dossier' };
 export const OUVRIR = 'Ouvrir la vidéo';
 export const OUVRIR_COURT = 'Ouvrir';
 export const plusTard = (texte: string): string => `${texte}, pour plus tard`;
@@ -67,16 +68,20 @@ export const ACTIONS = 'Actions sur la sélection';
 export const CHANGER_ETAPE = "Changer d'étape";
 export const MARQUER_PUBLIEE = 'En ligne';
 export const MARQUER_ABANDONNEE = 'Abandonnée';
-export const RETIRER = 'Retirer de Régie (les fichiers restent)';
+export const RETIRER_COURT = 'Retirer de Régie';
+export const FICHIERS_RESTENT = '(les fichiers restent)';
+export const RETIRER = `${RETIRER_COURT} ${FICHIERS_RESTENT}`;
 export const retirees = (nombre: number): string => `${combien(nombre, 'vidéo retirée', 'vidéos retirées')} de Régie. Tes fichiers restent à leur place.`;
 export const classees = (nombre: number, etape: string, manquait: string[]): string =>
 	`${nombre === 1 ? 'Vidéo classée' : `${combien(nombre, 'vidéo')} classées`} « ${etape} ».${manquait.length === 0 ? '' : ` Il manquait : ${manquait.join(', ')}.`}`;
 
-export const aClasser = (nombre: number): string => `${combien(nombre, 'vidéo')} à classer. Range tout d'un coup, ou choisis-en quelques-unes.`;
+export const TOUT_CHOISIR = 'Tout choisir';
+export const COCHER = 'Coche les vidéos à classer ensemble.';
+export const CLASSER_CELLE_CI = 'Classer cette vidéo';
+export const choisirDossier = (nombre: number): string => `Choisir les ${nombre} vidéos de ce dossier`;
 export const DEJA_PUBLIEES = 'Déjà en ligne';
 export const EN_COURS = 'En cours';
-export const ABANDONNEES = 'Abandonnées';
-export const TOUT_CLASSER = "Classer tout d'un coup";
+export const abandonnees = (nombre: number): string => (nombre === 1 ? 'Abandonnée' : 'Abandonnées');
 
 export const LISTE_SUIVIE = 'Liste suivie';
 export const AIDE_COLONNES = 'Glisse une carte vers une autre colonne, ou choisis-la puis Alt et les flèches gauche ou droite.';

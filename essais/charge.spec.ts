@@ -87,7 +87,7 @@ test('2 000 vidéos : ouvrir, choisir, classer, filtrer, changer d’affichage, 
 	await expect.poll(async () => (await reel.agir<'travaux'>({ type: 'travaux' })).some(({ etat }) => etat.type === 'en_cours' || etat.type === 'en_attente'), { timeout: 600_000, intervals: [2000] }).toBe(false);
 	await ouvrir('ouvrir la liste');
 
-	await noter('choisir une vidéo', () => page.locator('.ligne-video').nth(3).click(), "document.querySelectorAll('[role=option]')[3].getAttribute('aria-selected') === 'true'");
+	await noter('choisir une vidéo', () => page.locator('.ligne-video').nth(3).click(), "document.querySelectorAll('[role=option]')[3].getAttribute('aria-current') === 'true'");
 	for (const etape of ['Script', 'Abandonnée', 'Finition']) {
 		await page.locator('.apercu .bouton-menu').click();
 		await noter(`changer d'étape (${etape})`, () => page.getByRole('menuitemradio', { name: etape }).click(), `document.querySelector('.apercu .bouton-menu').textContent === '${etape}'`);

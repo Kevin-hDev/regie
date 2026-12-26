@@ -90,18 +90,21 @@ test('classer au clavier : la vidéo s’en va, le clavier reste dans la liste',
 	await expect(lignes).toHaveCount(4);
 	// Depuis l'aperçu.
 	await lignes.first().click();
-	await page.getByRole('complementary', { name: 'Vidéo choisie' }).getByRole('button', { name: /^Étape/ }).press('Enter');
-	await page.getByRole('menuitemradio', { name: 'En ligne' }).press('Enter');
+	await page.getByRole('complementary', { name: 'Vidéo choisie' }).getByRole('button', { name: 'Déjà en ligne' }).press('Enter');
 	await expect(lignes).toHaveCount(3);
 	await expect(dansLaListe).toHaveCount(1);
-	// Depuis la barre de plusieurs vidéos.
+	// La suivante a pris sa place : on trie d'un trait.
+	await expect(page.locator('[role="option"][aria-current="true"]')).toHaveAttribute('data-rang', '0');
+	// Depuis le bandeau, pour plusieurs vidéos.
+	const classer = page.getByRole('toolbar', { name: 'Actions' });
 	await lignes.first().click();
 	await lignes.nth(1).click({ modifiers: ['ControlOrMeta'] });
-	await page.getByRole('toolbar').getByRole('button', { name: 'Retirer de Régie' }).press('Enter');
+	await classer.getByRole('button', { name: 'Retirer de Régie' }).press('Enter');
 	await expect(lignes).toHaveCount(1);
 	await expect(dansLaListe).toHaveCount(1);
 	// Tout le lot : plus de liste, le clavier va au contenu de l'écran.
-	await bouton(page, 'Déjà en ligne').press('Enter');
+	await page.getByRole('checkbox', { name: 'Tout choisir' }).press('Space');
+	await classer.getByRole('button', { name: 'Déjà en ligne' }).press('Enter');
 	await expect(page.getByText('Rien à trier')).toBeVisible();
 	await expect(page.locator('main:focus')).toHaveCount(1);
 });

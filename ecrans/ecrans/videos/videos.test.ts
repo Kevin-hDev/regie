@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
+import { finDuChemin, parents, sousDossiers } from './dossiers.ts';
 import { cleEtape, etapeDeCle, filtrer, lireFiltres } from './filtres.ts';
 import { enjambes } from './manques.ts';
 
-const video = (autre: Partial<VideoVue>): VideoVue => ({ id: 'v', titre: 'Été à la mer', source: 's', etape: { type: 'en_cours', liste: 'l', etape: 'a' }, fichier: 'present', mesures: null, affiche: null, retours_ouverts: 0, sorties: [], manque: [], modifiee_le: '2026-01-01', ...autre });
+const video = (autre: Partial<VideoVue>): VideoVue => ({ id: 'v', titre: 'Été à la mer', source: 's', dossier: '', etape: { type: 'en_cours', liste: 'l', etape: 'a' }, fichier: 'present', mesures: null, affiche: null, retours_ouverts: 0, sorties: [], manque: [], modifiee_le: '2026-01-01', ...autre });
 const LISTES: ListeEtapes[] = [{ id: 'l', nom: 'L', etapes: ['a', 'b', 'c'].map((id) => ({ id, nom: id, exigences: [] })) }];
 
 test('une étape fait l’aller-retour avec sa clé', () => {
@@ -25,4 +26,17 @@ test('on ne signale que ce qui est enjambé', () => {
 	assert.deepEqual(enjambes(une, { type: 'en_cours', liste: 'l', etape: 'b' }, LISTES), ['script']);
 	assert.deepEqual(enjambes(une, { type: 'publiee' }, LISTES), ['script', 'couverture']);
 	assert.deepEqual(enjambes(une, { type: 'abandonnee' }, LISTES), []);
+});
+
+test('les dossiers : ceux d’au moins deux vidéos, sans étage inutile, et un nom voisin ne se confond pas', () => {
+	const videos = ['p/cuisine/a', 'p/cuisine/a', 'p/cuisine/b', 'p/voyage/c', 'p/voyage/c', 'seul', 'p2/x', 'p2/x', ''].map((dossier, rang) => video({ id: `${rang}`, titre: `${rang}`, dossier }));
+	assert.deepEqual(sousDossiers(videos, 's'), [{ lieu: 's/p', nombre: 5 }, { lieu: 's/p2/x', nombre: 2 }]);
+	assert.deepEqual(sousDossiers(videos, 's/p'), [{ lieu: 's/p/cuisine', nombre: 3 }, { lieu: 's/p/voyage/c', nombre: 2 }]);
+	// Tout au même endroit : rien à proposer.
+	assert.deepEqual(sousDossiers(videos.slice(0, 2), 's'), []);
+	assert.deepEqual(parents(videos, 's/p/cuisine/a'), ['s', 's/p', 's/p/cuisine']);
+	const dans = (adresse: string) => filtrer(videos, ['toutes'], lireFiltres(new URLSearchParams(adresse))).map(({ id }) => id);
+	assert.deepEqual(dans('dossier=s/p&tri=dossier'), ['0', '1', '2', '3', '4']);
+	assert.equal(finDuChemin('a/b/c'), '…/b/c');
+	assert.equal(finDuChemin('a/b'), 'a/b');
 });

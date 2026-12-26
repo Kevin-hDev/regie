@@ -27,11 +27,13 @@ test('classer un lot, trier, filtrer, changer d’étape en colonnes, annuler de
 	await ligne(page, 'Jardin').click({ modifiers: ['ControlOrMeta'] });
 	await expect(page.getByText('2 vidéos choisies')).toBeVisible();
 	await capture(page, 'reel-lot');
-	await bouton(page, "Changer d'étape").click();
+	const classer = page.getByRole('toolbar', { name: 'Actions' });
+	await classer.getByRole('button', { name: 'En cours' }).click();
 	await page.getByRole('menuitem', { name: 'Script', exact: true }).click();
 	await expect(avis(page)).toContainText('2 vidéos classées « Script »');
 	await expect(lignes(page)).toHaveCount(2);
-	await bouton(page, 'Déjà en ligne').click();
+	await page.getByRole('checkbox', { name: 'Tout choisir' }).click();
+	await classer.getByRole('button', { name: 'Déjà en ligne' }).click();
 	await expect(page.getByText('Rien à trier')).toBeVisible();
 
 	await page.goto(`${reel.adresse}/#/videos/toutes`);

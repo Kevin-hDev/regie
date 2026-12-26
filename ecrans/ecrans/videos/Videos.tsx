@@ -1,10 +1,11 @@
 // Les vidéos, en liste, en grille ou en colonnes. « À trier », « À finir », « Programmées » et « En ligne » en sont des points de départ.
 import { Columns3, Grid2x2, List, LoaderCircle } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type MouseEvent } from 'react';
 import { Bouton } from '../../composants/Bouton.tsx';
 import { Capsule, type Choix } from '../../composants/Capsule.tsx';
 import { Recherche } from '../../composants/Champ.tsx';
 import { Liste } from '../../composants/Liste.tsx';
+import { MenuContextuel, pointDe, type Point } from '../../composants/MenuContextuel.tsx';
 import { Poignee } from '../../composants/Poignee.tsx';
 import { Message, Zone } from '../../composants/Zone.tsx';
 import { Ecran } from '../../coquille/Ecran.tsx';
@@ -14,9 +15,10 @@ import { lirePreference, noterPreference } from '../../donnees/preferences.ts';
 import { prochaine } from '../../donnees/sorties.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
 import { useMaintenant } from '../../donnees/useMaintenant.ts';
+import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
 import { TITRES } from '../../textes/ecrans.ts';
 import { PREPARATION } from '../../textes/lancement.ts';
-import { AFFICHAGE, AFFICHAGES, LARGEUR_APERCU, RECHERCHER, RETIRER_FILTRES, VIDE, VIDE_FILTRE, horsColonnes, nombreVideos } from '../../textes/videos.ts';
+import { AFFICHAGE, AFFICHAGES, LARGEUR_APERCU, RECHERCHER, RETIRER_FILTRES, VIDE, VIDE_FILTRE, choisies, horsColonnes, nombreVideos } from '../../textes/videos.ts';
 import { useAjout } from '../lancement/attente.ts';
 import { LigneSortie } from '../sorties/LigneSortie.tsx';
 import { Apercu } from './Apercu.tsx';
@@ -24,10 +26,13 @@ import { ATrier } from './ATrier.tsx';
 import { BarreSelection } from './BarreSelection.tsx';
 import { useClassement } from './classement.ts';
 import { Colonnes } from './Colonnes.tsx';
+import { estDans, finDuChemin, lieuDe } from './dossiers.ts';
 import { filtrer, lireFiltres, nombreDeFiltres, type Vue } from './filtres.ts';
 import { CarteVideo, LigneVideo } from './LigneVideo.tsx';
-import { MenuFiltres, MenuTri, effacerFiltres } from './MenuFiltres.tsx';
+import { sectionsMenu } from './menuVideo.ts';
+import { MenuFiltres, MenuTri, effacerFiltres, sectionsDossiers } from './MenuFiltres.tsx';
 import { noterOrdre } from './ordre.ts';
+import { useChoix } from './useChoix.ts';
 import './videos.css';
 
 const VUES: Record<Vue, string> = { 'a-trier': TITRES.aTrier, finir: TITRES.finir, toutes: TITRES.toutes, programmees: TITRES.programmees, publiees: TITRES.publiees };
@@ -50,23 +55,19 @@ export function Videos({ vue }: { vue: Vue }) {
 	const [voulue, setVoulue] = useState(() => lirePreference('videos-forme'));
 	const forme = formes.find(({ valeur }) => valeur === voulue)?.valeur ?? 'liste';
 	const toutes = lues.donnees;
-	const visibles = useMemo(() => filtrer(toutes ?? [], forme === 'colonnes' && vue === 'finir' ? ['finir', 'publiees'] : [vue], filtres), [toutes, vue, forme, filtres]);
-	// null : rien n'a encore été choisi, la première vidéo l'est d'office, sauf à trier où le geste vise le lot.
-	const [choix, setChoix] = useState<Set<string> | null>(null);
-	const [focus, setFocus] = useState<string | null>(null);
-	const choisi = visibles.some(({ id }) => id === focus) ? focus : visibles[0]?.id ?? null;
-	const selection = useMemo(() => {
-		const presentes = new Set(visibles.map(({ id }) => id));
-		return new Set(choix === null ? (vue === 'a-trier' || choisi === null ? [] : [choisi]) : [...choix].filter((id) => presentes.has(id)));
-	}, [visibles, choix, choisi, vue]);
+	// Sans le filtre de dossier : c'est là-dedans que son menu compte.
+	const partout = useMemo(() => filtrer(toutes ?? [], forme === 'colonnes' && vue === 'finir' ? ['finir', 'publiees'] : [vue], { ...filtres, dossier: null }), [toutes, vue, forme, filtres]);
+	const visibles = useMemo(() => (filtres.dossier === null ? partout : partout.filter((video) => estDans(video, filtres.dossier!))), [partout, filtres.dossier]);
+	const sources = atelier?.sources ?? [];
+	const dossiers = sectionsDossiers(partout, sources, filtres.dossier);
+	const { regardee, regarder, selection, choisir } = useChoix(visibles, { vue, adresse, enColonnes: forme === 'colonnes' });
 	const maintenant = useMaintenant();
 	const etroit = useEtroit();
-	const { classer, retirer, enCours } = useClassement(toutes ?? [], listes);
+	const classement = useClassement(toutes ?? [], listes);
 	const ouvrir = (id: string) => {
 		noterOrdre(visibles.map((video) => video.id), vue);
 		aller(lienVideo(id, vue === 'programmees' ? 'sorties' : undefined));
 	};
-	const choisie = selection.size === 1 ? visibles.find(({ id }) => selection.has(id)) : undefined;
 	const filtre = nombreDeFiltres(filtres) > 0 || filtres.mots !== '';
 	// « À finir » montre aussi la colonne « En ligne », sans la compter.
 	const comptees = vue === 'finir' ? visibles.filter(({ etape }) => etape.type !== 'publiee') : visibles;
@@ -75,28 +76,43 @@ export function Videos({ vue }: { vue: Vue }) {
 	const outils = (
 		<>
 			<Recherche nom={RECHERCHER} valeur={filtres.mots} quand={(q) => noterParametres({ q })} />
-			<MenuFiltres vue={vue} filtres={filtres} listes={listes} sources={atelier?.sources ?? []} />
+			<MenuFiltres vue={vue} filtres={filtres} listes={listes} dossiers={vue === 'a-trier' ? [] : dossiers} />
 			<MenuTri vue={vue} tri={filtres.tri} />
-			<Capsule nom={AFFICHAGE} valeur={forme} choix={formes} quand={(suivante) => { noterPreference('videos-forme', suivante); setVoulue(suivante); }} />
+			<Capsule nom={AFFICHAGE} valeur={forme} choix={formes} quand={(suivante) => { noterPreference('videos-forme', suivante); setVoulue(suivante); choisir(null); }} />
 		</>
 	);
-	const commun = { choisi, quandChoisi: setFocus, quandOuvrir: ouvrir };
-	const apercu = !etroit && forme !== 'colonnes' && choisie !== undefined;
+	const apercu = !etroit && forme !== 'colonnes' && regardee !== undefined;
+
+	const [menu, setMenu] = useState<{ point: Point; ids: string[] } | null>(null);
+	const surMenu = (evenement: MouseEvent, id: string) => {
+		evenement.preventDefault();
+		regarder(id);
+		if (forme === 'colonnes' && !selection.has(id)) choisir(new Set([id]));
+		setMenu({ point: pointDe(evenement), ids: selection.has(id) ? [...selection] : [id] });
+	};
+	const commun = { choisi: regardee?.id ?? null, quandChoisi: regarder, quandOuvrir: ouvrir, selection, quandSelection: choisir, quandMenu: surMenu };
+	const visees = visibles.filter(({ id }) => menu?.ids.includes(id));
+	const nomLieu = (video: VideoVue) => (vue === 'a-trier' ? finDuChemin(video.dossier) || sources.find(({ id }) => id === video.source)?.nom : undefined);
 
 	return (
 		<Ecran titre={VUES[vue]} sousTitre={toutes && [nombreVideos(comptees.length - hors), hors > 0 ? horsColonnes(hors) : ''].filter(Boolean).join(', ')} outils={outils} className="videos">
 			<div className="gauche">
-				{vue === 'a-trier' && visibles.length > 0 && <ATrier ids={visibles.map(({ id }) => id)} listes={listes} classer={classer} enCours={enCours} />}
+				{vue === 'a-trier' && partout.length > 0 && <ATrier ids={visibles.map(({ id }) => id)} selection={selection} choisir={choisir} dossier={filtres.dossier} dossiers={dossiers} listes={listes} classement={classement} />}
 				<Zone etat={lues.etat} vide={visibles.length === 0} reessayer={lues.reessayer} siVide={enAjout ? <Message icone={LoaderCircle} tourne texte={PREPARATION} /> : filtre ? <Message texte={VIDE_FILTRE} action={<Bouton onClick={effacerFiltres}>{RETIRER_FILTRES}</Bouton>} /> : VIDE[vue]}>
 					{forme === 'colonnes'
-						? <Colonnes videos={visibles} listes={listes} selection={selection} choisir={setChoix} choisi={choisi} quandChoisi={setFocus} ouvrir={ouvrir} classer={classer} />
-						: <Liste key={forme} nom={VUES[vue]} defile grille={forme === 'grille'} elements={visibles} cle={({ id }) => id} selection={selection} quandSelection={setChoix} {...commun}
-							rendu={(video) => (forme === 'grille' ? <CarteVideo video={video} listes={listes} /> : vue === 'programmees' ? <LigneSortie sortie={prochaine(video)!} maintenant={maintenant} /> : <LigneVideo video={video} listes={listes} />)} />}
+						? <Colonnes videos={visibles} listes={listes} selection={selection} choisir={choisir} choisi={regardee?.id ?? null} quandChoisi={regarder} ouvrir={ouvrir} classer={classement.classer} quandMenu={surMenu} />
+						: <Liste key={forme} nom={VUES[vue]} defile grille={forme === 'grille'} elements={visibles} cle={({ id }) => id} cases={vue === 'a-trier' || etroit ? 'toujours' : 'discretes'} ouvrirAuClic={etroit} {...commun}
+							rendu={(video) => (forme === 'grille' ? <CarteVideo video={video} listes={listes} lieu={nomLieu(video)} /> : vue === 'programmees' ? <LigneSortie sortie={prochaine(video)!} maintenant={maintenant} /> : <LigneVideo video={video} listes={listes} lieu={nomLieu(video)} />)} />}
 				</Zone>
-				{selection.size > 0 && !apercu && <BarreSelection ids={[...selection]} listes={listes} programmees={vue === 'programmees'} classer={classer} retirer={retirer} enCours={enCours} />}
+				{vue !== 'a-trier' && selection.size > 0 && <BarreSelection ids={[...selection]} listes={listes} programmees={vue === 'programmees'} classement={classement}
+					toutChoisir={forme === 'colonnes' ? undefined : { toutes: selection.size === visibles.length, quand: (tout) => choisir(new Set(tout ? visibles.map(({ id }) => id) : [])) }} />}
 			</div>
-			{apercu && <Apercu video={choisie} listes={listes} ouvrir={ouvrir} classer={classer} retirer={retirer} />}
+			{apercu && <Apercu video={regardee} listes={listes} ouvrir={ouvrir} classement={classement} />}
 			{apercu && <Poignee nom={LARGEUR_APERCU} garde="apercu" variable="--apercu" zone=".apercu" vers="gauche" min={220} max={520} />}
+			{menu && visees.length > 0 && <MenuContextuel nom={visees.length === 1 ? visees[0].titre : choisies(visees.length)} point={menu.point} fermer={() => setMenu(null)} sections={sectionsMenu(visees, {
+				listes, classement, ouvrir,
+				dossier: forme === 'colonnes' ? null : { voisines: visibles.filter((video) => lieuDe(video) === lieuDe(visees[0])), choisir: (ids) => choisir(new Set([...selection, ...ids])) },
+			})} />}
 		</Ecran>
 	);
 }

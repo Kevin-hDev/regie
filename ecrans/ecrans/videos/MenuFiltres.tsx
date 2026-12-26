@@ -3,7 +3,9 @@ import { Menu, type Section } from '../../composants/Menu.tsx';
 import { noterParametres } from '../../coquille/route.ts';
 import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
 import type { SourceVue } from '../../plateforme/contrat/SourceVue.ts';
-import { ETAPES_FIXES, FILTRES, FILTRE_DOSSIER, FILTRE_ETAPE, FILTRE_MANQUE, MANQUES, RETIRER_FILTRES, RETOURS_OUVERTS, TOUS_LES_DOSSIERS, TRIER_PAR, TRIS, filtresEnPlace } from '../../textes/videos.ts';
+import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
+import { ETAPES_FIXES, FILTRES, FILTRE_DOSSIER, FILTRE_ETAPE, FILTRE_MANQUE, MANQUES, RETIRER_FILTRES, RETOURS_OUVERTS, TOUS_LES_DOSSIERS, TRIER_PAR, TRIS, avecNombre, filtresEnPlace } from '../../textes/videos.ts';
+import { cheminDe, estDans, parents, sousDossiers } from './dossiers.ts';
 import { nombreDeFiltres, trisDe, type Filtres, type Tri, type Vue } from './filtres.ts';
 
 export const effacerFiltres = () => noterParametres({ etape: null, manque: null, retours: null, dossier: null, q: null });
@@ -13,16 +15,32 @@ function basculer(parametre: string, choisies: string[], valeur: string) {
 	noterParametres({ [parametre]: suivantes.join(',') });
 }
 
-export function MenuFiltres({ vue, filtres, listes, sources }: { vue: Vue; filtres: Filtres; listes: ListeEtapes[]; sources: SourceVue[] }) {
+/** Où l'on est, au-dessus, puis dedans. `videos` : celles de la vue, avant ce filtre. Vide quand tout est au même endroit. */
+export function sectionsDossiers(videos: VideoVue[], sources: SourceVue[], ici: string | null): Section[] {
+	const seule = sources.length === 1 ? sources[0].id : null;
+	const entree = (lieu: string | null, texte: string) => ({ cle: lieu ?? 'tous', texte, coche: ici === lieu, faire: () => noterParametres({ dossier: lieu }) });
+	const nommer = (lieu: string) => cheminDe(lieu) || (sources.find(({ id }) => id === lieu)?.nom ?? lieu);
+	const audessus = ici === null ? [] : [...parents(videos, ici).filter((lieu) => lieu !== seule), ici];
+	const depart = ici ?? seule;
+	const dedans = depart === null
+		? sources.map(({ id }) => ({ lieu: id, nombre: videos.filter((video) => estDans(video, id)).length })).filter(({ nombre }) => nombre > 0)
+		: sousDossiers(videos, depart);
+	if (ici === null && dedans.length === 0) return [];
+	return [
+		{ titre: FILTRE_DOSSIER, unSeul: true, entrees: [entree(null, TOUS_LES_DOSSIERS), ...audessus.map((lieu) => entree(lieu, nommer(lieu)))] },
+		{ unSeul: true, entrees: dedans.map(({ lieu, nombre }) => entree(lieu, avecNombre(ici === null || ici === lieu ? nommer(lieu) : lieu.slice(ici.length + 1), nombre))) },
+	].filter(({ entrees }) => entrees.length > 0);
+}
+
+export function MenuFiltres({ vue, filtres, listes, dossiers }: { vue: Vue; filtres: Filtres; listes: ListeEtapes[]; dossiers: Section[] }) {
 	const nombre = nombreDeFiltres(filtres);
 	const etape = (cle: string, texte: string) => ({ cle, texte, coche: filtres.etapes.includes(cle), faire: () => basculer('etape', filtres.etapes, cle) });
-	const dossier = (id: string | null, texte: string) => ({ cle: id ?? 'tous', texte, coche: filtres.dossier === id, faire: () => noterParametres({ dossier: id }) });
 	const sections: Section[] = [
 		...(vue === 'finir' || vue === 'toutes' ? listes.map((liste) => ({ titre: listes.length > 1 ? `${FILTRE_ETAPE} : ${liste.nom}` : FILTRE_ETAPE, entrees: liste.etapes.map(({ id, nom }) => etape(`${liste.id}:${id}`, nom)) })) : []),
 		...(vue === 'toutes' ? [{ entrees: (['a_trier', 'publiee', 'abandonnee'] as const).map((type) => etape(type, ETAPES_FIXES[type])) }] : []),
 		...(vue === 'finir' || vue === 'toutes' ? [{ titre: FILTRE_MANQUE, entrees: (['video', 'script', 'couverture', 'legende', 'controle'] as const).map((quoi) => ({ cle: quoi, texte: MANQUES[quoi], coche: filtres.manque.includes(quoi), faire: () => basculer('manque', filtres.manque, quoi) })) }] : []),
 		{ entrees: [{ cle: 'retours', texte: RETOURS_OUVERTS, coche: filtres.retours, faire: () => noterParametres({ retours: filtres.retours ? null : 'oui' }) }] },
-		...(sources.length > 1 ? [{ titre: FILTRE_DOSSIER, unSeul: true, entrees: [dossier(null, TOUS_LES_DOSSIERS), ...sources.map(({ id, nom }) => dossier(id, nom))] }] : []),
+		...dossiers,
 		...(nombre === 0 ? [] : [{ entrees: [{ cle: 'effacer', texte: RETIRER_FILTRES, faire: effacerFiltres }] }]),
 	];
 	return <Menu nom={nombre === 0 ? FILTRES : filtresEnPlace(nombre)} icone={ListFilter} actif={nombre > 0} sections={sections} />;

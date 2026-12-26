@@ -3,13 +3,22 @@
 /* `:where` : la rayure cède au survol et au choix. */
 .liste:where(:not(.virtuelle)) > li:where(:nth-child(odd)), .liste:where(.virtuelle) > li:where([data-impair]) { background: var(--rayure); }
 .liste > li:hover { background: var(--survol); }
-.liste > li[aria-selected='true'] { background: var(--ligne); color: var(--encre-forte); }
-.liste > li[aria-selected='true'] .discret { color: var(--encre-choisie); }
+.liste > li[data-vif] { background: var(--ligne); color: var(--encre-forte); }
+.liste > li[data-vif] .discret { color: var(--encre-choisie); }
 .liste > li:focus-visible, .grille > li:focus-visible { outline-offset: calc(-1 * var(--e1)); }
 .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--affiche-grille), 1fr)); gap: var(--e8) var(--e7); padding: var(--e8) var(--e9); }
 .grille > li { border-radius: var(--rayon-moyen); }
-.grille > li[aria-selected='true'] .affiche { box-shadow: 0 0 0 var(--e1) var(--fond), 0 0 0 calc(var(--e1) + var(--anneau)) var(--accent); }
+.grille > li[data-vif] .affiche { box-shadow: 0 0 0 var(--e1) var(--fond), 0 0 0 calc(var(--e1) + var(--anneau)) var(--accent); }
 .grille > li:hover .affiche { filter: brightness(1.12); }
+/* Les cases. discretes : posées sur l'affiche, pour ne rien décaler. */
+.liste[data-cases='toujours'] > li { gap: var(--e3); padding-inline-start: var(--e4); }
+:is(.liste[data-cases='discretes'], .grille[data-cases]) > li > .case { position: absolute; z-index: 1; top: var(--e2); left: var(--e2); }
+:is(.liste[data-cases='discretes'], .grille[data-cases]) > li > .case i { background: var(--feuille); box-shadow: inset 0 0 0 var(--trait) var(--encre-2); }
+:is(.liste[data-cases='discretes'], .grille[data-cases]) > li[aria-selected='true'] > .case i { background: var(--accent-fort); box-shadow: none; }
+.liste[data-cases='discretes'] > li > .case { top: calc(50% - var(--commande) / 2); left: calc(var(--e6) + (var(--affiche-ligne) - var(--commande)) / 2); }
+@media (hover: hover) {
+	[data-cases='discretes']:not([data-coches]) > li:not(:hover, :focus-visible) > .case { opacity: 0; }
+}
 .fin-de-liste { height: var(--trait); }
 /* Liste qui ne dessine que ce qui se voit : ses éléments sont posés à leur place, sur toute la hauteur réservée.
    `row-gap`, `column-gap` et `grid-auto-columns` ne disposent rien ici : useRangees les lit. Pas de `column-width`,

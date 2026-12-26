@@ -8,7 +8,7 @@ const MIDI = '2026-12-25T11:00:00Z';
 const SOIR = '2026-12-25T17:30:00Z';
 const prevue = (reseau: SortieVue['reseau'], le: string): SortieVue => ({ reseau, prevue_le: le, sortie_le: null, lien: '' });
 const enLigne = (reseau: SortieVue['reseau'], le: string): SortieVue => ({ reseau, prevue_le: MIDI, sortie_le: le, lien: '' });
-const video = (id: string, sorties: SortieVue[], etape: VideoVue['etape'] = { type: 'en_cours', liste: 'l', etape: 'e' }): VideoVue => ({ id, titre: id, source: 's', etape, fichier: 'present', mesures: null, affiche: null, retours_ouverts: 0, sorties, manque: [], modifiee_le: MIDI });
+const video = (id: string, sorties: SortieVue[], etape: VideoVue['etape'] = { type: 'en_cours', liste: 'l', etape: 'e' }): VideoVue => ({ id, titre: id, source: 's', dossier: '', etape, fichier: 'present', mesures: null, affiche: null, retours_ouverts: 0, sorties, manque: [], modifiee_le: MIDI });
 
 test('les réseaux d’une vidéo à la même heure tiennent sur une ligne, pas ceux de deux vidéos', () => {
 	const lues = sortiesDe([video('b', [prevue('tiktok', SOIR), prevue('youtube', MIDI), prevue('instagram', SOIR)]), video('a', [prevue('tiktok', SOIR)])]);

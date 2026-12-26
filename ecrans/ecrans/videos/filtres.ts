@@ -5,10 +5,11 @@ import type { Etape } from '../../plateforme/contrat/Etape.ts';
 import type { Exigence } from '../../plateforme/contrat/Exigence.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
 import { contient } from '../../textes/francais.ts';
+import { estDans, lieuDe } from './dossiers.ts';
 
 export type Vue = 'a-trier' | 'finir' | 'toutes' | 'programmees' | 'publiees';
-export type Tri = 'date' | 'titre' | 'duree' | 'sortie';
-export type Filtres = { mots: string; etapes: string[]; manque: Exigence[]; retours: boolean; dossier: string | null; tri: Tri };
+export type Tri = 'date' | 'titre' | 'duree' | 'sortie' | 'dossier';
+export type Filtres = { mots: string; etapes: string[]; manque: Exigence[]; retours: boolean; /** Un lieu : voir dossiers.ts. */ dossier: string | null; tri: Tri };
 
 const GARDER: Record<Vue, (video: VideoVue) => boolean> = {
 	'a-trier': ({ etape }) => etape.type === 'a_trier',
@@ -28,8 +29,8 @@ export const etapeDeCle = (cle: string): Etape => {
 const EXIGENCES: Exigence[] = ['video', 'script', 'couverture', 'legende', 'musique', 'aucun_retour', 'controle'];
 const liste = (texte: string | null): string[] => (texte ?? '').split(',').filter(Boolean);
 
-/** Le premier est celui de départ. Ce qui va sortir se lit par date de sortie. */
-export const trisDe = (vue: Vue): Tri[] => [...(vue === 'programmees' ? ['sortie' as const] : []), 'date', 'titre', 'duree'];
+/** Le premier est celui de départ. Ce qui va sortir se lit par date de sortie ; ce qu'on trie, dossier par dossier. */
+export const trisDe = (vue: Vue): Tri[] => [...(vue === 'programmees' ? ['sortie' as const] : vue === 'a-trier' ? ['dossier' as const] : []), 'date', 'titre', 'duree'];
 
 export function lireFiltres(parametres: URLSearchParams, vue: Vue = 'toutes'): Filtres {
 	const tri = parametres.get('tri');
@@ -47,11 +48,15 @@ export function lireFiltres(parametres: URLSearchParams, vue: Vue = 'toutes'): F
 export const nombreDeFiltres = ({ etapes, manque, retours, dossier }: Filtres): number => etapes.length + manque.length + Number(retours) + Number(dossier !== null);
 
 const quand = (video: VideoVue): number => Date.parse(prochaine(video)?.le ?? '') || Infinity;
+const { compare } = new Intl.Collator('fr', { numeric: true });
+// La tabulation se range avant l'espace et le tiret : un dossier reste d'un seul tenant, sans « Été bis » au milieu de « Été ».
+const place = (video: VideoVue): string => lieuDe(video).replaceAll('/', '\t');
 const ORDRES: Record<Tri, (a: VideoVue, b: VideoVue) => number> = {
 	date: (a, b) => b.modifiee_le.localeCompare(a.modifiee_le),
-	titre: (a, b) => a.titre.localeCompare(b.titre, 'fr', { numeric: true }),
+	titre: (a, b) => compare(a.titre, b.titre),
 	duree: (a, b) => (b.mesures?.duree_s ?? -1) - (a.mesures?.duree_s ?? -1),
 	sortie: (a, b) => quand(a) - quand(b),
+	dossier: (a, b) => compare(place(a), place(b)) || compare(a.titre, b.titre),
 };
 
 /** `vues` : plusieurs points de départ à la fois, pour les colonnes. */
@@ -60,7 +65,7 @@ export function filtrer(videos: VideoVue[], vues: Vue[], { mots, etapes, manque,
 		&& (etapes.length === 0 || etapes.includes(cleEtape(video.etape)))
 		&& manque.every((quoi) => video.manque.some((un) => un.quoi === quoi && un.maintenant))
 		&& (!retours || video.retours_ouverts > 0)
-		&& (dossier === null || video.source === dossier)
+		&& (dossier === null || estDans(video, dossier))
 		&& (mots === '' || contient(video.titre, mots)))
 		.sort(ORDRES[tri]);
 }

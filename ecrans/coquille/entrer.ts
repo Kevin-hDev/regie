@@ -1,15 +1,15 @@
-// Mener le clavier dans l'écran : sur l'élément choisi de sa liste, sinon sur son contenu, que les flèches font défiler.
+// Mener le clavier dans l'écran : sur l'élément regardé ou choisi de sa liste, sinon sur son contenu, que les flèches font défiler.
 import { useLayoutEffect, type RefObject } from 'react';
 
-const ELEMENTS = ['[role="listbox"] [aria-selected="true"]', '[role="listbox"] [tabindex="0"]'];
+const ELEMENTS = ['[role="listbox"] [aria-current="true"]', '[role="listbox"] [aria-selected="true"]', '[role="listbox"] [tabindex="0"]'];
 
 /** Rend de quoi arrêter d'attendre une liste qui n'est pas encore là. */
 export function entrerDansEcran(corps: HTMLElement): () => void {
 	const contenu = corps.querySelector('main');
 	const rejoindre = () => {
-		const element = corps.querySelector<HTMLElement>(ELEMENTS[0]) ?? corps.querySelector<HTMLElement>(ELEMENTS[1]);
+		const element = ELEMENTS.map((lequel) => corps.querySelector<HTMLElement>(lequel)).find((trouve) => trouve !== null);
 		element?.focus();
-		return element !== null;
+		return element !== undefined;
 	};
 	if (rejoindre()) return () => {};
 	contenu?.focus({ preventScroll: true });

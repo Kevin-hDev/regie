@@ -87,42 +87,65 @@ test('chaque état de fichier a ses mots et dit quoi faire', async ({ page }) =>
 	await expect(apercu).not.toContainText('Fichier introuvable');
 });
 
-test('on choisit comme dans le Finder, et Entrée ouvre', async ({ page }) => {
+test('cliquer regarde, cocher choisit, et Entrée ouvre', async ({ page }) => {
 	await banc(page, lot(20));
 	await page.goto('/#/videos/finir');
 	const choisies = page.getByRole('main').getByRole('option', { selected: true });
-	await expect(choisies).toHaveCount(1);
+	const regardee = page.locator('[role="option"][aria-current="true"]');
+	const barre = page.getByRole('toolbar', { name: 'Actions' });
 	const apercu = page.getByRole('complementary', { name: 'Vidéo choisie' });
 	await expect(apercu).toBeVisible();
 	await lignes(page).nth(1).click();
+	await expect(regardee).toHaveAttribute('data-rang', '1');
+	await expect(choisies).toHaveCount(0);
+	await expect(barre).toHaveCount(0);
+	// Comme dans le Finder : la vidéo regardée ouvre la suite, ⌘ en ajoute une.
 	await lignes(page).nth(4).click({ modifiers: ['Shift'] });
 	await expect(choisies).toHaveCount(4);
 	await lignes(page).nth(6).click({ modifiers: ['ControlOrMeta'] });
 	await expect(choisies).toHaveCount(5);
-	// Un aperçu ne montre qu'une vidéo : à plusieurs, la liste prend sa place.
-	await expect(apercu).toHaveCount(0);
-	const largeur = (element: Element) => element.getBoundingClientRect().width;
-	expect(await page.getByRole('listbox', { name: 'À finir' }).evaluate(largeur)).toBe(await page.getByRole('main').evaluate(largeur));
-	// Une ligne choisie est bleue, rayée ou non.
-	const fonds = await choisies.evaluateAll((elements) => [...new Set(elements.map((element) => getComputedStyle(element).backgroundColor))]);
-	expect(fonds).toHaveLength(1);
+	await expect(barre).toContainText('5 vidéos choisies');
+	// On garde sous les yeux la vidéo regardée pendant qu'on en coche d'autres.
+	await expect(regardee).toHaveAttribute('data-rang', '1');
+	await expect(apercu).toBeVisible();
 	await capture(page, 'videos-selection');
+	// Regarder une autre vidéo ne perd pas ce qu'on a coché.
+	await lignes(page).nth(8).click();
+	await expect(choisies).toHaveCount(5);
+	await barre.getByRole('checkbox', { name: 'Tout choisir' }).click();
+	await expect(choisies).toHaveCount(20);
+	await page.keyboard.press('Escape');
+	await expect(choisies).toHaveCount(20);
+	await barre.getByRole('checkbox', { name: 'Tout choisir' }).click();
+	await expect(choisies).toHaveCount(0);
+	await lignes(page).nth(3).dblclick();
+	await expect(page).toHaveURL(/#\/video\//);
+});
+
+test('au clavier : Espace coche, Maj et les flèches cochent à la suite, ⌘A tout, Échap rien', async ({ page }) => {
+	await banc(page, lot(20));
+	await page.goto('/#/videos/finir');
+	const choisies = page.getByRole('main').getByRole('option', { selected: true });
+	await lignes(page).nth(0).click();
+	await page.keyboard.press('ArrowDown');
+	await expect(choisies).toHaveCount(0);
+	await page.keyboard.press('Space');
+	await expect(lignes(page).nth(1)).toHaveAttribute('aria-selected', 'true');
+	await expect(lignes(page).nth(1)).toBeFocused();
+	await page.keyboard.press('Shift+ArrowDown');
+	await page.keyboard.press('Shift+ArrowDown');
+	await expect(choisies).toHaveCount(3);
+	await page.keyboard.press('Space');
+	await expect(choisies).toHaveCount(2);
 	await page.keyboard.press('ControlOrMeta+a');
 	await expect(choisies).toHaveCount(20);
 	await page.keyboard.press('Escape');
 	await expect(choisies).toHaveCount(0);
-	await expect(page.getByRole('toolbar')).toHaveCount(0);
-	await page.keyboard.press('ArrowDown');
-	await page.keyboard.press('Shift+ArrowDown');
-	await expect(choisies).toHaveCount(2);
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(/#\/video\//);
 	const garde = await page.evaluate(() => JSON.parse(sessionStorage.getItem('regie-liste')!));
 	expect(garde).toMatchObject({ version: 1, vue: 'finir' });
 	expect(garde.ids).toHaveLength(20);
-	await page.goBack();
-	await lignes(page).nth(3).dblclick();
-	await expect(page).toHaveURL(/#\/video\//);
 });
 
 test('2 000 vidéos : moins de 150 lignes dans la page, en liste comme en grille', async ({ page }) => {
@@ -162,17 +185,24 @@ test('défiler vite abandonne les affiches déjà passées : celles qu’on rega
 test('« À trier » : 300 vidéos classées en un seul appel, sans rien signaler comme manquant', async ({ page }) => {
 	const demandes = await banc(page, lot(300, { etape: { type: 'a_trier' }, fichier: 'present', manque: [{ quoi: 'script', etape: 'script', maintenant: true }] }));
 	await page.goto('/#/videos/a-trier');
-	await expect(page.getByText('300 vidéos à classer')).toBeVisible();
+	const tout = page.getByRole('checkbox', { name: 'Tout choisir' });
+	await expect(page.getByText('Coche les vidéos à classer ensemble.')).toBeVisible();
 	await expect(page.getByRole('main')).not.toContainText('Script à écrire');
 	await capture(page, 'videos-a-trier');
 	await sansFauteGrave(page);
-	await page.getByRole('button', { name: 'Déjà en ligne' }).click();
+	// Rien ne se classe sans avoir été coché.
+	const classer = page.getByRole('toolbar', { name: 'Actions', includeHidden: true });
+	await expect(classer).toHaveAttribute('inert');
+	await tout.click();
+	await expect(page.getByText('300 vidéos choisies')).toBeVisible();
+	await classer.getByRole('button', { name: 'Déjà en ligne' }).click();
 	await expect(page.getByRole('status').filter({ hasText: '300 vidéos classées' })).toBeAttached();
 	expect(classements(demandes)).toHaveLength(1);
 	expect((classements(demandes)[0] as unknown as { videos: string[] }).videos).toHaveLength(300);
 	await expect(page.getByText('Rien à trier')).toBeVisible();
 	// Le banc joué rend toujours les mêmes vidéos : la page relue les retrouve à trier.
 	await page.reload();
+	await tout.click();
 	await page.getByRole('button', { name: 'En cours', exact: true }).click();
 	await page.getByRole('menuitem', { name: 'Script' }).click();
 	await expect.poll(() => classements(demandes).length).toBe(2);
@@ -265,18 +295,22 @@ test('vide, en cours, en erreur, et une liste gardée quand la relecture échoue
 	await sansFauteGrave(page);
 });
 
-test('à 640 de large, sans aperçu, un clic choisit et le titre reste lisible', async ({ page }) => {
+test('à 640 de large, sans aperçu, la case choisit, un clic ouvre, et le titre reste lisible', async ({ page }) => {
 	await page.setViewportSize({ width: 640, height: 700 });
 	await banc(page);
 	await page.goto('/#/videos/finir');
 	await expect(lignes(page)).toHaveCount(8);
 	await expect(page.getByRole('complementary', { name: 'Vidéo choisie' })).toHaveCount(0);
-	await lignes(page).nth(1).click();
+	await lignes(page).nth(1).locator('[data-case]').click();
+	await expect(page.getByRole('toolbar')).toContainText('1 vidéo choisie');
 	await capture(page, 'videos-640');
 	await sansFauteGrave(page);
 	await page.getByRole('radio', { name: 'Colonnes par étape' }).click();
 	await capture(page, 'videos-640-colonnes');
 	await sansFauteGrave(page);
+	await page.getByRole('radio', { name: 'Liste' }).click();
+	await lignes(page).nth(1).click();
+	await expect(page).toHaveURL(/#\/video\//);
 });
 
 test('déposer : un fichier connu ouvre sa vidéo ; un fichier d’ailleurs ne se copie que sur demande', async ({ page }) => {

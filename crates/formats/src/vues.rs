@@ -97,6 +97,8 @@ pub struct VideoVue {
     pub id: Id,
     pub titre: String,
     pub source: Id,
+    /// Relatif à la source, avec des « / » partout ; vide pour un fichier posé à sa racine.
+    pub dossier: String,
     pub etape: crate::Etape,
     pub fichier: EtatFichier,
     /// null tant que rien n'est mesuré.

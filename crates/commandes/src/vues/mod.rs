@@ -58,6 +58,7 @@ fn assembler(regie: &Regie, examen: Examen<'_>, listes: &[ListeEtapes], aspect: 
         id: fiche.id.clone(),
         titre: fiche.titre.clone(),
         source: fiche.source.clone(),
+        dossier: fiche.dossier.clone(),
         etape: fiche.etape.clone(),
         fichier: if connu.en_ecriture { EtatFichier::EnEcriture } else { aspect.etat },
         mesures: connu.mesures,

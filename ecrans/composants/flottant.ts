@@ -2,7 +2,10 @@
 const MARGE = 8;
 const ECART = 6;
 
-export function placer(couche: HTMLElement, ancre: Element, { centre = false } = {}): void {
+/** Un élément de la page, ou un simple point. */
+export type Ancre = Pick<Element, 'getBoundingClientRect'>;
+
+export function placer(couche: HTMLElement, ancre: Ancre, { centre = false } = {}): void {
 	const cote = ancre.getBoundingClientRect();
 	const { offsetWidth: largeur, offsetHeight: hauteur } = couche;
 	const gauche = centre ? cote.left + (cote.width - largeur) / 2 : cote.left;

@@ -89,6 +89,7 @@ for (const [largeur, hauteur] of [[1280, 800], [640, 480]] as const) {
 		// Ailleurs, il redescend : tout en bas, ou, sans place pour l'aperçu, juste au-dessus de la barre des vidéos choisies.
 		await page.evaluate(() => { location.hash = '#/videos/toutes'; });
 		await expect(page.locator('.pistes')).toHaveCount(0);
+		if (largeur === 640) await page.getByRole('option').first().locator('[data-case]').click();
 		const bas = largeur === 640 ? (await boite(page.getByRole('toolbar'))).y : hauteur;
 		const ecart = async () => { const { y, height } = await boite(page.locator('.avis')); return bas - y - height; };
 		await expect.poll(ecart).toBeLessThan(30);

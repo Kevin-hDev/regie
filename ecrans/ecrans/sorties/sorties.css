@@ -1,7 +1,7 @@
 .marque-sortie { display: inline-flex; flex: none; color: var(--encre-2); }
 .marque-sortie[data-etat='en_ligne'] { color: var(--fait); }
 .marque-sortie[data-etat='a_confirmer'] { color: var(--manque); }
-[aria-selected='true'] .marque-sortie { color: inherit; }
+[data-vif] .marque-sortie { color: inherit; }
 .ligne-sortie { display: grid; grid-template: 'affiche nom quand' auto 'affiche reseaux quand' auto / var(--affiche-ligne) minmax(0, 1fr) auto; column-gap: var(--e6); align-items: center; width: 100%; }
 .ligne-sortie .affiche { grid-area: affiche; }
 .ligne-sortie b { grid-area: nom; font-weight: 500; }

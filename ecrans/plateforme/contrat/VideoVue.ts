@@ -9,7 +9,11 @@ import type { SortieVue } from "./SortieVue.ts";
 /**
  * Une ligne de la liste.
  */
-export type VideoVue = { id: Id, titre: string, source: Id, etape: Etape, fichier: EtatFichier, 
+export type VideoVue = { id: Id, titre: string, source: Id, 
+/**
+ * Relatif à la source, avec des « / » partout ; vide pour un fichier posé à sa racine.
+ */
+dossier: string, etape: Etape, fichier: EtatFichier, 
 /**
  * null tant que rien n'est mesuré.
  */

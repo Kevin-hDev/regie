@@ -25,7 +25,7 @@ export const EN_COURS = (etape: string) => ({ type: 'en_cours', liste: 'l', etap
 
 export const video = (rang: number, autre: Partial<VideoVue> = {}): VideoVue => ({
 	id: `v${rang}`, titre: rang <= SUJETS.length ? SUJETS[rang - 1] : `${SUJETS[rang % SUJETS.length]}, partie ${rang}`,
-	source: 's', etape: EN_COURS('finition'), fichier: 'present',
+	source: 's', dossier: '', etape: EN_COURS('finition'), fichier: 'present',
 	mesures: { duree_s: 30 + (rang % 90), largeur: 1080, hauteur: 1920, images_par_s: 30, codec_video: 'h264', codec_son: 'aac' },
 	affiche: `affiche-${rang % 6}`, retours_ouverts: 0, sorties: [], manque: [],
 	modifiee_le: new Date(Date.UTC(2026, 5, 1) - rang * 3_600_000).toISOString(),

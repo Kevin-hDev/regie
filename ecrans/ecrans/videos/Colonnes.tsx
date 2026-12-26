@@ -1,5 +1,5 @@
 // Une colonne par étape de la liste suivie, puis les publiées. On tire une carte, ou Alt + ← et →.
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { Liste } from '../../composants/Liste.tsx';
 import { Menu } from '../../composants/Menu.tsx';
 import { useTirer } from '../../composants/useTirer.ts';
@@ -14,10 +14,10 @@ import type { useClassement } from './classement.ts';
 
 type Props = {
 	videos: VideoVue[]; listes: ListeEtapes[]; selection: Set<string>; choisir: (selection: Set<string>) => void;
-	choisi: string | null; quandChoisi: (id: string) => void; ouvrir: (id: string) => void; classer: ReturnType<typeof useClassement>['classer'];
+	choisi: string | null; quandChoisi: (id: string) => void; ouvrir: (id: string) => void; classer: ReturnType<typeof useClassement>['classer']; quandMenu: (evenement: MouseEvent, id: string) => void;
 };
 
-export function Colonnes({ videos, listes, selection, choisir, choisi, quandChoisi, ouvrir, classer }: Props) {
+export function Colonnes({ videos, listes, selection, choisir, choisi, quandChoisi, ouvrir, classer, quandMenu }: Props) {
 	const [voulue, setVoulue] = useState(() => lirePreference('liste-colonnes'));
 	const liste = listes.find(({ id }) => id === voulue) ?? listes[0];
 	const colonnes = [...(liste?.etapes.map(({ id, nom }) => ({ cle: `${liste.id}:${id}`, nom })) ?? []), { cle: 'publiee', nom: PUBLIEES }];
@@ -71,7 +71,7 @@ export function Colonnes({ videos, listes, selection, choisir, choisi, quandChoi
 							<h2><span className="coupe">{fr(nom)}</span><span className="discret">{siennes.length}</span></h2>
 							{siennes.length === 0 ? <p className="discret petit">{COLONNE_VIDE}</p> : (
 								<Liste nom={nom} defile elements={siennes} cle={({ id }) => id} rendu={(video) => <CarteColonne video={video} />}
-									choisi={choisi} quandChoisi={quandChoisi} selection={selection} quandSelection={choisir} quandOuvrir={ouvrir}
+									choisi={choisi} quandChoisi={quandChoisi} selection={selection} quandSelection={choisir} quandOuvrir={ouvrir} quandMenu={quandMenu}
 									quandPrendre={(evenement, id) => prendre(evenement, emportees(id))} />
 							)}
 						</section>

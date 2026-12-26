@@ -61,8 +61,7 @@ test('une vidéo retirée de Régie revient avec « Annuler », ses fichiers n�
 	await reel.preparer('Films', 'dossier');
 	await page.goto(`${reel.adresse}/#/videos/toutes`);
 	await ligne(page, 'Pain').click();
-	await page.getByRole('complementary', { name: 'Vidéo choisie' }).getByRole('button', { name: /Étape/ }).click();
-	await page.getByRole('menuitem', { name: 'Retirer de Régie (les fichiers restent)' }).click();
+	await page.getByRole('complementary', { name: 'Vidéo choisie' }).getByRole('button', { name: 'Retirer de Régie (les fichiers restent)' }).click();
 	await expect(ligne(page, 'Pain')).toHaveCount(0);
 	expect(reel.empreintes('Films')).toEqual(avant);
 	await capture(page, 'reel-retiree');

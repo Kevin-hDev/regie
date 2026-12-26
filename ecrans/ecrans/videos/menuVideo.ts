@@ -1,0 +1,25 @@
+// Ce que propose un clic droit sur une vidéo, ou sur plusieurs vidéos choisies.
+import type { Section } from '../../composants/Menu.tsx';
+import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
+import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
+import { OUVRIR_COURT, RETIRER, choisies, choisirDossier } from '../../textes/videos.ts';
+import type { Classement } from './Classer.tsx';
+import { sectionsEtapes } from './classement.ts';
+
+type Contexte = {
+	listes: ListeEtapes[]; classement: Classement; ouvrir: (id: string) => void;
+	/** Les vidéos rangées au même endroit que la première. */
+	dossier: { voisines: VideoVue[]; choisir: (ids: string[]) => void } | null;
+};
+
+export function sectionsMenu(visees: VideoVue[], { listes, classement: { classer, retirer }, ouvrir, dossier }: Contexte): Section[] {
+	const ids = visees.map(({ id }) => id);
+	const seule = visees.length === 1 ? visees[0] : null;
+	const choisir = seule && dossier && dossier.voisines.length > 1 ? [{ cle: 'dossier', texte: choisirDossier(dossier.voisines.length), faire: () => dossier.choisir(dossier.voisines.map(({ id }) => id)) }] : [];
+	const premieres = [...(seule ? [{ cle: 'ouvrir', texte: OUVRIR_COURT, faire: () => ouvrir(seule.id) }] : []), ...choisir];
+	return [
+		{ titre: seule ? seule.titre : choisies(visees.length), entrees: premieres },
+		...sectionsEtapes(listes, (etape) => void classer(ids, etape), { actuelle: seule?.etape }),
+		{ entrees: [{ cle: 'retirer', texte: RETIRER, faire: () => void retirer(ids) }] },
+	];
+}
