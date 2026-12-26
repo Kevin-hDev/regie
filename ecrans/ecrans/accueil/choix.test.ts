@@ -5,14 +5,14 @@ import type { Exigence } from '../../plateforme/contrat/Exigence.ts';
 import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
 import { QUESTION_POSEE } from '../../textes/questions.ts';
-import { aFinir, ceQuiManque, faitParLIa, recentes, resumeManques } from './choix.ts';
+import { aFinir, ceQuiManque, faitParLIa, pretes, recentes, resumeManques } from './choix.ts';
 
 const manque = (quoi: Exigence, maintenant = true) => ({ quoi, etape: 'x', maintenant });
 const video = (id: string, etape: VideoVue['etape'], suite: Partial<VideoVue> = {}): VideoVue => ({ id, titre: id, source: 's', dossier: '', etape, fichier: 'present', mesures: null, affiche: null, retours_ouverts: 0, sorties: [], manque: [], modifiee_le: '2026-06-01T08:00:00Z', ...suite });
 const a = (liste: string, etape: string) => ({ type: 'en_cours' as const, liste, etape });
 const liste = (id: string, ...etapes: string[]): ListeEtapes => ({ id, nom: id, etapes: etapes.map((une) => ({ id: une, nom: une, exigences: [] })) });
 
-test('à finir : le moins d’étapes restantes d’abord, puis la dernière modifiée, l’étape inconnue à la fin', () => {
+test('à finir : le moins d’étapes restantes d’abord, l’étape inconnue à la fin ; les prêtes à part, la dernière modifiée d’abord', () => {
 	const videos = [
 		video('inconnue', a('longue', 'effacee'), { modifiee_le: '2026-06-09T08:00:00Z' }),
 		video('troisieme-sur-cinq', a('longue', 'c')),
@@ -22,7 +22,9 @@ test('à finir : le moins d’étapes restantes d’abord, puis la dernière mod
 		video('publiee', { type: 'publiee' }),
 	];
 	const avant = videos.map(({ id }) => id);
-	assert.deepEqual(aFinir(videos, [liste('longue', 'a', 'b', 'c', 'd', 'e'), liste('courte', 'a', 'b')]).map(({ id }) => id), ['prete', 'prete-ancienne', 'premiere-sur-deux', 'troisieme-sur-cinq', 'inconnue']);
+	const listes = [liste('longue', 'a', 'b', 'c', 'd', 'e'), liste('courte', 'a', 'b')];
+	assert.deepEqual(aFinir(videos, listes).map(({ id }) => id), ['premiere-sur-deux', 'troisieme-sur-cinq', 'inconnue']);
+	assert.deepEqual(pretes(videos, listes).map(({ id }) => id), ['prete', 'prete-ancienne']);
 	assert.deepEqual(videos.map(({ id }) => id), avant);
 });
 

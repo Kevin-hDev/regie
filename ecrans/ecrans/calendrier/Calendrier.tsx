@@ -9,7 +9,7 @@ import { noterParametres } from '../../coquille/route.ts';
 import { useEtroit } from '../../coquille/useEtroit.ts';
 import { lirePreference, noterPreference } from '../../donnees/preferences.ts';
 import { sortiesDe } from '../../donnees/sorties.ts';
-import { useLecture } from '../../donnees/useLecture.ts';
+import { useVideos } from '../../donnees/dossierChoisi.ts';
 import { useMaintenant } from '../../donnees/useMaintenant.ts';
 import { useSorties } from '../../donnees/useSorties.ts';
 import { majuscule } from '../../textes/accueil.ts';
@@ -26,7 +26,7 @@ import './calendrier.css';
 const CHOIX = (Object.keys(T.PERIODES) as Periode[]).map((valeur) => ({ valeur, texte: T.PERIODES[valeur] }));
 
 export function Calendrier({ parametres }: { parametres: URLSearchParams }) {
-	const { donnees: videos, etat, reessayer } = useLecture({ type: 'videos' });
+	const { donnees: videos, etat, reessayer } = useVideos();
 	const sorties = useMemo(() => sortiesDe(videos ?? []), [videos]);
 	const maintenant = useMaintenant();
 	const { planifier, enRoute } = useSorties();

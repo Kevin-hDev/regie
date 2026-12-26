@@ -1,4 +1,4 @@
-// Les vidéos, en liste, en grille ou en colonnes. « À trier », « À finir », « Programmées » et « En ligne » en sont des points de départ.
+// Les vidéos, en liste, en grille ou en colonnes. « À trier », « À finir », « Prêtes », « Programmées » et « En ligne » en sont des points de départ.
 import { Columns3, Grid2x2, List, LoaderCircle } from 'lucide-react';
 import { useMemo, useState, type MouseEvent } from 'react';
 import { Bouton } from '../../composants/Bouton.tsx';
@@ -13,11 +13,14 @@ import { aller, lienVideo, noterParametres, useRoute } from '../../coquille/rout
 import { useEtroit } from '../../coquille/useEtroit.ts';
 import { lirePreference, noterPreference } from '../../donnees/preferences.ts';
 import { prochaine } from '../../donnees/sorties.ts';
+import { useDossier, useVideos } from '../../donnees/dossierChoisi.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
 import { useMaintenant } from '../../donnees/useMaintenant.ts';
+import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
 import { TITRES } from '../../textes/ecrans.ts';
 import { PREPARATION } from '../../textes/lancement.ts';
+import { dossierVide } from '../../textes/coquille.ts';
 import { AFFICHAGE, AFFICHAGES, LARGEUR_APERCU, RECHERCHER, RETIRER_FILTRES, VIDE, VIDE_FILTRE, choisies, horsColonnes, nombreVideos } from '../../textes/videos.ts';
 import { useAjout } from '../lancement/attente.ts';
 import { LigneSortie } from '../sorties/LigneSortie.tsx';
@@ -26,8 +29,8 @@ import { ATrier } from './ATrier.tsx';
 import { BarreSelection } from './BarreSelection.tsx';
 import { useClassement } from './classement.ts';
 import { Colonnes } from './Colonnes.tsx';
-import { estDans, finDuChemin, lieuDe } from './dossiers.ts';
-import { filtrer, lireFiltres, nombreDeFiltres, type Vue } from './filtres.ts';
+import { estDans, estSous, finDuChemin, lieuDe } from './dossiers.ts';
+import { filtrer, garder, lireFiltres, nombreDeFiltres, suivie, type Vue } from './filtres.ts';
 import { CarteVideo, LigneVideo } from './LigneVideo.tsx';
 import { sectionsMenu } from './menuVideo.ts';
 import { MenuFiltres, MenuTri, effacerFiltres, sectionsDossiers } from './MenuFiltres.tsx';
@@ -36,32 +39,38 @@ import { noterOrdre } from './ordre.ts';
 import { useChoix } from './useChoix.ts';
 import './videos.css';
 
-const VUES: Record<Vue, string> = { 'a-trier': TITRES.aTrier, finir: TITRES.finir, toutes: TITRES.toutes, programmees: TITRES.programmees, publiees: TITRES.publiees };
+const VUES: Record<Vue, string> = { 'a-trier': TITRES.aTrier, finir: TITRES.finir, pretes: TITRES.pretes, toutes: TITRES.toutes, programmees: TITRES.programmees, publiees: TITRES.publiees };
 export type { Vue };
 export const estVue = (vue: string): vue is Vue => Object.hasOwn(VUES, vue);
 
+const AUCUNE_LISTE: ListeEtapes[] = [];
 type Forme = 'liste' | 'grille' | 'colonnes';
 const FORMES: Choix<Forme>[] = [{ valeur: 'liste', texte: AFFICHAGES.liste, icone: List }, { valeur: 'grille', texte: AFFICHAGES.grille, icone: Grid2x2 }, { valeur: 'colonnes', texte: AFFICHAGES.colonnes, icone: Columns3 }];
 
 export function Videos({ vue }: { vue: Vue }) {
-	const lues = useLecture({ type: 'videos' });
+	const lues = useVideos();
+	const dossier = useDossier();
 	const atelier = useLecture({ type: 'demarrage' }).donnees?.atelier;
-	const listes = atelier?.fiche.listes ?? [];
+	const listes = atelier?.fiche.listes ?? AUCUNE_LISTE;
 	const ajout = useAjout();
 	const enAjout = ajout !== null && ajout.erreur === null;
 	const adresse = useRoute().parametres.toString();
-	const filtres = useMemo(() => lireFiltres(new URLSearchParams(adresse), vue), [adresse, vue]);
+	const filtres = useMemo(() => {
+		const lus = lireFiltres(new URLSearchParams(adresse), vue);
+		// Un retour en arrière peut ramener un sous-dossier d'un autre dossier que celui choisi.
+		return lus.dossier !== null && dossier !== null && !estSous(lus.dossier, dossier.id) ? { ...lus, dossier: null } : lus;
+	}, [adresse, vue, dossier]);
 	// Les colonnes n'ont de sens que pour ce qui suit des étapes.
 	const formes = vue === 'finir' || vue === 'toutes' ? FORMES : FORMES.slice(0, 2);
 	const [voulue, setVoulue] = useState(() => lirePreference('videos-forme'));
 	const forme = formes.find(({ valeur }) => valeur === voulue)?.valeur ?? 'liste';
 	const toutes = lues.donnees;
 	// Sans le filtre de dossier : c'est là-dedans que son menu compte.
-	const partout = useMemo(() => filtrer(toutes ?? [], forme === 'colonnes' && vue === 'finir' ? ['finir', 'publiees'] : [vue], { ...filtres, dossier: null }), [toutes, vue, forme, filtres]);
+	const partout = useMemo(() => filtrer(toutes ?? [], forme === 'colonnes' && vue === 'finir' ? suivie : garder(vue, listes), { ...filtres, dossier: null }), [toutes, listes, vue, forme, filtres]);
 	const visibles = useMemo(() => (filtres.dossier === null ? partout : partout.filter((video) => estDans(video, filtres.dossier!))), [partout, filtres.dossier]);
-	const sources = atelier?.sources ?? [];
+	const sources = dossier === null ? atelier?.sources ?? [] : [dossier];
 	const dossiers = sectionsDossiers(partout, sources, filtres.dossier);
-	const { regardee, regarder, selection, choisir } = useChoix(visibles, { vue, adresse, enColonnes: forme === 'colonnes' });
+	const { regardee, regarder, selection, choisir } = useChoix(visibles, { vue, adresse: `${dossier?.id ?? ''}?${adresse}`, enColonnes: forme === 'colonnes' });
 	const maintenant = useMaintenant();
 	const etroit = useEtroit();
 	const classement = useClassement(toutes ?? [], listes);
@@ -70,8 +79,8 @@ export function Videos({ vue }: { vue: Vue }) {
 		aller(lienVideo(id, vue === 'programmees' ? 'sorties' : undefined));
 	};
 	const filtre = nombreDeFiltres(filtres) > 0 || filtres.mots !== '';
-	// « À finir » montre aussi la colonne « En ligne », sans la compter.
-	const comptees = vue === 'finir' ? visibles.filter(({ etape }) => etape.type !== 'publiee') : visibles;
+	// En colonnes, « À finir » montre aussi les prêtes et « En ligne », pour y glisser une vidéo, sans les compter.
+	const comptees = vue === 'finir' ? visibles.filter(garder('finir', listes)) : visibles;
 	const hors = forme === 'colonnes' ? visibles.filter(({ etape }) => etape.type === 'a_trier' || etape.type === 'abandonnee').length : 0;
 
 	// Une vidéo créée commence à la première étape : ailleurs, elle n'apparaîtrait pas.
@@ -104,7 +113,7 @@ export function Videos({ vue }: { vue: Vue }) {
 		<Ecran titre={VUES[vue]} sousTitre={toutes && [nombreVideos(comptees.length - hors), hors > 0 ? horsColonnes(hors) : ''].filter(Boolean).join(', ')} outils={outils} className="videos">
 			<div className="gauche">
 				{vue === 'a-trier' && partout.length > 0 && <ATrier ids={visibles.map(({ id }) => id)} selection={selection} choisir={choisir} dossier={filtres.dossier} dossiers={dossiers} listes={listes} classement={classement} />}
-				<Zone etat={lues.etat} vide={visibles.length === 0} reessayer={lues.reessayer} siVide={enAjout ? <Message icone={LoaderCircle} tourne texte={PREPARATION} /> : filtre ? <Message texte={VIDE_FILTRE} action={<Bouton onClick={effacerFiltres}>{RETIRER_FILTRES}</Bouton>} /> : creable && aucune ? <Message texte={VIDE.toutes} action={<BoutonNouvelle genre="fort" />} /> : VIDE[vue]}>
+				<Zone etat={lues.etat} vide={visibles.length === 0} reessayer={lues.reessayer} siVide={enAjout ? <Message icone={LoaderCircle} tourne texte={PREPARATION} /> : filtre ? <Message texte={VIDE_FILTRE} action={<Bouton onClick={effacerFiltres}>{RETIRER_FILTRES}</Bouton>} /> : creable && aucune ? <Message texte={dossier === null ? VIDE.toutes : dossierVide(dossier.nom)} action={<BoutonNouvelle genre="fort" />} /> : VIDE[vue]}>
 					{forme === 'colonnes'
 						? <Colonnes videos={visibles} listes={listes} selection={selection} choisir={choisir} choisi={regardee?.id ?? null} quandChoisi={regarder} ouvrir={ouvrir} classer={classement.classer} quandMenu={surMenu} />
 						: <Liste key={forme} nom={VUES[vue]} defile grille={forme === 'grille'} elements={visibles} cle={({ id }) => id} cases={vue === 'a-trier' || etroit ? 'toujours' : 'discretes'} ouvrirAuClic={etroit} {...commun}

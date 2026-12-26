@@ -3,6 +3,7 @@ export const TITRES = {
 	accueil: 'Accueil',
 	aTrier: 'À trier',
 	finir: 'À finir',
+	pretes: 'Prêtes',
 	toutes: 'Toutes',
 	programmees: 'Programmées',
 	publiees: 'En ligne',

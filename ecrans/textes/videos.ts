@@ -36,15 +36,16 @@ export const FILTRES = 'Filtres';
 export const filtresEnPlace = (nombre: number): string => `Filtres, ${nombre} en place`;
 export const FILTRE_ETAPE = 'Étape';
 export const FILTRE_MANQUE = 'Il manque';
-export const FILTRE_DOSSIER = 'Dossier';
-export const TOUS_LES_DOSSIERS = 'Tous';
+export const FILTRE_DOSSIER = 'Sous-dossier';
+export const TOUS_LES_SOUS_DOSSIERS = 'Tous';
 export const avecNombre = (nom: string, nombre: number): string => `${nom} (${nombre})`;
 export const RETOURS_OUVERTS = 'Retours ouverts';
 export const RETIRER_FILTRES = 'Retirer les filtres';
 
 export const VIDE = {
 	'a-trier': "Rien à trier : chaque vidéo a son étape.",
-	finir: 'Rien à finir pour le moment. Une vidéo arrive ici dès qu’elle est à une étape.',
+	finir: 'Rien à finir pour le moment. Une vidéo reste ici jusqu’à ce qu’elle soit prête.',
+	pretes: 'Aucune vidéo n’attend sa date. Une vidéo arrive ici à la dernière étape de sa liste, et passe dans « Programmées » dès qu’elle a un jour de sortie.',
 	toutes: "Aucune vidéo pour l'instant. Crée la première, ajoute un dossier dans les réglages, ou dépose-le sur la fenêtre.",
 	programmees: 'Aucune sortie prévue. Ouvre une vidéo sur son onglet « Sorties », ou va au calendrier, pour choisir le jour où elle sort.',
 	publiees: "Aucune vidéo en ligne. Classe une vidéo « En ligne » une fois qu'elle est sortie.",

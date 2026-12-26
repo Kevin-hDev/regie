@@ -1,4 +1,4 @@
-// Ce que l'accueil retient des vidéos : celles à finir d'abord, ce qui leur manque, les dernières modifiées.
+// Ce que l'accueil retient des vidéos : celles à finir d'abord, les prêtes, ce qui leur manque, les dernières modifiées.
 import { etatDe, sortiesDe, type EtatSortie, type Sortie } from '../../donnees/sorties.ts';
 import type { ActionPassee } from '../../plateforme/contrat/ActionPassee.ts';
 import type { Exigence } from '../../plateforme/contrat/Exigence.ts';
@@ -10,7 +10,7 @@ import { ajouterJours } from '../../textes/jours.ts';
 import { QUESTION_POSEE } from '../../textes/questions.ts';
 import { cleJour } from '../../textes/temps.ts';
 import { FICHIERS } from '../../textes/videos.ts';
-import { cleEtape, filtrer, lireFiltres } from '../videos/filtres.ts';
+import { cleEtape, filtrer, garder, lireFiltres, suivie } from '../videos/filtres.ts';
 
 const SANS_FILTRE = lireFiltres(new URLSearchParams());
 const manquants = ({ manque }: VideoVue): Exigence[] => manque.filter(({ maintenant }) => maintenant).map(({ quoi }) => quoi);
@@ -19,10 +19,11 @@ const manquants = ({ manque }: VideoVue): Exigence[] => manque.filter(({ mainten
 export function aFinir(videos: VideoVue[], listes: ListeEtapes[]): VideoVue[] {
 	const restantes = new Map(listes.flatMap(({ id: liste, etapes }) => etapes.map(({ id }, rang) => [cleEtape({ type: 'en_cours', liste, etape: id }), etapes.length - rang] as const)));
 	const reste = ({ etape }: VideoVue) => restantes.get(cleEtape(etape)) ?? Number.MAX_SAFE_INTEGER;
-	return filtrer(videos, ['finir'], SANS_FILTRE).sort((a, b) => reste(a) - reste(b));
+	return filtrer(videos, garder('finir', listes), SANS_FILTRE).sort((a, b) => reste(a) - reste(b));
 }
 
-export const recentes = (videos: VideoVue[]): VideoVue[] => filtrer(videos, ['finir', 'publiees'], SANS_FILTRE);
+export const pretes = (videos: VideoVue[], listes: ListeEtapes[]): VideoVue[] => filtrer(videos, garder('pretes', listes), SANS_FILTRE);
+export const recentes = (videos: VideoVue[]): VideoVue[] => filtrer(videos, suivie, SANS_FILTRE);
 
 const JOURS = 7;
 /** Ce qui attend une réponse et ce qui sort bientôt, dans l'ordre ; ce qui est en ligne, le plus récent d'abord. */

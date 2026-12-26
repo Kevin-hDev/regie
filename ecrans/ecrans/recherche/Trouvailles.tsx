@@ -1,8 +1,10 @@
 // Ce que Régie a trouvé : vidéo par vidéo, puis dans la bibliothèque et dans les idées.
 import { SearchX } from 'lucide-react';
 import { Affiche } from '../../composants/Affiche.tsx';
+import { Bouton } from '../../composants/Bouton.tsx';
 import { Message, Zone } from '../../composants/Zone.tsx';
 import { lien, lienInstant, lienVideo } from '../../coquille/route.ts';
+import { choisirDossier, useDossier } from '../../donnees/dossierChoisi.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
 import { usePlateforme } from '../../plateforme/contexte.tsx';
 import { TROUVAILLES_MAX } from '../../plateforme/contrat/bornes.ts';
@@ -17,8 +19,11 @@ import { Evidence, UnElement, UneIdeeTrouvee } from './LignesTrouvees.tsx';
 type Trouve<T extends Trouvaille['type']> = Extract<Trouvaille, { type: T }>;
 
 export function Trouvailles({ texte }: { texte: string }) {
-	const { donnees: trouvees = [], etat, reessayer } = useLecture({ type: 'rechercher', texte });
+	const { donnees: partout = [], etat, reessayer } = useLecture({ type: 'rechercher', texte });
 	const videos = useLecture({ type: 'videos' }).donnees;
+	const dossier = useDossier();
+	const ailleurs = (une: Trouvaille) => (une.type === 'video' || une.type === 'parole') && dossier !== null && (videos?.find(({ id }) => id === une.video)?.source ?? dossier.id) !== dossier.id;
+	const trouvees = partout.filter((une) => !ailleurs(une));
 	const affiche = useAffiche();
 	const plateforme = usePlateforme();
 	const groupes = new Map<string, Trouve<'video' | 'parole'>[]>();
@@ -39,6 +44,7 @@ export function Trouvailles({ texte }: { texte: string }) {
 		<>
 			{/* Toujours là, pour que le lecteur d'écran annonce chaque nouveau nombre. */}
 			<p role="status" className={trouvees.length > 0 ? 'discret petit' : 'lu-seulement'}>{(trouvees.length > 0 || etat.confirme) && T.bilan(trouvees.length, groupes.size, elements.length > 0, idees.length > 0)}</p>
+			{trouvees.length < partout.length && <Bouton genre="lien" className="ailleurs" onClick={() => choisirDossier(null)}>{T.autresDossiers(partout.length - trouvees.length)}</Bouton>}
 			<Zone etat={etat} vide={trouvees.length === 0} reessayer={reessayer} siVide={<Message icone={SearchX} texte={T.rienTrouve(texte)} action={<a href={lien('videos/toutes')}>{VOIR_TOUTES}</a>} />}>
 				<ul className="trouvailles" aria-label={T.TROUVAILLES}>
 					{[...groupes].map(([id, siennes]) => (
@@ -55,8 +61,8 @@ export function Trouvailles({ texte }: { texte: string }) {
 					{elements.map((une) => <UnElement key={une.element} trouve={une} vignette={vignetteDe(une.element)} recherche={texte} />)}
 					{idees.map((une) => <UneIdeeTrouvee key={une.idee} trouve={une} recherche={texte} />)}
 				</ul>
-				{trouvees.length >= TROUVAILLES_MAX && <p className="discret petit">{fr(T.BORNE)}</p>}
 			</Zone>
+			{partout.length >= TROUVAILLES_MAX && <p className="discret petit">{fr(T.BORNE)}</p>}
 		</>
 	);
 }

@@ -13,4 +13,6 @@ export function bilan(trouvailles: number, videos: number, bibliotheque: boolean
 	const dernier = ou.pop();
 	return `${combien(trouvailles, 'trouvaille')} dans ${ou.length > 0 ? `${ou.join(', ')} et ${dernier}` : dernier}`;
 }
+/** Des trouvailles cachées par le dossier choisi dans le menu. */
+export const autresDossiers = (nombre: number): string => `Chercher dans tous les dossiers : ${combien(nombre, 'trouvaille')} de plus`;
 export const BORNE = `Régie s'arrête à ${TROUVAILLES_MAX} trouvailles : ajoute un mot pour préciser.`;

@@ -3,7 +3,7 @@ import { Message, Zone } from '../../composants/Zone.tsx';
 import { useMorceaux } from '../../composants/useMorceaux.ts';
 import { Ecran } from '../../coquille/Ecran.tsx';
 import { RechercheGlobale } from '../../coquille/RechercheGlobale.tsx';
-import { useLecture } from '../../donnees/useLecture.ts';
+import { useVideos } from '../../donnees/dossierChoisi.ts';
 import { TITRES } from '../../textes/ecrans.ts';
 import { fr } from '../../textes/francais.ts';
 import * as T from '../../textes/retours.ts';
@@ -11,7 +11,7 @@ import { UneVideo } from './UneVideo.tsx';
 import './retours.css';
 
 export function Retours() {
-	const { donnees, etat, reessayer } = useLecture({ type: 'videos' });
+	const { donnees, etat, reessayer } = useVideos();
 	const videos = donnees?.filter(({ retours_ouverts }) => retours_ouverts > 0) ?? [];
 	const { visibles, reste, fin } = useMorceaux(videos.length, 'retours');
 	return (

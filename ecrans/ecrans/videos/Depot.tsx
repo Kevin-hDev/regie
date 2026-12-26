@@ -8,6 +8,7 @@ import { aller, lienVideo, lireRoute } from '../../coquille/route.ts';
 import { useAction } from '../../donnees/useAction.ts';
 import { usePlateforme } from '../../plateforme/contexte.tsx';
 import type { Depot as Tombe } from '../../plateforme/contrat/Depot.ts';
+import { choisirDossier } from '../../donnees/dossierChoisi.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
 import { REESSAYER } from '../../textes/etats.ts';
 import { fr } from '../../textes/francais.ts';
@@ -33,6 +34,8 @@ function AjoutDossier({ lieu, quandFerme }: { lieu: string; quandFerme: () => vo
 		setErreur(null);
 		try {
 			const bilan = await agir({ type: 'ajouter_source', lieu, nom: pret!.nom, decoupe, ignores });
+			// Un autre dossier choisi dans le menu cacherait ces vidéos.
+			choisirDossier(null);
 			dire(videosAjoutees(bilan.ajoutees));
 			quandFerme();
 		} catch (cause) {
@@ -110,6 +113,8 @@ export function Depot() {
 	const copier = async () => {
 		try {
 			const bilan = await agir({ type: 'copier_dans_atelier', lieux: ailleurs.map(({ lieu }) => lieu) });
+			// Un autre dossier choisi dans le menu cacherait ces vidéos.
+			choisirDossier(null);
 			dire(videosAjoutees(bilan.ajoutees));
 			fermer();
 		} catch (cause) {

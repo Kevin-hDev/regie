@@ -6,6 +6,7 @@ import { Message, Zone } from '../../composants/Zone.tsx';
 import { Ecran } from '../../coquille/Ecran.tsx';
 import { RechercheGlobale } from '../../coquille/RechercheGlobale.tsx';
 import { noterParametres } from '../../coquille/route.ts';
+import { useVideos } from '../../donnees/dossierChoisi.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
 import { useMaintenant } from '../../donnees/useMaintenant.ts';
 import type { Reseau } from '../../plateforme/contrat/Reseau.ts';
@@ -24,7 +25,7 @@ const parmi = <V extends string>(valeurs: V[], lue: string | null, defaut: V): V
 
 export function Chiffres({ parametres }: { parametres: URLSearchParams }) {
 	const chiffres = useLecture({ type: 'chiffres' });
-	const videos = useLecture({ type: 'videos' });
+	const videos = useVideos();
 	const maintenant = useMaintenant();
 	const lignes = lignesDe(chiffres.donnees ?? [], videos.donnees ?? []);
 	// Les deux lectures font un seul écran : « aucune sortie » ne se dit pas avant que les vidéos soient là.

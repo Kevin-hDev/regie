@@ -4,13 +4,13 @@ Chaque vidéo a sa place : une étape de fabrication, « En ligne » ou « Aband
 
 ## Classer les vidéos à trier
 
-1. Tu demandes `lire_videos` avec l'étape « À trier », page par page. Chaque vidéo arrive avec son `source` et son `dossier`. `etapes` donne le nom de toutes les étapes.
+1. Tu demandes `lire_videos` avec l'étape « À trier », page par page. Chaque vidéo arrive avec son `source` et son `dossier`. `etapes` donne le nom de toutes les étapes. Chaque `source` est un dossier que l'utilisateur a ajouté, souvent un projet à part, et il peut n'en regarder qu'un à la fois : tu ranges l'un après l'autre, sans reprendre dans l'un les habitudes de l'autre.
 2. Tu décides d'après le nom du dossier. C'est l'utilisateur qui l'a choisi, et il dit souvent tout :
 
    | Dossier | Étape |
    |---|---|
    | « publiées », « en ligne », « sorties », « done » | « En ligne » |
-   | « prêtes », « planifiées », « à publier » | la dernière étape de fabrication |
+   | « prêtes », « planifiées », « à publier » | la dernière étape de sa liste : la vidéo passe alors dans « Prêtes » |
    | « en cours », « montage », « brouillons » | l'étape de fabrication du même sens |
    | « abandonnées », « archives », « vieux » | « Abandonnée » |
 

@@ -12,7 +12,7 @@ import { aRenouveler } from '../bibliotheque/filtres.ts';
 import { CHEMINS, RAYONS } from '../bibliotheque/rayons.ts';
 
 export function ARegarder({ demarrage: { atelier, illisibles, conflits }, videos, elements }: { demarrage: Demarrage; videos: VideoVue[]; elements: ElementVu[] }) {
-	const { aTrier, retours, aRetoucher } = compter(videos);
+	const { aTrier, retours, aRetoucher } = compter(videos, atelier?.fiche.listes ?? []);
 	const absents = atelier?.sources.filter(({ presente }) => !presente).map(({ nom }) => nom) ?? [];
 	const presses = elements.filter(aRenouveler);
 	const lignes = [

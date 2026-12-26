@@ -208,6 +208,8 @@ test('les fichiers : choisir lequel regarder, changer un rôle, montrer, glisser
 
 test('le titre, l’étape et la vidéo suivante', async ({ page }) => {
 	const joue = await ouvrir(page);
+	const deux = ['v1', 'v2'].map((id) => detail('vertical', { id }).vue);
+	await page.route('**/agir', (route) => (route.request().postDataJSON().type === 'videos' ? route.fulfill({ json: { type: 'videos', donnees: deux } }) : route.fallback()));
 	await page.evaluate(() => sessionStorage.setItem('regie-liste', JSON.stringify({ version: 1, ids: ['v1', 'v2'], vue: 'toutes' })));
 	await page.reload();
 	const volet = page.getByRole('complementary', { name: 'Détails de la vidéo' });

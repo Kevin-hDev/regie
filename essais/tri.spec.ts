@@ -53,7 +53,7 @@ test('depuis l’aperçu : la vidéo regardée se classe seule, même quand d’
 
 test('un dossier à la fois : on descend dedans, on remonte, et « Tout choisir » ne prend que ce qu’on voit', async ({ page }) => {
 	const demandes = await ouvrir(page);
-	const dossier = page.getByRole('button', { name: /^Dossier/ });
+	const dossier = page.getByRole('button', { name: /^Sous-dossier/ });
 	await dossier.click();
 	await expect(page.getByRole('menuitemradio')).toHaveText(['Tous', 'essais (4)', 'films (6)']);
 	await capture(page, 'tri-dossiers');

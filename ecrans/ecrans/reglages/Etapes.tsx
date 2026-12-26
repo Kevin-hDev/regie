@@ -84,7 +84,7 @@ export function Etapes({ listes, vide }: { listes: ListeEtapes[]; vide: ListeEta
 					</ol>
 					{liste.etapes.length <= ETAPES_MIN && <p className="discret petit">{fr(AU_MOINS)}</p>}
 					{liste.etapes.length < ETAPES_MAX
-						? <Bouton genre="lien" icone={Plus} onClick={() => changer(changerEtapes(listes, liste.id, (etapes) => [...etapes, { id: crypto.randomUUID(), nom: NOUVELLE_ETAPE, exigences: [] }]))}>{AJOUTER_ETAPE}</Bouton>
+						? <Bouton genre="lien" icone={Plus} onClick={() => changer(changerEtapes(listes, liste.id, (etapes) => [...etapes.slice(0, -1), { id: crypto.randomUUID(), nom: NOUVELLE_ETAPE, exigences: [] }, ...etapes.slice(-1)]))}>{AJOUTER_ETAPE}</Bouton>
 						: <p className="discret petit">{fr(AU_PLUS)}</p>}
 				</div>
 			))}

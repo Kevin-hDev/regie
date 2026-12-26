@@ -1,6 +1,6 @@
 // L'écran d'une vidéo et sa barre du haut : le titre modifiable sur place, ce qui manque, l'étape, la vidéo d'avant et d'après.
 import { ChevronLeft, ChevronRight, ListChecks, Pencil, Smartphone } from 'lucide-react';
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { BoutonIcone } from '../../composants/Bouton.tsx';
 import { useAvis } from '../../composants/Avis.tsx';
@@ -10,6 +10,7 @@ import { Ecran } from '../../coquille/Ecran.tsx';
 import { aller, lienVideo, noterParametres } from '../../coquille/route.ts';
 import { useAction } from '../../donnees/useAction.ts';
 import { useAnnulation } from '../../donnees/useAnnulation.ts';
+import { choisirDossier, useDossier, useVideos } from '../../donnees/dossierChoisi.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
 import { NOM_CARACTERES } from '../../plateforme/contrat/bornes.ts';
 import type { VideoDetail } from '../../plateforme/contrat/VideoDetail.ts';
@@ -25,11 +26,12 @@ import { CLE_ORDRE } from '../videos/ordre.ts';
 import { reponseDe } from './controle/reponse.ts';
 import { fichierRegarde } from './regarde.ts';
 
-/** L'ordre de la liste d'où l'on vient ; à défaut, celui de toutes les vidéos. */
+/** L'ordre de la liste d'où l'on vient, sans les vidéos d'un autre dossier ; à défaut, celui de toutes. */
 function ordreVu(id: string, toutes: string[]): string[] {
+	const presentes = new Set(toutes);
 	try {
 		const lu = JSON.parse(sessionStorage.getItem(CLE_ORDRE) ?? 'null') as { version?: unknown; ids?: unknown } | null;
-		if (lu?.version === 1 && Array.isArray(lu.ids) && lu.ids.includes(id)) return lu.ids.filter((un): un is string => typeof un === 'string');
+		if (lu?.version === 1 && Array.isArray(lu.ids) && lu.ids.includes(id)) return lu.ids.filter((un): un is string => presentes.has(un as string));
 	} catch (erreur) {
 		console.warn('Ordre de la liste illisible', erreur);
 	}
@@ -85,7 +87,10 @@ function CeQuiManque({ detail: { fiche, vue, controle } }: { detail: VideoDetail
 export function EcranVideo({ detail, children }: { detail: VideoDetail; children: ReactNode }) {
 	const { fiche, vue } = detail;
 	const demarrage = useLecture({ type: 'demarrage' }).donnees;
-	const videos = useLecture({ type: 'videos' }).donnees;
+	const videos = useVideos().donnees;
+	const dossier = useDossier();
+	// Trouvée par la recherche ou créée ailleurs : le menu suit la vidéo ouverte, sinon sa liste ne la montrerait pas.
+	useEffect(() => { if (dossier !== null && dossier.id !== vue.source) choisirDossier(vue.source); }, [fiche.id, vue.source]);
 	const listes = demarrage?.atelier?.fiche.listes ?? [];
 	const ordre = ordreVu(fiche.id, videos?.map(({ id }) => id) ?? []);
 	const rang = ordre.indexOf(fiche.id);

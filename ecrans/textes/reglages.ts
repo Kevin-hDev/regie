@@ -23,7 +23,7 @@ export const bilan = ({ ajoutees, retrouvees, introuvables, sources_absentes }: 
 };
 
 export const ETAPES = 'Étapes';
-export const AIDE_ETAPES = 'Chaque vidéo suit une liste. Tu peux dire ce qu’il faut avoir avant de sortir d’une étape.';
+export const AIDE_ETAPES = 'Chaque vidéo suit une liste. À la dernière étape, elle est prête et quitte « À finir ». Tu peux dire ce qu’il faut avoir avant de sortir d’une étape.';
 export const NOM_LISTE = 'Nom de la liste';
 export const nomEtapeSaisie = (rang: number): string => `Nom de l'étape ${rang}`;
 export const POUR_SORTIR = 'Pour en sortir';

@@ -1,23 +1,29 @@
 // Ce que chaque vue garde, et l'ordre des vidéos. Les filtres vivent dans l'adresse, le tri aussi.
+import { estADater, estAFinir, estSortie } from '../../donnees/etapes.ts';
 import { estProgrammee, prochaine } from '../../donnees/sorties.ts';
 import { RECHERCHE_CARACTERES } from '../../plateforme/contrat/bornes.ts';
 import type { Etape } from '../../plateforme/contrat/Etape.ts';
 import type { Exigence } from '../../plateforme/contrat/Exigence.ts';
+import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
 import { contient } from '../../textes/francais.ts';
 import { estDans, lieuDe } from './dossiers.ts';
 
-export type Vue = 'a-trier' | 'finir' | 'toutes' | 'programmees' | 'publiees';
+export type Vue = 'a-trier' | 'finir' | 'pretes' | 'toutes' | 'programmees' | 'publiees';
 export type Tri = 'date' | 'titre' | 'duree' | 'sortie' | 'dossier';
 export type Filtres = { mots: string; etapes: string[]; manque: Exigence[]; retours: boolean; /** Un lieu : voir dossiers.ts. */ dossier: string | null; tri: Tri };
 
-const GARDER: Record<Vue, (video: VideoVue) => boolean> = {
+const GARDER: Record<Vue, (video: VideoVue, listes: ListeEtapes[]) => boolean> = {
 	'a-trier': ({ etape }) => etape.type === 'a_trier',
-	finir: ({ etape }) => etape.type === 'en_cours',
+	finir: estAFinir,
+	pretes: estADater,
 	toutes: () => true,
 	programmees: estProgrammee,
-	publiees: ({ etape }) => etape.type === 'publiee',
+	publiees: estSortie,
 };
+export const garder = (vue: Vue, listes: ListeEtapes[]) => (video: VideoVue): boolean => GARDER[vue](video, listes);
+/** Tout ce qui a sa colonne : chaque étape, puis « En ligne ». */
+export const suivie = ({ etape }: VideoVue): boolean => etape.type === 'en_cours' || etape.type === 'publiee';
 
 /** Une étape, d'un seul mot, pour l'adresse et les colonnes. */
 export const cleEtape = (etape: Etape): string => (etape.type === 'en_cours' ? `${etape.liste}:${etape.etape}` : etape.type);
@@ -59,9 +65,9 @@ const ORDRES: Record<Tri, (a: VideoVue, b: VideoVue) => number> = {
 	dossier: (a, b) => compare(place(a), place(b)) || compare(a.titre, b.titre),
 };
 
-/** `vues` : plusieurs points de départ à la fois, pour les colonnes. */
-export function filtrer(videos: VideoVue[], vues: Vue[], { mots, etapes, manque, retours, dossier, tri }: Filtres): VideoVue[] {
-	return videos.filter((video) => vues.some((vue) => GARDER[vue](video))
+/** `depart` : ce que la vue garde, avant les filtres. */
+export function filtrer(videos: VideoVue[], depart: (video: VideoVue) => boolean, { mots, etapes, manque, retours, dossier, tri }: Filtres): VideoVue[] {
+	return videos.filter((video) => depart(video)
 		&& (etapes.length === 0 || etapes.includes(cleEtape(video.etape)))
 		&& manque.every((quoi) => video.manque.some((un) => un.quoi === quoi && un.maintenant))
 		&& (!retours || video.retours_ouverts > 0)

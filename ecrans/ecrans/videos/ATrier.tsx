@@ -3,7 +3,7 @@ import { Case } from '../../composants/Case.tsx';
 import { Menu, type Section } from '../../composants/Menu.tsx';
 import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
 import { fr } from '../../textes/francais.ts';
-import { ACTIONS, COCHER, FILTRE_DOSSIER, TOUS_LES_DOSSIERS, TOUT_CHOISIR, choisies } from '../../textes/videos.ts';
+import { ACTIONS, COCHER, FILTRE_DOSSIER, TOUS_LES_SOUS_DOSSIERS, TOUT_CHOISIR, choisies } from '../../textes/videos.ts';
 import { Classer, type Classement } from './Classer.tsx';
 import { cheminDe, finDuChemin } from './dossiers.ts';
 
@@ -11,7 +11,7 @@ type Props = { ids: string[]; selection: Set<string>; choisir: (selection: Set<s
 
 export function ATrier({ ids, selection, choisir, dossier, dossiers, listes, classement }: Props) {
 	const rien = selection.size === 0;
-	const ici = dossier === null ? TOUS_LES_DOSSIERS : finDuChemin(cheminDe(dossier)) || dossiers.flatMap(({ entrees }) => entrees).find(({ cle }) => cle === dossier)?.texte;
+	const ici = dossier === null ? TOUS_LES_SOUS_DOSSIERS : finDuChemin(cheminDe(dossier)) || dossiers.flatMap(({ entrees }) => entrees).find(({ cle }) => cle === dossier)?.texte;
 	return (
 		<div className="a-trier">
 			<div>

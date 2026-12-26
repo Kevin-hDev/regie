@@ -4,6 +4,7 @@ import { Recherche } from '../../composants/Champ.tsx';
 import { Feuille } from '../../composants/Feuille.tsx';
 import { Liste } from '../../composants/Liste.tsx';
 import { Zone } from '../../composants/Zone.tsx';
+import { useVideos } from '../../donnees/dossierChoisi.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
 import { RECHERCHER, VIDE, VIDE_FILTRE } from '../../textes/videos.ts';
@@ -19,10 +20,10 @@ type Props = { titre: string; nom: string; /** Ce qui est tapé survit à la fer
 export function ChoisirVideo({ titre, nom, motsGardes, quandChoisie, quandFerme }: Props) {
 	const [mots, setMots] = useState(motsGardes?.current ?? '');
 	const [vue, setVue] = useState<string | null>(null);
-	const { donnees: videos, etat, reessayer } = useLecture({ type: 'videos' });
+	const { donnees: videos, etat, reessayer } = useVideos();
 	const listes = useLecture({ type: 'demarrage' }).donnees?.atelier?.fiche.listes ?? [];
 	// Celles qui se préparent d'abord : ce sont elles qui vont sortir.
-	const trouvees = useMemo(() => filtrer(videos ?? [], ['toutes'], { ...lireFiltres(new URLSearchParams()), mots }).sort((a, b) => RANGS[a.etape.type] - RANGS[b.etape.type]), [videos, mots]);
+	const trouvees = useMemo(() => filtrer(videos ?? [], () => true, { ...lireFiltres(new URLSearchParams()), mots }).sort((a, b) => RANGS[a.etape.type] - RANGS[b.etape.type]), [videos, mots]);
 	const chercher = (suite: string) => { if (motsGardes) motsGardes.current = suite; setMots(suite); };
 	const choisir = (id: string) => { const video = trouvees.find((une) => une.id === id); if (video) quandChoisie(video); };
 	return (

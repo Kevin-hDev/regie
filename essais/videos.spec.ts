@@ -44,17 +44,19 @@ test('la liste, la grille et les colonnes, et le choix se garde', async ({ page 
 	const erreurs = suivreErreurs(page);
 	await banc(page);
 	await page.goto('/#/videos/finir');
-	await expect(lignes(page)).toHaveCount(8);
+	await expect(lignes(page)).toHaveCount(7);
 	await expect(ligne(page, 'Le pain sans pétrir')).toContainText('Pas encore de vidéo');
 	await capture(page, 'videos-liste');
 	await sansFauteGrave(page);
 	await page.getByRole('radio', { name: "Grille d'affiches" }).click();
-	await expect(lignes(page)).toHaveCount(8);
+	await expect(lignes(page)).toHaveCount(7);
 	await capture(page, 'videos-grille');
 	await sansFauteGrave(page);
 	await page.getByRole('radio', { name: 'Colonnes par étape' }).click();
 	await expect(page.getByRole('region', { name: 'En ligne' }).getByRole('option')).toHaveCount(1);
 	await expect(page.getByRole('region', { name: 'Finition' }).getByRole('option')).toHaveCount(4);
+	// La prête garde sa colonne, sans compter dans « À finir ».
+	await expect(page.getByRole('region', { name: 'Prête' }).getByRole('option')).toHaveCount(1);
 	// Les cinq étapes se lisent en entier, sans défiler.
 	const zone = (await page.locator('.colonnes').boundingBox())!;
 	const cinquieme = (await page.getByRole('region', { name: 'Prête' }).boundingBox())!;
@@ -299,7 +301,7 @@ test('à 640 de large, sans aperçu, la case choisit, un clic ouvre, et le titre
 	await page.setViewportSize({ width: 640, height: 700 });
 	await banc(page);
 	await page.goto('/#/videos/finir');
-	await expect(lignes(page)).toHaveCount(8);
+	await expect(lignes(page)).toHaveCount(7);
 	await expect(page.getByRole('complementary', { name: 'Vidéo choisie' })).toHaveCount(0);
 	await lignes(page).nth(1).locator('[data-case]').click();
 	await expect(page.getByRole('toolbar')).toContainText('1 vidéo choisie');
@@ -327,7 +329,7 @@ test('déposer : un fichier connu ouvre sa vidéo ; un fichier d’ailleurs ne s
 		return [{ nom: 'depot', donnees: ['/Bureau/essai.mp4'] }];
 	});
 	await page.goto('/#/videos/finir');
-	await expect(lignes(page)).toHaveCount(8);
+	await expect(lignes(page)).toHaveCount(7);
 	lacher = true;
 	const feuille = page.getByRole('dialog', { name: 'Fichiers déposés' });
 	await expect(feuille).toContainText('essai.mp4');
@@ -348,7 +350,7 @@ test('deux dépôts coup sur coup : le dernier reste, même si le premier répon
 	const lieux: string[] = [];
 	await annonces(page, () => lieux.splice(0).map((lieu) => ({ nom: 'depot', donnees: [lieu] })));
 	await page.goto('/#/videos/finir');
-	await expect(lignes(page)).toHaveCount(8);
+	await expect(lignes(page)).toHaveCount(7);
 	lieux.push('/Bureau/lent.mp4', '/Bureau/vite.mp4');
 	const feuille = page.getByRole('dialog', { name: 'Fichiers déposés' });
 	await expect(feuille).toContainText('vite.mp4');
@@ -362,7 +364,7 @@ test('un dépôt refermé pendant l’examen ne se rouvre pas tout seul', async 
 	const lieux: string[] = [];
 	await annonces(page, () => lieux.splice(0).map((lieu) => ({ nom: 'depot', donnees: [lieu] })));
 	await page.goto('/#/videos/finir');
-	await expect(lignes(page)).toHaveCount(8);
+	await expect(lignes(page)).toHaveCount(7);
 	lieux.push('/Bureau/lent.mp4');
 	const feuille = page.getByRole('dialog', { name: 'Fichiers déposés' });
 	await expect(feuille).toBeVisible();
@@ -385,7 +387,7 @@ test('déposer un dossier : on montre ce qu’il contient avant de l’ajouter',
 		return [{ nom: 'depot', donnees: ['/Films/Autres'] }];
 	});
 	await page.goto('/#/videos/finir');
-	await expect(lignes(page)).toHaveCount(8);
+	await expect(lignes(page)).toHaveCount(7);
 	lacher = true;
 	const feuille = page.getByRole('dialog', { name: 'Ajouter ce dossier' });
 	await expect(feuille).toContainText('2 vidéos trouvées');

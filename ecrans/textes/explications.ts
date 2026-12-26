@@ -27,7 +27,12 @@ export const EXPLICATIONS: Record<string, Explication> = {
 	'videos/finir': {
 		sert: 'Les vidéos en cours de fabrication.',
 		vient: "De l'étape donnée à chaque vidéo. Tu choisis tes étapes dans les réglages.",
-		faire: "Ouvre une vidéo pour voir ce qu'il lui manque : script, musique, couverture, légende. Puis passe-la à l'étape suivante.",
+		faire: "Ouvre une vidéo pour voir ce qu'il lui manque : script, musique, couverture, légende. Puis passe-la à l'étape suivante : à la dernière, elle est prête.",
+	},
+	'videos/pretes': {
+		sert: 'Les vidéos terminées, qui attendent un jour de sortie.',
+		vient: "De la dernière étape de tes listes : une vidéo qui y arrive passe ici. Tu choisis tes étapes dans les réglages.",
+		faire: `Choisis le jour où elle sort, dans son onglet « ${ONGLETS.sorties} » ou au calendrier. Elle passe alors dans « ${TITRES.programmees} ».`,
 	},
 	'videos/toutes': {
 		sert: 'Toutes tes vidéos, même celles que tu as abandonnées.',
@@ -99,5 +104,5 @@ export const EXPLICATIONS: Record<string, Explication> = {
 export const CHEMIN = "Le chemin d'une vidéo :";
 /** « geste » : ce que l'utilisateur fait lui-même, sans page pour ça. */
 export const ETAPES_DU_CHEMIN: { nom: string; geste?: boolean }[] = [
-	{ nom: 'tes dossiers' }, { nom: TITRES.aTrier }, { nom: TITRES.finir }, { nom: TITRES.programmees }, { nom: 'tu la publies', geste: true }, { nom: TITRES.publiees }, { nom: TITRES.chiffres },
+	{ nom: 'tes dossiers' }, { nom: TITRES.aTrier }, { nom: TITRES.finir }, { nom: TITRES.pretes }, { nom: TITRES.programmees }, { nom: 'tu la publies', geste: true }, { nom: TITRES.publiees }, { nom: TITRES.chiffres },
 ];

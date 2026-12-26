@@ -61,7 +61,8 @@ test('la bande : la plus proche de la publication d’abord, 20 au plus ; les 6 
 		video(6, { titre: 'Finition ancienne' }),
 	];
 	await banc(page, [...etapes, ...FINIES, ...A_TRIER], { complet });
-	await expect(cartes(page)).toHaveText([/^Podcast prêtPrête$/, /^FinitionFichier introuvable$/, /^Podcast montéMontée$/, /^Finition ancienne/, /^Idée récente/, /^Étape effacée/]);
+	await expect(cartes(page)).toHaveText([/^FinitionFichier introuvable$/, /^Podcast montéMontée$/, /^Finition ancienne/, /^Idée récente/, /^Étape effacée/]);
+	await expect(contenu(page).getByRole('list', { name: 'Prêtes' }).getByRole('listitem')).toHaveText([/^Podcast prêtPrête$/]);
 	await expect(recentes(page)).toHaveText([/En ligne/, /Idée récente/, /Étape effacée/, /Finition/, /Podcast monté/, /Podcast prêt/]);
 	await banc(page, A_FINIR);
 	await page.reload();

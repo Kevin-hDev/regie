@@ -10,6 +10,7 @@ import { aller, lienVideo } from '../../coquille/route.ts';
 import { useEtroit } from '../../coquille/useEtroit.ts';
 import { useAction } from '../../donnees/useAction.ts';
 import { useAnnulation } from '../../donnees/useAnnulation.ts';
+import { useDossier } from '../../donnees/dossierChoisi.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
 import { NOM_CARACTERES } from '../../plateforme/contrat/bornes.ts';
 import type { Id } from '../../plateforme/contrat/Id.ts';
@@ -51,7 +52,8 @@ export function NouvelleVideo({ idee, accroches = [], quandFerme }: Props) {
 	const [titre, setTitre] = useState(idee?.note.phrase ?? '');
 	const [liste, setListe] = useState<Id | null>(null);
 	const [accroche, setAccroche] = useState<Id | null>(null);
-	const [source, setSource] = useState<Id | null>(null);
+	const dossier = useDossier();
+	const [voulue, setSource] = useState<Id | null | undefined>(undefined);
 	const [lieu, setLieu] = useState<string | null>(null);
 	const [places, setPlaces] = useState(true);
 	const plateforme = usePlateforme();
@@ -61,6 +63,8 @@ export function NouvelleVideo({ idee, accroches = [], quandFerme }: Props) {
 	const listes = atelier?.fiche.listes ?? [];
 	// Celles du dossier de Régie sont déjà le premier choix.
 	const rangements: Choix[] = [{ id: null, nom: T.CHEZ_REGIE }, ...(atelier?.sources.filter(({ presente, decoupe, lieu }) => presente && decoupe === 'dossier' && !dedans(lieu, atelier.lieu)).map(({ id, nom }) => ({ id, nom })) ?? [])];
+	// Sans autre choix, elle naît dans le dossier que le menu montre.
+	const source = voulue === undefined ? rangements.find(({ id }) => id === dossier?.id)?.id ?? null : voulue;
 	const choisie = liste ?? listes[0]?.id;
 	const chezRegie = source === null && lieu === null;
 	const suivi = lieu === null || atelier?.sources.some((une) => une.lieu !== null && (une.lieu === lieu || dedans(lieu, une.lieu)));
@@ -78,7 +82,7 @@ export function NouvelleVideo({ idee, accroches = [], quandFerme }: Props) {
 		if (titre.trim() === '') return setErreur(T.TITRE_VIDE);
 		parti.current = true;
 		try {
-			const { video, action } = await agir({ type: 'creer_video', titre: titre.trim(), liste: choisie, idee: dUneAccroche ? null : idee?.id ?? null, accroche: dUneAccroche ? idee.id : accroche, source, lieu, places: chezRegie || places });
+			const { video, action } = await agir({ type: 'creer_video', titre: titre.trim(), liste: choisie, idee: dUneAccroche ? null : idee?.id ?? null, accroche: dUneAccroche ? idee.id : accroche, source: lieu === null ? source : null, lieu, places: chezRegie || places });
 			direAvecAnnuler(T.CREEE, { action });
 			quandFerme();
 			aller(lienVideo(video, 'script'));

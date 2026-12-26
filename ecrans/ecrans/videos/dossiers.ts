@@ -3,7 +3,8 @@ import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
 
 type Rangee = Pick<VideoVue, 'source' | 'dossier'>;
 export const lieuDe = ({ source, dossier }: Rangee): string => (dossier === '' ? source : `${source}/${dossier}`);
-export const estDans = (video: Rangee, lieu: string): boolean => `${lieuDe(video)}/`.startsWith(`${lieu}/`);
+export const estSous = (lieu: string, autre: string): boolean => `${lieu}/`.startsWith(`${autre}/`);
+export const estDans = (video: Rangee, lieu: string): boolean => estSous(lieuDe(video), lieu);
 /** Le chemin d'un lieu, sans sa source. */
 export const cheminDe = (lieu: string): string => lieu.split('/').slice(1).join('/');
 

@@ -1,7 +1,9 @@
 import { useEffect, type KeyboardEvent as Touche, type MouseEvent } from 'react';
 import { compter } from '../donnees/comptes.ts';
+import { useVideos } from '../donnees/dossierChoisi.ts';
 import { useLecture } from '../donnees/useLecture.ts';
 import { RUBRIQUES } from '../textes/coquille.ts';
+import { ChoixDossier } from './ChoixDossier.tsx';
 import { ACCUEIL, FAMILLES, REGLAGES, rubriqueDe, type Rubrique } from './rubriques.ts';
 import { aller, lien, lireRoute, remplacer } from './route.ts';
 import { TravauxEnCours } from './TravauxEnCours.tsx';
@@ -35,12 +37,14 @@ function surFleche(evenement: Touche<HTMLElement>, quandEntrer: () => void): voi
 }
 
 export function Barre({ chemin, flottante, quandFerme, quandClic, quandEntrer }: { chemin: string; flottante: boolean; quandFerme: () => void; quandClic: (evenement: MouseEvent) => void; quandEntrer: () => void }) {
-	const videos = useLecture({ type: 'videos' }).donnees;
-	const comptes = compter(videos ?? []);
-	const rubrique = rubriqueDe(chemin, videos);
+	const videos = useVideos().donnees;
+	const listes = useLecture({ type: 'demarrage' }).donnees?.atelier?.fiche.listes ?? [];
+	const comptes = compter(videos ?? [], listes);
+	const rubrique = rubriqueDe(chemin, videos, listes);
 	useEffect(() => {
 		if (!flottante) return;
-		const surTouche = ({ key }: KeyboardEvent) => { if (key === 'Escape') quandFerme(); };
+		// La liste des dossiers ouverte se ferme d'abord, seule.
+		const surTouche = ({ key }: KeyboardEvent) => { if (key === 'Escape' && document.querySelector('[popover="auto"]:popover-open') === null) quandFerme(); };
 		addEventListener('keydown', surTouche);
 		return () => removeEventListener('keydown', surTouche);
 	}, [flottante, quandFerme]);
@@ -50,6 +54,7 @@ export function Barre({ chemin, flottante, quandFerme, quandClic, quandEntrer }:
 			<nav className="barre defile" aria-label={RUBRIQUES} data-flottante={flottante || undefined} onClick={quandClic} onKeyDown={(evenement) => surFleche(evenement, quandEntrer)}>
 				<div className="haut" data-tauri-drag-region />
 				<Ligne rubrique={ACCUEIL} choisie={rubrique === ACCUEIL.chemin} />
+				<ChoixDossier chemin={chemin} />
 				{FAMILLES.map(({ nom, rubriques }) => (
 					<div key={nom} role="group" aria-label={nom}>
 						<p aria-hidden>{nom}</p>

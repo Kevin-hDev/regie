@@ -10,3 +10,4 @@
 .trouvailles .passage { padding-inline-start: calc(var(--e4) + var(--affiche-ligne) + var(--e5)); min-height: var(--commande); }
 /* Trouvé : en gras et souligné, pour ne pas compter sur la seule couleur. */
 .trouvailles mark { background: none; color: var(--encre-forte); font-weight: 650; text-decoration: underline var(--trait-point) var(--accent-texte); text-underline-offset: var(--anneau); }
+.bouton.ailleurs { margin-inline-start: calc(-1 * var(--e3)); }

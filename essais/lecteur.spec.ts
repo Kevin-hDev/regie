@@ -92,8 +92,7 @@ for (const [largeur, hauteur] of [[1280, 800], [640, 480]] as const) {
 		if (largeur === 640) await page.getByRole('option').first().locator('[data-case]').click();
 		const bas = largeur === 640 ? (await boite(page.getByRole('toolbar'))).y : hauteur;
 		const ecart = async () => { const { y, height } = await boite(page.locator('.avis')); return bas - y - height; };
-		await expect.poll(ecart).toBeLessThan(30);
-		expect(await ecart()).toBeGreaterThanOrEqual(0);
+		await expect.poll(async () => { const reste = await ecart(); return reste >= 0 && reste < 30; }).toBe(true);
 	});
 }
 

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
 import { finDuChemin, parents, sousDossiers } from './dossiers.ts';
-import { cleEtape, etapeDeCle, filtrer, lireFiltres } from './filtres.ts';
+import { cleEtape, etapeDeCle, filtrer, garder, lireFiltres, type Vue } from './filtres.ts';
 import { enjambes } from './manques.ts';
 
 const video = (autre: Partial<VideoVue>): VideoVue => ({ id: 'v', titre: 'Été à la mer', source: 's', dossier: '', etape: { type: 'en_cours', liste: 'l', etape: 'a' }, fichier: 'present', mesures: null, affiche: null, retours_ouverts: 0, sorties: [], manque: [], modifiee_le: '2026-01-01', ...autre });
@@ -13,9 +13,18 @@ test('une étape fait l’aller-retour avec sa clé', () => {
 	for (const cle of ['publiee', 'abandonnee', 'l:a']) assert.equal(cleEtape(etapeDeCle(cle)), cle);
 });
 
+test('à finir, prête ou en ligne : une seule page à la fois, et toute vidéo datée est aussi dans « Programmées »', () => {
+	const sorties = [{ reseau: 'tiktok' as const, prevue_le: '2026-01-02T10:00:00Z', sortie_le: null, lien: '' }];
+	const etape = (id: string) => ({ type: 'en_cours' as const, liste: 'l', etape: id });
+	const parue = [{ ...sorties[0], sortie_le: '2026-01-02T10:00:00Z' }];
+	const videos = [video({ id: 'nouvelle', etape: { type: 'a_trier' } }), video({ id: 'montage' }), video({ id: 'montage datee', sorties }), video({ id: 'parue', etape: etape('c'), sorties: parue }), video({ id: 'prete', etape: etape('c') }), video({ id: 'datee', etape: etape('c'), sorties }), video({ id: 'effacee', etape: etape('z') }), video({ id: 'sortie', etape: { type: 'publiee' } })];
+	const dans = (vue: Vue) => videos.filter(garder(vue, LISTES)).map(({ id }) => id);
+	assert.deepEqual({ aTrier: dans('a-trier'), finir: dans('finir'), pretes: dans('pretes'), programmees: dans('programmees'), publiees: dans('publiees') }, { aTrier: ['nouvelle'], finir: ['montage', 'montage datee', 'effacee'], pretes: ['prete'], programmees: ['montage datee', 'datee'], publiees: ['parue', 'sortie'] });
+});
+
 test('la recherche ignore les accents, les vues et les filtres se combinent', () => {
 	const videos = [video({}), video({ id: 'w', titre: 'Autre', etape: { type: 'publiee' }, retours_ouverts: 1 })];
-	const chercher = (adresse: string) => filtrer(videos, ['toutes'], lireFiltres(new URLSearchParams(adresse))).map(({ id }) => id);
+	const chercher = (adresse: string) => filtrer(videos, () => true, lireFiltres(new URLSearchParams(adresse))).map(({ id }) => id);
 	assert.deepEqual(chercher('q=ete'), ['v']);
 	assert.deepEqual(chercher('retours=oui&etape=publiee'), ['w']);
 	assert.deepEqual(chercher('tri=titre'), ['w', 'v']);
@@ -35,7 +44,7 @@ test('les dossiers : ceux d’au moins deux vidéos, sans étage inutile, et un 
 	// Tout au même endroit : rien à proposer.
 	assert.deepEqual(sousDossiers(videos.slice(0, 2), 's'), []);
 	assert.deepEqual(parents(videos, 's/p/cuisine/a'), ['s', 's/p', 's/p/cuisine']);
-	const dans = (adresse: string) => filtrer(videos, ['toutes'], lireFiltres(new URLSearchParams(adresse))).map(({ id }) => id);
+	const dans = (adresse: string) => filtrer(videos, () => true, lireFiltres(new URLSearchParams(adresse))).map(({ id }) => id);
 	assert.deepEqual(dans('dossier=s/p&tri=dossier'), ['0', '1', '2', '3', '4']);
 	assert.equal(finDuChemin('a/b/c'), '…/b/c');
 	assert.equal(finDuChemin('a/b'), 'a/b');

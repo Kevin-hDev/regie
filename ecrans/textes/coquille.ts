@@ -1,5 +1,16 @@
 // La fenêtre : barre latérale, commandes, travaux en cours, avis.
 import type { GenreTravail } from '../plateforme/contrat/GenreTravail.ts';
+import type { SourceVue } from '../plateforme/contrat/SourceVue.ts';
+
+export const DOSSIER = 'Dossier';
+export const TOUS_LES_DOSSIERS = 'Tous les dossiers';
+export const dossierVide = (nom: string): string => `Aucune vidéo dans « ${nom} » pour l'instant.`;
+
+/** Deux dossiers du même nom se distinguent par celui qui les contient. */
+export function nomDeDossier({ nom, lieu }: SourceVue, tous: SourceVue[]): string {
+	const contenant = tous.filter((un) => un.nom === nom).length > 1 ? lieu?.split(/[/\\]/).filter(Boolean).at(-2) : undefined;
+	return contenant === undefined ? nom : `${contenant} / ${nom}`;
+}
 
 export const RUBRIQUES = 'Rubriques';
 export const REPLIER = 'Replier la barre';
