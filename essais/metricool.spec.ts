@@ -69,6 +69,36 @@ test('relier : accepter une proposition, choisir une autre vidéo, mettre le res
 	await expect(lignes(page).first()).toContainText('Un matin au marché');
 });
 
+test('au clavier, la liste garde sa place et passe à la ligne suivante', async ({ page }) => {
+	await banc(page, { metricool: { ...CONNECTE, a_relier: BEAUCOUP } });
+	await bouton(page, 'Metricool').click();
+	await bouton(page, 'Voir les 20 suivantes').click();
+	const choisir = (texte: string) => lignes(page).filter({ hasText: texte }).getByRole('button', { name: 'Choisir la vidéo' });
+	await choisir('numéro 30').press('Enter');
+	await capture(page, 'metricool-choisir');
+	await page.keyboard.press('Escape');
+	await expect(lignes(page)).toHaveCount(40);
+	await expect(choisir('numéro 30')).toBeFocused();
+	await choisir('numéro 30').press('Enter');
+	await page.getByRole('dialog', { name: 'Choisir la vidéo' }).getByRole('option', { name: /Une balade au lac/ }).click();
+	await expect(choisir('numéro 30')).toHaveCount(0);
+	await expect(choisir('numéro 31')).toBeFocused();
+	await lignes(page).filter({ hasText: 'numéro 31' }).getByRole('button', { name: 'Mettre de côté' }).press('Enter');
+	await expect(choisir('numéro 32')).toBeFocused();
+});
+
+test('deux propositions pour la même vidéo ne s’acceptent pas ensemble', async ({ page }) => {
+	const autre = { ...PROPOSEE, publication: 'p9', texte: 'Le même sujet, un an plus tôt' };
+	const ailleurs = [3, 4].map((rang) => ({ ...PROPOSEE, publication: `a${rang}`, texte: `Proposition ${rang}`, video: `v${rang}` }));
+	const { demandes } = await banc(page, { metricool: { ...CONNECTE, a_relier: [PROPOSEE, autre, ...ailleurs] } });
+	await bouton(page, 'Metricool').click();
+	await bouton(page, 'Accepter les 2 propositions sans doublon').click();
+	await expect(lignes(page)).toHaveCount(2);
+	expect(derniersChoix(demandes)).toEqual({ a3: 'v3', a4: 'v4' });
+	await expect(fenetre(page).getByRole('button', { name: /^Accepter/ })).toHaveCount(0);
+	await expect(bouton(page, "C'est elle")).toHaveCount(2);
+});
+
 test('un an d’anciennes publications se met de côté d’un seul geste', async ({ page }) => {
 	const { demandes } = await banc(page, { metricool: { ...CONNECTE, a_relier: [...BEAUCOUP, PROPOSEE] } });
 	await bouton(page, 'Metricool').click();

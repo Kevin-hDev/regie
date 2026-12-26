@@ -53,15 +53,15 @@ pub(super) fn composer(regie: &Regie, possible: bool, copie: Option<&CopieMetric
     let propose = rapprocher(&connues, copie);
     let recente = date(millis().saturating_sub(RATEE_MS));
     for (cle, lue) in copie.publications.iter().filter(|(cle, _)| !copie.ecartees.contains(*cle)) {
-        let reliee = copie.reliees.get(cle).filter(|video| par_id.contains_key(video));
+        let reliee = copie.reliees.get(cle).and_then(|reliee| Some((reliee, *par_id.get(&reliee.video)?)));
         let ratee = lue.reseaux.iter().any(|(reseau, ici)| {
-            let rattrapee = reliee.and_then(|v| par_id.get(v)?.sorties.get(reseau)).is_some_and(|s| s.sortie_le.is_some());
+            let rattrapee = reliee.and_then(|(_, fiche)| fiche.sorties.get(reseau)).is_some_and(|s| s.sortie_le.is_some());
             ici.etat == EtatPublication::Echouee && !rattrapee
         });
         if ratee && lue.le > recente {
-            vu.pas_parties.push(une(cle, lue, reliee.cloned()));
+            vu.pas_parties.push(une(cle, lue, reliee.map(|(_, fiche)| fiche.id.clone())));
         }
-        if est_partie(lue) && !reliee.is_some_and(|video| par_id.get(video).is_some_and(|fiche| tient(fiche, lue))) {
+        if est_partie(lue) && !reliee.is_some_and(|(reliee, fiche)| tient(fiche, reliee, lue)) {
             let video = propose.sures.get(cle).or_else(|| propose.proposees.get(cle));
             vu.a_relier.push(une(cle, lue, video.cloned()));
         }

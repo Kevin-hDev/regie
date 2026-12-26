@@ -70,8 +70,9 @@ fn un_fichier_raccourci_en_route_ne_passe_pas_pour_entier() {
 #[test]
 fn un_telephone_qui_ne_prend_plus_rien_perd_sa_place() {
     let essai = Essai::ouvrir(COURTS, &[("film.mp4", &gros())], Vec::new());
-    let endormis: Vec<TcpStream> = (0..16).map(|_| commencer(&essai)).collect();
+    // Compté depuis la première connexion : sur une machine chargée, elle perd sa place pendant que les autres s'ouvrent.
     let debut = Instant::now();
+    let endormis: Vec<TcpStream> = (0..16).map(|_| commencer(&essai)).collect();
     assert_eq!(essai.prendre("").statut, 200);
     assert!((Duration::from_millis(200)..Duration::from_secs(3)).contains(&debut.elapsed()), "{:?}", debut.elapsed());
     drop(endormis);

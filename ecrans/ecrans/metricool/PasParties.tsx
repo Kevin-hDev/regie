@@ -4,7 +4,7 @@ import { BoutonIcone } from '../../composants/Bouton.tsx';
 import type { PublicationVue } from '../../plateforme/contrat/PublicationVue.ts';
 import { fr } from '../../textes/francais.ts';
 import * as T from '../../textes/metricool.ts';
-import { Publication } from './Publication.tsx';
+import { garder, Publication } from './Publication.tsx';
 import type { LectureMetricool } from './useMetricool.ts';
 
 export const PasParties = ({ publications, metricool: { relier, enGeste } }: { publications: PublicationVue[]; metricool: LectureMetricool }) => (
@@ -14,7 +14,7 @@ export const PasParties = ({ publications, metricool: { relier, enGeste } }: { p
 		<ul className="publications">
 			{publications.map((une) => (
 				<Publication key={une.publication} publication={une}>
-					<BoutonIcone icone={EyeOff} nom={T.DE_COTE} aria-disabled={enGeste || undefined} onClick={() => relier({ [une.publication]: null }, T.misesDeCote(1))} />
+					<BoutonIcone icone={EyeOff} nom={T.DE_COTE} aria-disabled={enGeste || undefined} onClick={({ currentTarget }) => relier({ [une.publication]: null }, T.misesDeCote(1), garder(currentTarget))} />
 				</Publication>
 			))}
 		</ul>

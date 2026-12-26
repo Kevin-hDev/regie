@@ -52,6 +52,8 @@ mod menage_restes;
 mod metricool;
 #[cfg(unix)]
 mod metricool_fiches;
+#[cfg(unix)]
+mod metricool_liens;
 mod musique;
 mod onde;
 mod outils;

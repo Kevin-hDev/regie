@@ -2,7 +2,7 @@
 use super::liens::numero;
 use crate::horloge::instant;
 use crate::recherche::plie;
-use regie_formats::{CopieMetricool, EtatPublication, Fiche, Id, PublicationLue, PublicationReseau, Reseau, Sortie};
+use regie_formats::{CopieMetricool, EtatPublication, Fiche, Id, PublicationLue, PublicationReseau, Reliee, Reseau, Sortie};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::time::Duration;
 
@@ -30,7 +30,7 @@ impl Connue {
 
     fn sort_au_moment_de(&self, lue: &PublicationLue) -> bool {
         let proche = |le: &Option<String>| le.as_deref().is_some_and(|le| meme_moment(le, &lue.le));
-        sorties(&self.fiche, lue).any(|(reseau, sortie, ici)| !autre_lien(reseau, sortie, ici) && (proche(&sortie.sortie_le) || proche(&sortie.prevue_le)))
+        sorties(&self.fiche, lue).any(|(reseau, sortie, ici)| !occupee(reseau, sortie, lue, ici) && (proche(&sortie.sortie_le) || proche(&sortie.prevue_le)))
     }
 
     fn a_le_lien(&self, lue: &PublicationLue) -> bool {
@@ -39,7 +39,8 @@ impl Connue {
 
     /// Une autre publication tient déjà la place sur l'un de ces réseaux.
     fn est_prise(&self, lue: &PublicationLue) -> bool {
-        sorties(&self.fiche, lue).any(|(reseau, sortie, ici)| !sortie.lien.is_empty() && numero(reseau, &sortie.lien) != numero(reseau, &ici.lien))
+        let autre = |reseau, sortie: &Sortie, ici: &PublicationReseau| !sortie.lien.is_empty() && numero(reseau, &sortie.lien) != numero(reseau, &ici.lien);
+        sorties(&self.fiche, lue).any(|(reseau, sortie, ici)| ici.etat != EtatPublication::Echouee && (autre(reseau, sortie, ici) || occupee(reseau, sortie, lue, ici)))
     }
 }
 
@@ -67,14 +68,42 @@ pub(super) fn autre_lien(reseau: Reseau, sortie: &Sortie, ici: &PublicationResea
     matches!((numero(reseau, &sortie.lien), numero(reseau, &ici.lien)), (Some(a), Some(b)) if a != b)
 }
 
+/// La vidéo y est déjà sortie, par une autre publication.
+fn occupee(reseau: Reseau, sortie: &Sortie, lue: &PublicationLue, ici: &PublicationReseau) -> bool {
+    autre_lien(reseau, sortie, ici) || (ici.etat == EtatPublication::Programmee && sortie.sortie_le.as_deref().is_some_and(|le| !meme_moment(le, &lue.le)))
+}
+
+/// Les sorties de la fiche là où va cette publication, sans leurs relevés ; vides là où il n'y en a pas.
+pub(super) fn notees(fiche: &Fiche, lue: &PublicationLue) -> BTreeMap<Reseau, Sortie> {
+    let nue = |reseau| Sortie { releves: Vec::new(), ..fiche.sorties.get(reseau).cloned().unwrap_or_default() };
+    lue.reseaux.keys().map(|reseau| (*reseau, nue(reseau))).collect()
+}
+
 /// La fiche fait foi : annulée ou corrigée par l'utilisateur, la sortie n'y est plus, et la publication attend à nouveau sa vidéo.
-pub(super) fn tient(fiche: &Fiche, lue: &PublicationLue) -> bool {
-    sorties(fiche, lue).any(|(reseau, sortie, ici)| (sortie.prevue_le.is_some() || sortie.sortie_le.is_some()) && !autre_lien(reseau, sortie, ici))
+pub(super) fn tient(fiche: &Fiche, reliee: &Reliee, lue: &PublicationLue) -> bool {
+    let ici = notees(fiche, lue);
+    let mut avant = reliee.avant.iter().filter_map(|(reseau, avant)| Some(ici.get(reseau)? == avant)).peekable();
+    let annulee = avant.peek().is_some() && avant.all(|revenue| revenue);
+    !annulee && sorties(fiche, lue).any(|(reseau, sortie, ici)| datee(sortie) && !autre_lien(reseau, sortie, ici))
+}
+
+fn datee(sortie: &Sortie) -> bool {
+    sortie.prevue_le.is_some() || sortie.sortie_le.is_some()
+}
+
+/// Reportée à l'instant : a-t-elle vraiment trouvé sa place dans la fiche ?
+pub(super) fn a_pris_place(fiche: &Fiche, lue: &PublicationLue) -> bool {
+    sorties(fiche, lue).any(|(reseau, sortie, ici)| ici.etat != EtatPublication::Echouee && datee(sortie) && !occupee(reseau, sortie, lue, ici))
+}
+
+/// Les réseaux où elle prend la place de la vidéo. Là où elle a échoué, la place reste libre pour une autre.
+pub(super) fn places(lue: &PublicationLue) -> impl Iterator<Item = Reseau> + '_ {
+    lue.reseaux.iter().filter(|(_, ici)| ici.etat != EtatPublication::Echouee).map(|(reseau, _)| *reseau)
 }
 
 /// Pas partie : elle n'est la sortie d'aucune vidéo.
 pub(super) fn est_partie(lue: &PublicationLue) -> bool {
-    lue.reseaux.values().any(|r| r.etat != EtatPublication::Echouee)
+    places(lue).next().is_some()
 }
 
 #[derive(Default)]
@@ -89,38 +118,39 @@ pub(super) struct Rapprochement {
 pub(super) fn rapprocher(connues: &[Connue], copie: &CopieMetricool) -> Rapprochement {
     let par_id: HashMap<&Id, &Connue> = connues.iter().map(|c| (&c.fiche.id, c)).collect();
     let mut prises: HashSet<(&Id, Reseau)> = HashSet::new();
-    for (cle, video) in &copie.reliees {
-        if let Some((lue, connue)) = copie.publications.get(cle).zip(par_id.get(video)) {
-            if tient(&connue.fiche, lue) {
-                prises.extend(lue.reseaux.keys().map(|r| (&connue.fiche.id, *r)));
+    for (cle, reliee) in &copie.reliees {
+        if let Some((lue, connue)) = copie.publications.get(cle).zip(par_id.get(&reliee.video)) {
+            if tient(&connue.fiche, reliee, lue) {
+                prises.extend(places(lue).map(|r| (&connue.fiche.id, r)));
             }
         }
     }
     let mut rendu = Rapprochement::default();
     let mut par_texte = Vec::new();
+    // Deux publications pour la même place : le lien l'emporte sur le texte ; entre deux textes, l'utilisateur dit laquelle.
+    let mut demandes: HashMap<(&Id, Reseau), usize> = HashMap::new();
+    let mut demander = |video, lue| places(lue).for_each(|r| *demandes.entry((video, r)).or_default() += 1);
     for (cle, lue) in copie.publications.iter().filter(|(cle, lue)| !copie.ecartees.contains(*cle) && est_partie(lue)) {
         let deja = copie.reliees.get(cle);
-        if deja.is_some_and(|video| par_id.get(video).is_some_and(|c| tient(&c.fiche, lue))) {
+        if deja.is_some_and(|reliee| par_id.get(&reliee.video).is_some_and(|c| tient(&c.fiche, reliee, lue))) {
             continue;
         }
-        let lien = seule(connues, |c| c.a_le_lien(lue));
+        let libre = |c: &Connue| places(lue).all(|r| !prises.contains(&(&c.fiche.id, r)));
+        let lien = seule(connues, |c| c.a_le_lien(lue) && libre(c));
         let (titre, texte) = (lettres(&lue.titre), lettres(&lue.texte));
-        let ecrite = || seule(connues, |c| c.a_le_texte(&titre, &texte) && !c.est_prise(lue) && lue.reseaux.keys().all(|r| !prises.contains(&(&c.fiche.id, *r))));
+        let ecrite = || seule(connues, |c| c.a_le_texte(&titre, &texte) && !c.est_prise(lue) && libre(c));
         if let Some(video) = lien.filter(|_| deja.is_none()) {
+            demander(video, lue);
             rendu.sures.insert(cle.clone(), video.clone());
         } else if let Some(video) = ecrite() {
+            demander(video, lue);
             par_texte.push((cle, lue, video, deja.is_none()));
-        } else if let Some(video) = lien.or_else(|| seule(connues, |c| c.sort_au_moment_de(lue))) {
+        } else if let Some(video) = lien.or_else(|| seule(connues, |c| c.sort_au_moment_de(lue) && libre(c))) {
             rendu.proposees.insert(cle.clone(), video.clone());
         }
     }
-    // Deux publications du même texte sur le même réseau : la vidéo n'a qu'une place, l'utilisateur dit laquelle.
-    let mut demandes: HashMap<(&Id, Reseau), usize> = HashMap::new();
-    for (_, lue, video, _) in &par_texte {
-        lue.reseaux.keys().for_each(|r| *demandes.entry((*video, *r)).or_default() += 1);
-    }
     for (cle, lue, video, seule) in par_texte {
-        let sure = seule && lue.reseaux.keys().all(|r| demandes.get(&(video, *r)) == Some(&1));
+        let sure = seule && places(lue).all(|r| demandes.get(&(video, r)) == Some(&1));
         if sure { &mut rendu.sures } else { &mut rendu.proposees }.insert(cle.clone(), video.clone());
     }
     rendu

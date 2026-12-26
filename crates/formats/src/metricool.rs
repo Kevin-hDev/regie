@@ -1,5 +1,5 @@
 //! Metricool connecté : ce que Régie y lit, ce qu'elle en garde, et ce qu'elle demande. Elle n'y change jamais rien.
-use crate::{Chiffres, Id, Reseau};
+use crate::{Chiffres, Id, Reseau, Sortie};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use ts_rs::TS;
@@ -40,11 +40,20 @@ pub struct PublicationLue {
     pub reseaux: BTreeMap<Reseau, PublicationReseau>,
 }
 
+/// La vidéo d'une publication.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Reliee {
+    pub video: Id,
+    /// Les sorties que ce lien a changées, telles qu'elles étaient avant, sans leurs relevés. Revenues toutes, l'utilisateur a annulé le lien.
+    #[serde(default)]
+    pub avant: BTreeMap<Reseau, Sortie>,
+}
+
 /// Le fichier `metricool.json` de cet ordinateur : la dernière lecture, et ce que l'utilisateur en a dit. La connexion n'y est pas.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CopieMetricool {
     pub version: u32,
-    /// null : connecté, pas encore lu.
+    /// null : connecté, pas encore lu ; `publications` date alors de la connexion d'avant.
     #[serde(default)]
     pub lu_le: Option<String>,
     /// Par le numéro de la publication.
@@ -52,8 +61,8 @@ pub struct CopieMetricool {
     pub publications: BTreeMap<String, PublicationLue>,
     /// À quelle vidéo chacune a été reliée. La fiche de la vidéo fait foi : si la sortie n'y est plus, le lien est défait.
     #[serde(default)]
-    pub reliees: BTreeMap<String, Id>,
-    /// « Ce n'est pas une vidéo de Régie. »
+    pub reliees: BTreeMap<String, Reliee>,
+    /// L'utilisateur ne veut plus les voir : pas une vidéo de Régie, ou un échec dont il s'est occupé. Reliée et partie ailleurs, elle le reste.
     #[serde(default)]
     pub ecartees: BTreeSet<String>,
 }

@@ -17,7 +17,7 @@ Quand `connecte` est vrai, tu ne recopies rien :
 ```
 
 4. Quand deux vidéos se ressemblent trop, tu poses la question, avec leurs titres comme réponses. Une mauvaise réponse mettrait les chiffres d'une vidéo sur une autre.
-5. `pas_parties` donne ce que Metricool n'a pas pu publier. Régie ne peut pas le relancer : tu le dis à l'utilisateur avec `poser_question`.
+5. `pas_parties` donne ce que Metricool n'a pas pu publier. Régie ne peut pas le relancer : tu le dis à l'utilisateur avec `poser_question`, puis tu la mets de côté avec `null`, pour ne pas la lui redire. Si elle est sortie sur un autre réseau, elle y reste reliée à sa vidéo.
 
 Seul l'utilisateur connecte Metricool, à la page Calendrier ou à la page Chiffres. Si la lecture est refusée parce que la connexion est terminée, tu le lui dis de la même façon, et tu continues.
 

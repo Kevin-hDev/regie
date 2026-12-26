@@ -83,9 +83,10 @@ impl Demande {
 }
 
 /// Une nouvelle clé avec l'ancienne. L'ancienne ne vaut plus rien ensuite : à ranger aussitôt.
-pub(super) fn renouveler(regie: &Regie, arret: &AtomicBool, cles: &Cles) -> Result<Cles, Erreur> {
+/// L'arrêt du travail n'y touche pas : la réponse perdue, il faudrait se reconnecter. `DUREE_MAX` la borne.
+pub(super) fn renouveler(regie: &Regie, cles: &Cles) -> Result<Cles, Erreur> {
     let ancien = cles.renouvellement.clone().ok_or_else(terminee)?;
-    obtenir(regie, arret, cles.clone(), &[("grant_type", "refresh_token"), ("refresh_token", &ancien)])?.ok_or_else(terminee)
+    obtenir(regie, &AtomicBool::new(false), cles.clone(), &[("grant_type", "refresh_token"), ("refresh_token", &ancien)])?.ok_or_else(terminee)
 }
 
 /// Le défi montré d'avance ; seule la preuve, envoyée à la fin, le résout.

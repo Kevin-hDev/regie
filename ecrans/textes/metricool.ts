@@ -49,7 +49,8 @@ export const UNE_AUTRE = 'Une autre';
 export const CHOISIR = 'Choisir la vidéo';
 export const VOIR = 'Voir la publication';
 export const DE_COTE = 'Mettre de côté';
-export const accepter = (nombre: number): string => (nombre > 1 ? `Accepter les ${nombre} propositions` : 'Accepter la proposition');
+/** Moins que toutes : deux propositions voulaient la même vidéo, l'utilisateur tranche ligne par ligne. */
+export const accepter = (nombre: number, toutes: number): string => (toutes === 1 ? 'Accepter la proposition' : nombre === toutes ? `Accepter les ${nombre} propositions` : `Accepter les ${nombre} propositions sans doublon`);
 export const toutDeCote = (nombre: number, autres: boolean): string => `Mettre de côté ${nombre > 1 ? `les ${nombre} ${autres ? 'autres' : 'publications'}` : autres ? "l'autre" : 'la publication'}`;
 export const suivantes = (nombre: number): string => (nombre > 1 ? `Voir les ${nombre} suivantes` : 'Voir la suivante');
 export const reliees = (nombre: number): string => combien(nombre, 'publication reliée', 'publications reliées');

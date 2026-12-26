@@ -1,5 +1,5 @@
 //! Ce qu'une lecture change dans la fiche d'une vidéo. Seul ce qui a bougé chez Metricool depuis la lecture d'avant s'écrit : une correction de l'utilisateur reste.
-use super::rapprochement::{autre_lien, tient};
+use super::rapprochement::autre_lien;
 use crate::horloge::{maintenant, nouvel_id};
 use crate::sorties::ranger;
 use regie_formats::bornes::RELEVES_MAX;
@@ -7,7 +7,6 @@ use regie_formats::{Auteur, Chiffres, Etape, EtatPublication, Fiche, Publication
 
 /// `avant` : la même publication à la lecture d'avant ; None : elle vient d'être reliée, tout s'écrit.
 pub(super) fn reporter(fiche: &mut Fiche, avant: Option<&PublicationLue>, lue: &PublicationLue) {
-    let attendait = !toute_en_ligne(fiche);
     for (reseau, ici) in &lue.reseaux {
         let ancien = avant.and_then(|a| Some((a.le.as_str(), a.reseaux.get(reseau)?)));
         if fiche.sorties.get(reseau).is_some_and(|sortie| autre_lien(*reseau, sortie, ici)) {
@@ -25,8 +24,11 @@ pub(super) fn reporter(fiche: &mut Fiche, avant: Option<&PublicationLue>, lue: &
         }
     }
     ranger(fiche);
-    // Plus rien n'attend : elle a sa place parmi les vidéos en ligne.
-    if attendait && toute_en_ligne(fiche) && matches!(fiche.etape, Etape::ATrier | Etape::EnCours { .. }) {
+}
+
+/// Toutes ses publications reportées, plus rien n'attend : elle a sa place parmi les vidéos en ligne.
+pub(super) fn classer(avant: &Fiche, fiche: &mut Fiche) {
+    if !toute_en_ligne(avant) && toute_en_ligne(fiche) && matches!(fiche.etape, Etape::ATrier | Etape::EnCours { .. }) {
         fiche.etape = Etape::Publiee;
     }
 }
@@ -46,7 +48,7 @@ fn mettre_en_ligne(sortie: &mut Sortie, lue: &PublicationLue, ici: &PublicationR
     }
 }
 
-/// Un relevé par jour : une lecture de plus dans la journée corrige celui du matin.
+/// Un relevé par jour, compté en temps universel : une lecture de plus dans la journée corrige celui du matin.
 fn relever(sortie: &mut Sortie, chiffres: Chiffres) {
     let le = maintenant();
     let plein = sortie.releves.len() >= RELEVES_MAX;
@@ -74,9 +76,6 @@ pub(super) fn deprogrammer(fiche: &mut Fiche, avant: &PublicationLue, lue: Optio
 
 /// Reliée par erreur : ce que Régie avait écrit pour elle s'en va, ce que l'utilisateur a noté reste.
 pub(super) fn detacher(fiche: &mut Fiche, lue: &PublicationLue) {
-    if !tient(fiche, lue) {
-        return;
-    }
     for (reseau, ici) in &lue.reseaux {
         let Some(sortie) = fiche.sorties.get_mut(reseau).filter(|s| !autre_lien(*reseau, s, ici)) else { continue };
         sortie.releves.retain(|r| r.par != Auteur::Metricool);

@@ -1,29 +1,28 @@
 //! Ce qu'une lecture de Metricool change dans les fiches, et ce qu'elle demande plutôt que de deviner.
-use super::historique::{basculer, nu};
 use super::metricool::Scene;
 use super::*;
 use crate::horloge::{date, millis};
-use regie_formats::{Auteur, CodeErreur, MetricoolLu, Reseau, Sortie};
+use regie_formats::{Auteur, MetricoolLu, Reseau, Sortie};
 
-const LEGENDE: &str = "Trois astuces pour ranger ton bureau 🧹\n\n#rangement #bureau";
-const HEURE: u64 = 60 * 60 * 1000;
-const JOUR: u64 = 24 * HEURE;
+pub(super) const LEGENDE: &str = "Trois astuces pour ranger ton bureau 🧹\n\n#rangement #bureau";
+pub(super) const HEURE: u64 = 60 * 60 * 1000;
+pub(super) const JOUR: u64 = 24 * HEURE;
 
-fn dans(ms: u64) -> String {
+pub(super) fn dans(ms: u64) -> String {
     date(millis() + ms)
 }
 
-fn il_y_a(ms: u64) -> String {
+pub(super) fn il_y_a(ms: u64) -> String {
     date(millis() - ms)
 }
 
 /// Un billet comme Metricool les rend : l'heure sans dire qu'elle est en temps universel.
-fn billet(numero: u64, le: &str, texte: &str, reseaux: &[(&str, &str, &str)]) -> Value {
+pub(super) fn billet(numero: u64, le: &str, texte: &str, reseaux: &[(&str, &str, &str)]) -> Value {
     let reseaux: Vec<Value> = reseaux.iter().map(|(reseau, etat, lien)| json!({ "network": reseau, "status": etat, "publicUrl": lien })).collect();
     json!({ "id": numero, "publicationDate": { "dateTime": le.trim_end_matches('Z'), "timezone": "UTC" }, "text": texte, "providers": reseaux, "draft": false, "creatorUserMail": "quelqu-un" })
 }
 
-fn ligne(le: &str, lien: &str, texte: &str, vues: &str) -> Value {
+pub(super) fn ligne(le: &str, lien: &str, texte: &str, vues: &str) -> Value {
     json!([le.replace(['-', ':', 'T', 'Z'], ""), lien, texte, vues, null])
 }
 
@@ -32,18 +31,18 @@ fn tableau(prefixe: &str, colonnes: [&str; 5], lignes: &[Value]) -> Value {
     json!({ "headers": [{ "columns": colonnes.map(|c| format!("{prefixe}{c}")), "rowCount": lignes.len() }], "rows": lignes })
 }
 
-fn instagram(scene: &Scene, lignes: &[Value]) {
+pub(super) fn instagram(scene: &Scene, lignes: &[Value]) {
     scene.rendre("instagram", tableau("IGRE", ["02", "06", "03", "23", "10"], lignes));
 }
 
-struct Table {
-    scene: Scene,
-    videos: Vec<Id>,
+pub(super) struct Table {
+    pub(super) scene: Scene,
+    pub(super) videos: Vec<Id>,
 }
 
 impl Table {
     /// Metricool connecté, et des vidéos dont la première a sa légende.
-    fn neuve(videos: usize) -> Self {
+    pub(super) fn neuve(videos: usize) -> Self {
         let scene = Scene::neuve();
         scene.connecter().unwrap();
         let videos = scene.banc.poser_fiches(videos);
@@ -53,20 +52,20 @@ impl Table {
         Self { scene, videos }
     }
 
-    fn lire(&self, billets: &[Value]) -> MetricoolLu {
+    pub(super) fn lire(&self, billets: &[Value]) -> MetricoolLu {
         self.scene.rendre("publications", json!({ "data": billets }));
         self.scene.lire().unwrap()
     }
 
-    fn sortie(&self, video: usize, reseau: Reseau) -> Option<Sortie> {
+    pub(super) fn sortie(&self, video: usize, reseau: Reseau) -> Option<Sortie> {
         self.scene.banc.fiche(&self.videos[video]).sorties.remove(&reseau)
     }
 
-    fn prevue(&self, video: usize, reseau: Reseau) -> Option<String> {
+    pub(super) fn prevue(&self, video: usize, reseau: Reseau) -> Option<String> {
         self.sortie(video, reseau)?.prevue_le
     }
 
-    fn relier(&self, choix: Value) -> Result<MetricoolLu, Erreur> {
+    pub(super) fn relier(&self, choix: Value) -> Result<MetricoolLu, Erreur> {
         match self.scene.banc.agir(json!({ "type": "relier_publications", "choix": choix }))? {
             Reponse::RelierPublications(lu) => Ok(lu),
             _ => unreachable!(),
@@ -74,7 +73,7 @@ impl Table {
     }
 }
 
-const DEUX: [(&str, &str, &str); 2] = [("tiktok", "PENDING", ""), ("instagram", "PENDING", "")];
+pub(super) const DEUX: [(&str, &str, &str); 2] = [("tiktok", "PENDING", ""), ("instagram", "PENDING", "")];
 
 #[test]
 fn ce_qui_est_programme_arrive_dans_le_calendrier() {
@@ -152,52 +151,6 @@ fn une_sortie_faite_sans_metricool_se_reconnait_a_son_titre_ou_a_son_lien() {
 }
 
 #[test]
-fn dans_le_doute_regie_demande() {
-    let table = Table::neuve(2);
-    let (un, deux) = (il_y_a(9 * JOUR), dans(30 * HEURE));
-    let billets = [billet(1, &un, LEGENDE, &[("tiktok", "PUBLISHED", "https://www.tiktok.com/@compte/video/1")]), billet(2, &deux, LEGENDE, &[("tiktok", "PENDING", "")])];
-    let lu = table.lire(&billets);
-    // Le même texte deux fois sur le même réseau : elle propose, et n'écrit rien.
-    assert_eq!((lu.action, lu.videos), (None, 0));
-    let propose: Vec<_> = lu.metricool.a_relier.iter().map(|p| (p.publication.as_str(), p.video.as_ref())).collect();
-    assert_eq!(propose, [("2", Some(&table.videos[0])), ("1", Some(&table.videos[0]))]);
-    let lu = table.relier(json!({ "1": table.videos[0], "2": table.videos[1] })).unwrap();
-    assert_eq!((lu.videos, lu.metricool.a_relier.len()), (2, 0));
-    assert_eq!(table.prevue(1, Reseau::Tiktok), Some(deux));
-    // Une vidéo n'a qu'une place par réseau.
-    let encore = billet(3, &un, "Autre chose", &[("tiktok", "PUBLISHED", "https://www.tiktok.com/@compte/video/3")]);
-    table.lire(&[billets[0].clone(), billets[1].clone(), encore]);
-    let refus = table.relier(json!({ "3": table.videos[0] })).unwrap_err();
-    assert!(refus.code == CodeErreur::DemandeInvalide && refus.message.contains("un autre lien"), "{}", refus.message);
-    assert_eq!(table.relier(json!({ "99": null })).unwrap_err().code, CodeErreur::Introuvable);
-    assert_eq!(table.relier(json!({})).unwrap_err().code, CodeErreur::DemandeInvalide);
-}
-
-#[test]
-fn reliee_par_erreur_elle_change_de_video() {
-    let table = Table::neuve(2);
-    let le = il_y_a(2 * JOUR);
-    instagram(&table.scene, &[ligne(&le, "https://www.instagram.com/reel/AbC/", LEGENDE, "10")]);
-    table.lire(&[billet(1, &le, LEGENDE, &[("instagram", "PUBLISHED", "https://www.instagram.com/reel/AbC/")])]);
-    table.relier(json!({ "1": table.videos[1] })).unwrap();
-    assert_eq!(table.sortie(0, Reseau::Instagram), None);
-    assert_eq!(table.sortie(1, Reseau::Instagram).unwrap().releves.len(), 1);
-}
-
-#[test]
-fn annuler_une_lecture_ne_la_laisse_pas_recommencer_toute_seule() {
-    let table = Table::neuve(1);
-    let avant = nu(&table.scene.banc, &table.videos[0]);
-    let billets = [billet(1, &dans(30 * HEURE), LEGENDE, &DEUX)];
-    assert!(table.lire(&billets).action.is_some());
-    basculer(&table.scene.banc, "annuler");
-    assert_eq!(nu(&table.scene.banc, &table.videos[0]), avant);
-    let vu = table.lire(&billets).metricool;
-    assert_eq!((nu(&table.scene.banc, &table.videos[0]), vu.a_relier.len()), (avant, 1));
-    assert_eq!(vu.a_relier[0].video.as_ref(), Some(&table.videos[0]));
-}
-
-#[test]
 fn ce_qui_n_est_pas_parti_se_dit_et_ne_s_ecrit_pas() {
     let table = Table::neuve(1);
     let lu = table.lire(&[billet(1, &il_y_a(HEURE), LEGENDE, &[("tiktok", "ERROR", "")]), billet(2, &il_y_a(60 * JOUR), "Vieille", &[("tiktok", "ERROR", "")])]);
@@ -215,8 +168,18 @@ fn une_reponse_incomplete_ne_change_rien() {
     table.scene.rendre("publications", json!({ "data": [] }));
     assert!(table.scene.lire().unwrap_err().message.contains("Rien n'a changé"));
     assert_eq!(table.prevue(0, Reseau::Tiktok), Some(le.clone()));
-    // Reconnecté à un autre compte, vide : rien ne disparaît du calendrier.
+    // Une date illisible, ou plus aucune marque : pareil.
     table.scene.rendre("tiktok", json!({ "headers": [], "rows": [] }));
+    let mut sans_date = billet(2, &le, "Autre chose", &DEUX);
+    sans_date["publicationDate"] = Value::Null;
+    table.scene.rendre("publications", json!({ "data": [sans_date] }));
+    assert!(table.scene.lire().unwrap_err().message.contains("Rien n'a changé"));
+    table.scene.rendre("publications", json!({ "data": [] }));
+    table.scene.rendre("marques", json!({ "data": [] }));
+    assert!(table.scene.lire().unwrap_err().message.contains("Rien n'a changé"));
+    assert_eq!(table.prevue(0, Reseau::Tiktok), Some(le.clone()));
+    // Reconnecté à un autre compte, vide : rien ne disparaît du calendrier.
+    table.scene.rendre("marques", json!({ "data": [{ "id": 41, "networksData": { "tiktokData": {} } }] }));
     table.scene.connecter().unwrap();
     assert_eq!(table.lire(&[]).action, None);
     assert_eq!(table.prevue(0, Reseau::Tiktok), Some(le));

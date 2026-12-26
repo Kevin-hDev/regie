@@ -3,7 +3,7 @@ use super::lectures::{imprevue, manque};
 use crate::horloge::instant;
 use crate::Regie;
 use regie_formats::bornes::METRICOOL_RELU_S;
-use regie_formats::{Action, Erreur, Etape, EtatFichier, Exigence, GuideIa, Id, LigneChiffres, OrigineAutomation, Question, Reponse, VideoVue};
+use regie_formats::{Action, Auteur, Erreur, Etape, EtatFichier, Exigence, GuideIa, Id, LigneChiffres, OrigineAutomation, Question, Reponse, VideoVue};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashSet};
 use std::time::{Duration, SystemTime};
@@ -66,7 +66,11 @@ fn a_classer(video: &VideoVue) -> bool {
     video.etape != Etape::Publiee && !attend && video.sorties.iter().any(|s| s.sortie_le.is_some())
 }
 
-fn a_relever(ligne: &LigneChiffres, maintenant: SystemTime) -> bool {
+/// `suivis` : Metricool vient d'être lu, et ce qu'il a relevé une fois, il le relève seul. Pas de nouveau relevé : les chiffres n'ont pas bougé.
+fn a_relever(ligne: &LigneChiffres, suivis: bool, maintenant: SystemTime) -> bool {
+    if suivis && ligne.dernier.as_ref().is_some_and(|dernier| dernier.par == Auteur::Metricool) {
+        return false;
+    }
     let Some(age) = depuis(&ligne.sortie_le, maintenant).filter(|age| *age >= JOUR) else { return false };
     let vieux = |le: &str| depuis(le, maintenant).is_some_and(|depuis| depuis >= RELEVE_TOUS_LES);
     ligne.dernier.as_ref().is_none_or(|dernier| age <= SUIVIE && vieux(&dernier.le))
@@ -102,7 +106,7 @@ pub(super) fn lire(regie: &Regie) -> Result<Value, Erreur> {
     }
     // Une vidéo a une ligne par réseau, rangées par date de sortie.
     let mut vues = HashSet::new();
-    let a_lire = chiffres.iter().filter(|l| a_relever(l, maintenant)).map(|l| &l.video).filter(|video| vues.insert(*video));
+    let a_lire = chiffres.iter().filter(|l| a_relever(l, metricool.connecte && !vieux, maintenant)).map(|l| &l.video).filter(|video| vues.insert(*video));
     liste.ajouter("Chiffres à relever", GuideIa::Chiffres, a_lire);
     liste.compter("Idées et accroches encore sans vidéo", GuideIa::Idees, idees.iter().filter(|i| i.videos.is_empty()).count());
     // Celles que Régie lit elle-même se tiennent à jour sans l'IA.
@@ -112,4 +116,22 @@ pub(super) fn lire(regie: &Regie) -> Result<Value, Erreur> {
     let (attendent, repondues): (Vec<&Question>, Vec<&Question>) = questions.iter().partition(|q| q.attend());
     let montrer = |questions: &[&Question]| questions.iter().take(QUESTIONS_MONTREES).map(|q| question(q)).collect::<Vec<_>>();
     Ok(json!({ "reponses_de_l_utilisateur": montrer(&repondues), "questions_en_attente": montrer(&attendent), "a_faire": liste.lignes }))
+}
+
+#[cfg(test)]
+mod essais {
+    use super::*;
+    use crate::horloge::{date, millis};
+    use regie_formats::{Chiffres, Releve, Reseau};
+
+    #[test]
+    fn metricool_releve_seul_ce_qu_il_a_deja_releve() {
+        let il_y_a = |jours: u64| date(millis() - jours * 86_400_000);
+        let id = Id::try_from("a1".to_owned()).unwrap();
+        let ligne = |par| LigneChiffres { video: id.clone(), reseau: Reseau::Tiktok, sortie_le: il_y_a(20), dernier: Some(Releve { id: id.clone(), le: il_y_a(10), chiffres: Chiffres::default(), par }), chiffres: Chiffres::default(), releves: 1 };
+        let maintenant = SystemTime::now();
+        assert!(!a_relever(&ligne(Auteur::Metricool), true, maintenant));
+        assert!(a_relever(&ligne(Auteur::Metricool), false, maintenant), "déconnecté, ou pas relu : c'est à l'IA");
+        assert!(a_relever(&ligne(Auteur::Ia), true, maintenant), "Metricool ne lit pas tous les réseaux");
+    }
 }

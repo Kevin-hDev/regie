@@ -86,9 +86,9 @@ pub(crate) fn connecter(regie: &Regie) -> Result<MetricoolVu, Erreur> {
             return Err(panne);
         }
         let _seul = seul(regie);
-        let (reliees, ecartees) = copie::lire(regie)?.map(|c| (c.reliees, c.ecartees)).unwrap_or_default();
-        // Sans les anciennes publications : lues sur un autre compte, elles passeraient pour retirées, et le calendrier se viderait.
-        copie::garder(regie, &CopieMetricool { version: VERSION_METRICOOL, lu_le: None, publications: BTreeMap::new(), reliees, ecartees })
+        // Les anciennes publications restent : sans elles, la lecture qui suit écrirait par-dessus les dates corrigées par l'utilisateur.
+        let neuve = || CopieMetricool { version: VERSION_METRICOOL, lu_le: None, publications: BTreeMap::new(), reliees: BTreeMap::new(), ecartees: BTreeSet::new() };
+        copie::garder(regie, &CopieMetricool { lu_le: None, ..copie::lire(regie)?.unwrap_or_else(neuve) })
     })?;
     regie.annonces.dire(Evenement::Metricool);
     voir(regie)

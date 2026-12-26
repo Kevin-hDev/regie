@@ -12,33 +12,32 @@ import { ParTonIa } from '../facons/ParTonIa.tsx';
 import { ChoisirVideo } from '../videos/ChoisirVideo.tsx';
 import { ARelier } from './ARelier.tsx';
 import { PasParties } from './PasParties.tsx';
+import { garder } from './Publication.tsx';
 import { aReconnecter, type LectureMetricool } from './useMetricool.ts';
 import './metricool.css';
 
 type Props = { metricool: LectureMetricool; vu: MetricoolVu; quandFerme: () => void };
 
 export function FeuilleMetricool({ metricool, vu, quandFerme }: Props) {
-	const [cherchee, setCherchee] = useState<PublicationVue | null>(null);
+	const [cherchee, setCherchee] = useState<{ une: PublicationVue; apres: () => void } | null>(null);
 	const mots = useRef('');
-	if (cherchee !== null) {
-		const revenir = () => { mots.current = ''; setCherchee(null); };
-		return <ChoisirVideo titre={T.CHOISIR} nom={T.VIDEOS} motsGardes={mots} quandChoisie={({ id }) => { metricool.relier({ [cherchee.publication]: id }, T.reliees(1)); revenir(); }} quandFerme={revenir} />;
-	}
-	return (
+	const revenir = () => { mots.current = ''; setCherchee(null); };
+	return (<>
 		<Feuille titre={T.METRICOOL} large quandFerme={quandFerme}>
 			<div className="feuille-metricool">
 				{vu.connecte ? (
 					<>
 						<Connecte metricool={metricool} vu={vu} />
-						{vu.a_relier.length > 0 && <ARelier publications={vu.a_relier} metricool={metricool} choisir={setCherchee} />}
+						{vu.a_relier.length > 0 && <ARelier publications={vu.a_relier} metricool={metricool} choisir={(une, apres) => setCherchee({ une, apres })} />}
 						{vu.pas_parties.length > 0 && <PasParties publications={vu.pas_parties} metricool={metricool} />}
 						{vu.lu_le !== null && vu.a_relier.length === 0 && !aReconnecter(metricool.refus) && <p className="discret">{fr(T.TOUT_EST_RELIE)}</p>}
-						{vu.ecartees > 0 && <p className="de-cote discret petit">{fr(T.misesDeCote(vu.ecartees))} <Bouton genre="lien" onClick={metricool.revoir}>{T.LES_REVOIR}</Bouton></p>}
+						{vu.ecartees > 0 && <p className="de-cote discret petit">{fr(T.misesDeCote(vu.ecartees))} <Bouton genre="lien" onClick={({ currentTarget }) => metricool.revoir(garder(currentTarget))}>{T.LES_REVOIR}</Bouton></p>}
 					</>
 				) : <div className="facons"><Connecter metricool={metricool} /><ParTonIa texte={T.IA.texte} demande={T.IA.demande} /></div>}
 			</div>
 		</Feuille>
-	);
+		{cherchee !== null && <ChoisirVideo titre={T.CHOISIR} nom={T.VIDEOS} motsGardes={mots} quandChoisie={({ id }) => { metricool.relier({ [cherchee.une.publication]: id }, T.reliees(1), cherchee.apres); revenir(); }} quandFerme={revenir} />}
+	</>);
 }
 
 /** Pendant que le navigateur attend la réponse de l'utilisateur. */

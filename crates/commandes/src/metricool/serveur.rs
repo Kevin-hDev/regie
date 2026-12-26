@@ -127,7 +127,7 @@ impl<'a> Serveur<'a> {
 
     /// Rangée avant de servir : l'ancienne ne vaut déjà plus rien, et la perdre obligerait l'utilisateur à se reconnecter.
     fn renouveler(&mut self) -> Result<(), Erreur> {
-        self.cles = renouveler(self.regie, self.arret, &self.cles)?;
+        self.cles = renouveler(self.regie, &self.cles)?;
         self.cles.garder(self.coffre)
     }
 }

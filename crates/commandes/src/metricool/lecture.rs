@@ -39,6 +39,10 @@ pub(super) fn tout(serveur: &mut Serveur<'_>, periode: &Periode, suivi: &Suivi<'
     let decale = |le: &str| le.replace('Z', "+00:00");
     let reponse = serveur.lire(Lecture::Marques, &json!({}))?;
     let marques = liste(&reponse)?;
+    // Un compte a toujours une marque : sans aucune, tout passerait pour retiré.
+    if marques.is_empty() {
+        return Err(incomplet());
+    }
     if marques.len() > MARQUES_MAX {
         return Err(refus(CodeErreur::HorsLimites, &format!("Ton Metricool a plus de {MARQUES_MAX} marques. Régie n'en lit pas autant.")));
     }
@@ -54,7 +58,9 @@ pub(super) fn tout(serveur: &mut Serveur<'_>, periode: &Periode, suivi: &Suivi<'
         let numero_de_marque = marque.get("id").and_then(cle).ok_or_else(incomplet)?;
         let demande = json!({ "brandId": numero_de_marque, "fromDate": decale(&periode.de), "toDate": decale(&periode.a), "timezone": "UTC" });
         let lues = serveur.lire(Lecture::Publications, &demande)?;
-        publications.extend(liste(&lues)?.iter().filter_map(publication));
+        for brute in liste(&lues)? {
+            publications.extend(publication(brute)?);
+        }
         avancer(1.0)?;
         for tableau in &TABLEAUX {
             if marque.pointer(&format!("/networksData/{}", tableau.branche)).is_some_and(|branche| !branche.is_null()) {
@@ -93,18 +99,21 @@ pub(super) fn court(texte: &str, max: usize) -> String {
     texte.trim().chars().filter(|c| !c.is_control() || *c == '\n').take(max).collect()
 }
 
-/// None : un brouillon, sans date, ou sur des réseaux que Régie ne suit pas.
-fn publication(brute: &Value) -> Option<(String, PublicationLue)> {
+/// None : un brouillon, ou sur des réseaux que Régie ne suit pas. Une publication illisible arrête la lecture : écartée, elle passerait pour retirée.
+fn publication(brute: &Value) -> Result<Option<(String, PublicationLue)>, Erreur> {
     let texte = |chemin: &str| brute.pointer(chemin).and_then(Value::as_str).unwrap_or_default();
     if brute.get("draft").and_then(Value::as_bool) == Some(true) {
-        return None;
+        return Ok(None);
     }
-    let numero = cle(brute.get("id")?)?;
+    let reseaux = brute.get("providers").and_then(Value::as_array).ok_or_else(incomplet)?.iter().filter_map(|p| Some((reseau(p.get("network")?.as_str()?)?, sur_un_reseau(p)))).collect::<BTreeMap<_, _>>();
+    if reseaux.is_empty() {
+        return Ok(None);
+    }
+    let numero = brute.get("id").and_then(cle).ok_or_else(incomplet)?;
     // Demandée en temps universel, l'heure revient sans le dire.
-    let le = relue(&format!("{}Z", texte("/publicationDate/dateTime").get(..19)?))?;
-    let reseaux = brute.get("providers")?.as_array()?.iter().filter_map(|p| Some((reseau(p.get("network")?.as_str()?)?, sur_un_reseau(p)))).collect::<BTreeMap<_, _>>();
+    let le = texte("/publicationDate/dateTime").get(..19).and_then(|le| relue(&format!("{le}Z"))).ok_or_else(incomplet)?;
     let titre = ["/youtubeData/title", "/tiktokData/title"].map(texte).into_iter().find(|t| !t.trim().is_empty()).unwrap_or_default();
-    (!reseaux.is_empty()).then(|| (numero, PublicationLue { le, titre: court(titre, TITRE_CARACTERES), texte: court(texte("/text"), PUBLICATION_CARACTERES), reseaux }))
+    Ok(Some((numero, PublicationLue { le, titre: court(titre, TITRE_CARACTERES), texte: court(texte("/text"), PUBLICATION_CARACTERES), reseaux })))
 }
 
 fn reseau(nom: &str) -> Option<Reseau> {

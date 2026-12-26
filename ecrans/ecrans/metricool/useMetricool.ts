@@ -57,12 +57,12 @@ export function useMetricool() {
 		for (const un of travaux ?? []) if (un.genre === 'connexion_metricool' && tourne(un)) agir({ type: 'arreter_travail', travail: un.id }).catch(signaler);
 	};
 	const deconnecter = () => { setRefus(null); agir({ type: 'oublier_metricool' }).then(() => dire(T.RELIE.deconnectee), signaler); };
-	/** null : ce n'est pas une vidéo de Régie. */
-	const relier = (choix: Record<string, Id | null>, dit: string) => {
+	/** null : ce n'est pas une vidéo de Régie. `apres` : où va le clavier une fois la ligne partie. */
+	const relier = (choix: Record<string, Id | null>, dit: string, apres: () => void) => {
 		if (enGeste) return;
-		agir({ type: 'relier_publications', choix }).then(({ action }) => (action === null ? dire(dit) : direAvecAnnuler(dit, { action })), signaler);
+		agir({ type: 'relier_publications', choix }).then(({ action }) => { if (action === null) dire(dit); else direAvecAnnuler(dit, { action }); apres(); }, signaler);
 	};
-	const revoir = () => { agir({ type: 'revoir_publications' }).catch(signaler); };
+	const revoir = (apres: () => void) => { agir({ type: 'revoir_publications' }).then(apres, signaler); };
 	return { vu, refus, enLecture, enConnexion, enGeste, lire: () => lire(true), connecter, renoncer, deconnecter, relier, revoir };
 }
 export type LectureMetricool = ReturnType<typeof useMetricool>;

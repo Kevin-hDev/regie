@@ -10,6 +10,7 @@ mod ecritures;
 mod interrupteur;
 mod lectures;
 mod lots;
+#[cfg(unix)]
 mod metricool;
 mod reprises;
 
