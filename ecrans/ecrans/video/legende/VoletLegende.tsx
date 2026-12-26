@@ -1,4 +1,5 @@
 // Le volet Légende : la commune, qui est un fichier, et celles que la personne veut différentes pour un réseau.
+import { Logo } from '../../../composants/Logo.tsx';
 import { MessageSquareText } from 'lucide-react';
 import { useState } from 'react';
 import { Bouton } from '../../../composants/Bouton.tsx';
@@ -32,8 +33,8 @@ export function VoletLegende({ detail }: { detail: VideoDetail }) {
 	return (
 		<div className="volet-script">
 			<div className="choix-texte">
-				<Menu nom={T.CHOISIR} texte={reseau === null ? T.COMMUNE : RESEAUX[reseau]} icone={MessageSquareText} sections={[
-					{ unSeul: true, entrees: [{ cle: 'commune', texte: T.COMMUNE, coche: reseau === null, faire: () => setReseau(null) }, ...TOUS.map((un) => ({ cle: un, texte: nom(un), coche: un === reseau, faire: () => setReseau(un) }))] },
+				<Menu nom={T.CHOISIR} texte={reseau === null ? T.COMMUNE : RESEAUX[reseau]} icone={reseau === null ? MessageSquareText : undefined} avant={reseau && <Logo de={reseau} />} sections={[
+					{ unSeul: true, entrees: [{ cle: 'commune', texte: T.COMMUNE, coche: reseau === null, faire: () => setReseau(null) }, ...TOUS.map((un) => ({ cle: un, texte: nom(un), avant: <Logo de={un} />, coche: un === reseau, faire: () => setReseau(un) }))] },
 				]} />
 			</div>
 			{reseau !== null && <LegendeReseau key={reseau} fiche={fiche} reseau={reseau} credits={credits} sansCommune={commune.chemin === null} />}

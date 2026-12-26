@@ -1,4 +1,5 @@
 // Dire qu'une vidéo est en ligne, avec son lien ; ou corriger ce qui a été dit.
+import { Logo } from '../../composants/Logo.tsx';
 import { useState } from 'react';
 import { Bouton } from '../../composants/Bouton.tsx';
 import { Champ } from '../../composants/Champ.tsx';
@@ -53,7 +54,7 @@ export function EnLigne({ video, reseaux, dit, compte = null, quandFerme }: Prop
 				const nom = nomReseau(reseau, compte);
 				return (
 					<div key={reseau} className="reseau-dit">
-						{reseaux.length > 1 && <Interrupteur nom={nom} valeur={oui} quand={(suite) => changer(reseau, { oui: suite })} />}
+						{reseaux.length > 1 && <Interrupteur avant={<Logo de={reseau} />} nom={nom} valeur={oui} quand={(suite) => changer(reseau, { oui: suite })} />}
 						{oui && <Champ nom={T.lienSur(nom)} valeur={lien} quand={(suite) => changer(reseau, { lien: suite })} max={LIEN_CARACTERES} exemple={T.LIEN_EXEMPLE} erreur={faux.liens?.includes(reseau) ? T.LIEN_FAUX : null} fige={enCours} />}
 					</div>
 				);

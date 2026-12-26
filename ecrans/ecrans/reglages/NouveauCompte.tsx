@@ -1,3 +1,4 @@
+import { Logo } from '../../composants/Logo.tsx';
 import { useState } from 'react';
 import { Capsule } from '../../composants/Capsule.tsx';
 import { Champ } from '../../composants/Champ.tsx';
@@ -33,7 +34,7 @@ export function NouveauCompte({ fermer }: { fermer: () => void }) {
 			</div>
 			<div className="genre-compte" role="group" aria-label={T.RESEAUX_DU_COMPTE}>
 				<p className="discret petit">{fr(T.SANS_RESEAU)}</p>
-				{(Object.keys(RESEAUX) as Reseau[]).map((reseau) => <Interrupteur key={reseau} nom={RESEAUX[reseau]} valeur={coches.includes(reseau)} quand={(oui) => setCoches((avant) => (oui ? [...avant, reseau] : avant.filter((un) => un !== reseau)))} />)}
+				{(Object.keys(RESEAUX) as Reseau[]).map((reseau) => <Interrupteur key={reseau} avant={<Logo de={reseau} />} nom={RESEAUX[reseau]} valeur={coches.includes(reseau)} quand={(oui) => setCoches((avant) => (oui ? [...avant, reseau] : avant.filter((un) => un !== reseau)))} />)}
 			</div>
 		</FeuilleCompte>
 	);

@@ -1,4 +1,5 @@
 // Le compte où la vidéo va sortir, et ses réseaux : chacun dit s'il est prêt, et se décoche pour cette vidéo.
+import { Logo } from '../../../composants/Logo.tsx';
 import { Settings } from 'lucide-react';
 import { useId } from 'react';
 import { useAvis } from '../../../composants/Avis.tsx';
@@ -55,7 +56,7 @@ export function PourQui({ video, note, controle, comptes }: Props) {
 					const reponse = vise && reponseReseau(controle, vise);
 					return (
 						<li key={reseau}>
-							<Interrupteur nom={T.nomReseau(reseau, compte)} valeur={!note.sans.includes(reseau)} quand={(oui) => garder(reseau, oui)} />
+							<Interrupteur avant={<Logo de={reseau} />} nom={T.nomReseau(reseau, compte)} valeur={!note.sans.includes(reseau)} quand={(oui) => garder(reseau, oui)} />
 							{reponse && <Etat genre={GENRES[reponse.genre]} texte={reponse.texte} />}
 						</li>
 					);

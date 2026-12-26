@@ -1,6 +1,7 @@
 // Ce que Régie sait des boutons des réseaux, en lecture seule.
+import { NomReseau } from '../../composants/Logo.tsx';
 import { RESEAUX } from '../../plateforme/contrat/reseaux.ts';
-import { fr, RESEAUX as NOMS } from '../../textes/francais.ts';
+import { fr } from '../../textes/francais.ts';
 import * as T from '../../textes/zones.ts';
 
 export function ZonesReseaux() {
@@ -10,7 +11,7 @@ export function ZonesReseaux() {
 			<p>{fr(T.PHRASE_REGLAGES)}</p>
 			<ul className="rangees">
 				{RESEAUX.filter(({ zones }) => zones.length > 0).map(({ reseau, lu_le }) => (
-					<li key={reseau}><span className="nom">{NOMS[reseau]}</span><span className="discret petit">{fr(T.luLe(lu_le))}</span></li>
+					<li key={reseau}><span className="nom"><NomReseau reseau={reseau} /></span><span className="discret petit">{fr(T.luLe(lu_le))}</span></li>
 				))}
 			</ul>
 			<p className="discret petit">{fr(T.NOTE_REGLAGES)}</p>

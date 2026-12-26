@@ -1,4 +1,5 @@
 // Claude Code se branche d'un clic : Régie lui donne son mode d'emploi et ses outils. S'il est introuvable ou s'il refuse, deux lignes à copier.
+import { Logo } from '../../composants/Logo.tsx';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useAvis } from '../../composants/Avis.tsx';
@@ -27,7 +28,7 @@ export function ClaudeCode({ lignes }: { lignes: string }) {
 	if (etat === 'absent' || erreur || (refuse && !branche)) return <ACopier titre={T.POUR_CLAUDE} aide={T.AIDE_CLAUDE} texte={lignes} quoi={T.LES_LIGNES} />;
 	return (
 		<div role="group" aria-label={T.POUR_CLAUDE}>
-			<h3>{T.POUR_CLAUDE}</h3>
+			<h3><Logo de="claude" />{T.POUR_CLAUDE}</h3>
 			<p className="discret petit">{fr(branche ? T.CLAUDE_BRANCHE : T.CLAUDE_A_BRANCHER)}</p>
 			<div className="boutons">
 				<Bouton genre={branche ? 'lien' : 'fort'} enCours={enCours || etat === undefined} onClick={() => brancher(!branche)}>{branche ? T.DEBRANCHER : T.BRANCHER}</Bouton>

@@ -1,4 +1,5 @@
 // La sortie d'une vidéo sur un réseau : où elle en est, son lien, et ce qu'on peut en faire.
+import { NomReseau } from '../../../composants/Logo.tsx';
 import { CalendarX2, ExternalLink, Pencil } from 'lucide-react';
 import { useAvis } from '../../../composants/Avis.tsx';
 import { Bouton, BoutonIcone } from '../../../composants/Bouton.tsx';
@@ -29,7 +30,7 @@ export function SortieReseau({ reseau, compte, sortie, maintenant, occupe, plani
 	if (le === null) {
 		return (
 			<li data-reseau={reseau} tabIndex={-1} className="sans-sortie">
-				<b>{fr(nom)}</b>
+				<b><NomReseau reseau={reseau} compte={compte} /></b>
 				<Bouton onClick={planifier} aria-label={pour(T.PLANIFIER)}>{T.PLANIFIER}</Bouton>
 				<Bouton genre="lien" onClick={constater} aria-label={pour(T.DEJA_EN_LIGNE)}>{T.DEJA_EN_LIGNE}</Bouton>
 			</li>
@@ -40,7 +41,7 @@ export function SortieReseau({ reseau, compte, sortie, maintenant, occupe, plani
 	const ouvrir = () => void plateforme.ouvrirLien(lien).catch((cause: unknown) => dire(enErreur(cause).message, { erreur: true }));
 	return (
 		<li data-reseau={reseau} tabIndex={-1} className="une-sortie" data-etat={etat}>
-			<b>{fr(nom)}</b>
+			<b><NomReseau reseau={reseau} compte={compte} /></b>
 			<p><MarqueSortie etat={etat} muette />{fr(etat === 'en_ligne' ? T.enLigneLe(le, maintenant) : T.prevueLe(le, maintenant))}</p>
 			{etat === 'a_confirmer' && <p className="question">{fr(T.EST_ELLE_EN_LIGNE)}</p>}
 			{etat === 'en_ligne' && prevue_le !== null && Math.abs(Date.parse(prevue_le) - Date.parse(le)) >= MINUTE_MS && <p className="discret petit">{fr(T.etaitPrevue(prevue_le, maintenant))}</p>}

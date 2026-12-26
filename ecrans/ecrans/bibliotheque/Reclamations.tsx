@@ -1,4 +1,5 @@
 // Ce qu'on réclame à la personne pour cet élément, et si c'est réglé.
+import { Logo } from '../../composants/Logo.tsx';
 import { CircleCheck, Plus, RotateCcw, X } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { Bouton, BoutonIcone } from '../../composants/Bouton.tsx';
@@ -35,7 +36,7 @@ function NouvelleReclamation({ element, videos, quandFerme }: { element: Id; vid
 			<Champ nom={T.RECLAMATION_TEXTE} valeur={texte} quand={(ecrit) => { setTexte(ecrit); setVide(false); }} lignes={4} max={RETOUR_CARACTERES} exemple={T.RECLAMATION_EXEMPLE} erreur={vide ? T.RECLAMATION_VIDE : null} fige={enCours} />
 			<dl className="fiche-lue">
 				<dt>{T.RECLAMATION_RESEAU}</dt>
-				<dd><Menu nom={T.RECLAMATION_RESEAU} texte={reseau === null ? T.PAS_PRECISE : RESEAUX[reseau]} sections={[{ unSeul: true, entrees: [aucun(reseau, () => setReseau(null)), ...(Object.keys(RESEAUX) as Reseau[]).map((cle) => ({ cle, texte: RESEAUX[cle], coche: cle === reseau, faire: () => setReseau(cle) }))] }]} /></dd>
+				<dd><Menu nom={T.RECLAMATION_RESEAU} texte={reseau === null ? T.PAS_PRECISE : RESEAUX[reseau]} avant={reseau && <Logo de={reseau} />} sections={[{ unSeul: true, entrees: [aucun(reseau, () => setReseau(null)), ...(Object.keys(RESEAUX) as Reseau[]).map((cle) => ({ cle, texte: RESEAUX[cle], avant: <Logo de={cle} />, coche: cle === reseau, faire: () => setReseau(cle) }))] }]} /></dd>
 				{videos.length > 0 && (
 					<>
 						<dt>{T.RECLAMATION_VIDEO}</dt>
@@ -59,7 +60,7 @@ function Ligne({ element, reclamation: { id, texte, video, reseau, reglee, cree_
 			<div>
 				<Etat genre={reglee ? 'fait' : 'manque'} texte={T.reglee(reglee)} />
 				<p className="texte-libre">{texte}</p>
-				<p className="discret petit">{fr([reseau && RESEAUX[reseau], jour(cree_le)].filter(Boolean).join(', '))}</p>
+				<p className="discret petit">{reseau && <Logo de={reseau} />}{fr([reseau && RESEAUX[reseau], jour(cree_le)].filter(Boolean).join(', '))}</p>
 				{concernee && <a className="petit" href={lienVideo(concernee.id)}>{fr(concernee.titre)}</a>}
 			</div>
 			<BoutonIcone icone={reglee ? RotateCcw : CircleCheck} nom={reglee ? T.ROUVRIR : T.REGLER} aria-busy={enCours || undefined} onClick={() => void faire(() => agir({ type: 'regler_reclamation', element, reclamation: id, reglee: !reglee }), T.changee(!reglee))} />

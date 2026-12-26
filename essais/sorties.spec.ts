@@ -17,6 +17,7 @@ const ouvrir = (page: Page, id: string, options: Parameters<typeof banc>[2] = {}
 test('planifier une vidéo sans sortie : ce qui manque se dit, puis chaque réseau du compte a sa date', async ({ page }) => {
 	const joue = await ouvrir(page, 'v21');
 	await expect(page.getByText('Régie ne publie rien elle-même')).toBeVisible();
+	await expect(ligne(page, 'tiktok').locator('svg.logo[data-de="tiktok"]')).toBeVisible();
 	await capture(page, 'sorties-aucune');
 	await bouton(page, 'Planifier la sortie').click();
 	await bouton(page, 'Mettre au calendrier').click();

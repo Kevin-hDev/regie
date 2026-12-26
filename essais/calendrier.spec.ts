@@ -221,3 +221,15 @@ test('une date impossible n’efface pas la fenêtre : l’écran le dit, et le 
 	await page.goBack();
 	await expect(bouton(page, 'Réessayer')).toBeVisible();
 });
+
+test('la semaine, à toutes les largeurs : le nom d’un réseau tient sur une ligne, avec ou sans son logo', async ({ page }) => {
+	await banc(page, MOIS, { adresse: 'calendrier' });
+	await page.getByRole('radio', { name: 'Semaine' }).click();
+	const noms = page.locator('.grille-jours .nom-reseau');
+	await expect(noms.first()).toBeVisible();
+	for (const largeur of [480, 560, 640, 720, 800, 880, 960, 1040, 1120, 1200, 1280, 1600]) {
+		await page.setViewportSize({ width: largeur, height: 800 });
+		const hauteurs = await noms.evaluateAll((tous) => tous.map((nom) => nom.getBoundingClientRect().height));
+		expect(Math.max(...hauteurs), `à ${largeur} px`).toBeLessThan(24);
+	}
+});

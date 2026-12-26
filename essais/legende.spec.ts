@@ -70,6 +70,11 @@ test('pas encore de légende : l’écran l’explique et la crée', async ({ pa
 test('un réseau : la sienne, puis retour à la commune, et « Annuler » la rend', async ({ page }) => {
 	const { envois, etat, dire } = await ouvrir(page);
 	const sienne = zone(page, 'Légende de TikTok');
+	await page.getByRole('button', { name: /^Légende ouverte/ }).click();
+	for (const logo of await page.getByRole('menuitemradio').locator('.logo').all()) await expect(logo).toHaveCSS('opacity', '1');
+	await expect(page.getByRole('menuitemradio').locator('.logo')).toHaveCount(7);
+	await capture(page, 'legende-logos');
+	await page.keyboard.press('Escape');
 	await choisir(page, 'TikTok');
 	await expect(page.locator('.volet')).toContainText('TikTok reprend la légende commune.');
 	const lacher = await retenir(page, 'ecrire_legende');

@@ -1,4 +1,5 @@
 // Choisir quand et où une vidéo doit sortir, ou déplacer une sortie prévue.
+import { Logo, NomsReseaux } from '../../composants/Logo.tsx';
 import { useState } from 'react';
 import { Bouton } from '../../composants/Bouton.tsx';
 import { ChampDate } from '../../composants/ChampDate.tsx';
@@ -45,7 +46,7 @@ export function Planifier({ video, sortie, reseau: demande, jour, changerVideo, 
 			{reseaux.filter((reseau) => !enLigne.includes(reseau)).map((reseau) => {
 				const prevue_le = notee(reseau)?.prevue_le;
 				const nom = nomReseau(reseau, compte);
-				return <li key={reseau}><Interrupteur nom={prevue_le ? T.dejaPrevue(nom, prevue_le, maintenant) : nom} valeur={choisis.includes(reseau)} quand={(oui) => basculer(reseau, oui)} /></li>;
+				return <li key={reseau}><Interrupteur avant={<Logo de={reseau} />} nom={prevue_le ? T.dejaPrevue(nom, prevue_le, maintenant) : nom} valeur={choisis.includes(reseau)} quand={(oui) => basculer(reseau, oui)} /></li>;
 			})}
 		</ul>
 	);
@@ -54,7 +55,7 @@ export function Planifier({ video, sortie, reseau: demande, jour, changerVideo, 
 			bouton={sortie ? T.DEPLACER : T.METTRE_AU_CALENDRIER} enCours={enRoute.length > 0} envoyer={() => void envoyer()} quandFerme={quandFerme}>
 			<ChampDate nom={T.JOUR} valeur={ecrit} quand={(suite) => { setEcrit((avant) => ({ ...avant, ...suite })); setFaux(({ reseaux }) => ({ reseaux })); }} faux={faux} fige={enRoute.length > 0} />
 			{'le' in lu && Date.parse(lu.le) <= maintenant && <p className="discret petit">{fr(T.HEURE_PASSEE)}</p>}
-			{sortie ? <p className="discret">{T.nomsReseaux(sortie.reseaux)}</p> : (
+			{sortie ? <p className="discret"><NomsReseaux reseaux={sortie.reseaux} /></p> : (
 				<Zone etat={etat} vide={detail === undefined} siVide={null} reessayer={reessayer}>
 					<div className="reseaux-proposes" role="group" aria-label={fr(T.SUR_QUELS_RESEAUX)}>
 						<h3>{fr(compte ? compte.nom : T.SUR_QUELS_RESEAUX)}</h3>

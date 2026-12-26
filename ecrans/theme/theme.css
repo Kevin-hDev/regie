@@ -22,6 +22,11 @@
 	--vide-image: #1b1b1d;
 	--voile: rgba(0, 0, 0, .5);
 
+	/* Couleurs des marques, pour leurs logos seulement */
+	--marque-youtube: #f00;
+	--marque-facebook: #0866ff;
+	--marque-claude: #d97757;
+
 	/* Encres */
 	--encre: rgba(255, 255, 255, .88);
 	--encre-2: rgba(255, 255, 255, .6);

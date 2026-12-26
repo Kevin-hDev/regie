@@ -7,6 +7,6 @@
 .menu [role='group'] + [role='group'] { border-top: var(--trait) solid var(--filet); margin-top: var(--e2); padding-top: var(--e2); }
 .menu p { padding: var(--e2) var(--e4); font-size: var(--texte-mini); font-weight: 600; color: var(--encre-3); }
 .menu button { display: flex; align-items: center; gap: var(--e3); width: 100%; height: var(--commande); padding: 0 var(--e5) 0 var(--e3); border-radius: var(--rayon); }
-.menu button .icone { opacity: 0; }
-.menu button .icone[data-visible='true'] { opacity: 1; }
+.menu button > .icone { opacity: 0; }
+.menu button > .icone[data-visible='true'] { opacity: 1; }
 .menu button:hover, .menu button:focus-visible { background: var(--ligne); color: var(--encre-forte); outline: none; }

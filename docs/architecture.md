@@ -294,6 +294,8 @@ IA ⇄ regie --ia <porte.json> (crates/ia)  ⇄  127.0.0.1  ⇄  commandes/porte
 - **`commandes/versions.rs` prévient, et ne télécharge ni n'installe rien** : au lancement, une fois par jour au plus, `curl` lit vers quelle adresse la page des versions renvoie. Seule une adresse exacte `…/releases/tag/va.b.c` est crue. *La réponse vient du réseau : rien d'autre que trois nombres ne doit en sortir.* La demande est notée avant de partir, *pour qu'une coupure ne la répète pas à chaque lancement*, et toute panne se tait à l'écran (`version_non_lue` au journal). L'avis (`coquille/AvisVersion.tsx`) suit ce que le moteur a lu, et l'écran retient la version déjà dite : *la recherche part avant que la fenêtre écoute, une annonce seule se perdrait.*
 - **`verifs/licences.mjs` écrit `ecrans/public/licences.txt` à chaque `npm run build`** : les briques réellement liées (`cargo metadata` depuis `regie-appli`, `package-lock.json` sans les outils de développement), la police, les programmes livrés. Une brique sans fichier de licence reçoit le texte de `verifs/licences-types/` ; sans texte type, la construction s'arrête. *Une liste écrite à la main vieillit à la première mise à jour.*
 
+- **Les logos des services** (`ecrans/composants/Logo.tsx`) viennent de Simple Icons, une collection dont les dessins sont sous CC0. Un logo se pose devant un nom, jamais à sa place : *un service sans logo, ou un lecteur d'écran, laisse le nom à lire.* LinkedIn a un globe, parce que son fichier officiel demande d'accepter un contrat et que Simple Icons ne le propose pas.
+
 ## Vérifier
 
 ```bash

@@ -1,3 +1,4 @@
+import { Logo } from '../../composants/Logo.tsx';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useAvis } from '../../composants/Avis.tsx';
@@ -38,7 +39,7 @@ export function UnCompte({ compte, ajouter }: { compte: Compte; /** Où va le cl
 					const nom = nomReseau(reseau, compte);
 					return (
 						<li key={reseau}>
-							<Interrupteur nom={nom} valeur={limites !== undefined} quand={(oui) => modifier((actuel) => basculerReseau(actuel, reseau, oui))} />
+							<Interrupteur avant={<Logo de={reseau} />} nom={nom} valeur={limites !== undefined} quand={(oui) => modifier((actuel) => basculerReseau(actuel, reseau, oui))} />
 							{limites && <><p className="discret petit">{fr(T.resume(limites))}</p><Bouton genre="lien" aria-label={fr(T.regler(nom))} onClick={() => setRegle(reseau)}>{T.REGLER}</Bouton></>}
 						</li>
 					);

@@ -1,11 +1,11 @@
 // Les choix d'un menu, dans une couche que rien ne coupe : celle d'un bouton (Menu) ou d'un clic droit (MenuContextuel).
 import { Check } from 'lucide-react';
-import type { KeyboardEvent, RefObject } from 'react';
+import type { KeyboardEvent, ReactNode, RefObject } from 'react';
 import { fr } from '../textes/francais.ts';
 import { placer, type Ancre } from './flottant.ts';
 import './menu.css';
 
-export type Entree = { cle: string; texte: string; coche?: boolean; faire: () => void };
+export type Entree = { cle: string; texte: string; /** Un logo, devant le texte. */ avant?: ReactNode; coche?: boolean; faire: () => void };
 export type Section = { titre?: string; entrees: Entree[]; unSeul?: boolean };
 type Props = { couche: RefObject<HTMLDivElement | null>; id?: string; nom: string; sections: Section[]; ancre: () => Ancre | null; quandBascule: (ouvert: boolean) => void; /** Le menu vient de se fermer sur ce choix. */ quandChoisi?: () => void };
 
@@ -42,7 +42,7 @@ export function CoucheMenu({ couche, id, nom, sections, ancre, quandBascule, qua
 					{titre && <p className="coupe" aria-hidden>{fr(titre)}</p>}
 					{choix.map((entree) => (
 						<button key={entree.cle} type="button" tabIndex={-1} role={entree.coche === undefined ? 'menuitem' : unSeul ? 'menuitemradio' : 'menuitemcheckbox'} aria-checked={entree.coche} onClick={() => choisir(entree, entree.coche !== undefined && !unSeul)}>
-							<Check className="icone petite" data-visible={entree.coche ?? false} aria-hidden /><span className="coupe">{fr(entree.texte)}</span>
+							<Check className="icone petite" data-visible={entree.coche ?? false} aria-hidden /><span className="coupe">{entree.avant}{fr(entree.texte)}</span>
 						</button>
 					))}
 				</div>

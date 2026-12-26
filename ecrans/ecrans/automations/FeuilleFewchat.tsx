@@ -1,4 +1,5 @@
 // L'adresse de Fewchat, puis au choix Instagram ou le mot de passe, comme sur la page de connexion de Fewchat.
+import { Logo } from '../../composants/Logo.tsx';
 import { useState, type KeyboardEvent } from 'react';
 import { Bouton } from '../../composants/Bouton.tsx';
 import { Champ } from '../../composants/Champ.tsx';
@@ -28,7 +29,7 @@ export function FeuilleFewchat({ adresse: connue, quandFerme }: { adresse: strin
 			<div className="feuille-fewchat">
 				<Champ nom={T.FEWCHAT.adresse} valeur={ecrite} quand={(neuve) => { setEcrite(neuve); setErreur(null); }} max={LIEN_CARACTERES} exemple={T.FEWCHAT.adresseExemple} fige={enCours} focus={connue === ''} />
 				<div className="par-instagram">
-					<Bouton enCours={etape === 'fenetre'} aria-disabled={enCours || undefined} onClick={enCours ? undefined : instagram}>{T.FEWCHAT.instagram}</Bouton>
+					<Bouton enCours={etape === 'fenetre'} aria-disabled={enCours || undefined} onClick={enCours ? undefined : instagram}><Logo de="instagram" />{fr(T.FEWCHAT.instagram)}</Bouton>
 					<p className="discret petit">{fr(T.FEWCHAT.instagramAide)}</p>
 				</div>
 				<p className="ou"><span>{T.FEWCHAT.ou}</span></p>

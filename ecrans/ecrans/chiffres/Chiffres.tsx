@@ -1,4 +1,5 @@
 // Ce que les sorties ont fait sur les réseaux : une mesure en graphique, toutes en tableau.
+import { Logo } from '../../composants/Logo.tsx';
 import { ChartNoAxesColumn } from 'lucide-react';
 import { Capsule } from '../../composants/Capsule.tsx';
 import { Menu } from '../../composants/Menu.tsx';
@@ -47,7 +48,7 @@ export function Chiffres({ parametres }: { parametres: URLSearchParams }) {
 				<div className="chiffres">
 					<div className="choix-chiffres">
 						<Capsule nom={T.PERIODE} valeur={periode} quand={(suite) => noterParametres({ periode: suite })} choix={PERIODES.map((valeur) => ({ valeur, texte: T.PERIODES[valeur] }))} />
-						{reseaux.length > 1 && <Menu nom={T.RESEAU} texte={RESEAUX[reseau]} sections={[{ unSeul: true, entrees: reseaux.map((un) => ({ cle: un, texte: RESEAUX[un], coche: un === reseau, faire: () => noterParametres({ reseau: un }) })) }]} />}
+						{reseaux.length > 1 && <Menu nom={T.RESEAU} texte={RESEAUX[reseau]} avant={<Logo de={reseau} />} sections={[{ unSeul: true, entrees: reseaux.map((un) => ({ cle: un, texte: RESEAUX[un], avant: <Logo de={un} />, coche: un === reseau, faire: () => noterParametres({ reseau: un }) })) }]} />}
 						<Menu nom={T.MESURE} texte={T.MESURES[mesure].nom} sections={[{ unSeul: true, entrees: MESURES.map((une) => ({ cle: une, texte: T.MESURES[une].nom, coche: une === mesure, faire: () => noterParametres({ mesure: une }) })) }]} />
 					</div>
 					{montrees.length === 0 ? <Message icone={ChartNoAxesColumn} texte={T.RIEN_SUR_LA_PERIODE} /> : (
