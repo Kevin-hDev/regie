@@ -13,6 +13,7 @@ mod controle;
 mod couverture;
 mod couvertures;
 mod demarrage;
+mod emplacement;
 mod ecriture;
 mod emporter;
 mod envoi;

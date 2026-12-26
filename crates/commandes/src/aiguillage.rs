@@ -1,7 +1,7 @@
 //! Chaque action vers son domaine. Ce qui a changé est annoncé ensuite.
 use crate::etat::Etat;
 use crate::erreurs::refus;
-use crate::{bibliotheque, comptes, controle, couverture, demarrage, envoi, exemple, historique, idees, lecons, legendes, medias, menage, modele_ecoute, musique, outils, paroles, questions, porte_ia, pose, recherche, retours, sorties, sources, textes, versions, videos, vues, Regie};
+use crate::{bibliotheque, comptes, controle, couverture, demarrage, emplacement, envoi, exemple, historique, idees, lecons, legendes, medias, menage, modele_ecoute, musique, outils, paroles, questions, porte_ia, pose, recherche, retours, sorties, sources, textes, versions, videos, vues, Regie};
 use regie_formats::{Action, CodeErreur, Erreur, Evenement, Fait, Reponse, Role};
 
 /// Les actions qui lisent des dossiers ou attendent un travail prennent elles-mêmes le verrou, le temps qu'il faut.
@@ -72,8 +72,10 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
     let sources = etat.sources();
     let reponse = match action {
         Action::Demarrage {} => Reponse::Demarrage(demarrage::demarrage(etat, lieux, version)?),
-        Action::ChoisirAtelier { lieu, modele } => Reponse::ChoisirAtelier(demarrage::choisir_atelier(etat, lieux, &lieu, modele)?),
-        Action::RetrouverAtelier { lieu } => Reponse::RetrouverAtelier(demarrage::retrouver_atelier(etat, lieux, &lieu)?),
+        Action::ChoisirAtelier { lieu, modele } => Reponse::ChoisirAtelier(emplacement::choisir_atelier(etat, lieux, &lieu, modele)?),
+        Action::RetrouverAtelier { lieu } => Reponse::RetrouverAtelier(emplacement::retrouver_atelier(etat, lieux, &lieu)?),
+        Action::DeplacerAtelier { .. } if regie.travaux.en_cours() => return Err(refus(CodeErreur::Occupe, "Un travail est en cours dans le dossier de Régie. Attends qu'il finisse, ou arrête-le, puis recommence.")),
+        Action::DeplacerAtelier { lieu } => Reponse::DeplacerAtelier(emplacement::deplacer_atelier(etat, lieux, &lieu)?),
         Action::ChangerListes { listes } => Reponse::ChangerListes(videos::changer_listes(etat.atelier(donnees)?, listes)?),
         Action::RetirerSource { source } => Reponse::RetirerSource(videos::retirer_source(etat.atelier(donnees)?, source)?),
         Action::Classer { videos: v, etape } => Reponse::Classer(videos::classer(etat.atelier(donnees)?, v, etape)?),
@@ -131,7 +133,7 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::RetirerQuestions { questions: q } => Reponse::RetirerQuestions(questions::retirer(etat.atelier(donnees)?, q)?),
         Action::RetirerIdees { idees: i } => Reponse::RetirerIdees(idees::retirer(etat.atelier(donnees)?, i)?),
         Action::Rattacher { video, idee, accroche } => Reponse::Rattacher(idees::rattacher(etat.atelier(donnees)?, &video, idee, accroche)?),
-        Action::CreerVideo { titre, liste, idee, accroche, source } => Reponse::CreerVideo(sources::creer(etat, donnees, sources::Projet { titre, liste, idee, accroche, source })?),
+        Action::CreerVideo { titre, liste, idee, accroche, source, lieu, places } => Reponse::CreerVideo(sources::creer(etat, donnees, sources::Projet { titre, liste, idee, accroche, source, lieu, places })?),
         // Servies par `aiguiller`.
         Action::Bibliotheque {}
         | Action::Element { .. }

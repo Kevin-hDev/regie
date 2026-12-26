@@ -68,7 +68,7 @@ fn ranger(regie: &Regie, racine: &Path, dossier: &Path, departs: &[Depart], pose
     let mut changements = Vec::with_capacity(departs.len());
     for (depart, copie) in departs.iter().zip(&mut posees.0) {
         let titre = titre(depart.nom.rsplit_once('.').map_or(depart.nom.as_str(), |(souche, _)| souche));
-        let cree = DossierVideo::creer(atelier, &source, dossier, &nettoyer(&titre), &D_UNE_VIDEO).map_err(disque)?;
+        let cree = DossierVideo::creer(atelier, &source, dossier, "", &nettoyer(&titre), &D_UNE_VIDEO).map_err(disque)?;
         let range = dossier.join(&cree.nom).join(MONTAGE);
         crees.push(cree);
         pas().and_then(|()| nommer(depart, copie, &range, |_| false).map(|place| *copie = place)).map_err(disque)?;

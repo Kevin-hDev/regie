@@ -28,12 +28,12 @@ fn le_premier_lancement_propose_un_dossier_deja_autorise() {
 }
 
 #[test]
-fn un_atelier_existant_est_ouvert_tel_quel_et_un_dossier_plein_refuse() {
+fn un_atelier_existant_est_ouvert_tel_quel_et_une_place_prise_refusee() {
     let banc = Banc::nu();
-    fs::create_dir(banc.chemin("plein")).unwrap();
-    fs::write(banc.chemin("plein/film.mov"), "x").unwrap();
+    fs::create_dir_all(banc.chemin("plein/Régie")).unwrap();
+    fs::write(banc.chemin("plein/Régie/film.mov"), "x").unwrap();
     assert_eq!(code(choisir(&banc, "plein")), CodeErreur::DemandeInvalide);
-    assert_eq!(fs::read_dir(banc.chemin("plein")).unwrap().count(), 1);
+    assert_eq!(fs::read_dir(banc.chemin("plein/Régie")).unwrap().count(), 1);
     // Les fichiers que le système pose tout seul ne comptent pas.
     fs::create_dir(banc.chemin("vide")).unwrap();
     fs::write(banc.chemin("vide/.DS_Store"), "x").unwrap();

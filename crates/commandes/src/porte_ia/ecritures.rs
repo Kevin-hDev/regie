@@ -57,7 +57,7 @@ fn noter(regie: &Regie, action: Action) -> Ecriture {
 
 pub(super) fn creer(regie: &Regie, titre: String, idee: Option<Id>) -> Ecriture {
     let liste = regie.etat()?.atelier(&regie.lieux.donnees)?.fiche.listes.first().map(|l| l.id.clone()).ok_or_else(imprevue)?;
-    let Reponse::CreerVideo(creee) = regie.agir(Action::CreerVideo { titre, liste, idee, accroche: None, source: None })? else { return Err(imprevue()) };
+    let Reponse::CreerVideo(creee) = regie.agir(Action::CreerVideo { titre, liste, idee, accroche: None, source: None, lieu: None, places: true })? else { return Err(imprevue()) };
     Ok(Some(Faite { entree: retrouver(regie, |e| e.id == creee.action), cree: Some(("video", json!(creee.video))) }))
 }
 

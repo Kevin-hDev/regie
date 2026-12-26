@@ -21,6 +21,7 @@ export const REFUS = {
 	autreFichier: refus('fichier_illisible', "Ce fichier n'est pas le modèle attendu. Choisis ggml-large-v3-turbo.bin, ou télécharge-le."),
 	coupe: refus('source_absente', "Le téléchargement s'est arrêté. Vérifie ta connexion, puis relance-le."),
 	pasLeBon: refus('fichier_illisible', "Le fichier reçu n'est pas le bon, Régie l'a effacé. Relance le téléchargement."),
+	autreDisque: refus('demande_invalide', 'Cet endroit est sur un autre disque. Ferme Régie, déplace son dossier toi-même, puis rouvre-la : elle te demandera où il est.'),
 	enTravail: refus('occupe', 'Une écoute ou un téléchargement est en cours. Arrête-le, puis efface le modèle.'),
 	jamaisEcoutee: refus('demande_invalide', "Cette vidéo n'a pas encore de paroles. Écoute-la d'abord."),
 	sansSon: refus('demande_invalide', "Cette vidéo n'a pas de son : il n'y a rien à écouter."),

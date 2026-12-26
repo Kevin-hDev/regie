@@ -19,9 +19,9 @@ pub(super) struct DossierVideo {
 }
 
 impl DossierVideo {
-    /// `nom` : déjà nettoyé. `dedans` : ses sous-dossiers.
-    pub(super) fn creer(atelier: &Atelier, source: &Source, racine: &Path, nom: &str, dedans: &[&str]) -> io::Result<Self> {
-        let nom = dossier_libre(atelier, source, racine, nom)?;
+    /// `dans` : relatif à la source, vide pour elle-même. `nom` : déjà nettoyé. `dedans` : ses sous-dossiers.
+    pub(super) fn creer(atelier: &Atelier, source: &Source, racine: &Path, dans: &str, nom: &str, dedans: &[&str]) -> io::Result<Self> {
+        let nom = dossier_libre(atelier, source, racine, dans, nom)?;
         let place = racine.join(&nom);
         let mut cree = Self { nom, crees: vec![place.clone()] };
         for sous_dossier in dedans {
@@ -51,13 +51,17 @@ impl Drop for DossierVideo {
 
 /// Crée le dossier sous le premier nom libre : « Titre », « Titre 2 »… Jamais celui d'une autre vidéo, même disparu du disque :
 /// suivie ou retirée puis rendue, elle retrouverait là les fichiers de celle-ci.
-fn dossier_libre(atelier: &Atelier, source: &Source, racine: &Path, nom: &str) -> io::Result<String> {
+fn dossier_libre(atelier: &Atelier, source: &Source, racine: &Path, dans: &str, nom: &str) -> io::Result<String> {
     let plat = |nom: &str| compose(nom).to_lowercase();
     let suivies = atelier.fiches.par_id.values().filter(|f| f.source == source.id).map(|f| &f.dossier);
     let pris: HashSet<String> = suivies.chain(&source.ignores).map(|d| plat(d)).collect();
     let premier = std::iter::once(nom.to_owned());
     for essai in premier.chain((2..).map(|n| format!("{nom} {n}"))).take(VIDEOS_MAX) {
-        if jamais_releve(&essai) || pris.contains(&plat(&essai)) {
+        if jamais_releve(&essai) {
+            continue;
+        }
+        let essai = if dans.is_empty() { essai } else { format!("{dans}/{essai}") };
+        if pris.contains(&plat(&essai)) {
             continue;
         }
         pas()?;

@@ -115,12 +115,17 @@ pub(super) fn source_de_l_atelier(etat: &mut Etat, donnees: &Path, dossier: &Pat
         noter(etat, donnees, &source.id, dossier)?;
         return Ok(source);
     }
-    place_pour_une_source(atelier)?;
-    let source = Source { id: nouvel_id(), nom: MES_VIDEOS.into(), decoupe: Decoupe::Dossier, ignores: Vec::new() };
+    suivre(etat, donnees, dossier, MES_VIDEOS)
+}
+
+/// Une source de plus, où chaque sous-dossier est une vidéo. Ce qu'elle contient déjà se découvre à la relecture suivante.
+pub(super) fn suivre(etat: &mut Etat, donnees: &Path, dossier: &Path, nom: &str) -> Result<Source, Erreur> {
+    place_pour_une_source(etat.atelier(donnees)?)?;
+    let source = Source { id: nouvel_id(), nom: nom.into(), decoupe: Decoupe::Dossier, ignores: Vec::new() };
     noter(etat, donnees, &source.id, dossier)?;
     let atelier = etat.atelier(donnees)?;
     let mut voulu = atelier.fiche.clone();
     voulu.sources.push(source.clone());
-    inscrire(atelier, Entree::nouvelle(format!("Dossier « {MES_VIDEOS} » ajouté"), None, Vec::new()), vec![Changement::Atelier(Box::new(voulu))])?;
+    inscrire(atelier, Entree::nouvelle(format!("Dossier « {nom} » ajouté"), None, Vec::new()), vec![Changement::Atelier(Box::new(voulu))])?;
     Ok(source)
 }

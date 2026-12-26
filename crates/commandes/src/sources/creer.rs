@@ -2,6 +2,7 @@
 //! dont Régie ne sait rien.
 use super::ajouter::trop_de_videos;
 use super::dossier_video::DossierVideo;
+use super::endroit;
 use super::lieux::{dossier_de_l_atelier, source_de_l_atelier};
 use super::proposition::Unite;
 use super::rapprocher::nouvelle;
@@ -29,10 +30,14 @@ pub(crate) struct Projet {
     pub idee: Option<Id>,
     pub accroche: Option<Id>,
     pub source: Option<Id>,
+    /// Un dossier au choix dans une source ; il l'emporte sur `source`.
+    pub lieu: Option<String>,
+    /// Les six places de Régie, aussi dans un dossier qui n'est pas le sien.
+    pub places: bool,
 }
 
 pub(crate) fn creer(etat: &mut Etat, donnees: &Path, projet: Projet) -> Result<VideoCreee, Erreur> {
-    let Projet { titre, liste, idee, accroche, source } = projet;
+    let Projet { titre, liste, idee, accroche, source, lieu, places } = projet;
     let atelier = etat.atelier(donnees)?;
     let premiere = atelier.fiche.listes.iter().find(|l| l.id == liste).and_then(|l| l.etapes.first());
     let etape = premiere.map(|e| Etape::EnCours { liste, etape: e.id.clone() }).ok_or_else(|| refus(CodeErreur::Introuvable, "Cette liste d'étapes n'existe plus."))?;
@@ -41,12 +46,16 @@ pub(crate) fn creer(etat: &mut Etat, donnees: &Path, projet: Projet) -> Result<V
     if atelier.fiches.par_id.len() >= VIDEOS_MAX {
         return Err(trop_de_videos());
     }
-    // Dans un dossier à lui, l'utilisateur a déjà ses habitudes : les sous-dossiers de Régie n'y vont pas.
-    let (dedans, place): (&[&str], _) = if source.is_none() { (&D_UNE_VIDEO, format!("{}/{SCRIPT}", atelier::SCRIPT)) } else { (&[], SCRIPT.into()) };
-    let (source, racine) = ou(etat, donnees, source)?;
+    // Dans un dossier à lui, l'utilisateur a peut-être déjà ses habitudes : les places de Régie n'y vont que s'il les demande.
+    let places = places || source.is_none() && lieu.is_none();
+    let (dedans, place): (&[&str], _) = if places { (&D_UNE_VIDEO, format!("{}/{SCRIPT}", atelier::SCRIPT)) } else { (&[], SCRIPT.into()) };
+    let (source, racine, dans) = match lieu {
+        Some(lieu) => endroit::trouver(etat, donnees, &lieu)?,
+        None => ou(etat, donnees, source).map(|(source, racine)| (source, racine, String::new()))?,
+    };
 
     let atelier = etat.atelier(donnees)?;
-    let mut dossier = DossierVideo::creer(atelier, &source, &racine, &nettoyer(&titre), dedans).map_err(disque)?;
+    let mut dossier = DossierVideo::creer(atelier, &source, &racine, &dans, &nettoyer(&titre), dedans).map_err(disque)?;
     let chemin = format!("{}/{place}", dossier.nom);
     let fichier = racine.join(&chemin);
     // Quelqu'un d'autre a pu y poser le sien entre-temps : celui-là ne s'efface pas.
@@ -83,10 +92,15 @@ fn ou(etat: &mut Etat, donnees: &Path, voulue: Option<Id>) -> Result<(Source, Pa
             (source_de_l_atelier(etat, donnees, &racine)?, racine)
         }
     };
-    if trouvee.0.decoupe != Decoupe::Dossier {
+    par_dossier(&trouvee.0)?;
+    Ok(trouvee)
+}
+
+pub(super) fn par_dossier(source: &Source) -> Result<(), Erreur> {
+    if source.decoupe != Decoupe::Dossier {
         return Err(refus(CodeErreur::DemandeInvalide, "Choisis un dossier où chaque sous-dossier est une vidéo."));
     }
-    Ok(trouvee)
+    Ok(())
 }
 
 fn ecrire_le_script(mut script: File, ouverture: &str) -> io::Result<()> {

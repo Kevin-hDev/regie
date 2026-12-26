@@ -6,6 +6,7 @@ mod creer;
 mod depot;
 mod dossier_video;
 mod dupliquer;
+mod endroit;
 mod fil;
 mod lieux;
 mod nuage;

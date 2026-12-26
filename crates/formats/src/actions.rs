@@ -25,6 +25,8 @@ pub enum Action {
     ChoisirAtelier { lieu: String, modele: Modele },
     /// L'atelier perdu, à sa nouvelle place. Refuse un dossier sans atelier, au lieu d'en créer un.
     RetrouverAtelier { lieu: String },
+    /// Tout le dossier de Régie part dans `lieu`, sous le même nom. Sur le même disque seulement.
+    DeplacerAtelier { lieu: String },
     /// Ouvre un petit atelier fabriqué, à part, pour essayer sans ses propres vidéos.
     EssayerExemple {},
     /// Efface l'exemple et revient à l'atelier d'avant, ou au premier lancement.
@@ -170,8 +172,20 @@ pub enum Action {
     /// D'où vient cette vidéo ; null : de nulle part.
     Rattacher { video: Id, idee: Option<Id>, accroche: Option<Id> },
     /// Une vidéo sans image, à la première étape de `liste`, dans un dossier à son nom ; l'accroche y ouvre son script.
-    /// `source` : l'une de celles où chaque sous-dossier est une vidéo ; null, `Projets/` dans l'atelier.
-    CreerVideo { titre: String, liste: Id, idee: Option<Id>, accroche: Option<Id>, source: Option<Id> },
+    /// `source` : l'une de celles où chaque sous-dossier est une vidéo ; null, « Mes vidéos » dans l'atelier.
+    /// `lieu` : un dossier précis à l'intérieur de l'une d'elles. `places` : y mettre aussi les six sous-dossiers de Régie, qui y sont
+    /// toujours dans l'atelier.
+    CreerVideo {
+        titre: String,
+        liste: Id,
+        idee: Option<Id>,
+        accroche: Option<Id>,
+        source: Option<Id>,
+        #[serde(default)]
+        lieu: Option<String>,
+        #[serde(default)]
+        places: bool,
+    },
 
     // La boîte à outils
     ExaminerFichier { fichier: Cible },

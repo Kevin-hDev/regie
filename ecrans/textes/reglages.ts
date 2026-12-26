@@ -48,5 +48,8 @@ export const PAR: Record<Auteur, string> = { utilisateur: 'toi', ia: 'une IA' };
 export const annulerQuoi = (quoi: string): string => `Annuler : ${quoi}`;
 
 export const DOSSIER_REGIE = 'Le dossier de Régie';
+export const DOSSIER_AIDE = "Régie y garde tes étapes, tes retours et ce que tu crées avec elle. Tu peux le mettre dans un projet : il s'y déplace en entier, et les dossiers de vidéos que tu as ajoutés restent où ils sont.";
+export const DEPLACER = 'Le déplacer';
+export const deplace = (lieu: string): string => `Le dossier de Régie est maintenant ici : ${lieu}`;
 export const ILLISIBLES = "Fiches que Régie n'arrive pas à lire. Elles sont mises de côté, jamais effacées.";
 export const CONFLITS = 'Copies en conflit laissées par ton service de synchronisation. Régie ne les mélange pas toute seule.';

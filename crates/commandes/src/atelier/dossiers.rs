@@ -8,6 +8,8 @@ use regie_formats::{Erreur, Rayon};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+/// Le nom proposé, et celui de sa place dans un dossier qui sert déjà.
+pub(crate) const NOM: &str = "Régie";
 /// Tout ce que Régie note, et qu'il n'y a pas à ouvrir.
 pub(crate) const DONNEES: &str = "Données de Régie";
 /// Les vidéos créées dans Régie, et celles qu'on lui dépose : un dossier chacune.

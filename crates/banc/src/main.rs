@@ -1,4 +1,4 @@
-//! `regie-banc --donnees <dossier> --personnel <dossier> [--port n] [--choix <dossier>] [--ecrans <dossier>] [--origine <adresse>] [--ecoute <dossier>] [--corbeille <dossier>] [--telephone 127.0.0.1] [--programme-ia <fichier>]`
+//! `regie-banc --donnees <dossier> --personnel <dossier> [--port n] [--choix <dossier>] [--ecrans <dossier>] [--origine <adresse>] [--ecoute <dossier>] [--corbeille <dossier>] [--telephone 127.0.0.1] [--programme-ia <fichier>] [--claude <programme>]`
 mod corbeille;
 mod ecoute;
 

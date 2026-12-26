@@ -24,7 +24,7 @@ fn creee(reponse: Reponse) -> VideoCreee {
     creee
 }
 
-fn creer(banc: &Banc, titre: &str) -> Id {
+pub(super) fn creer(banc: &Banc, titre: &str) -> Id {
     creee(banc.ok(demande(banc, titre))).video
 }
 

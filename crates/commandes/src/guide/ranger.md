@@ -34,6 +34,16 @@ Régie lit les dossiers là où ils sont, sans rien déplacer. Tu regardes d'abo
 { "type": "ajouter_source", "lieu": "/Volumes/Disque/Films/Cuisine", "nom": "Cuisine", "decoupe": "dossier", "ignores": ["rushs"] }
 ```
 
+## Mettre Régie dans un projet
+
+Régie a son propre dossier : ses notes, « Mes vidéos » et « Bibliothèque ». La personne peut le vouloir à côté de son travail. Tu donnes le dossier où le mettre, et il y arrive en entier, sous le même nom :
+
+```json
+{ "type": "deplacer_atelier", "lieu": "/Volumes/Disque/Films" }
+```
+
+Les dossiers de vidéos ajoutés ne bougent pas. Pour revenir en arrière, tu redonnes l'ancien endroit : ce déplacement n'est pas dans l'historique. Vers un autre disque, Régie refuse, et c'est à la personne de le faire à la main.
+
 ## Un fichier a disparu ou changé de place
 
 - Un seul film manque : `lire_video` montre les fichiers encore là. S'il y en a un autre à montrer, tu utilises `montrer_version`.

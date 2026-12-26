@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { Bouton } from '../../composants/Bouton.tsx';
 import { Champ } from '../../composants/Champ.tsx';
 import { Feuille } from '../../composants/Feuille.tsx';
+import { Interrupteur } from '../../composants/Interrupteur.tsx';
 import { Menu } from '../../composants/Menu.tsx';
 import { aller, lienVideo } from '../../coquille/route.ts';
 import { useAction } from '../../donnees/useAction.ts';
@@ -12,6 +13,7 @@ import { useLecture } from '../../donnees/useLecture.ts';
 import { NOM_CARACTERES } from '../../plateforme/contrat/bornes.ts';
 import type { Id } from '../../plateforme/contrat/Id.ts';
 import type { Idee } from '../../plateforme/contrat/Idee.ts';
+import { usePlateforme } from '../../plateforme/contexte.tsx';
 import { enErreur } from '../../plateforme/plateforme.ts';
 import { RENONCER } from '../../textes/composants.ts';
 import { fr } from '../../textes/francais.ts';
@@ -20,14 +22,21 @@ import '../idees/idees.css';
 
 type Choix = { id: Id | null; nom: string };
 
+const nomDuDossier = (lieu: string) => lieu.split(/[/\\]/).filter(Boolean).at(-1) ?? lieu;
+
 /** `lieu` est à l'intérieur de `dossier`, sur Mac comme sous Windows. */
 const dedans = (lieu: string | null, dossier: string) => lieu !== null && lieu.startsWith(dossier) && /^[/\\]/.test(lieu.slice(dossier.length));
 
-function Choisir({ nom, choix, valeur, quand }: { nom: string; choix: Choix[]; valeur: Id | null; quand: (id: Id | null) => void }) {
+type Autre = { /** Celui qui est choisi, s'il l'est. */ nom: string | null; choisir: () => void };
+
+function Choisir({ nom, choix, valeur, quand, autre }: { nom: string; choix: Choix[]; valeur: Id | null; quand: (id: Id | null) => void; autre?: Autre }) {
+	const ailleurs = autre?.nom != null;
+	const entrees = choix.map((un) => ({ cle: un.id ?? '', texte: un.nom, coche: !ailleurs && un.id === valeur, faire: () => quand(un.id) }));
+	if (autre) entrees.push({ cle: 'autre', texte: T.AUTRE_DOSSIER, coche: ailleurs, faire: autre.choisir });
 	return (
 		<>
 			<dt>{fr(nom)}</dt>
-			<dd><Menu nom={nom} texte={choix.find(({ id }) => id === valeur)?.nom ?? ''} sections={[{ unSeul: true, entrees: choix.map((un) => ({ cle: un.id ?? '', texte: un.nom, coche: un.id === valeur, faire: () => quand(un.id) })) }]} /></dd>
+			<dd><Menu nom={nom} texte={autre?.nom ?? choix.find(({ id }) => id === valeur)?.nom ?? ''} sections={[{ unSeul: true, entrees }]} /></dd>
 		</>
 	);
 }
@@ -42,6 +51,9 @@ export function NouvelleVideo({ idee, accroches = [], quandFerme }: Props) {
 	const [liste, setListe] = useState<Id | null>(null);
 	const [accroche, setAccroche] = useState<Id | null>(null);
 	const [source, setSource] = useState<Id | null>(null);
+	const [lieu, setLieu] = useState<string | null>(null);
+	const [places, setPlaces] = useState(true);
+	const plateforme = usePlateforme();
 	const [erreur, setErreur] = useState<string | null>(null);
 	const parti = useRef(false);
 	const dUneAccroche = idee?.note.genre === 'accroche';
@@ -49,13 +61,23 @@ export function NouvelleVideo({ idee, accroches = [], quandFerme }: Props) {
 	// Celles du dossier de Régie sont déjà le premier choix.
 	const rangements: Choix[] = [{ id: null, nom: T.CHEZ_REGIE }, ...(atelier?.sources.filter(({ presente, decoupe, lieu }) => presente && decoupe === 'dossier' && !dedans(lieu, atelier.lieu)).map(({ id, nom }) => ({ id, nom })) ?? [])];
 	const choisie = liste ?? listes[0]?.id;
+	const chezRegie = source === null && lieu === null;
+	const suivi = lieu === null || atelier?.sources.some((une) => une.lieu !== null && (une.lieu === lieu || dedans(lieu, une.lieu)));
+	const ailleurs = async () => {
+		try {
+			const choisi = await plateforme.choisirDossier();
+			if (choisi !== null) { setLieu(choisi); setErreur(null); }
+		} catch (cause) {
+			setErreur(enErreur(cause).message);
+		}
+	};
 	const renoncer = () => { if (!parti.current) quandFerme(); };
 	const creer = async () => {
 		if (parti.current || choisie === undefined) return;
 		if (titre.trim() === '') return setErreur(T.TITRE_VIDE);
 		parti.current = true;
 		try {
-			const { video, action } = await agir({ type: 'creer_video', titre: titre.trim(), liste: choisie, idee: dUneAccroche ? null : idee?.id ?? null, accroche: dUneAccroche ? idee.id : accroche, source });
+			const { video, action } = await agir({ type: 'creer_video', titre: titre.trim(), liste: choisie, idee: dUneAccroche ? null : idee?.id ?? null, accroche: dUneAccroche ? idee.id : accroche, source, lieu, places: chezRegie || places });
 			direAvecAnnuler(T.CREEE, { action });
 			quandFerme();
 			aller(lienVideo(video, 'script'));
@@ -74,9 +96,10 @@ export function NouvelleVideo({ idee, accroches = [], quandFerme }: Props) {
 				<dl className="fiche-lue">
 					{listes.length > 1 && <Choisir nom={T.ETAPES} choix={listes} valeur={choisie ?? null} quand={setListe} />}
 					{idee && !dUneAccroche && <Choisir nom={T.ACCROCHE} choix={[{ id: null, nom: T.SANS_ACCROCHE }, ...accroches.map(({ id, note }) => ({ id, nom: note.phrase }))]} valeur={accroche} quand={setAccroche} />}
-					{rangements.length > 1 && <Choisir nom={T.RANGER_DANS} choix={rangements} valeur={source} quand={setSource} />}
+					<Choisir nom={T.RANGER_DANS} choix={rangements} valeur={source} quand={(id) => { setSource(id); setLieu(null); setErreur(null); }} autre={{ nom: lieu && nomDuDossier(lieu), choisir: () => void ailleurs() }} />
 				</dl>
-				<p className="discret petit">{fr(T.ceQuiSePasse(source === null, dUneAccroche || accroche !== null))}</p>
+				{!chezRegie && <Interrupteur nom={T.AVEC_PLACES} valeur={places} quand={setPlaces} />}
+				<p className="discret petit">{fr(T.ceQuiSePasse(chezRegie || places, dUneAccroche || accroche !== null))}{!suivi && <> {fr(T.SERA_SUIVI)}</>}</p>
 			</div>
 		</Feuille>
 	);

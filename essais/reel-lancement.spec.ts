@@ -111,7 +111,8 @@ test('un dossier de Régie abîmé : en choisir un autre, sans toucher au premie
 	await reel.preparer('Films', 'dossier');
 	reel.texte('perso/Régie/Données de Régie/atelier.json', '{ "version": 1, "listes": [');
 	const abime = reel.empreintes('perso/Régie');
-	// D'abord un dossier qui sert déjà à autre chose, puis un dossier libre.
+	// D'abord un dossier où la place de Régie est prise par autre chose, puis un dossier libre.
+	reel.texte('Films/Régie/notes.txt', 'à moi');
 	await reel.lancer('Films');
 	await page.goto(reel.adresse);
 	await expect(page.getByText("Le fichier principal du dossier de Régie est illisible")).toBeVisible();

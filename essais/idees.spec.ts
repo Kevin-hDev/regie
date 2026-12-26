@@ -116,6 +116,8 @@ test('en faire une vidéo avec une accroche : on arrive sur son script', async (
 	await expect(fenetre(page)).toContainText(/une place pour chaque chose.*Le script commence par ton accroche\./);
 	await fenetre(page).getByRole('button', { name: /^Ranger dans/ }).click();
 	await page.getByRole('menuitemradio', { name: 'Vidéos' }).click();
+	await expect(fenetre(page)).toContainText('une place pour chaque chose');
+	await fenetre(page).getByRole('switch', { name: 'Avec les six sous-dossiers de Régie' }).click();
 	await expect(fenetre(page)).toContainText(/avec un fichier pour ton script\. Le script commence par ton accroche\./);
 	await expect(fenetre(page)).not.toContainText('une place pour chaque chose');
 	await capture(page, 'nouvelle-dossier-a-soi');
@@ -126,7 +128,22 @@ test('en faire une vidéo avec une accroche : on arrive sur son script', async (
 	await bouton(page, 'Créer la vidéo').click();
 	await expect(page).toHaveURL(/#\/video\/neuve\?onglet=script$/);
 	await expect(dansLAvis(page)).toContainText('Vidéo créée.');
-	expect(envoyees(joue, 'creer_video')).toEqual([{ type: 'creer_video', titre: 'La chaise réparée', liste: 'l', idee: 'i1', accroche: 'a1', source: 's' }]);
+	expect(envoyees(joue, 'creer_video')).toEqual([{ type: 'creer_video', titre: 'La chaise réparée', liste: 'l', idee: 'i1', accroche: 'a1', source: 's', lieu: null, places: false }]);
+});
+
+test('dans un autre dossier : le sien, avec les places de Régie, et ce qu’il en suivra', async ({ page }) => {
+	const joue = await banc(page);
+	await page.route('**/choisir', (route) => route.fulfill({ json: '/Projets/Chaîne cuisine' }));
+	await choisir(page, 'Réparer une chaise en dix minutes', 'En faire une vidéo');
+	await expect(fenetre(page).getByRole('switch')).toHaveCount(0);
+	await fenetre(page).getByRole('button', { name: /^Ranger dans/ }).click();
+	await page.getByRole('menuitemradio', { name: 'Un autre dossier…' }).click();
+	await expect(fenetre(page).getByRole('button', { name: 'Ranger dans : Chaîne cuisine' })).toBeVisible();
+	await expect(fenetre(page)).toContainText('chacun de ses sous-dossiers devient une vidéo');
+	await capture(page, 'nouvelle-autre-dossier');
+	await sansFauteGrave(page);
+	await bouton(page, 'Créer la vidéo').click();
+	await expect.poll(() => envoyees(joue, 'creer_video')).toMatchObject([{ source: null, lieu: '/Projets/Chaîne cuisine', places: true }]);
 });
 
 test('en faire une vidéo depuis une accroche : pas d’accroche à choisir', async ({ page }) => {
@@ -134,7 +151,7 @@ test('en faire une vidéo depuis une accroche : pas d’accroche à choisir', as
 	await choisir(page, 'Personne ne regarde ce coin de ta cuisine', 'En faire une vidéo');
 	await expect(fenetre(page).getByRole('button', { name: /^Accroche/ })).toHaveCount(0);
 	await bouton(page, 'Créer la vidéo').click();
-	await expect.poll(() => envoyees(joue, 'creer_video')).toMatchObject([{ idee: null, accroche: 'a3', source: null }]);
+	await expect.poll(() => envoyees(joue, 'creer_video')).toMatchObject([{ idee: null, accroche: 'a3', source: null, lieu: null, places: true }]);
 });
 
 test('rattacher garde l’accroche déjà posée ; détacher ne retire que l’idée', async ({ page }) => {

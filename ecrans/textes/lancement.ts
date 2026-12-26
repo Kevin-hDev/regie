@@ -36,8 +36,8 @@ export const EXAMEN = 'Régie regarde ton dossier…';
 export const ETAPES_TITRE = 'Choisis tes étapes';
 export const ETAPES_AIDE = 'Tu pourras les renommer et les changer plus tard dans les réglages.';
 export const EMPLACEMENT = 'Le dossier de Régie';
-export const EMPLACEMENT_AIDE = "Régie y note tes étapes et tes retours, et y range ce que tu crées avec elle. Les vidéos que tu as déjà ne bougent pas.";
-export const EMPLACEMENT_NEUF = 'Régie y crée « Mes vidéos », avec un dossier par vidéo, et « Bibliothèque », pour tes musiques, tes bruitages et tes images.';
+export const EMPLACEMENT_AIDE = "Régie y note tes étapes et tes retours, et y range ce que tu crées avec elle. Les vidéos que tu as déjà ne bougent pas. Dans un dossier déjà rempli, un projet par exemple, elle se fait son propre dossier « Régie ».";
+export const EMPLACEMENT_NEUF = "Régie y crée « Mes vidéos », avec un dossier par vidéo, et « Bibliothèque », pour tes musiques, tes bruitages et tes images. Dans un dossier déjà rempli, un projet par exemple, elle se fait d'abord son propre dossier « Régie ».";
 export const CHANGER_EMPLACEMENT = "Choisir un autre emplacement";
 export const PREPARATION = 'Régie prépare ton dossier…';
 

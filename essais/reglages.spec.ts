@@ -19,6 +19,7 @@ async function banc(page: Page, { complet = atelier({ sources: SOURCES }), histo
 		demarrage: { ...demarrage(complet), ...fiches }, videos: [], travaux: [], historique,
 		relire_sources: BILAN, retrouver_source: BILAN, ajouter_source: BILAN, retirer_source: { action: 'r1' }, changer_listes: { action: 'c1' },
 		examiner_source: proposition(3), quitter_exemple: demarrage(null), annuler: PASSEES[0],
+		deplacer_atelier: atelier({ lieu: '/Films/Autres/Régie' }),
 	}, refus);
 	await page.route('**/choisir', (route) => route.fulfill({ json: '/Films/Autres' }));
 	return demandes;
@@ -139,8 +140,31 @@ test('historique, dossier de Régie et fiches mises de côté, en bas de page', 
 	await expect(page.getByRole('region', { name: 'À propos' })).toContainText('Version 0.1.0');
 	await capture(page, 'reglages-bas');
 	await sansFauteGrave(page);
+	await expect(regie.getByRole('button', { name: 'Le déplacer' })).toHaveCount(0);
 	await regie.getByRole('button', { name: "Quitter l'exemple" }).click();
 	await expect.poll(() => demandes.some(({ type }) => type === 'quitter_exemple')).toBe(true);
+});
+
+test('le dossier de Régie se déplace, et l’avis le remet où il était', async ({ page }) => {
+	const demandes = await banc(page, { complet: atelier({ sources: SOURCES, lieu: '/Documents/Régie' }) });
+	await page.goto('/#/reglages');
+	const regie = page.getByRole('region', { name: 'Le dossier de Régie' });
+	await regie.getByRole('button', { name: 'Le déplacer' }).click();
+	await expect.poll(() => demandes.at(-1)).toEqual({ type: 'deplacer_atelier', lieu: '/Films/Autres' });
+	await expect(page.getByRole('status')).toContainText('/Films/Autres/Régie');
+	await regie.scrollIntoViewIfNeeded();
+	await capture(page, 'reglages-deplace');
+	await sansFauteGrave(page);
+	await page.locator('.avis').getByRole('button', { name: 'Annuler' }).click();
+	await expect.poll(() => demandes.at(-1)).toEqual({ type: 'deplacer_atelier', lieu: '/Documents' });
+});
+
+test('un endroit refusé se dit à côté du bouton', async ({ page }) => {
+	await banc(page, { refus: { deplacer_atelier: REFUS.autreDisque } });
+	await page.goto('/#/reglages');
+	const regie = page.getByRole('region', { name: 'Le dossier de Régie' });
+	await regie.getByRole('button', { name: 'Le déplacer' }).click();
+	await expect(regie.getByRole('alert')).toContainText('sur un autre disque');
 });
 
 test('à 640 de large, états vides, et historique en erreur', async ({ page }) => {

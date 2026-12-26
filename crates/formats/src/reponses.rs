@@ -18,6 +18,7 @@ pub enum Reponse {
 
     ChoisirAtelier(AtelierVu),
     RetrouverAtelier(AtelierVu),
+    DeplacerAtelier(AtelierVu),
     EssayerExemple(AtelierVu),
     QuitterExemple(Demarrage),
     ExaminerSource(Proposition),
