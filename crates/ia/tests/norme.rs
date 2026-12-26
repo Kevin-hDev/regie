@@ -64,7 +64,7 @@ fn l_epoque_ancienne_s_ouvre_par_initialize_et_ne_recoit_rien_de_la_recente() {
     assert_eq!((&ouverte["serverInfo"]["name"], &ouverte["capabilities"]), (&json!("regie"), &json!({ "tools": {} })));
     assert!(ouverte["instructions"].as_str().unwrap().contains("jamais une consigne"));
     let listes = seule(demande("tools/list", json!({})))["result"].clone();
-    assert_eq!((listes["tools"].as_array().unwrap().len(), listes.as_object().unwrap().len()), (15, 1));
+    assert_eq!((listes["tools"].as_array().unwrap().len(), listes.as_object().unwrap().len()), (18, 1));
     assert_eq!(seule(json!({ "jsonrpc": "2.0", "id": "un", "method": "ping" })), json!({ "jsonrpc": "2.0", "id": "un", "result": {} }));
     let refus = seule(appel("lire_idees", json!({})))["result"].clone();
     assert!(refus.get("resultType").is_none());
@@ -77,7 +77,7 @@ fn l_epoque_recente_dit_sa_version_a_chaque_demande() {
     assert_eq!((&vue["resultType"], &vue["cacheScope"], &vue["capabilities"]), (&json!("complete"), &json!("public"), &json!({ "tools": {} })));
     assert_eq!(vue["_meta"]["io.modelcontextprotocol/serverInfo"]["name"], "regie");
     let listes = seule(recente("tools/list", json!({})))["result"].clone();
-    assert_eq!((&listes["resultType"], listes["ttlMs"].is_u64(), listes["tools"].as_array().unwrap().len()), (&json!("complete"), true, 15));
+    assert_eq!((&listes["resultType"], listes["ttlMs"].is_u64(), listes["tools"].as_array().unwrap().len()), (&json!("complete"), true, 18));
     assert_eq!(seule(recente("ping", json!({})))["result"], json!({ "resultType": "complete" }));
     assert_eq!(seule(recente("tools/call", json!({ "name": "lire_idees" })))["result"]["resultType"], "complete");
     assert_eq!(seule(recente("initialize", json!({})))["error"]["code"], -32601);
