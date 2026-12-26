@@ -128,6 +128,7 @@ pub struct Regie {
     /// La copie de Metricool, une écriture à la fois. Pris avant `etat`.
     metricool: Mutex<()>,
     envois: Arc<Envois>,
+    relecture: sources::Relecture,
     reseau: Option<Arc<AdresseLocale>>,
     porte_ia: porte_ia::PorteIa,
     versions: versions::Demande,
@@ -151,7 +152,7 @@ impl Regie {
         let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces)));
         let modele = Arc::new(Modele::new(ModeleAttendu::default(), &lieux.donnees, Arc::clone(&medias), Arc::clone(&annonces)));
         let envois = Arc::new(Envois::new(Arc::clone(&annonces), Duration::from_secs(ENVOI_S)));
-        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), menage: Arc::default(), corbeille: None, coffre: None, navigateur: None, metricool: Mutex::default(), envois, reseau: None, porte_ia: Default::default(), versions: Default::default() })
+        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), relecture: Default::default(), menage: Arc::default(), corbeille: None, coffre: None, navigateur: None, metricool: Mutex::default(), envois, reseau: None, porte_ia: Default::default(), versions: Default::default() })
     }
 
     /// Un autre modèle que celui de Régie : minuscule, pour les essais et le banc. Aucune action ne le permet.
@@ -203,6 +204,11 @@ impl Regie {
     /// Une fois au lancement : demande à GitHub la dernière version, si l'utilisateur le veut et pas plus d'une fois par jour.
     pub fn chercher_version(self: &Arc<Self>) {
         versions::chercher(self);
+    }
+
+    /// L'utilisateur revient dans Régie : ce qui a bougé dans ses dossiers se voit sans rien demander.
+    pub fn relire_seule(&self) {
+        sources::relire_seule(self);
     }
 
     fn etat(&self) -> Result<MutexGuard<'_, Etat>, Erreur> {

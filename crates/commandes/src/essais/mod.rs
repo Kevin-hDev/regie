@@ -80,6 +80,7 @@ mod poser;
 mod poser_pendant;
 mod recherche;
 mod relecture;
+mod relecture_seule;
 mod retablir;
 mod sorties;
 mod sources;

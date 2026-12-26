@@ -32,7 +32,7 @@ test('connecter depuis une page Chiffres vide, puis Régie lit et dit ce qui res
 	await sansFauteGrave(page);
 	await bouton(page, 'Connecter').click();
 	await expect(fenetre(page).getByRole('heading', { name: 'Metricool est connecté' })).toBeVisible();
-	await expect(lignes(page)).toHaveCount(2);
+	await expect(lignes(page)).toHaveCount(1);
 	await expect(avis(page)).toContainText('Metricool lu : 3 vidéos mises à jour');
 	expect(combien(demandes, 'connecter_metricool')).toBe(1);
 	// Lancée par la connexion : l'ouverture de la page ne la double pas.
@@ -42,13 +42,17 @@ test('connecter depuis une page Chiffres vide, puis Régie lit et dit ce qui res
 
 test('relier : accepter une proposition, choisir une autre vidéo, mettre le reste de côté', async ({ page }) => {
 	const { demandes } = await banc(page, { metricool: { ...CONNECTE, a_relier: [INCONNUE, PROPOSEE, PREVUE], pas_parties: [RATEE], ecartees: 2 } });
-	await expect(bandeau(page)).toContainText('Metricool : 3 publications à relier, 1 publication pas partie.');
+	await expect(bandeau(page)).toContainText('Metricool : 1 publication à relier, 1 publication pas partie.');
 	await capture(page, 'metricool-calendrier');
 	await bandeau(page).getByRole('button', { name: 'Regarder' }).click();
-	// La proposition passe devant : c'est la réponse la plus rapide.
+	// Seule celle que Régie croit reconnaître demande une réponse.
+	await expect(lignes(page)).toHaveCount(2);
 	await expect(lignes(page).first()).toContainText('Peut-être « Trois nœuds à connaître »');
-	await expect(lignes(page).nth(2)).toContainText('Publication sans texte');
-	await expect(lignes(page).nth(2)).toContainText('Prévue');
+	await expect(fenetre(page).getByRole('heading', { name: '2 publications sans vidéo, dont 1 programmée' })).toBeVisible();
+	await capture(page, 'metricool-repliee');
+	await bouton(page, 'Voir la liste').click();
+	await expect(lignes(page).nth(3)).toContainText('Publication sans texte');
+	await expect(lignes(page).nth(3)).toContainText('Prévue');
 	await capture(page, 'metricool-relier');
 	await sansFauteGrave(page);
 	await bouton(page, "C'est elle").click();
@@ -61,17 +65,18 @@ test('relier : accepter une proposition, choisir une autre vidéo, mettre le res
 	await expect(fenetre(page)).toBeVisible();
 	expect(derniersChoix(demandes)).toEqual({ p2: 'v4' });
 	await expect(lignes(page)).toHaveCount(2);
-	await fenetre(page).getByRole('button', { name: 'Mettre de côté' }).first().click();
+	await lignes(page).filter({ hasText: 'Publication sans texte' }).getByRole('button', { name: 'Mettre de côté' }).click();
 	expect(derniersChoix(demandes)).toEqual({ p3: null });
 	await expect(fenetre(page).getByText('Chaque publication est reliée à sa vidéo.')).toBeVisible();
 	await expect(fenetre(page).getByText('3 publications mises de côté')).toBeVisible();
 	await bouton(page, 'Les revoir').click();
-	await expect(lignes(page).first()).toContainText('Un matin au marché');
+	await expect(lignes(page).last()).toContainText('Un matin au marché');
 });
 
 test('au clavier, la liste garde sa place et passe à la ligne suivante', async ({ page }) => {
 	await banc(page, { metricool: { ...CONNECTE, a_relier: BEAUCOUP } });
 	await bouton(page, 'Metricool').click();
+	await bouton(page, 'Voir la liste').click();
 	await bouton(page, 'Voir les 20 suivantes').click();
 	const choisir = (texte: string) => lignes(page).filter({ hasText: texte }).getByRole('button', { name: 'Choisir la vidéo' });
 	await choisir('numéro 30').press('Enter');
@@ -99,17 +104,20 @@ test('deux propositions pour la même vidéo ne s’acceptent pas ensemble', asy
 	await expect(bouton(page, "C'est elle")).toHaveCount(2);
 });
 
-test('un an d’anciennes publications se met de côté d’un seul geste', async ({ page }) => {
-	const { demandes } = await banc(page, { metricool: { ...CONNECTE, a_relier: [...BEAUCOUP, PROPOSEE] } });
+test('un an de publications sans vidéo ne demande rien', async ({ page }) => {
+	await banc(page, { metricool: { ...CONNECTE, a_relier: BEAUCOUP } });
+	await expect(bouton(page, 'Metricool')).toBeVisible();
+	await expect(bandeau(page)).toHaveCount(0);
 	await bouton(page, 'Metricool').click();
+	await expect(fenetre(page).getByText("Tu n'as rien à faire.")).toBeVisible();
+	await expect(lignes(page)).toHaveCount(0);
+	await capture(page, 'metricool-sans-video');
+	await bouton(page, 'Voir la liste').click();
 	await expect(lignes(page)).toHaveCount(20);
 	await bouton(page, 'Voir les 20 suivantes').click();
-	await bouton(page, 'Voir les 6 suivantes').click();
-	await expect(lignes(page)).toHaveCount(46);
-	await bouton(page, 'Mettre de côté les 45 autres').click();
-	await expect(lignes(page)).toHaveCount(1);
-	expect(Object.keys(derniersChoix(demandes)!)).toHaveLength(45);
-	await bouton(page, 'Accepter la proposition').click();
+	await bouton(page, 'Voir les 5 suivantes').click();
+	await expect(lignes(page)).toHaveCount(45);
+	await bouton(page, 'Replier').click();
 	await expect(lignes(page)).toHaveCount(0);
 });
 

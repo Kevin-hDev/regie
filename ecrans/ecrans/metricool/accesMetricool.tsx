@@ -6,7 +6,7 @@ import { Bandeau } from '../../composants/Zone.tsx';
 import { REESSAYER } from '../../textes/etats.ts';
 import * as T from '../../textes/metricool.ts';
 import { FeuilleMetricool } from './FeuilleMetricool.tsx';
-import { aReconnecter, useMetricool } from './useMetricool.ts';
+import { aReconnecter, proposees, useMetricool } from './useMetricool.ts';
 
 export function useAccesMetricool({ enIcone }: { enIcone: boolean }) {
 	const metricool = useMetricool();
@@ -15,7 +15,7 @@ export function useAccesMetricool({ enIcone }: { enIcone: boolean }) {
 	const { vu, refus, lire, enLecture } = metricool;
 	// Dans l'exemple, ou sans endroit sûr où garder la connexion : une porte qui ne s'ouvre pas ne se montre pas.
 	if (vu === undefined || !vu.possible) return { bouton: null, bandeau: null, feuille: null, proposer: null };
-	const attend = T.annonce(vu.a_relier.length, vu.pas_parties.length);
+	const attend = T.annonce(proposees(vu).length, vu.pas_parties.length);
 	const regarder = <Bouton onClick={ouvrir}>{T.REGARDER}</Bouton>;
 	return {
 		bouton: enIcone ? <BoutonIcone icone={Cable} nom={T.METRICOOL} onClick={ouvrir} /> : <Bouton icone={Cable} onClick={ouvrir}>{T.METRICOOL}</Bouton>,

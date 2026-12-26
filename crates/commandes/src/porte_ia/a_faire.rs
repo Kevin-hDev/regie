@@ -81,6 +81,8 @@ fn question(q: &Question) -> Value {
 }
 
 pub(super) fn lire(regie: &Regie) -> Result<Value, Erreur> {
+    // Ce qu'une IA vient de déposer dans un dossier y est déjà.
+    regie.relire_seule();
     let Reponse::Videos(videos) = regie.agir(Action::Videos {})? else { return Err(imprevue()) };
     let Reponse::Chiffres(chiffres) = regie.agir(Action::Chiffres {})? else { return Err(imprevue()) };
     let Reponse::Questions(questions) = regie.agir(Action::Questions {})? else { return Err(imprevue()) };
@@ -92,7 +94,8 @@ pub(super) fn lire(regie: &Regie) -> Result<Value, Erreur> {
     // En tête : relu, il règle seul une partie de la suite, comme les sorties à confirmer.
     let vieux = metricool.lu_le.as_deref().is_none_or(|le| depuis(le, maintenant).is_some_and(|age| age.as_secs() >= METRICOOL_RELU_S));
     liste.compter("Metricool à relire", GuideIa::Chiffres, usize::from(metricool.connecte && vieux));
-    liste.compter("Publications de Metricool à relier à leur vidéo", GuideIa::Chiffres, metricool.a_relier.len());
+    // Sans proposition, la vidéo n'est sans doute pas dans Régie : le guide en parle, rien n'attend.
+    liste.compter("Publications de Metricool à relier à leur vidéo", GuideIa::Chiffres, metricool.a_relier.iter().filter(|p| p.video.is_some()).count());
     liste.compter("Publications que Metricool n'a pas pu publier", GuideIa::Chiffres, metricool.pas_parties.len());
     let mut qui = |quoi: &str, guide: GuideIa, garder: &dyn Fn(&VideoVue) -> bool| liste.ajouter(quoi, guide, videos.iter().filter(|v| garder(v)).map(|v| &v.id));
 

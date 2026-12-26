@@ -77,6 +77,15 @@ fn ouvrir(appli: &AppHandle, sans_fenetre: bool) -> Result<(), Erreur> {
     montrer(appli, &regie)
 }
 
+/// L'utilisateur ouvre Régie ou y revient, souvent du Finder : ce qui a bougé dans ses dossiers se voit seul.
+pub(crate) fn relire(appli: &AppHandle) {
+    // Pas de Régie : l'ouverture a échoué, et l'a dit.
+    if let Some(regie) = appli.try_state::<Arc<Regie>>() {
+        let regie = Arc::clone(&regie);
+        tauri::async_runtime::spawn_blocking(move || regie.relire_seule());
+    }
+}
+
 /// La fenêtre, pour la première fois.
 pub(crate) fn montrer(appli: &AppHandle, regie: &Arc<Regie>) -> Result<(), Erreur> {
     regie.chercher_version();

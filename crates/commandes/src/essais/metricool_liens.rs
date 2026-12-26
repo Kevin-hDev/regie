@@ -1,6 +1,7 @@
 //! À quelle vidéo va une publication : ce qui la relie, ce qui la délie, et ce qui reste à demander.
 use super::historique::{basculer, nu};
 use super::metricool_fiches::{billet, dans, il_y_a, instagram, ligne, Table, DEUX, HEURE, JOUR, LEGENDE};
+use super::metricool::Scene;
 use super::*;
 use regie_formats::{CodeErreur, Reseau};
 
@@ -150,4 +151,25 @@ fn elle_n_est_en_ligne_qu_une_fois_partie_partout() {
     assert_ne!(table.scene.banc.fiche(&table.videos[0]).etape, Etape::Publiee);
     table.lire(&[tiktok, billet(2, &il_y_a(HEURE), LEGENDE, &[("instagram", "PUBLISHED", "https://www.instagram.com/reel/AbC/")])]);
     assert_eq!(table.scene.banc.fiche(&table.videos[0]).etape, Etape::Publiee);
+}
+
+/// La vidéo a changé de dossier depuis la dernière relecture, et sa légende a reçu une phrase au moment de la programmer.
+#[test]
+fn une_video_rangee_ailleurs_se_reconnait() {
+    const LONGUE: &str = "Trois astuces pour ranger ton bureau en dix minutes, même le lundi matin.\n\n#rangement #bureau";
+    let scene = Scene::neuve();
+    scene.connecter().unwrap();
+    let banc = &scene.banc;
+    banc.poser("mes vidéos/lac/film.mp4", "lac", 0);
+    banc.poser("mes vidéos/lac/legende.txt", LONGUE, 0);
+    assert_eq!(banc.ajouter("mes vidéos", "dossier").ajoutees, 1);
+    let lac = banc.videos().into_iter().find(|v| v.titre == "lac").unwrap().id;
+    fs::create_dir_all(banc.chemin("mes vidéos/programmées")).unwrap();
+    fs::rename(banc.chemin("mes vidéos/lac"), banc.chemin("mes vidéos/programmées/lac")).unwrap();
+    let le = dans(30 * HEURE);
+    let publiee = LONGUE.replace("\n\n", "\n\nDis-moi en commentaire laquelle tu essaies.\n\n");
+    scene.rendre("publications", json!({ "data": [billet(1, &le, &publiee, &[("tiktok", "PENDING", "")])] }));
+    let lu = scene.lire().unwrap();
+    assert_eq!((lu.videos, lu.metricool.a_relier.len()), (1, 0));
+    assert_eq!(banc.fiche(&lac).sorties[&Reseau::Tiktok].prevue_le, Some(le));
 }

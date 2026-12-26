@@ -18,7 +18,9 @@ fn elle_relit_puis_relie_ce_que_regie_ne_reconnait_pas() {
     let videos = scene.banc.poser_fiches(1);
     let le = date(millis() - 48 * 60 * 60 * 1000);
     let billet = |numero: u64, texte: &str, etat: &str| json!({ "id": numero, "publicationDate": { "dateTime": le.trim_end_matches('Z'), "timezone": "UTC" }, "text": texte, "providers": [{ "network": "tiktok", "status": etat, "publicUrl": "" }], "draft": false });
-    scene.rendre("publications", json!({ "data": [billet(1, "Mes vacances", "PUBLISHED"), billet(2, "Un vieux film", "PUBLISHED"), billet(3, "Celle qui a raté", "ERROR")] }));
+    scene.rendre("publications", json!({ "data": [billet(1, "Mes vacances", "PUBLISHED"), billet(2, "Un vieux film", "PUBLISHED"), billet(4, "Un vieux film", "PUBLISHED"), billet(3, "Celle qui a raté", "ERROR")] }));
+    // Le même texte deux fois sur le même réseau : Régie propose la vidéo aux deux. « Mes vacances » n'est à aucune.
+    scene.banc.ok(json!({ "type": "ecrire_legende", "video": videos[0], "reseau": "tiktok", "texte": "Un vieux film" }));
     let porte = Porte::ouverte(scene.banc);
 
     assert_eq!(combien(&liste(&porte), "Metricool à relire"), Some(1));
@@ -29,7 +31,7 @@ fn elle_relit_puis_relie_ce_que_regie_ne_reconnait_pas() {
 
     let vu = porte.lire(agir("Voir les publications", vec![json!({ "type": "metricool" })]))["actions"][0]["donnees"].clone();
     let numero = |ou: &str, texte: &str| vu[ou].as_array().unwrap().iter().find(|p| p["texte"] == texte).unwrap()["publication"].as_str().unwrap().to_owned();
-    let choix = json!({ (numero("a_relier", "Mes vacances")): videos[0], (numero("a_relier", "Un vieux film")): null, (numero("pas_parties", "Celle qui a raté")): null });
+    let choix = json!({ "2": videos[0], "4": null, (numero("pas_parties", "Celle qui a raté")): null });
     assert_eq!(porte.lire(agir("Relier les publications", vec![json!({ "type": "relier_publications", "choix": choix })]))["faites"], 1);
     let faites = liste(&porte);
     assert_eq!(["à relire", "à relier", "pas pu publier"].map(|quoi| combien(&faites, quoi)), [None; 3]);

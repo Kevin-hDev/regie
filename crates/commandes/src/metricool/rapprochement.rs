@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::time::Duration;
 
 /// Deux textes plus courts se ressemblent par hasard.
-const DEBUT_COMMUN: usize = 40;
+const TEXTE_COMMUN: usize = 40;
 const MEME_MOMENT: Duration = Duration::from_secs(10 * 60);
 
 /// Une vidéo et ses textes, réduits à leurs lettres : les emojis et les retours à la ligne changent d'un service à l'autre.
@@ -55,9 +55,12 @@ fn lettres(texte: &str) -> String {
     plie(texte).chars().filter(|c| c.is_alphanumeric()).collect()
 }
 
+/// Le même texte, ou l'un avec un seul morceau de plus que l'autre : une phrase ajoutée au moment de publier, des mots-clés retirés.
 fn memes(un: &str, autre: &str) -> bool {
     let court = un.len().min(autre.len());
-    court > 0 && (un == autre || (court >= DEBUT_COMMUN && (un.starts_with(autre) || autre.starts_with(un))))
+    let pareils = |a: &mut dyn Iterator<Item = u8>, b: &mut dyn Iterator<Item = u8>| a.zip(b).take_while(|(a, b)| a == b).count();
+    let (debut, fin) = (pareils(&mut un.bytes(), &mut autre.bytes()), pareils(&mut un.bytes().rev(), &mut autre.bytes().rev()));
+    court > 0 && (un == autre || (court >= TEXTE_COMMUN && debut + fin >= court))
 }
 
 fn sorties<'a>(fiche: &'a Fiche, lue: &'a PublicationLue) -> impl Iterator<Item = (Reseau, &'a Sortie, &'a PublicationReseau)> {

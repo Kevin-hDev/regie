@@ -22,12 +22,13 @@ struct Perdu<'f> {
 /// La fiche et le chemin qu'elle a noté, puis le fichier qui y répond.
 type Retrouve<'f, 't> = ((usize, &'f str), &'t Fichier);
 
-/// Un repère ne désigne un fichier que s'il n'y en a qu'un sur le disque, et que personne d'autre ne le réclame.
-fn par_repere<'f, 't>(perdus: &[Perdu<'f>], terrain: &Terrain<'t>, reperes: &mut Reperes, pris: &Noms<'_>) -> HashMap<(usize, &'f str), &'t Fichier> {
+/// Un repère ne désigne un fichier que s'il n'y en a qu'un sur le disque, et que personne d'autre ne le réclame. Une copie dans un
+/// dossier laissé de côté ne compte pas : une vidéo rangée ailleurs perdrait sa fiche, et en recevrait une neuve.
+fn par_repere<'f, 't>(perdus: &[Perdu<'f>], terrain: &Terrain<'t>, reperes: &mut Reperes, pris: &Noms<'_>, ignore: impl Fn(&str) -> bool) -> HashMap<(usize, &'f str), &'t Fichier> {
     let mut reclames: HashMap<&str, Vec<Retrouve<'f, 't>>> = HashMap::new();
     // Tous les fichiers vides se ressemblent, et un repère inconnu ne ressemble à rien.
     for perdu in perdus.iter().filter(|p| p.repere.octets > 0 && !p.repere.bouts.is_empty()) {
-        let pareils: Vec<&'t Fichier> = terrain.de_taille(perdu.repere.octets).iter().copied().filter(|f| reperes.de(f).as_ref() == Some(perdu.repere)).collect();
+        let pareils: Vec<&'t Fichier> = terrain.de_taille(perdu.repere.octets).iter().copied().filter(|f| !ignore(&f.chemin) && reperes.de(f).as_ref() == Some(perdu.repere)).collect();
         if let [seul] = pareils[..] {
             if !pris.contains(&compose(&seul.chemin)) {
                 reclames.entry(&seul.chemin).or_default().push(((perdu.fiche, perdu.chemin), seul));
@@ -81,7 +82,7 @@ fn suivre_les_fabriques(fiche: &mut Fiche, avant: &Fiche, ailleurs: &HashMap<&st
 }
 
 /// Les fiches, dans le même ordre, avec leurs chemins d'aujourd'hui. Un fichier absent reste noté tel quel.
-pub(super) fn suivre(fiches: &[&Fiche], decoupe: Decoupe, terrain: &Terrain<'_>, reperes: &mut Reperes, rendu: &mut Rapproche) -> Vec<Fiche> {
+pub(super) fn suivre(fiches: &[&Fiche], decoupe: Decoupe, terrain: &Terrain<'_>, reperes: &mut Reperes, rendu: &mut Rapproche, ignore: impl Fn(&str) -> bool) -> Vec<Fiche> {
     let mut places: HashMap<&str, Place<'_>> = HashMap::new();
     let mut perdus = Vec::new();
     for (rang, fiche) in fiches.iter().enumerate() {
@@ -98,7 +99,7 @@ pub(super) fn suivre(fiches: &[&Fiche], decoupe: Decoupe, terrain: &Terrain<'_>,
         Place::HorsReleve => Some(compose(chemin)),
         Place::Absente => None,
     }).collect();
-    let retrouves = par_repere(&perdus, terrain, reperes, &pris);
+    let retrouves = par_repere(&perdus, terrain, reperes, &pris, ignore);
     let mut occupes: Noms<'_> = fiches.iter().filter_map(|f| terrain.dossier(&f.dossier)).map(compose).collect();
     let mut absents: HashMap<usize, Vec<&str>> = HashMap::new();
     perdus.iter().for_each(|p| absents.entry(p.fiche).or_default().push(p.chemin));

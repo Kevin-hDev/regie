@@ -9,6 +9,8 @@ import { METRICOOL_RELU_S } from '../../plateforme/contrat/bornes.ts';
 import type { Erreur } from '../../plateforme/contrat/Erreur.ts';
 import type { GenreTravail } from '../../plateforme/contrat/GenreTravail.ts';
 import type { Id } from '../../plateforme/contrat/Id.ts';
+import type { MetricoolVu } from '../../plateforme/contrat/MetricoolVu.ts';
+import type { PublicationVue } from '../../plateforme/contrat/PublicationVue.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
 import * as T from '../../textes/metricool.ts';
 
@@ -66,5 +68,7 @@ export function useMetricool() {
 	return { vu, refus, enLecture, enConnexion, enGeste, lire: () => lire(true), connecter, renoncer, deconnecter, relier, revoir };
 }
 export type LectureMetricool = ReturnType<typeof useMetricool>;
+/** Celles qui attendent une réponse. Les autres n'ont sans doute pas leur vidéo dans Régie : rien à demander. */
+export const proposees = ({ a_relier }: MetricoolVu): PublicationVue[] => a_relier.filter(({ video }) => video !== null);
 /** Refusée ou terminée : relire n'y changerait rien, il faut se connecter à nouveau. */
 export const aReconnecter = (refus: Erreur | null): boolean => refus?.code === 'demande_invalide' || refus?.code === 'introuvable';

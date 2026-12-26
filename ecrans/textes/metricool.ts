@@ -38,7 +38,15 @@ export const annonce = (relier: number, ratees: number): string => {
 };
 export const REGARDER = 'Regarder';
 export const TOUT_EST_RELIE = 'Chaque publication est reliée à sa vidéo.';
-export const RELIER_AIDE = "Dis à quelle vidéo correspond chaque publication. Si la vidéo n'est pas dans Régie, mets la publication de côté : elle ne te sera plus montrée.";
+export const RELIER_AIDE = "Régie croit reconnaître la vidéo, sans en être sûre. Dis-lui si c'est la bonne.";
+/** Une date à venir qui manque au calendrier doit se voir sans ouvrir la liste. */
+export const sansVideo = (lesquelles: PublicationVue[]): string => {
+	const prevues = lesquelles.filter(({ reseaux }) => Object.values(reseaux).some(({ etat }) => etat === 'programmee')).length;
+	return `${publications(lesquelles.length)} sans vidéo${prevues > 0 ? `, dont ${combien(prevues, 'programmée')}` : ''}`;
+};
+export const SANS_VIDEO_AIDE = "Tu n'as rien à faire. La vidéo n'est pas dans Régie, ou elle a déjà sa publication sur ce réseau. Si tu en reconnais une, choisis sa vidéo.";
+export const VOIR_LA_LISTE = 'Voir la liste';
+export const REPLIER = 'Replier';
 export const PAS_PARTIES_AIDE = "Metricool n'a pas pu publier ce qui suit. La raison est dans Metricool, et c'est là-bas que ça se relance.";
 export const SANS_TEXTE = 'Publication sans texte';
 export const quand = ({ le, reseaux }: PublicationVue, maintenant: Instant): string =>
@@ -51,7 +59,6 @@ export const VOIR = 'Voir la publication';
 export const DE_COTE = 'Mettre de côté';
 /** Moins que toutes : deux propositions voulaient la même vidéo, l'utilisateur tranche ligne par ligne. */
 export const accepter = (nombre: number, toutes: number): string => (toutes === 1 ? 'Accepter la proposition' : nombre === toutes ? `Accepter les ${nombre} propositions` : `Accepter les ${nombre} propositions sans doublon`);
-export const toutDeCote = (nombre: number, autres: boolean): string => `Mettre de côté ${nombre > 1 ? `les ${nombre} ${autres ? 'autres' : 'publications'}` : autres ? "l'autre" : 'la publication'}`;
 export const suivantes = (nombre: number): string => (nombre > 1 ? `Voir les ${nombre} suivantes` : 'Voir la suivante');
 export const reliees = (nombre: number): string => combien(nombre, 'publication reliée', 'publications reliées');
 export const misesDeCote = (nombre: number): string => combien(nombre, 'publication mise de côté', 'publications mises de côté');

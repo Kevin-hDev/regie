@@ -80,8 +80,10 @@ pub(crate) fn rapprocher(source: &Source, fiches: &[&Fiche], terrain: &Terrain<'
     let est_un_son = |f: &Fiche| f.pieces.get(&Role::Regarder).is_some_and(|p| genre(Path::new(&p.chemin)) == Genre::Son);
     // Ce que la source était à l'ajout le reste : une vidéo n'écarte pas les podcasts, des vidéos parties n'y font pas entrer les musiques.
     let sons = if fiches.is_empty() { !a_des_videos(terrain.releve) } else { fiches.iter().any(|f| est_un_son(f)) };
-    let mut suivies = suivre(fiches, source.decoupe, terrain, reperes, &mut rendu);
     let ignores: HashSet<_> = source.ignores.iter().map(|i| compose(i)).collect();
+    // Un dossier ignoré l'est avec tout ce qu'il contient.
+    let ignore = |chemin: &str| lignee(&compose(chemin)).any(|c| ignores.contains(c));
+    let mut suivies = suivre(fiches, source.decoupe, terrain, reperes, &mut rendu, ignore);
     let connus = suivies.iter().map(|f| Cow::Owned(compose(&f.dossier).into_owned())).chain(ignores.iter().cloned()).filter(|d| !d.is_empty()).collect();
     let (trouvees, _) = unites(terrain.releve, source.decoupe, sons, &connus);
     match source.decoupe {
@@ -105,8 +107,6 @@ pub(crate) fn rapprocher(source: &Source, fiches: &[&Fiche], terrain: &Terrain<'
             }
         }
     }
-    // Un dossier ignoré l'est avec tout ce qu'il contient.
-    let ignore = |chemin: &str| lignee(&compose(chemin)).any(|c| ignores.contains(c));
     let dossiers: HashSet<_> = suivies.iter().map(|f| compose(&f.dossier)).collect();
     let pris: HashSet<_> = suivies.iter().flat_map(fiches::fichiers).map(compose).collect();
     let deja = |unite: &Unite<'_>| {

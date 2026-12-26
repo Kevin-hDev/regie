@@ -75,6 +75,7 @@ pub fn lancer(sans_fenetre: bool) -> tauri::Result<()> {
                     fermeture.lancer();
                 }
             }
+            WindowEvent::Focused(true) => demarrage::relire(fenetre.app_handle()),
             WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) => depot::recevoir(fenetre.app_handle(), paths.clone()),
             _ => {}
         })

@@ -14,6 +14,7 @@ mod vue;
 
 use crate::coffre::Coffre;
 use crate::erreurs::refus;
+use crate::sources::relire_seule;
 use crate::Regie;
 use autorisation::{terminee, Demande};
 use cles::Cles;
@@ -114,6 +115,8 @@ pub(crate) fn lire(regie: &Regie) -> Result<MetricoolLu, Erreur> {
         let cles = Cles::lire(coffre)?.ok_or_else(terminee)?;
         let mut serveur = Serveur::ouvrir(regie, coffre, suivi, cles)?;
         let lues = lecture::tout(&mut serveur, suivi)?;
+        // Une vidéo rangée ailleurs n'a plus son texte sous la main : elle ne serait pas reconnue.
+        relire_seule(regie);
         // Après cette ligne, l'utilisateur ne peut plus renoncer : la lecture se reporte en entier.
         suivi.continuer()?;
         ranger(regie, Some(lues), BTreeMap::new())

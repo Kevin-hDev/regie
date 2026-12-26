@@ -2,7 +2,7 @@
 //! remettent en face sous le verrou, d'après leur état du moment.
 use super::ajouter::RIEN;
 use super::rapprocher::{rapprocher, Rapproche};
-use super::releve::{relever_source, Releve};
+use super::releve::{relever_source, Releve, Trace};
 use super::reperes::Reperes;
 use super::terrain::Terrain;
 use super::lieux;
@@ -41,9 +41,20 @@ impl Lue {
     fn rapprocher(&mut self, source: &Source, fiches: &[&Fiche], places: usize) -> Rapproche {
         rapprocher(source, fiches, &Terrain::new(&self.racine, &self.releve), &mut self.reperes, places)
     }
+
+    /// Un film en train de se fabriquer, ou une copie en route dont la vidéo d'origine n'a pas encore été reconnue.
+    fn s_ecrit(&self, fiche: &Fiche) -> bool {
+        let sien = |chemin: &str| self.releve.fichiers.iter().find(|f| f.chemin == chemin);
+        fiche.pieces.values().filter_map(|p| sien(&p.chemin)).any(|f| Trace { octets: f.octets, modifie: f.modifie }.fraiche())
+    }
 }
 
 pub(crate) fn relire(regie: &Regie) -> Result<Bilan, Erreur> {
+    tout(regie, false)
+}
+
+/// `seule` : personne ne l'a demandée (`relire_seule.rs`).
+pub(super) fn tout(regie: &Regie, seule: bool) -> Result<Bilan, Erreur> {
     let donnees = &regie.lieux.donnees;
     let a_lire: Vec<(Source, Option<PathBuf>, Vec<Fiche>)> = {
         let mut etat = regie.etat()?;
@@ -68,7 +79,7 @@ pub(crate) fn relire(regie: &Regie) -> Result<Bilan, Erreur> {
         }
     }
     regie.medias.reprendre();
-    let bilan = ranger(regie, &mut lues)?;
+    let bilan = ranger(regie, &mut lues, seule)?;
     refusee.map_or(Ok(Bilan { sources_absentes: absentes, ..bilan }), Err)
 }
 
@@ -87,22 +98,22 @@ pub(crate) fn retrouver(regie: &Regie, source: &Id, lieu: &str) -> Result<Bilan,
         return Err(refus(CodeErreur::DemandeInvalide, "Aucune des vidéos suivies n'est dans ce dossier. Choisis celui où elles sont maintenant."));
     }
     lieux::noter(&mut *regie.etat()?, donnees, source, &lue.racine)?;
-    let bilan = ranger(regie, &mut [lue])?;
+    let bilan = ranger(regie, &mut [lue], false)?;
     regie.etat()?.annonces.push(Evenement::Atelier);
     Ok(bilan)
 }
 
-fn ranger(regie: &Regie, lues: &mut [Lue]) -> Result<Bilan, Erreur> {
+fn ranger(regie: &Regie, lues: &mut [Lue], seule: bool) -> Result<Bilan, Erreur> {
     let mut essai = 1;
     loop {
-        match ranger_une_fois(regie, lues, essai > 1) {
+        match ranger_une_fois(regie, lues, seule, essai > 1) {
             Err(e) if e.code == CodeErreur::ChangeAilleurs && essai < ESSAIS => essai += 1,
             fini => return fini,
         }
     }
 }
 
-fn ranger_une_fois(regie: &Regie, lues: &mut [Lue], relire_avant: bool) -> Result<Bilan, Erreur> {
+fn ranger_une_fois(regie: &Regie, lues: &mut [Lue], seule: bool, relire_avant: bool) -> Result<Bilan, Erreur> {
     let donnees = &regie.lieux.donnees;
     let mut etat = regie.etat()?;
     let sources = etat.sources();
@@ -117,7 +128,10 @@ fn ranger_une_fois(regie: &Regie, lues: &mut [Lue], relire_avant: bool) -> Resul
         // Retirée ou déplacée pendant le relevé : ce qu'on y a vu ne vaut plus.
         let source = atelier.fiche.sources.iter().find(|s| s.id == lue.source).filter(|s| sources.racine(&s.id).is_ok_and(|r| r == lue.racine));
         let Some(source) = source else { continue };
-        let trouve = lue.rapprocher(source, &fiches_de(atelier, &lue.source), places);
+        let mut trouve = lue.rapprocher(source, &fiches_de(atelier, &lue.source), places);
+        if seule {
+            trouve.nouvelles.retain(|fiche| !lue.s_ecrit(fiche));
+        }
         places -= trouve.nouvelles.len();
         bilan.ajoutees += trouve.nouvelles.len() as u32;
         bilan.retrouvees += trouve.retrouvees;
@@ -127,9 +141,16 @@ fn ranger_une_fois(regie: &Regie, lues: &mut [Lue], relire_avant: bool) -> Resul
     }
     let en_changements = |fiches: Vec<Fiche>| fiches.into_iter().map(|f| Changement::Fiche(f.id.clone(), Some(Box::new(f))));
     let discrets: Vec<Changement> = en_changements(discrets).collect();
-    if visibles.is_empty() {
-        if !discrets.is_empty() {
-            noter_reperes(atelier, discrets)?;
+    // Annulée, une vidéo que personne n'a demandée reviendrait à la relecture suivante : elle se retire, elle ne s'annule pas.
+    if visibles.is_empty() || seule {
+        let a_dire = !visibles.is_empty();
+        let changees: Vec<Changement> = en_changements(visibles).chain(discrets).collect();
+        if !changees.is_empty() {
+            noter_reperes(atelier, changees)?;
+        }
+        // L'annonce du début a pu partir avec une autre demande, avant ce changement.
+        if a_dire {
+            etat.annonces.push(Evenement::Atelier);
         }
         return Ok(bilan);
     }

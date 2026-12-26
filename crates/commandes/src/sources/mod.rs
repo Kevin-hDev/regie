@@ -15,6 +15,7 @@ mod rangement;
 mod rapprocher;
 mod releve;
 mod relire;
+mod relire_seule;
 mod reperes;
 mod terrain;
 
@@ -28,6 +29,7 @@ pub(crate) use nuage::dans_le_nuage;
 pub(crate) use rapprocher::a_regarder;
 pub(crate) use releve::{relatif, relever, Fichier, Trace, ENTREES_MAX, NIVEAUX_MAX};
 pub(crate) use relire::{relire, retrouver};
+pub(crate) use relire_seule::{relire_seule, Relecture};
 
 #[cfg(test)]
 pub(crate) use releve::PENDANT;

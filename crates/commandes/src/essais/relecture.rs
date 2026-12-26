@@ -55,6 +55,26 @@ fn renomme_deplace_ou_accentue_autrement_un_fichier_est_retrouve_sans_doublon() 
     assert_eq!(banc.historique(), ["Dossier de vidéos ajouté"]);
 }
 
+/// Rangée ailleurs pendant que sa copie dort dans un dossier laissé de côté : la copie ne compte pas.
+#[test]
+fn deplacee_elle_garde_sa_fiche_malgre_une_copie_dans_un_dossier_ignore() {
+    let banc = trois_videos();
+    let ville = banc.fiches()["ville"].id.clone();
+    banc.ok(json!({ "type": "retirer_videos", "videos": [ville] }));
+    for nom in ["film.mp4", "script.txt"] {
+        banc.poser(&format!("s/ville/{nom}"), fs::read(banc.chemin(&format!("s/lac/{nom}"))).unwrap(), 0);
+    }
+    let avant = banc.fiches()["lac"].id.clone();
+    deplacer(&banc, "s/lac", "s/2-programmées/lac");
+    let bilan = relire_puis_rien(&banc);
+    assert_eq!((bilan.ajoutees, bilan.retrouvees, bilan.introuvables), (0, 2, 0));
+    let apres = &banc.fiches()["lac"];
+    assert_eq!((&apres.id, chemin_de(apres, Role::Regarder)), (&avant, Some("2-programmées/lac/film.mp4")));
+    // Partie dans le dossier laissé de côté, elle n'y est pas suivie.
+    fs::remove_dir_all(banc.chemin("s/2-programmées")).unwrap();
+    assert_eq!(banc.relire().introuvables, 2);
+}
+
 /// Trouvée seule, elle n'a que cette action à elle : revenir au tout début de son histoire la laisse dans Régie.
 #[test]
 fn revenir_au_debut_ne_retire_pas_une_video_trouvee() {
