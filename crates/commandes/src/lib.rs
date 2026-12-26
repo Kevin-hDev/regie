@@ -166,6 +166,11 @@ impl Regie {
         porte_ia::reprendre(self);
     }
 
+    /// Une IA est passée il y a moins de `repos`, ou un travail continue. Porte fermée : non.
+    pub fn sert_une_ia(&self, repos: Duration) -> bool {
+        porte_ia::sert(self, repos) || (porte_ia::sert(self, Duration::MAX) && self.travaux.en_cours())
+    }
+
     /// Une fois au lancement : demande à GitHub la dernière version, si l'utilisateur le veut et pas plus d'une fois par jour.
     pub fn chercher_version(self: &Arc<Self>) {
         versions::chercher(self);

@@ -17,6 +17,8 @@ regie-commandes.workspace = true
 regie-formats.workspace = true
 regie-ia.workspace = true
 regie-medias.workspace = true
+# La même que Tauri : le même dossier de données, sans démarrer de fenêtre.
+dirs = "=6.0.0"
 tauri.workspace = true
 tauri-plugin-dialog.workspace = true
 tauri-plugin-opener.workspace = true

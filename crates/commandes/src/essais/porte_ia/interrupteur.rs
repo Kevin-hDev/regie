@@ -1,5 +1,6 @@
 //! L'interrupteur, `porte.json`, le lancement et la fermeture.
 use super::*;
+use std::time::Duration;
 use std::time::Instant;
 
 /// Un autre essai peut reprendre le port un instant ; notre porte, restée ouverte, répondrait toujours.
@@ -134,4 +135,20 @@ fn coupee_pendant_une_demande_elle_la_finit_puis_se_ferme() {
         assert!(TcpStream::connect(("127.0.0.1", adresse.port)).is_err() && !porte.fichier().exists());
         assert_eq!(demande.join().unwrap().unwrap().unwrap()["fait"], true, "ce qui est écrit se dit");
     });
+}
+
+/// Réveillée sans fenêtre, Régie se rendort d'après cette réponse.
+#[test]
+fn regie_sert_une_ia_tant_que_la_porte_est_ouverte_et_qu_on_y_passe() {
+    let (heure, rien) = (Duration::from_secs(3600), Duration::ZERO);
+    let porte = Porte::lancer(Banc::pret());
+    assert!(!porte.regie.sert_une_ia(heure), "porte fermée");
+    porte.basculer(true);
+    assert!(porte.regie.sert_une_ia(heure));
+    std::thread::sleep(Duration::from_millis(50));
+    assert!(!porte.regie.sert_une_ia(Duration::from_millis(40)));
+    porte.lire(json!({ "type": "lire_idees" }));
+    assert!(porte.regie.sert_une_ia(Duration::from_secs(5)) && !porte.regie.sert_une_ia(rien));
+    porte.basculer(false);
+    assert!(!porte.regie.sert_une_ia(heure));
 }

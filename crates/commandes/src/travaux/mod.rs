@@ -38,6 +38,10 @@ impl Travaux {
         self.registre().places.iter().map(|p| p.travail.clone()).collect()
     }
 
+    pub(crate) fn en_cours(&self) -> bool {
+        self.liste().iter().any(|t| matches!(t.etat, EtatTravail::EnAttente | EtatTravail::EnCours { .. }))
+    }
+
     /// De quoi refuser un lot entier avant d'en lancer le premier.
     pub(crate) fn place_pour(&self, nombre: usize) -> Result<(), Erreur> {
         self.registre().verifier(nombre)

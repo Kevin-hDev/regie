@@ -9,7 +9,7 @@ fn main() {
     let mut arguments = std::env::args_os().skip(1);
     let fini = match arguments.next() {
         Some(option) if option == "--ia" => brancher(arguments.next()),
-        _ => regie_appli::lancer().map_err(|cause| format!("Régie ne s'est pas lancée : {cause}")),
+        autre => regie_appli::lancer(autre.is_some_and(|option| option == regie_ia::SANS_FENETRE)).map_err(|cause| format!("Régie ne s'est pas lancée : {cause}")),
     };
     if let Err(cause) = fini {
         eprintln!("{cause}");
@@ -17,8 +17,12 @@ fn main() {
     }
 }
 
-/// Lancée par une IA : ni fenêtre ni atelier, seulement un relais vers la Régie que l'utilisateur a ouverte.
+/// Lancée par une IA : ni fenêtre ni atelier, seulement un relais vers Régie, réveillée si elle est fermée.
 fn brancher(porte: Option<OsString>) -> Result<(), String> {
     let porte = porte.ok_or("--ia attend le chemin de porte.json : copie la commande que donne Régie.")?;
-    regie_ia::servir(stdin().lock(), stdout().lock(), Path::new(&porte)).map_err(|panne| format!("Le branchement s'est arrêté : {panne}"))
+    let porte = Path::new(&porte);
+    // La Régie qu'on réveillerait n'ouvre que sa propre porte : celle d'un autre dossier resterait fermée.
+    let la_sienne = porte.parent().is_some_and(|dossier| regie_appli::donnees().is_some_and(|sien| sien == dossier));
+    let programme = std::env::current_exe().ok().filter(|_| la_sienne);
+    regie_ia::servir(stdin().lock(), stdout().lock(), porte, programme.as_deref()).map_err(|panne| format!("Le branchement s'est arrêté : {panne}"))
 }

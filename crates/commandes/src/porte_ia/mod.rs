@@ -18,7 +18,7 @@ use ecoute::Ecoute;
 use regie_formats::{AdressePorte, Branchement, Erreur, Evenement, PorteIaVue, ReglagesOrdinateur, VERSION_PORTE_IA};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 const NOM: &str = "porte.json";
 const SANS_PROGRAMME: &str = "Régie ne retrouve pas son propre programme. Relance-la, puis rouvre la porte.";
@@ -38,6 +38,8 @@ pub(crate) struct PorteIa {
     /// Pris avant `etat`, jamais après. Le fil de l'écoute ne le prend pas : fermer la porte l'attend.
     place: Mutex<Place>,
     derniere_le: Mutex<Option<String>>,
+    /// La même, sur l'horloge qui ne recule pas ; d'abord, l'ouverture de la porte.
+    passage: Mutex<Option<Instant>>,
 }
 
 fn prendre<T>(verrou: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -80,6 +82,11 @@ pub(crate) fn reprendre(regie: &Arc<Regie>) {
     aligner(regie);
 }
 
+/// La porte est ouverte, et une IA est passée il y a moins de `repos`.
+pub(crate) fn sert(regie: &Regie, repos: Duration) -> bool {
+    prendre(&regie.porte_ia.place).ouverte.is_some() && prendre(&regie.porte_ia.passage).is_some_and(|passage| passage.elapsed() < repos)
+}
+
 /// Régie se ferme.
 pub(crate) fn fermer(regie: &Regie, echeance: Instant) {
     condamner(regie, &mut prendre(&regie.porte_ia.place), echeance);
@@ -96,7 +103,10 @@ fn aligner(regie: &Regie) {
     }
     if place.ouverte.is_none() {
         match installer(regie) {
-            Ok(ouverte) => place.ouverte = Some(ouverte),
+            Ok(ouverte) => {
+                place.ouverte = Some(ouverte);
+                *prendre(&regie.porte_ia.passage) = Some(Instant::now());
+            }
             Err(phrase) => {
                 noter(regie, "porte_ia_empechee", None);
                 place.empechee = Some(phrase);

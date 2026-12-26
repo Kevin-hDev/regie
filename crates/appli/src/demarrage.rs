@@ -1,13 +1,19 @@
 //! Ouvrir Régie avant de montrer la fenêtre. Une panne montre un message, jamais une fenêtre blanche.
 use crate::fermeture::{Fermeture, DELAI};
+use crate::sommeil::{self, SansFenetre};
 use regie_commandes::{Lieux, Programmes, Regie};
 use regie_formats::{CodeErreur, Erreur};
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
-pub(crate) fn preparer(appli: &AppHandle) {
-    if let Err(erreur) = ouvrir(appli) {
+pub(crate) fn preparer(appli: &AppHandle, sans_fenetre: bool) {
+    if let Err(erreur) = ouvrir(appli, sans_fenetre) {
+        // Personne n'est devant : c'est l'IA qui le dira.
+        if sans_fenetre {
+            eprintln!("Régie ne s'est pas réveillée : {}", erreur.message);
+            return appli.exit(1);
+        }
         let sortie = appli.clone();
         dire(appli, &erreur.message, move || sortie.exit(1));
     }
@@ -24,6 +30,7 @@ pub(crate) fn ramener(appli: &AppHandle) {
     if appli.try_state::<Fermeture>().is_none_or(|fermeture| fermeture.lancee()) {
         return;
     }
+    sommeil::finir(appli);
     if let Err(cause) = fenetre.unminimize().and_then(|()| fenetre.show()).and_then(|()| fenetre.set_focus()) {
         eprintln!("fenêtre non ramenée : {cause}");
     }
@@ -33,7 +40,7 @@ fn panne(message: &str) -> Erreur {
     Erreur::new(CodeErreur::Disque, message)
 }
 
-fn ouvrir(appli: &AppHandle) -> Result<(), Erreur> {
+fn ouvrir(appli: &AppHandle, sans_fenetre: bool) -> Result<(), Erreur> {
     let sans_dossier = || panne("Régie ne trouve pas où ranger ses réglages. Vérifie ton compte d'utilisateur, puis relance l'appli.");
     let chemins = appli.path();
     let lieux = Lieux {
@@ -60,9 +67,18 @@ fn ouvrir(appli: &AppHandle) -> Result<(), Erreur> {
         .map_err(|_| panne("L'ordinateur n'a plus de quoi lancer Régie. Ferme quelques applis, puis recommence."))?;
     // Une fois la fermeture prête : elle seule referme cette porte.
     regie.reprendre_porte_ia();
-    regie.chercher_version();
-    appli.manage(regie);
+    appli.manage(regie.clone());
     appli.manage(fermeture);
+    appli.manage(SansFenetre::new(sans_fenetre));
+    if sans_fenetre {
+        return sommeil::veiller(appli, regie).map_err(|_| panne("L'ordinateur n'a plus de quoi lancer Régie. Ferme quelques applis, puis recommence."));
+    }
+    montrer(appli, &regie)
+}
+
+/// La fenêtre, pour la première fois.
+pub(crate) fn montrer(appli: &AppHandle, regie: &Arc<Regie>) -> Result<(), Erreur> {
+    regie.chercher_version();
     let montree = appli.get_webview_window("main").map(|f| {
         // Les écrans dessinent la barre du haut et ses trois boutons (BoutonsFenetre.tsx).
         #[cfg(windows)]

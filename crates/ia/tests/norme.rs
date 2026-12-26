@@ -12,7 +12,7 @@ const VERSION: &str = "io.modelcontextprotocol/protocolVersion";
 
 fn parler(porte: &Path, entree: &[u8]) -> Vec<Value> {
     let mut sortie = Vec::new();
-    regie_ia::servir(entree, &mut sortie, porte).unwrap();
+    regie_ia::servir(entree, &mut sortie, porte, None).unwrap();
     String::from_utf8(sortie).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect()
 }
 
@@ -134,15 +134,15 @@ fn regie_fermee_muette_ou_bavarde_se_dit_dans_un_resultat() {
         texte
     };
     let porte = dossier.path().join("porte.json");
-    assert!(phrase(&porte).starts_with("Régie est fermée. Ouvre-la, puis redemande."));
+    assert!(phrase(&porte).starts_with("Régie ne répond pas."));
     std::fs::write(&porte, "{\"vers").unwrap();
-    assert!(phrase(&porte).starts_with("Régie est fermée."));
+    assert!(phrase(&porte).starts_with("Régie ne répond pas."));
     std::fs::write(&porte, json!({ "version": 1, "port": 1, "jeton": "j" }).to_string()).unwrap();
     assert!(phrase(&porte).contains("version"));
     // Un port que plus personne n'écoute.
     let libre = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     std::fs::write(&porte, json!({ "version": 2, "port": libre, "jeton": "j" }).to_string()).unwrap();
-    assert!(phrase(&porte).starts_with("Régie est fermée."));
+    assert!(phrase(&porte).starts_with("Régie ne répond pas."));
 
     let (porte, fil) = fausse_regie(&dossier, vec![Vec::new(), b"{\"donnees\":{}}".to_vec(), vec![b'a'; 2 * IA_LIGNE_OCTETS], b"bonjour\n".to_vec()]);
     assert!(phrase(&porte).contains("Relis"), "coupée sans un mot");
@@ -150,7 +150,42 @@ fn regie_fermee_muette_ou_bavarde_se_dit_dans_un_resultat() {
     assert!(phrase(&porte).contains("Relis"), "sans fin");
     assert!(phrase(&porte).contains("ne sait pas lire"));
     fil.join().unwrap();
-    std::fs::write(&porte, json!({ "version": 2, "port": libre, "jeton": "j".repeat(300) }).to_string()).unwrap();
+    let ouverte = TcpListener::bind("127.0.0.1:0").unwrap();
+    std::fs::write(&porte, json!({ "version": 2, "port": ouverte.local_addr().unwrap().port(), "jeton": "j".repeat(300) }).to_string()).unwrap();
     let longue = appel("ecrire_script", json!({ "video": "a", "contenu": "x".repeat(IA_LIGNE_OCTETS - 200) }));
     assert!(parler(&porte, format!("{longue}\n").as_bytes())[0]["result"]["content"][0]["text"].as_str().unwrap().contains("trop longue"));
+}
+
+/// `true` tient lieu de Régie : il part aussitôt, comme celle qui en trouve une autre déjà ouverte.
+#[cfg(unix)]
+#[test]
+fn regie_fermee_se_reveille_et_repond_ou_dit_que_sa_porte_l_est() {
+    let dossier = tempfile::tempdir().unwrap();
+    let porte = dossier.path().join("porte.json");
+    let demander = || {
+        let mut sortie = Vec::new();
+        let ligne = format!("{}\n", appel("lire_idees", json!({})));
+        let debut = std::time::Instant::now();
+        regie_ia::servir(ligne.as_bytes(), &mut sortie, &porte, Some(Path::new("/usr/bin/true"))).unwrap();
+        (serde_json::from_slice::<Value>(&sortie).unwrap()["result"].take(), debut.elapsed())
+    };
+    let (refus, attente) = demander();
+    assert_eq!(refus["isError"], true);
+    assert!(refus["content"][0]["text"].as_str().unwrap().contains("Connecter une IA"));
+    assert!(attente.as_secs() < 10, "{attente:?}");
+
+    // Celle qui s'ouvrait déjà finit de s'ouvrir.
+    let (chemin, ecoute) = (porte.clone(), TcpListener::bind("127.0.0.1:0").unwrap());
+    let ouverture = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(600));
+        std::fs::write(&chemin, json!({ "version": 2, "port": ecoute.local_addr().unwrap().port(), "jeton": "j" }).to_string()).unwrap();
+        let (flux, _) = ecoute.accept().unwrap();
+        let mut lue = String::new();
+        BufReader::new(&flux).read_line(&mut lue).unwrap();
+        writeln!(&flux, "{}", json!({ "donnees": ["une idée"] })).unwrap();
+    });
+    let (rendu, _) = demander();
+    ouverture.join().unwrap();
+    assert_ne!(rendu["isError"], true, "{rendu}");
+    assert!(rendu["content"][0]["text"].as_str().unwrap().contains("une idée"));
 }

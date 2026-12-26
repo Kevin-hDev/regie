@@ -1,4 +1,5 @@
-//! Une demande portée à Régie ouverte. `porte.json` est relu à chaque fois : Régie peut se fermer et se rouvrir sans que l'IA relance rien.
+//! Une demande portée à Régie. `porte.json` est relu à chaque fois : Régie peut se fermer et se rouvrir sans que l'IA relance rien.
+use crate::reveil::reveiller;
 use regie_formats::bornes::IA_LIGNE_OCTETS;
 use regie_formats::{AdressePorte, LettreIa, RetourIa, VERSION_PORTE_IA};
 use serde_json::Value;
@@ -8,7 +9,7 @@ use std::net::{Ipv4Addr, TcpStream};
 use std::path::Path;
 use std::time::Duration;
 
-const FERMEE: &str = "Régie est fermée. Ouvre-la, puis redemande. Si elle est ouverte, sa porte des IA est fermée : elle s'ouvre dans ses réglages.";
+const FERMEE: &str = "Régie ne répond pas. Le plus souvent, sa porte des IA est fermée : l'utilisateur l'ouvre dans ses réglages, « Connecter une IA ».";
 const AUTRE_VERSION: &str = "Régie a changé de version depuis que cette IA l'a lancée. Relance l'IA, puis redemande.";
 const TROP_LONGUE: &str = "Cette demande est trop longue : un million de signes au plus.";
 /// La demande est peut-être passée : une écriture refaite les yeux fermés serait faite deux fois.
@@ -20,22 +21,32 @@ const CONNEXION: Duration = Duration::from_secs(2);
 /// Une réponse arrive d'un coup, une fois prête : la plus lente relit tout un grand dossier.
 const REPONSE: Duration = Duration::from_secs(60);
 
-pub(crate) fn demander(porte: &Path, demande: Value) -> Result<Value, String> {
-    let adresse = adresse(porte).map_err(|_| FERMEE)?;
-    if adresse.version != VERSION_PORTE_IA {
-        return Err(AUTRE_VERSION.into());
-    }
-    let mut ligne = serde_json::to_vec(&LettreIa { version: VERSION_PORTE_IA, jeton: adresse.jeton, demande }).map_err(|_| ILLISIBLE)?;
+pub(crate) fn demander(porte: &Path, programme: Option<&Path>, demande: Value) -> Result<Value, String> {
+    let ouverte = || match joindre(porte) {
+        Err(FERMEE) => None,
+        vue => Some(vue),
+    };
+    let (jeton, flux) = ouverte().or_else(|| reveiller(programme?, ouverte)).unwrap_or(Err(FERMEE))?;
+    let mut ligne = serde_json::to_vec(&LettreIa { version: VERSION_PORTE_IA, jeton, demande }).map_err(|_| ILLISIBLE)?;
     if ligne.len() > IA_LIGNE_OCTETS {
         return Err(TROP_LONGUE.into());
     }
     ligne.push(b'\n');
-    let flux = TcpStream::connect_timeout(&(Ipv4Addr::LOCALHOST, adresse.port).into(), CONNEXION).map_err(|_| FERMEE)?;
     let recu = echanger(flux, &ligne).map_err(|_| SANS_REPONSE)?;
     match serde_json::from_slice(&recu).map_err(|_| ILLISIBLE)? {
         RetourIa::Donnees(donnees) => Ok(donnees),
         RetourIa::Refus(refus) => Err(refus),
     }
+}
+
+/// Le jeton, et Régie au bout du fil.
+fn joindre(porte: &Path) -> Result<(String, TcpStream), &'static str> {
+    let adresse = adresse(porte).map_err(|_| FERMEE)?;
+    if adresse.version != VERSION_PORTE_IA {
+        return Err(AUTRE_VERSION);
+    }
+    let flux = TcpStream::connect_timeout(&(Ipv4Addr::LOCALHOST, adresse.port).into(), CONNEXION).map_err(|_| FERMEE)?;
+    Ok((adresse.jeton, flux))
 }
 
 /// Absente, abîmée ou à moitié écrite, elle dit la même chose : personne derrière.

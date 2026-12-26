@@ -9,6 +9,7 @@ use crate::Regie;
 use regie_formats::bornes::IA_LIGNE_OCTETS;
 use regie_formats::{CodeErreur, DemandeIa, Erreur, Evenement, LettreIa, RetourIa, VERSION_PORTE_IA};
 use serde_json::Value;
+use std::time::Instant;
 
 const AUTRE_VERSION: &str = "Cette IA est branchée à une autre version de Régie. Relance-la, puis recommence.";
 const PAS_COMPRISE: &str = "Régie ne comprend pas cette demande : un champ manque, est de trop, ou n'a pas la bonne forme. Relis la description de l'outil.";
@@ -21,6 +22,7 @@ pub(super) fn repondre(regie: &Regie, attendue: &str, ligne: &[u8]) -> Option<Ve
         return None;
     }
     *prendre(&regie.porte_ia.derniere_le) = Some(maintenant());
+    *prendre(&regie.porte_ia.passage) = Some(Instant::now());
     regie.annonces.dire(Evenement::PorteIa);
     let resultat = if lettre.version == VERSION_PORTE_IA { servir(regie, lettre.demande) } else { Err(refus(CodeErreur::DemandeInvalide, AUTRE_VERSION)) };
     let retour = resultat.map_or_else(|refus| RetourIa::Refus(refus.message), RetourIa::Donnees);

@@ -79,7 +79,7 @@ fn une_ia_se_branche_lit_ecrit_et_survit_a_un_redemarrage_de_regie() {
     regie.fermer();
     drop(regie);
     let (rate, phrase) = ia.outil("lire_idees", json!({}));
-    assert!(rate && phrase.starts_with("Régie est fermée."), "{phrase}");
+    assert!(rate && phrase.starts_with("Régie ne répond pas."), "{phrase}");
     let regie = ouvrir(dossier.path());
     let (rate, lues) = ia.outil("lire_idees", json!({}));
     assert!(!rate && lues.contains("Le lac en hiver"), "sans relancer l'IA : {lues}");
