@@ -8,7 +8,7 @@ export const ELLE_PEUT = 'Elle peut';
 export const PEUT = [
 	'Lire tes vidéos : ce qui leur manque, leurs textes, leurs paroles, tes retours et leurs chiffres',
 	'Lire tes idées et tes erreurs à ne plus refaire, et chercher dans ta bibliothèque',
-	'Créer une vidéo et changer son étape',
+	"Créer une vidéo, et changer l'étape de celles qui ne sont pas encore en ligne",
 	"Savoir où est le dossier d'une vidéo, pour y ranger ce qu'elle fabrique",
 	'Répondre à un retour et le passer à fait',
 	'Écrire un script, une légende ou une idée',

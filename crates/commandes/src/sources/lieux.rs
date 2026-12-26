@@ -2,6 +2,7 @@
 use crate::atelier::{creer, est, est_un_atelier, Atelier, MES_VIDEOS};
 use crate::erreurs::{disque, refus};
 use crate::etat::Etat;
+use crate::historique::{inscrire, Changement, Entree};
 use crate::horloge::nouvel_id;
 use crate::reglages::ecrire_reglages;
 use regie_formats::bornes::SOURCES_MAX;
@@ -90,8 +91,16 @@ pub(crate) fn dossier_de_l_atelier(lieu: &Path, nom: &str) -> Result<PathBuf, Er
     dunce::canonicalize(creer(lieu, nom)?).map_err(disque)
 }
 
-/// La source de « Mes vidéos » ; `false` si elle n'existe pas encore.
-pub(super) fn source_de_l_atelier(etat: &mut Etat, donnees: &Path, dossier: &Path) -> Result<(Source, bool), Erreur> {
+/// Dans « Mes vidéos », chaque vidéo a son dossier : c'est ainsi que Régie les y range, quoi qu'il contienne aujourd'hui.
+pub(super) fn decoupe_imposee(etat: &mut Etat, donnees: &Path, racine: &Path) -> Option<Decoupe> {
+    let la = etat.atelier(donnees).ok()?.lieu();
+    let nom = racine.file_name()?.to_string_lossy();
+    (racine.parent() == Some(la) && est(&nom, MES_VIDEOS)).then_some(Decoupe::Dossier)
+}
+
+/// La source de « Mes vidéos », à son emplacement. Neuve, elle s'inscrit à part de ce qu'on va y mettre : dans la même action,
+/// la vidéo suivante empêcherait d'annuler la première.
+pub(super) fn source_de_l_atelier(etat: &mut Etat, donnees: &Path, dossier: &Path) -> Result<Source, Erreur> {
     let emplacements = etat.reglages.emplacements().clone();
     let atelier = etat.atelier(donnees)?;
     let ici = |s: &&Source| emplacements.get(&s.id).and_then(|l| dunce::canonicalize(Path::new(l)).ok()).is_some_and(|l| l == dossier);
@@ -103,8 +112,15 @@ pub(super) fn source_de_l_atelier(etat: &mut Etat, donnees: &Path, dossier: &Pat
     };
     let connue = atelier.fiche.sources.iter().find(ici).or_else(|| atelier.fiche.sources.iter().find(venue_d_ailleurs)).cloned();
     if let Some(source) = connue {
-        return Ok((source, true));
+        noter(etat, donnees, &source.id, dossier)?;
+        return Ok(source);
     }
     place_pour_une_source(atelier)?;
-    Ok((Source { id: nouvel_id(), nom: MES_VIDEOS.into(), decoupe: Decoupe::Dossier, ignores: Vec::new() }, false))
+    let source = Source { id: nouvel_id(), nom: MES_VIDEOS.into(), decoupe: Decoupe::Dossier, ignores: Vec::new() };
+    noter(etat, donnees, &source.id, dossier)?;
+    let atelier = etat.atelier(donnees)?;
+    let mut voulu = atelier.fiche.clone();
+    voulu.sources.push(source.clone());
+    inscrire(atelier, Entree::nouvelle(format!("Dossier « {MES_VIDEOS} » ajouté"), None, Vec::new()), vec![Changement::Atelier(Box::new(voulu))])?;
+    Ok(source)
 }

@@ -35,7 +35,7 @@ fn ce_qu_on_depose_devient_des_videos_sans_rien_ecraser() {
     let sources = banc.sources();
     assert_eq!((sources.len(), sources[0].nom.as_str(), sources[0].decoupe), (1, "Mes vidéos", Decoupe::Dossier));
     assert_eq!((banc.relire().ajoutees, banc.videos().len()), (0, 2));
-    assert_eq!(banc.historique(), ["Vidéo copiée", "Vidéo copiée"]);
+    assert_eq!(banc.historique(), ["Vidéo copiée", "Vidéo copiée", "Dossier « Mes vidéos » ajouté"]);
     let travaux = banc.travaux();
     assert!(travaux.len() == 2 && travaux.iter().all(|t| t.genre == GenreTravail::Copie && t.etat == EtatTravail::Fini { adresse: None }));
 }

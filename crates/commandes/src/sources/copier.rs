@@ -3,7 +3,7 @@
 use super::ajouter::{trop_de_videos, RIEN};
 use super::dossier_video::DossierVideo;
 use super::dupliquer::{departs, dupliquer, nommer, Depart, Posees};
-use super::lieux::{dossier_de_l_atelier, noter, source_de_l_atelier};
+use super::lieux::{dossier_de_l_atelier, source_de_l_atelier};
 use super::proposition::Unite;
 use super::rapprocher::nouvelle;
 use super::releve::Fichier;
@@ -59,14 +59,13 @@ fn ranger(regie: &Regie, racine: &Path, dossier: &Path, departs: &[Depart], pose
         return Err(refus(CodeErreur::ChangeAilleurs, "Tu as changé de dossier de Régie pendant la copie. Dépose à nouveau tes fichiers."));
     }
     verifier_la_place(atelier.fiches.par_id.len(), departs.len())?;
-    let (source, connue) = source_de_l_atelier(&mut etat, donnees, dossier)?;
-    noter(&mut etat, donnees, &source.id, dossier)?;
+    let source = source_de_l_atelier(&mut etat, donnees, dossier)?;
     let atelier = etat.atelier(donnees)?;
     let mut reperes = Reperes::new(dossier.to_owned());
     // Les fichiers repris avant leurs dossiers, qui ne s'effacent que vides : dans l'ordre inverse de ces deux lignes.
     let mut crees = Vec::with_capacity(departs.len());
     let mut posees = posees;
-    let mut changements = Vec::with_capacity(departs.len() + 1);
+    let mut changements = Vec::with_capacity(departs.len());
     for (depart, copie) in departs.iter().zip(&mut posees.0) {
         let titre = titre(depart.nom.rsplit_once('.').map_or(depart.nom.as_str(), |(souche, _)| souche));
         let cree = DossierVideo::creer(atelier, &source, dossier, &nettoyer(&titre), &D_UNE_VIDEO).map_err(disque)?;
@@ -77,11 +76,6 @@ fn ranger(regie: &Regie, racine: &Path, dossier: &Path, departs: &[Depart], pose
         let unite = Unite { dossier: &crees[crees.len() - 1].nom, titre, pieces: BTreeMap::from([(Role::Regarder, &fichier)]), fichiers: vec![&fichier] };
         let fiche = nouvelle(&source.id, &unite, &mut reperes);
         changements.push(Changement::Fiche(fiche.id.clone(), Some(Box::new(fiche))));
-    }
-    if !connue {
-        let mut voulu = atelier.fiche.clone();
-        voulu.sources.push(source);
-        changements.push(Changement::Atelier(Box::new(voulu)));
     }
     let quoi = if departs.len() == 1 { "Vidéo copiée".into() } else { format!("{} vidéos copiées", departs.len()) };
     let inscrite = inscrire(atelier, Entree::nouvelle(quoi, None, Vec::new()), changements);

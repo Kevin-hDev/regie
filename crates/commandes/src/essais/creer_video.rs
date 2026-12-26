@@ -2,7 +2,7 @@
 use super::historique::{basculer, dernier};
 use super::idees::note;
 use super::*;
-use regie_formats::{CodeErreur, EtatFichier, Evenement, Role, VideoCreee};
+use regie_formats::{CodeErreur, Decoupe, EtatFichier, Evenement, Role, VideoCreee};
 
 fn liste(banc: &Banc) -> (Id, Etape) {
     let liste = banc.demarrage().atelier.unwrap().fiche.listes.remove(0);
@@ -134,20 +134,39 @@ fn annuler_retire_la_fiche_et_laisse_les_fichiers() {
     let id = creer(&banc, "Le lac");
     let action = dernier(&banc).id;
     banc.ok(json!({ "type": "annuler", "action": action }));
-    assert_eq!((banc.videos().len(), banc.sources().len(), script(&banc, "Le lac").as_str()), (0, 0, ""));
+    assert_eq!((banc.videos().len(), banc.sources().len(), script(&banc, "Le lac").as_str()), (0, 1, ""));
     assert_eq!(banc.relire().ajoutees, 0);
     basculer(&banc, "retablir");
     assert_eq!((banc.videos()[0].id.clone(), banc.sources().len()), (id, 1));
-    // Une seconde vidéo est venue dans la même source : retirer la source la laisserait sans dossier.
+    // La première s'annule encore, une seconde vidéo venue et une étape renommée entre-temps.
     let seconde = creer(&banc, "La mer");
-    assert_eq!(code(banc.agir(json!({ "type": "annuler", "action": action }))), CodeErreur::ChangeAilleurs);
-    assert_eq!((banc.videos().len(), banc.sources().len()), (2, 1));
-    basculer(&banc, "annuler");
-    assert!(banc.videos().iter().all(|v| v.id != seconde) && banc.relire().ajoutees == 0);
-    basculer(&banc, "annuler");
+    let mut listes = banc.demarrage().atelier.unwrap().fiche.listes;
+    listes[0].etapes[0].nom = "Au brouillon".into();
+    banc.ok(json!({ "type": "changer_listes", "listes": listes }));
+    banc.ok(json!({ "type": "annuler", "action": action }));
+    assert!(banc.videos().iter().map(|v| &v.id).eq([&seconde]) && banc.relire().ajoutees == 0);
+    // Puis tout, un geste après l'autre : l'étape, la seconde, et le dossier suivi.
+    (0..3).for_each(|_| drop(basculer(&banc, "annuler")));
     assert_eq!((banc.videos().len(), banc.sources().len()), (0, 0));
+    // Son dossier suivi n'y est plus : elle ne revient pas toute seule.
+    assert_eq!(code(banc.agir(json!({ "type": "retablir", "action": action }))), CodeErreur::ChangeAilleurs);
     // Son dossier est toujours là : la prochaine du même titre en prend un autre.
     assert_eq!(banc.fiche(&creer(&banc, "Le lac")).dossier, "Le lac 2");
+}
+
+/// « Mes vidéos » ajouté à la main, avec un seul film en vrac dedans : la découpe se devinerait par fichier, et plus rien ne s'y créerait.
+#[test]
+fn mes_videos_ajoute_a_la_main_recoit_encore_des_videos() {
+    let banc = Banc::sans_source();
+    banc.poser("Regie/Mes vidéos/film.mp4", "film", 1);
+    let lieu = banc.autoriser("Regie/Mes vidéos");
+    for voulue in [Value::Null, json!("fichier")] {
+        let Reponse::ExaminerSource(vue) = banc.ok(json!({ "type": "examiner_source", "lieu": lieu, "decoupe": voulue })) else { unreachable!() };
+        assert_eq!(vue.decoupe, Decoupe::Dossier);
+    }
+    banc.ok(json!({ "type": "ajouter_source", "lieu": lieu, "nom": "Mes vidéos", "decoupe": "fichier", "ignores": [] }));
+    creer(&banc, "Le lac");
+    assert_eq!((banc.videos().len(), banc.sources().len()), (1, 1));
 }
 
 #[test]
@@ -174,7 +193,8 @@ fn coupee_elle_ne_laisse_ni_fiche_sans_dossier_ni_script_recouvert() {
         let demande = avec(demande(&banc, "Le lac"), "accroche", json!(banc.idees()[0].idee.id));
         (banc, demande)
     };
-    let pas = super::coupures::couper(preparer, |banc| (banc.videos().len(), banc.sources().len()), |banc, faite| {
+    // Coupée entre les deux, « Mes vidéos » est suivi sans la vidéo : la création suivante s'en sert.
+    let pas = super::coupures::couper(preparer, |banc| banc.videos().len(), |banc, faite| {
         assert_eq!(script(banc, "Le lac"), "à moi");
         if faite {
             assert_eq!((banc.videos()[0].titre.as_str(), script(banc, "Le lac 2").as_str()), ("Le lac", "Regarde ça."));

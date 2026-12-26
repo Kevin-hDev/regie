@@ -66,5 +66,6 @@ pub(crate) fn creer(lieu: &Path, relatif: &str) -> Result<PathBuf, Erreur> {
 /// Ceux qu'on ouvre soi-même.
 pub(super) fn creer_les_visibles(lieu: &Path) -> Result<(), Erreur> {
     creer(lieu, MES_VIDEOS)?;
+    creer(lieu, BIBLIOTHEQUE)?;
     rayons(Rayon::Musique).try_for_each(|rayon| creer(lieu, &rayon).map(drop))
 }

@@ -162,6 +162,57 @@ fn un_lien_n_emmene_pas_la_conversion_dehors() {
     }
 }
 
+/// Ouvrir le dossier depuis un autre ordinateur, qui n'a rien en mémoire.
+fn refus_a_l_ouverture(banc: &Banc) -> regie_formats::Erreur {
+    let neuve = ouvrir(banc.dossier.path(), "ordi");
+    let lieu = neuve.autoriser(&[banc.chemin("Regie")]).unwrap().remove(0);
+    neuve.agir(action(json!({ "type": "choisir_atelier", "lieu": lieu, "modele": "video_courte" }))).map(drop).unwrap_err()
+}
+
+/// Un `atelier.json` abîmé, ou celui d'un autre logiciel : rien n'a bougé, et la sauvegarde remise en place suffit.
+#[test]
+fn un_fichier_principal_abime_se_refuse_avant_de_rien_deplacer() {
+    let (mut banc, elements) = ancien();
+    let principal = banc.chemin("Regie/atelier.json");
+    let sauvegarde = fs::read(&principal).unwrap();
+    for abime in ["{ tronqué", r#"{ "name": "un autre logiciel" }"#] {
+        fs::write(&principal, abime).unwrap();
+        let avant = banc.photo("Regie");
+        assert_eq!(refus_a_l_ouverture(&banc).code, CodeErreur::FichierIllisible, "{abime}");
+        assert_eq!(banc.photo("Regie"), avant, "{abime}");
+        assert!(!banc.chemin("Regie").join(DONNEES).exists(), "{abime}");
+    }
+    fs::write(&principal, sauvegarde).unwrap();
+    banc.relancer();
+    tout_est_la(&banc, &elements, 0);
+}
+
+/// Une sauvegarde remise en haut d'un dossier déjà converti : Régie le dit, au lieu de l'ignorer.
+#[test]
+fn une_sauvegarde_remise_en_haut_ne_passe_pas_inapercue() {
+    let banc = Banc::pret();
+    banc.poser_fiches(1);
+    banc.regie.fermer();
+    fs::copy(banc.chemin("Regie/Données de Régie/atelier.json"), banc.chemin("Regie/atelier.json")).unwrap();
+    let refus = refus_a_l_ouverture(&banc);
+    assert!(refus.code == CodeErreur::ChangeAilleurs && refus.message.contains("« atelier.json » y est déjà en double"), "{refus:?}");
+}
+
+/// Une place prise par un fichier de l'utilisateur : elle est nommée, et rien n'a encore bougé.
+#[test]
+fn une_place_deja_prise_se_nomme_avant_de_rien_deplacer() {
+    for (pris, nom) in [("Mes vidéos", "Mes vidéos"), ("Bibliothèque", "Bibliothèque"), ("Bibliothèque/Images", "Images")] {
+        let (mut banc, elements) = ancien();
+        banc.poser(&format!("Regie/{pris}"), "à moi", 1);
+        let refus = refus_a_l_ouverture(&banc);
+        assert!(refus.code == CodeErreur::HorsLimites && refus.message.contains(&format!("« {nom} »")), "{refus:?}");
+        assert!(banc.chemin("Regie/atelier.json").is_file() && banc.chemin("Regie/fiches").is_dir(), "{pris}");
+        fs::remove_file(banc.chemin(&format!("Regie/{pris}"))).unwrap();
+        banc.relancer();
+        tout_est_la(&banc, &elements, 0);
+    }
+}
+
 /// « Données de Régie » choisi par erreur : c'est le dossier qui le contient qui s'ouvre.
 #[test]
 fn choisir_le_dossier_des_notes_ouvre_l_atelier_qui_le_contient() {

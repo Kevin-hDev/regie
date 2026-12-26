@@ -68,7 +68,7 @@ pub(crate) fn morceau(racine: &Path, relatif: &str, sorte: Sorte) -> Result<Path
         let attendue = if etages.peek().is_some() { Sorte::Dossier } else { sorte };
         match chemin.symlink_metadata() {
             Ok(infos) if attendue == Sorte::Dossier && infos.is_dir() || attendue == Sorte::Fichier && infos.is_file() => {}
-            Ok(_) => return Err(refus(CodeErreur::HorsLimites, "Un raccourci, ou autre chose, a pris la place d'un élément du dossier de Régie. Régie n'y touche pas : il pourrait mener à tes autres fichiers. Récupère une copie de sauvegarde, ou choisis un autre dossier.")),
+            Ok(_) => return Err(refus(CodeErreur::HorsLimites, &format!("Un raccourci, ou autre chose, a pris la place de « {} » dans le dossier de Régie. Régie n'y touche pas : il pourrait mener à tes autres fichiers. Mets-le de côté ou récupère une copie de sauvegarde, puis recommence.", etage.as_os_str().to_string_lossy()))),
             Err(panne) if matches!(panne.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {}
             Err(panne) => return Err(disque(panne)),
         }

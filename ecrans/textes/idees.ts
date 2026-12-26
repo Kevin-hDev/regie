@@ -66,5 +66,8 @@ export const RANGER_DANS = 'Ranger dans';
 export const CHEZ_REGIE = 'Le dossier de Régie';
 export const CREER = 'Créer la vidéo';
 export const CREEE = 'Vidéo créée.';
-export const CE_QUI_SE_PASSE = 'Régie crée un dossier pour cette vidéo, avec une place pour chaque chose : script, images, clips, sons, montage et publication. Le script commence par ton accroche.';
-export const SANS_ACCROCHE_DIT = 'Régie crée un dossier pour cette vidéo, avec une place pour chaque chose : script, images, clips, sons, montage et publication.';
+/** Dans un dossier déjà à l'utilisateur, Régie n'ajoute pas ses six places. */
+export const ceQuiSePasse = (chezRegie: boolean, accroche: boolean): string => {
+	const dedans = chezRegie ? 'une place pour chaque chose : script, images, clips, sons, montage et publication' : 'un fichier pour ton script';
+	return `Régie crée un dossier pour cette vidéo, avec ${dedans}.${accroche ? ' Le script commence par ton accroche.' : ''}`;
+};

@@ -2,7 +2,7 @@
 //! dont Régie ne sait rien.
 use super::ajouter::trop_de_videos;
 use super::dossier_video::DossierVideo;
-use super::lieux::{dossier_de_l_atelier, noter, source_de_l_atelier};
+use super::lieux::{dossier_de_l_atelier, source_de_l_atelier};
 use super::proposition::Unite;
 use super::rapprocher::nouvelle;
 use super::reperes::Reperes;
@@ -43,7 +43,7 @@ pub(crate) fn creer(etat: &mut Etat, donnees: &Path, projet: Projet) -> Result<V
     }
     // Dans un dossier à lui, l'utilisateur a déjà ses habitudes : les sous-dossiers de Régie n'y vont pas.
     let (dedans, place): (&[&str], _) = if source.is_none() { (&D_UNE_VIDEO, format!("{}/{SCRIPT}", atelier::SCRIPT)) } else { (&[], SCRIPT.into()) };
-    let (source, racine, connue) = ou(etat, donnees, source)?;
+    let (source, racine) = ou(etat, donnees, source)?;
 
     let atelier = etat.atelier(donnees)?;
     let mut dossier = DossierVideo::creer(atelier, &source, &racine, &nettoyer(&titre), dedans).map_err(disque)?;
@@ -56,13 +56,7 @@ pub(crate) fn creer(etat: &mut Etat, donnees: &Path, projet: Projet) -> Result<V
         let pieces = BTreeMap::from([(Role::Script, Piece { chemin, repere, choisi: true })]);
         let fiche = Fiche { etape, idee, accroche, pieces, ..nouvelle(&source.id, &unite, &mut Reperes::new(racine)) };
         let video = fiche.id.clone();
-        let mut changements = vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))];
-        if !connue {
-            let mut voulu = atelier.fiche.clone();
-            voulu.sources.push(source);
-            changements.push(Changement::Atelier(Box::new(voulu)));
-        }
-        let action = inscrire(atelier, Entree::nouvelle("Vidéo créée", None, Vec::new()), changements)?;
+        let action = inscrire(atelier, Entree::nouvelle("Vidéo créée", None, Vec::new()), vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))])?;
         // Une fiche de plus est toujours une action.
         action.map(|action| VideoCreee { video, action }).ok_or_else(|| disque(ErrorKind::Other.into()))
     });
@@ -75,20 +69,18 @@ pub(crate) fn creer(etat: &mut Etat, donnees: &Path, projet: Projet) -> Result<V
     inscrite
 }
 
-/// La source, son emplacement réel, et si l'atelier la connaît déjà.
-fn ou(etat: &mut Etat, donnees: &Path, voulue: Option<Id>) -> Result<(Source, PathBuf, bool), Erreur> {
+/// La source, et son emplacement réel.
+fn ou(etat: &mut Etat, donnees: &Path, voulue: Option<Id>) -> Result<(Source, PathBuf), Erreur> {
     let trouvee = match voulue {
         Some(id) => {
             let source = etat.atelier(donnees)?.fiche.sources.iter().find(|s| s.id == id).cloned();
             let source = source.ok_or_else(|| refus(CodeErreur::Introuvable, "Ce dossier de vidéos n'est plus dans la liste."))?;
             let racine = etat.sources().racine(&id)?;
-            (source, racine, true)
+            (source, racine)
         }
         None => {
             let racine = dossier_de_l_atelier(etat.atelier(donnees)?.lieu(), MES_VIDEOS)?;
-            let (source, connue) = source_de_l_atelier(etat, donnees, &racine)?;
-            noter(etat, donnees, &source.id, &racine)?;
-            (source, racine, connue)
+            (source_de_l_atelier(etat, donnees, &racine)?, racine)
         }
     };
     if trouvee.0.decoupe != Decoupe::Dossier {

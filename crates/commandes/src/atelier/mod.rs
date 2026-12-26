@@ -88,6 +88,7 @@ pub(crate) fn choisir(lieu: &Path, donnees: &Path, modele: Modele) -> Result<Ate
 }
 
 pub(crate) fn ouvrir(lieu: &Path, donnees: &Path) -> Result<Atelier, Erreur> {
+    convertir::a_convertir(lieu)?;
     let racine = creer(lieu, DONNEES)?;
     let verrou = verrou::prendre(&racine)?;
     convertir::convertir(lieu, &racine)?;

@@ -88,11 +88,16 @@ fn sans_orpheline(atelier: &Atelier, avant: &FicheAtelier, entree: &Entree) -> b
     partantes.is_empty() || atelier.fiches.par_id.values().all(|f| !partantes.contains(&f.source) || emportees.contains(&f.id))
 }
 
+/// Une vidéo ne revient qu'avec sa source : là, ou rendue par la même action.
+fn a_sa_source(atelier: &Atelier, entree: &Entree, fiche: &Fiche) -> bool {
+    atelier.fiche.sources.iter().any(|s| s.id == fiche.source) || entree.defaire.iter().any(|d| matches!(d, Defaire::Atelier { .. }))
+}
+
 pub(super) fn annulable(atelier: &Atelier, sources: &Sources, entree: &Entree, relu: &mut Relu) -> bool {
     // Hors des fiches, chaque morceau relit un fichier entier. Une action de Régie n'en a qu'un ; une entrée forgée, sans fin.
     let un_au_plus = entree.defaire.iter().filter(|d| !matches!(d, Defaire::Fiche { .. } | Defaire::Element { .. } | Defaire::Idee { .. })).nth(1).is_none();
     un_au_plus && entree.defaire.iter().all(|d| match d {
-        Defaire::Fiche { id, avant, apres } => relu.intacte::<Fiche>(&atelier.racine, id, avant.as_deref(), apres),
+        Defaire::Fiche { id, avant, apres } => avant.as_ref().is_none_or(|f| a_sa_source(atelier, entree, f)) && relu.intacte::<Fiche>(&atelier.racine, id, avant.as_deref(), apres),
         Defaire::Element { id, avant, apres } => relu.intacte::<Element>(&atelier.racine, id, avant.as_deref(), apres),
         Defaire::Idee { id, avant, apres } => relu.intacte::<Idee>(&atelier.racine, id, avant.as_deref(), apres),
         Defaire::Atelier { apres, avant } => relu.atelier(atelier) == Some(apres) && sans_orpheline(atelier, avant, entree),

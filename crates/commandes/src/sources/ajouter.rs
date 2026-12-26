@@ -19,7 +19,12 @@ pub(super) fn trop_de_videos() -> Erreur {
 }
 
 pub(crate) fn examiner(regie: &Regie, lieu: String, decoupe: Option<Decoupe>) -> Result<Proposition, Erreur> {
-    let racine = lieux::verifier(&mut *regie.etat()?, &regie.lieux.donnees, &lieu, None)?;
+    let (racine, decoupe) = {
+        let mut etat = regie.etat()?;
+        let racine = lieux::verifier(&mut etat, &regie.lieux.donnees, &lieu, None)?;
+        let imposee = lieux::decoupe_imposee(&mut etat, &regie.lieux.donnees, &racine);
+        (racine, imposee.or(decoupe))
+    };
     let releve = relever_source(&racine)?;
     let nom = racine.file_name().map_or_else(|| lieu.clone(), |n| n.to_string_lossy().into_owned());
     Ok(proposer(nom, lieu, &releve, decoupe))
@@ -27,9 +32,11 @@ pub(crate) fn examiner(regie: &Regie, lieu: String, decoupe: Option<Decoupe>) ->
 
 pub(crate) fn ajouter(regie: &Regie, lieu: &str, nom: String, decoupe: Decoupe, ignores: Vec<String>) -> Result<Bilan, Erreur> {
     let donnees = &regie.lieux.donnees;
-    let (racine, vise) = {
+    let (racine, vise, decoupe) = {
         let mut etat = regie.etat()?;
-        (lieux::verifier(&mut etat, donnees, lieu, None)?, etat.atelier(donnees)?.racine.clone())
+        let racine = lieux::verifier(&mut etat, donnees, lieu, None)?;
+        let decoupe = lieux::decoupe_imposee(&mut etat, donnees, &racine).unwrap_or(decoupe);
+        (racine, etat.atelier(donnees)?.racine.clone(), decoupe)
     };
     let releve = relever_source(&racine)?;
     let source = Source { id: nouvel_id(), nom, decoupe, ignores };

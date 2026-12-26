@@ -76,7 +76,7 @@ export function NouvelleVideo({ idee, accroches = [], quandFerme }: Props) {
 					{idee && !dUneAccroche && <Choisir nom={T.ACCROCHE} choix={[{ id: null, nom: T.SANS_ACCROCHE }, ...accroches.map(({ id, note }) => ({ id, nom: note.phrase }))]} valeur={accroche} quand={setAccroche} />}
 					{rangements.length > 1 && <Choisir nom={T.RANGER_DANS} choix={rangements} valeur={source} quand={setSource} />}
 				</dl>
-				<p className="discret petit">{fr(dUneAccroche || accroche !== null ? T.CE_QUI_SE_PASSE : T.SANS_ACCROCHE_DIT)}</p>
+				<p className="discret petit">{fr(T.ceQuiSePasse(source === null, dUneAccroche || accroche !== null))}</p>
 			</div>
 		</Feuille>
 	);

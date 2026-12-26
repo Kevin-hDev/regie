@@ -113,9 +113,12 @@ test('en faire une vidéo avec une accroche : on arrive sur son script', async (
 	await expect(fenetre(page)).not.toContainText("Liste d'étapes");
 	await fenetre(page).getByRole('button', { name: 'Accroche : Aucune' }).click();
 	await page.getByRole('menuitemradio', { name: /^Tu jettes encore/ }).click();
-	await expect(fenetre(page)).toContainText('Le script commence par ton accroche.');
+	await expect(fenetre(page)).toContainText(/une place pour chaque chose.*Le script commence par ton accroche\./);
 	await fenetre(page).getByRole('button', { name: /^Ranger dans/ }).click();
 	await page.getByRole('menuitemradio', { name: 'Vidéos' }).click();
+	await expect(fenetre(page)).toContainText(/avec un fichier pour ton script\. Le script commence par ton accroche\./);
+	await expect(fenetre(page)).not.toContainText('une place pour chaque chose');
+	await capture(page, 'nouvelle-dossier-a-soi');
 	await saisie(page, 'Titre de la vidéo').fill('');
 	await bouton(page, 'Créer la vidéo').click();
 	await expect(fenetre(page)).toContainText('Donne un titre à la vidéo.');
