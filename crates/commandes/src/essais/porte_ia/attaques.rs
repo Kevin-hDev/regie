@@ -39,6 +39,16 @@ fn sans_le_jeton_personne_n_obtient_un_mot_et_la_porte_sert_la_suivante() {
 }
 
 #[test]
+fn des_poupees_russes_ne_font_pas_tomber_regie() {
+    let porte = Porte::ouverte(Banc::pret());
+    let AdressePorte { port, jeton, .. } = porte.adresse();
+    let piege = lettre("").replace(DEMANDE, &crate::essais::fabrique::poupees_russes());
+    assert!(piege.len() < IA_LIGNE_OCTETS, "coupée avant d'être lue : {}", piege.len());
+    assert!(envoyer(port, piege.as_bytes()).is_empty());
+    assert!(!envoyer(port, lettre(&jeton).as_bytes()).is_empty(), "la porte sert encore");
+}
+
+#[test]
 fn une_ligne_sans_fin_ou_trop_longue_est_coupee_sans_attendre() {
     let porte = Porte::ouverte(Banc::pret());
     let AdressePorte { port, jeton, .. } = porte.adresse();

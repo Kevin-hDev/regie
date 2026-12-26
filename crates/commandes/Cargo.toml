@@ -27,6 +27,8 @@ rustix.workspace = true
 winapi-util.workspace = true
 
 [dev-dependencies]
+# Comme dans l'appli, où Tauri l'allume : c'est par là que passait la faille que `poupees_russes` rejoue.
+serde_json = { workspace = true, features = ["raw_value"] }
 tempfile = "=3.27.0"
 
 [lints]

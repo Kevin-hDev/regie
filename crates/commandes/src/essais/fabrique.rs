@@ -119,6 +119,15 @@ pub(super) fn creuser(chemin: &Path, octets: u64) {
     fs::File::options().write(true).open(chemin).unwrap().set_len(octets).unwrap();
 }
 
+/// Du JSON rangé dans du JSON, 250 fois, en moins d'un million d'octets. Avant serde_json 1.0.157, le lire arrêtait
+/// tout le programme : la limite de profondeur repartait de zéro à chaque étage (RUSTSEC-2026-0650).
+pub(super) fn poupees_russes() -> String {
+    (0..250).fold("1".to_owned(), |dedans, _| {
+        let texte = format!("{}{dedans}{}", "[".repeat(120), "]".repeat(120)).replace('\\', "\\u005c").replace('"', "\\u0022");
+        format!(r#"{{"$serde_json::private::RawValue":"{texte}"}}"#)
+    })
+}
+
 /// Un tube nommé : qui l'ouvre pour lire attend pour toujours que quelqu'un y écrive.
 #[cfg(unix)]
 pub(super) fn tube(chemin: &Path) {

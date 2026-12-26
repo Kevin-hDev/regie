@@ -15,7 +15,7 @@ regie-medias = { path = "crates/medias" }
 regie-telephone = { path = "crates/telephone" }
 regie-ia = { path = "crates/ia" }
 serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = "=1.0.151"
+serde_json = "=1.0.157"
 ts-rs = "=12.0.1"
 sha2 = "=0.10.9"
 uuid = { version = "=1.26.1", features = ["v4"] }
@@ -28,7 +28,7 @@ unicode-normalization = "=0.1.25"
 percent-encoding = "=2.3.2"
 # Le vrai chemin d'un fichier, sans le préfixe `\\?\` que Windows y met et que d'autres programmes refusent.
 dunce = "=1.0.5"
-rustix = { version = "=1.1.4", features = ["fs"] }
+rustix = { version = "=1.1.6", features = ["fs"] }
 winapi-util = "=0.1.11"
 tauri = { version = "=2.11.5", features = ["macos-private-api"] }
 tauri-build = { version = "=2.6.3", features = [] }

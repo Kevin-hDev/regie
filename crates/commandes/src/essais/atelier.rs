@@ -186,6 +186,15 @@ fn rouvrir_avec(banc: &mut Banc, changer: impl FnOnce(&mut Value)) -> Result<Rep
 }
 
 #[test]
+fn un_atelier_en_poupees_russes_est_illisible_et_regie_reste_debout() {
+    let mut banc = Banc::pret();
+    banc.regie.fermer();
+    fs::write(banc.chemin("Regie/atelier.json"), super::fabrique::poupees_russes()).unwrap();
+    banc.regie = ouvrir(banc.dossier.path(), "ordi");
+    assert_eq!(code(banc.agir(json!({ "type": "demarrage" }))), CodeErreur::FichierIllisible);
+}
+
+#[test]
 fn un_atelier_retouche_a_la_main_s_ouvre_mais_pas_un_atelier_demesure() {
     let mut banc = Banc::pret();
     rouvrir_avec(&mut banc, |a| a["listes"][0]["etapes"].as_array_mut().unwrap().truncate(1)).unwrap();
