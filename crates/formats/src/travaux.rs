@@ -34,6 +34,8 @@ pub enum GenreTravail {
     ClaudeCode,
     /// Les automations lues dans Fewchat.
     Automations,
+    /// Fewchat cherché à l'adresse donnée, avant d'ouvrir une fenêtre dessus.
+    ConnexionFewchat,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]

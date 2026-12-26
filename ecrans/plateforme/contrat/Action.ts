@@ -3,6 +3,7 @@ import type { ChampElement } from "./ChampElement.ts";
 import type { Chiffres } from "./Chiffres.ts";
 import type { ChoixMusique } from "./ChoixMusique.ts";
 import type { Cible } from "./Cible.ts";
+import type { CleFewchat } from "./CleFewchat.ts";
 import type { Compte } from "./Compte.ts";
 import type { Consigne } from "./Consigne.ts";
 import type { ContenuAutomation } from "./ContenuAutomation.ts";
@@ -25,7 +26,6 @@ import type { Rayon } from "./Rayon.ts";
 import type { Reseau } from "./Reseau.ts";
 import type { Reste } from "./Reste.ts";
 import type { Role } from "./Role.ts";
-import type { Secret } from "./Secret.ts";
 import type { Sujet } from "./Sujet.ts";
 import type { Verdict } from "./Verdict.ts";
 
@@ -41,4 +41,4 @@ ignores: Array<string>, } | { "type": "retrouver_source", source: Id, lieu: stri
 /**
  * Des réponses toutes prêtes.
  */
-choix: Array<string>, } | { "type": "repondre_question", question: Id, reponse: string, } | { "type": "retirer_questions", questions: Array<Id>, } | { "type": "automations", } | { "type": "noter_automation", automation: Id | null, contenu: ContenuAutomation, } | { "type": "retirer_automations", automations: Array<Id>, } | { "type": "connecter_fewchat", adresse: string, mot_de_passe: Secret, } | { "type": "lire_fewchat", } | { "type": "oublier_fewchat", } | { "type": "rattacher", video: Id, idee: Id | null, accroche: Id | null, } | { "type": "creer_video", titre: string, liste: Id, idee: Id | null, accroche: Id | null, source: Id | null, lieu: string | null, places: boolean, } | { "type": "examiner_fichier", fichier: Cible, } | { "type": "transformer", fichiers: Array<Cible>, outil: Outil, } | { "type": "transformations", } | { "type": "chercher_menage", } | { "type": "menage", } | { "type": "jeter", fichiers: Array<Cible>, } | { "type": "vider_reste", reste: Reste, } | { "type": "ouvrir_envoi", fichiers: Array<Cible>, legende_de: Id | null, } | { "type": "envoi", } | { "type": "fermer_envoi", } | { "type": "porte_ia", } | { "type": "ouvrir_porte_ia", ouverte: boolean, } | { "type": "claude_code", } | { "type": "brancher_claude", branche: boolean, } | { "type": "version", } | { "type": "chercher_versions", oui: boolean, } | { "type": "arreter_travail", travail: Id, } | { "type": "annuler", action: Id | null, } | { "type": "retablir", action: Id | null, } | { "type": "revenir_a", video: Id, action: Id | null, };
+choix: Array<string>, } | { "type": "repondre_question", question: Id, reponse: string, } | { "type": "retirer_questions", questions: Array<Id>, } | { "type": "automations", } | { "type": "noter_automation", automation: Id | null, contenu: ContenuAutomation, } | { "type": "retirer_automations", automations: Array<Id>, } | { "type": "connecter_fewchat", adresse: string, cle: CleFewchat, } | { "type": "lire_fewchat", } | { "type": "oublier_fewchat", } | { "type": "rattacher", video: Id, idee: Id | null, accroche: Id | null, } | { "type": "creer_video", titre: string, liste: Id, idee: Id | null, accroche: Id | null, source: Id | null, lieu: string | null, places: boolean, } | { "type": "examiner_fichier", fichier: Cible, } | { "type": "transformer", fichiers: Array<Cible>, outil: Outil, } | { "type": "transformations", } | { "type": "chercher_menage", } | { "type": "menage", } | { "type": "jeter", fichiers: Array<Cible>, } | { "type": "vider_reste", reste: Reste, } | { "type": "ouvrir_envoi", fichiers: Array<Cible>, legende_de: Id | null, } | { "type": "envoi", } | { "type": "fermer_envoi", } | { "type": "porte_ia", } | { "type": "ouvrir_porte_ia", ouverte: boolean, } | { "type": "claude_code", } | { "type": "brancher_claude", branche: boolean, } | { "type": "version", } | { "type": "chercher_versions", oui: boolean, } | { "type": "arreter_travail", travail: Id, } | { "type": "annuler", action: Id | null, } | { "type": "retablir", action: Id | null, } | { "type": "revenir_a", video: Id, action: Id | null, };

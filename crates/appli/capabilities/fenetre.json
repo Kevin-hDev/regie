@@ -11,6 +11,8 @@
 		"allow-choisir-fichiers",
 		"allow-montrer",
 		"allow-glisser",
-		"allow-ouvrir-lien"
+		"allow-ouvrir-lien",
+		"allow-connecter-instagram",
+		"allow-fermer-connexion"
 	]
 }

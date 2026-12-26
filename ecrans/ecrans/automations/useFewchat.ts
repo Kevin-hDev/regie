@@ -4,6 +4,7 @@ import { tourne } from '../../donnees/relecture.ts';
 import { useAction } from '../../donnees/useAction.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
 import type { FewchatVu } from '../../plateforme/contrat/FewchatVu.ts';
+import type { Erreur } from '../../plateforme/contrat/Erreur.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
 
 /** Fewchat interroge Instagram à chaque page qu'on lui demande, sur le même quota que ses envois. */
@@ -11,14 +12,14 @@ const ANCIENNE_MS = 86_400_000;
 
 export function useFewchat(vu: FewchatVu | undefined) {
 	const { agir, enCours } = useAction();
-	const [refus, setRefus] = useState<string | null>(null);
+	const [refus, setRefus] = useState<Erreur | null>(null);
 	const travaux = useLecture({ type: 'travaux' }).donnees;
 	const enRoute = enCours || travaux?.some((un) => un.genre === 'automations' && tourne(un)) === true;
 	const relire = useCallback(() => {
 		setRefus(null);
 		agir({ type: 'lire_fewchat' }).catch((cause: unknown) => {
-			const { code, message } = enErreur(cause);
-			if (code !== 'arrete') setRefus(message);
+			const erreur = enErreur(cause);
+			if (erreur.code !== 'arrete') setRefus(erreur);
 		});
 	}, [agir]);
 	// Lu depuis, par une nouvelle connexion par exemple : l'ancien refus ne vaut plus.

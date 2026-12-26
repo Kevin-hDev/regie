@@ -60,6 +60,8 @@ export function creerBanc(): Plateforme {
 		montrer: (cible) => geste('montrer', { cible }),
 		glisser: (cibles) => geste('glisser', { cibles }),
 		ouvrirLien: (adresse) => geste('ouvrir_lien', { adresse }),
+		connecterInstagram: (adresse) => envoyer('/instagram', { adresse }),
+		fermerConnexion: () => geste('fermer_connexion'),
 		boutons: SUR_MAC ? null : { reduire: () => geste('reduire'), agrandir: () => geste('agrandir'), fermer: () => geste('fermer') },
 	};
 }

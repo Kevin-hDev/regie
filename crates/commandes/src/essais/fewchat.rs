@@ -3,7 +3,7 @@ use super::automations::{contenu, liste};
 use super::plateau::script;
 use super::*;
 use crate::{Coffre, PanneCoffre};
-use regie_formats::{AutomationsVues, CodeErreur, ContenuAutomation, EtatAutomation, GenreDeclencheur, OrigineAutomation};
+use regie_formats::{AutomationsVues, CodeErreur, ConnexionFewchat, ContenuAutomation, EtatAutomation, GenreDeclencheur, OrigineAutomation};
 use std::sync::{Arc, Mutex};
 
 const SECRET: &str = r#"mot "de" passe\ secret"#;
@@ -93,7 +93,14 @@ impl Scene {
     }
 
     fn connecter(&self, adresse: &str) -> Result<AutomationsVues, Erreur> {
-        match self.banc.agir(json!({ "type": "connecter_fewchat", "adresse": adresse, "mot_de_passe": SECRET }))? {
+        match self.banc.agir(json!({ "type": "connecter_fewchat", "adresse": adresse, "cle": { "type": "mot_de_passe", "secret": SECRET } }))? {
+            Reponse::ConnecterFewchat(vues) => Ok(vues),
+            _ => unreachable!(),
+        }
+    }
+
+    fn par_instagram(&self, session: &str) -> Result<AutomationsVues, Erreur> {
+        match self.banc.agir(json!({ "type": "connecter_fewchat", "adresse": "mon-fewchat.exemple.test", "cle": { "type": "session", "secret": session } }))? {
             Reponse::ConnecterFewchat(vues) => Ok(vues),
             _ => unreachable!(),
         }
@@ -146,6 +153,51 @@ fn le_mot_de_passe_ne_va_qu_au_trousseau_et_a_curl() {
         }
     }
     assert!(vus > 5);
+}
+
+#[test]
+fn par_instagram_la_connexion_de_fewchat_remplace_le_mot_de_passe() {
+    let scene = Scene::neuve();
+    let session = format!("32503680000.{}", "a1".repeat(32));
+    scene.connecter("mon-fewchat.exemple.test").unwrap();
+    let vues = scene.par_instagram(&session).unwrap();
+    assert_eq!((vues.liste.len(), vues.fewchat.connexion), (2, Some(ConnexionFewchat::Instagram { jusqu_au: Some("3000-01-01T00:00:00Z".into()) })));
+    let envoyee = format!("cookie = \"dms_session={session}\"\n");
+    assert_eq!(scene.lu("entree"), envoyee);
+    assert!(!scene.lu("appels").contains(&session) && !scene.lu("ordi/fewchat.json").contains(&session));
+    // Relue plus tard, elle se présente toujours comme une connexion, pas comme un mot de passe.
+    scene.relire().unwrap();
+    assert_eq!(scene.lu("entree"), envoyee);
+    for code in ["302", "401"] {
+        scene.poser("code", code);
+        assert!(scene.relire().unwrap_err().message.contains("terminée"), "{code}");
+    }
+    fs::remove_file(scene.banc.chemin("code")).unwrap();
+    assert_eq!(scene.connecter("mon-fewchat.exemple.test").unwrap().fewchat.connexion, Some(ConnexionFewchat::MotDePasse));
+}
+
+#[test]
+fn une_connexion_mal_formee_ne_part_pas_et_une_fin_inconnue_ne_s_invente_pas() {
+    let scene = Scene::neuve();
+    for session in ["", "a;b", "a\"b", "a b", "a\nuser = x", "é"] {
+        assert_eq!(scene.par_instagram(session).unwrap_err().code, CodeErreur::DemandeInvalide, "{session:?}");
+    }
+    assert_eq!(scene.lu("appels"), "");
+    // Une version de Fewchat qui l'écrirait autrement : connecté, sans date.
+    for session in ["autrement", "18446744073709551615.ab", "1.ab"] {
+        assert_eq!(scene.par_instagram(session).unwrap().fewchat.connexion, Some(ConnexionFewchat::Instagram { jusqu_au: None }), "{session}");
+    }
+}
+
+#[test]
+fn une_copie_d_avant_instagram_reste_connectee_par_mot_de_passe() {
+    let scene = Scene::neuve();
+    scene.connecter("mon-fewchat.exemple.test").unwrap();
+    let mut copie: Value = serde_json::from_str(&scene.lu("ordi/fewchat.json")).unwrap();
+    copie.as_object_mut().unwrap().remove("connexion").unwrap();
+    scene.poser("ordi/fewchat.json", &copie.to_string());
+    scene.relire().unwrap();
+    assert!(scene.lu("entree").starts_with("user = "));
 }
 
 #[test]
@@ -292,10 +344,26 @@ fn une_connexion_ratee_ne_melange_pas_adresse_et_mot_de_passe() {
     assert!(scene.coffre.0.lock().unwrap().is_none());
     droits(0o755);
     scene.connecter("mon-fewchat.exemple.test").unwrap();
-    // Le nouveau mot de passe ne se range pas : l'ancien ne doit pas non plus partir vers une autre adresse.
+    // Le trousseau refuse la nouvelle clé et garde l'ancienne : l'ancienne connexion reste entière.
+    let avant = scene.lu("ordi/fewchat.json");
     *scene.coffre.1.lock().unwrap() = true;
-    assert!(scene.connecter("autre-fewchat.exemple.test").is_err());
-    assert!(!scene.banc.chemin("ordi/fewchat.json").exists());
+    assert!(scene.connecter("autre-fewchat.exemple.test").is_err() && scene.par_instagram(&format!("4102444800.{}", "a".repeat(64))).is_err());
+    let copies = [avant, scene.lu("ordi/fewchat.json")].map(|copie| serde_json::from_str::<Value>(&copie).unwrap());
+    assert_eq!(copies[0], copies[1]);
+}
+
+#[test]
+fn avant_d_ouvrir_une_fenetre_regie_verifie_que_l_adresse_est_celle_d_un_fewchat() {
+    let scene = Scene::neuve();
+    let repond = || scene.banc.regie.fewchat_repond(" mon-fewchat.exemple.test/admin ");
+    assert_eq!(repond().unwrap_err().code, CodeErreur::DemandeInvalide);
+    scene.poser("login", "<h1>Un autre site</h1>");
+    assert!(repond().unwrap_err().message.contains("ne répond pas comme un Fewchat"));
+    scene.poser("login", "<a class=\"btn\" href=\"/auth/login\">Log in with Instagram</a>");
+    assert_eq!(repond().unwrap(), "https://mon-fewchat.exemple.test");
+    assert_eq!(scene.lu("entree"), "", "aucune clé ne part vers cette page");
+    scene.poser("muet", "");
+    assert_eq!(repond().unwrap_err().code, CodeErreur::Occupe);
 }
 
 #[test]
@@ -355,7 +423,7 @@ fn une_copie_illisible_part_de_cote_et_sans_trousseau_rien_n_est_propose() {
     let nu = Banc::pret();
     let Reponse::Automations(vues) = nu.ok(json!({ "type": "automations" })) else { unreachable!() };
     assert!(!vues.fewchat.possible);
-    assert_eq!(nu.agir(json!({ "type": "connecter_fewchat", "adresse": "a.test", "mot_de_passe": "x" })).unwrap_err().code, CodeErreur::ProgrammeAbsent);
+    assert_eq!(nu.agir(json!({ "type": "connecter_fewchat", "adresse": "a.test", "cle": { "type": "mot_de_passe", "secret": "x" } })).unwrap_err().code, CodeErreur::ProgrammeAbsent);
 }
 
 /// Le vrai curl, contre un Fewchat joué ici : son https devient http, vers cet ordinateur seulement.
@@ -388,7 +456,7 @@ fn le_vrai_curl_se_presente_comme_fewchat_l_attend() {
 while [ $n -gt 0 ]; do a=$1; shift; n=$((n-1)); case $a in =https) a==http;; https://*) a=http://${a#https://};; esac; set -- "$@" "$a"; done
 exec /usr/bin/curl "$@""#);
     let regie = ouvrir_avec(banc.dossier.path(), "ordi", Programmes { curl: Some(curl), ..Default::default() }).avec_coffre(Box::new(FauxCoffre::default()));
-    let connecter = |secret: &str| regie.agir(action(json!({ "type": "connecter_fewchat", "adresse": format!("127.0.0.1:{port}"), "mot_de_passe": secret })));
+    let connecter = |secret: &str| regie.agir(action(json!({ "type": "connecter_fewchat", "adresse": format!("127.0.0.1:{port}"), "cle": { "type": "mot_de_passe", "secret": secret } })));
     assert!(connecter("faux").unwrap_err().message.contains("mot de passe"));
     // La huitième renvoie ailleurs : rien n'est cru à moitié.
     assert_eq!(connecter(SECRET).unwrap_err().code, CodeErreur::DemandeInvalide);

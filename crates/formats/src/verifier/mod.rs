@@ -188,7 +188,7 @@ impl Action {
             Self::RetirerQuestions { questions } => questions::questions(questions),
             Self::NoterAutomation { contenu, .. } => automations::contenu(contenu),
             Self::RetirerAutomations { automations } => automations::automations(automations),
-            Self::ConnecterFewchat { adresse, mot_de_passe } => automations::connexion(adresse, mot_de_passe),
+            Self::ConnecterFewchat { adresse, cle } => automations::connexion(adresse, cle),
             Self::Automations {} | Self::LireFewchat {} | Self::OublierFewchat {} => Ok(()),
             Self::CreerVideo { titre, lieu, .. } => nom(titre, "Le titre").and_then(|()| lieu.as_deref().map_or(Ok(()), chemin)),
             Self::RetirerChiffres { .. } | Self::Chiffres {} | Self::Idees {} | Self::Questions {} | Self::Rattacher { .. } => Ok(()),

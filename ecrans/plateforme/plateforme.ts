@@ -1,5 +1,6 @@
 // La seule porte des écrans vers le reste : la fenêtre (Tauri) ou le banc d'essai la réalisent.
 import type { Action } from './contrat/Action.ts';
+import type { AutomationsVues } from './contrat/AutomationsVues.ts';
 import type { Cible } from './contrat/Cible.ts';
 import type { CodeErreur } from './contrat/CodeErreur.ts';
 import type { Erreur } from './contrat/Erreur.ts';
@@ -22,6 +23,9 @@ export interface Plateforme {
 	montrer(cible: Cible): Promise<void>;
 	glisser(cibles: Cible[]): Promise<void>;
 	ouvrirLien(adresse: string): Promise<void>;
+	/** Ouvre une fenêtre à part sur ce Fewchat, puis le lit ; null si la personne la ferme. */
+	connecterInstagram(adresse: string): Promise<AutomationsVues | null>;
+	fermerConnexion(): Promise<void>;
 	/** null sur Mac, où le système dessine les boutons de la fenêtre. */
 	boutons: { reduire(): Promise<void>; agrandir(): Promise<void>; fermer(): Promise<void> } | null;
 }

@@ -1,6 +1,7 @@
 //! La liste fermée de ce que les écrans peuvent appeler. Chaque travail part sur un fil à part.
+use crate::connexion;
 use regie_commandes::Regie;
-use regie_formats::{Action, Cible, CodeErreur, Erreur, Genre, Reponse};
+use regie_formats::{Action, Cible, CleFewchat, CodeErreur, Erreur, Genre, Reponse};
 use regie_formats::bornes::DEPOT_FICHIERS;
 use std::sync::Arc;
 use tauri::{AppHandle, State, Url, WebviewWindow};
@@ -93,6 +94,30 @@ pub(crate) async fn ouvrir_lien(adresse: String) -> Result<(), Erreur> {
         tauri_plugin_opener::open_url(url.as_str(), None::<&str>).map_err(|_| refus(CodeErreur::Interne, "Le navigateur n'a pas pu être ouvert. Copie l'adresse à la main."))
     })
     .await
+}
+
+/// `None` si l'utilisateur ferme la fenêtre. La connexion obtenue va au moteur sans passer par les écrans.
+#[tauri::command]
+pub(crate) async fn connecter_instagram(adresse: String, fenetre: WebviewWindow, regie: Porte<'_>) -> Result<Option<Reponse>, Erreur> {
+    let tour = connexion::tour();
+    let regie = regie.inner().clone();
+    let moteur = regie.clone();
+    let adresse = a_part(move || moteur.fewchat_repond(&adresse)).await?;
+    let origine = Url::parse(&adresse).map_err(|_| refus(CodeErreur::DemandeInvalide, "Cette adresse ne peut pas être ouverte. Vérifie-la."))?;
+    // Renoncé pendant la vérification : la fenêtre ne s'ouvre plus.
+    if tour != connexion::tour() {
+        return Ok(None);
+    }
+    let Some(session) = connexion::demander(&fenetre, origine, true).await? else { return Ok(None) };
+    if tour != connexion::tour() {
+        return Ok(None);
+    }
+    a_part(move || regie.agir(Action::ConnecterFewchat { adresse, cle: CleFewchat::Session { secret: session.as_str().into() } }).map(Some)).await
+}
+
+#[tauri::command]
+pub(crate) async fn fermer_connexion(appli: AppHandle) {
+    connexion::renoncer(&appli);
 }
 
 #[cfg(test)]

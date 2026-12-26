@@ -56,13 +56,17 @@ export function Automations() {
 	const regardee = liste.find(({ cle }) => cle === choisie) ?? liste[0];
 	const video = videos.find(({ id }) => id === regardee?.contenu.video);
 	const apercu = !etroit && regardee !== undefined;
-	const facons = fewchat && <DeuxFacons fewchat={fewchat} lecture={lecture} connecter={() => setFeuille('connecter')} />;
+	const connecter = () => setFeuille('connecter');
+	const facons = fewchat && <DeuxFacons fewchat={fewchat} lecture={lecture} connecter={connecter} />;
+	const { refus } = lecture;
+	// Mot de passe refusé, connexion terminée ou perdue : relire n'y changerait rien.
+	const aReconnecter = refus?.code === 'demande_invalide' || refus?.code === 'introuvable';
 	return (
 		<Ecran titre={TITRES.automations} className="videos"
 			sousTitre={fewchat && liste.length > 0 ? T.resume(liste.filter(enService).length, fewchat.lu_le, maintenant) : undefined}
 			outils={<>{liste.length > 0 && <Bouton icone={ListPlus} onClick={() => setFeuille('remplir')}>{T.REMPLIR}</Bouton>}<RechercheGlobale /></>}>
 			<div className="gauche">
-				{lecture.refus !== null && <Bandeau texte={lecture.refus} action={<Bouton enCours={lecture.enRoute} onClick={lecture.relire}>{REESSAYER}</Bouton>} />}
+				{refus !== null && <Bandeau texte={refus.message} action={aReconnecter ? <Bouton onClick={connecter}>{T.FEWCHAT.reconnecter}</Bouton> : <Bouton enCours={lecture.enRoute} onClick={lecture.relire}>{REESSAYER}</Bouton>} />}
 				<Zone etat={etat} vide={liste.length === 0} reessayer={reessayer} siVide={<div className="remplir defile"><p>{fr(T.VIDE)}</p>{facons}</div>}>
 					<Liste nom={TITRES.automations} defile elements={liste} cle={({ cle }) => cle} choisi={regardee?.cle ?? null} quandChoisi={setChoisie}
 						ouvrirAuClic={etroit} quandOuvrir={etroit ? (cle) => { setChoisie(cle); setFeuille('fiche'); } : undefined} rendu={(une) => <Ligne {...une} />} />

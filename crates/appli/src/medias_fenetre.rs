@@ -8,6 +8,12 @@ use tauri::{Manager, Runtime, UriSchemeContext, UriSchemeResponder};
 const ORIGINES: [&str; 2] = ["tauri://localhost", "http://tauri.localhost"];
 
 pub(crate) fn recevoir<R: Runtime>(contexte: UriSchemeContext<'_, R>, demande: Request<Vec<u8>>, repondeur: UriSchemeResponder) {
+    // Une page d'Instagram ouverte pour la connexion ne lit pas les fichiers de l'utilisateur.
+    if contexte.webview_label() != crate::PRINCIPALE {
+        let mut refus = Response::new(Vec::new());
+        *refus.status_mut() = StatusCode::FORBIDDEN;
+        return repondeur.respond(refus);
+    }
     let appli = contexte.app_handle().clone();
     tauri::async_runtime::spawn_blocking(move || {
         let regie = appli.try_state::<Arc<Regie>>();

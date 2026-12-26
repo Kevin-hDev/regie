@@ -9,6 +9,11 @@ publish.workspace = true
 name = "regie"
 path = "src/main.rs"
 
+# Ouvre une vraie fenêtre, cachée : il lui faut le fil principal.
+[[test]]
+name = "connexion"
+harness = false
+
 [build-dependencies]
 tauri-build.workspace = true
 

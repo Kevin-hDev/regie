@@ -67,6 +67,7 @@ mod essais;
 use annonces::Annonces;
 use controle::Analyses;
 pub use envoi::AdresseLocale;
+pub use fewchat::{COOKIE_FEWCHAT};
 use envoi::Envois;
 use etat::Etat;
 use journal::{nom_de, Journal, Ligne};
@@ -159,7 +160,7 @@ impl Regie {
         self
     }
 
-    /// Sans lui, Régie ne se connecte pas à Fewchat : elle n'écrit jamais un mot de passe dans un fichier.
+    /// Sans lui, Régie ne se connecte pas à Fewchat : elle n'écrit jamais une clé dans un fichier.
     pub fn avec_coffre(mut self, coffre: Box<dyn Coffre>) -> Self {
         self.coffre = Some(coffre);
         self
@@ -216,6 +217,11 @@ impl Regie {
     /// Un dossier ou des fichiers que l'utilisateur vient de choisir ou de déposer. Rend les `lieu` à redonner dans une action.
     pub fn autoriser(&self, lieux: &[PathBuf]) -> Result<Vec<String>, Erreur> {
         self.etat()?.autorisations.ajouter(lieux)
+    }
+
+    /// L'origine de ce Fewchat s'il répond, avant d'ouvrir une fenêtre dessus.
+    pub fn fewchat_repond(&self, adresse: &str) -> Result<String, Erreur> {
+        fewchat::repond(self, adresse)
     }
 
     /// Le fichier derrière une adresse de média, ou un refus.

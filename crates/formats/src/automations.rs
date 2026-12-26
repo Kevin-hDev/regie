@@ -136,6 +136,7 @@ pub struct FewchatVu {
     pub possible: bool,
     /// null : pas connecté.
     pub adresse: Option<String>,
+    pub connexion: Option<ConnexionFewchat>,
     pub lu_le: Option<String>,
 }
 
@@ -147,7 +148,27 @@ pub struct AutomationsVues {
     pub fewchat: FewchatVu,
 }
 
-/// Un mot de passe en route vers le trousseau. Il ne s'écrit nulle part, pas même dans une trace.
+/// Comment l'utilisateur a ouvert son Fewchat à Régie.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
+#[serde(tag = "type", rename_all = "snake_case")]
+#[ts(export)]
+pub enum ConnexionFewchat {
+    #[default]
+    MotDePasse,
+    /// `jusqu_au` : null si Fewchat ne le dit pas.
+    Instagram { jusqu_au: Option<String> },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(tag = "type", rename_all = "snake_case")]
+#[ts(export)]
+pub enum CleFewchat {
+    MotDePasse { secret: Secret },
+    /// Ce que Fewchat remet au navigateur une fois l'utilisateur reconnu par Instagram. Elle ouvre autant que le mot de passe.
+    Session { secret: Secret },
+}
+
+/// Une clé en route vers le trousseau. Elle ne s'écrit nulle part, pas même dans une trace.
 #[derive(Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(transparent)]
 #[ts(export)]
@@ -179,6 +200,9 @@ pub struct CopieFewchat {
     pub version: u32,
     /// « https://… », sans rien après l'hôte.
     pub adresse: String,
+    /// Absente des premiers fichiers : on ne s'y connectait que par mot de passe.
+    #[serde(default)]
+    pub connexion: ConnexionFewchat,
     pub lu_le: String,
     pub automations: Vec<AutomationLue>,
 }

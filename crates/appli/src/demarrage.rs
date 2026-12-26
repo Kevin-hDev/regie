@@ -25,7 +25,7 @@ pub(crate) fn dire(appli: &AppHandle, message: &str, suite: impl FnOnce() + Send
 }
 
 pub(crate) fn ramener(appli: &AppHandle) {
-    let Some(fenetre) = appli.get_webview_window("main") else { return };
+    let Some(fenetre) = appli.get_webview_window(crate::PRINCIPALE) else { return };
     // Pendant la fermeture, on ne fait pas réapparaître la fenêtre.
     if appli.try_state::<Fermeture>().is_none_or(|fermeture| fermeture.lancee()) {
         return;
@@ -79,7 +79,7 @@ fn ouvrir(appli: &AppHandle, sans_fenetre: bool) -> Result<(), Erreur> {
 /// La fenêtre, pour la première fois.
 pub(crate) fn montrer(appli: &AppHandle, regie: &Arc<Regie>) -> Result<(), Erreur> {
     regie.chercher_version();
-    let montree = appli.get_webview_window("main").map(|f| {
+    let montree = appli.get_webview_window(crate::PRINCIPALE).map(|f| {
         // Les écrans dessinent la barre du haut et ses trois boutons (BoutonsFenetre.tsx).
         #[cfg(windows)]
         f.set_decorations(false)?;

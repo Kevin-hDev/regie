@@ -58,7 +58,7 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::ClaudeCode {} => Reponse::ClaudeCode(porte_ia::claude::voir(regie)?),
         Action::BrancherClaude { branche } => Reponse::BrancherClaude(porte_ia::claude::brancher(regie, branche)?),
         Action::Automations {} => Reponse::Automations(fewchat::voir(regie)?),
-        Action::ConnecterFewchat { adresse, mot_de_passe } => Reponse::ConnecterFewchat(fewchat::connecter(regie, &adresse, &mot_de_passe)?),
+        Action::ConnecterFewchat { adresse, cle } => Reponse::ConnecterFewchat(fewchat::connecter(regie, &adresse, &cle)?),
         Action::LireFewchat {} => Reponse::LireFewchat(fewchat::relire(regie)?),
         Action::OublierFewchat {} => Reponse::OublierFewchat(fewchat::oublier(regie)?),
         Action::Version {} => Reponse::Version(versions::voir(regie)?),

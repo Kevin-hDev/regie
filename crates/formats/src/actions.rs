@@ -1,4 +1,4 @@
-use crate::{ChampElement, Chiffres, ChoixMusique, Cible, Compte, Consigne, ContenuAutomation, Decoupe, DepartCouverture, EtatRetour, Etape, FormatSousTitres, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Outil, Passage, Piste, Point, Rayon, Reseau, Reste, Role, Secret, Sujet, Verdict};
+use crate::{ChampElement, Chiffres, ChoixMusique, Cible, CleFewchat, Compte, Consigne, ContenuAutomation, Decoupe, DepartCouverture, EtatRetour, Etape, FormatSousTitres, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Outil, Passage, Piste, Point, Rayon, Reseau, Reste, Role, Sujet, Verdict};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use ts_rs::TS;
@@ -175,8 +175,8 @@ pub enum Action {
     NoterAutomation { automation: Option<Id>, contenu: ContenuAutomation },
     /// Les retire de Régie seulement.
     RetirerAutomations { automations: Vec<Id> },
-    /// Lit Fewchat, puis garde l'adresse, et le mot de passe dans le trousseau de l'ordinateur.
-    ConnecterFewchat { adresse: String, mot_de_passe: Secret },
+    /// Lit Fewchat, puis garde l'adresse, et la clé dans le trousseau de l'ordinateur.
+    ConnecterFewchat { adresse: String, cle: CleFewchat },
     /// Quelques secondes : une page par automation.
     LireFewchat {},
     OublierFewchat {},

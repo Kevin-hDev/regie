@@ -1,6 +1,6 @@
 use super::bibliotheque::{jour, lien};
 use super::{nom, refus};
-use crate::{bornes::*, Automation, ContenuAutomation, Erreur, Id, Secret};
+use crate::{bornes::*, Automation, CleFewchat, ContenuAutomation, Erreur, Id};
 use std::collections::HashSet;
 
 fn texte(texte: &str) -> Result<(), Erreur> {
@@ -56,13 +56,24 @@ pub(super) fn automations(automations: &[Id]) -> Result<(), Erreur> {
     if (1..=AUTOMATIONS_MAX).contains(&uniques) && uniques == automations.len() { Ok(()) } else { Err(refus("Choisis au moins une automation.")) }
 }
 
-pub(super) fn connexion(adresse: &str, mot_de_passe: &Secret) -> Result<(), Erreur> {
+pub(super) fn connexion(adresse: &str, cle: &CleFewchat) -> Result<(), Erreur> {
     if adresse.trim().is_empty() || adresse.chars().count() > LIEN_CARACTERES || adresse.chars().any(char::is_control) {
         return Err(refus("Écris l'adresse de ton Fewchat, celle que montre ton navigateur quand tu l'ouvres."));
     }
-    let secret = mot_de_passe.lire();
-    if secret.is_empty() || secret.chars().count() > NOM_CARACTERES || secret.chars().any(char::is_control) {
-        return Err(refus("Écris le mot de passe de ton Fewchat."));
+    match cle {
+        CleFewchat::MotDePasse { secret } => {
+            let secret = secret.lire();
+            if secret.is_empty() || secret.chars().count() > NOM_CARACTERES || secret.chars().any(char::is_control) {
+                return Err(refus("Écris le mot de passe de ton Fewchat."));
+            }
+        }
+        // Seulement ce qu'un cookie peut porter : le reste en ajouterait un second à la demande.
+        CleFewchat::Session { secret } => {
+            let secret = secret.lire();
+            if secret.is_empty() || secret.len() > NOM_CARACTERES || !secret.bytes().all(|o| o.is_ascii_graphic() && !matches!(o, b';' | b',' | b'"' | b'\\')) {
+                return Err(refus("Fewchat n'a pas donné une connexion que Régie sait reprendre. Connecte-toi avec le mot de passe."));
+            }
+        }
     }
     Ok(())
 }

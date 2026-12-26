@@ -1,6 +1,7 @@
 // La page « Automations » : la liste et sa fiche, les deux façons de la remplir, et ce qui arrive quand Fewchat refuse.
 import { expect, test, type Page } from '@playwright/test';
 import type { Action } from '../ecrans/plateforme/contrat/Action.ts';
+import type { Travail } from '../ecrans/plateforme/contrat/Travail.ts';
 import { banc, CONNECTE, IL_Y_A, LUES, NOTEE } from './automationsDonnees.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 
@@ -50,10 +51,13 @@ test('vide, la page propose les deux façons ; connecter Fewchat remplit la list
 	await capture(page, 'automations-vide');
 	await sansFauteGrave(page);
 	await bouton(page, 'Connecter').click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Connecter' }).click();
-	await expect(page.getByRole('alert')).toHaveText("Écris l'adresse et le mot de passe.");
-	expect(combien(demandes, 'connecter_fewchat')).toBe(0);
+	const connecter = page.getByRole('dialog').getByRole('button', { name: 'Connecter' });
+	await connecter.click();
+	await expect(page.getByRole('alert')).toHaveText("Écris d'abord l'adresse de ton Fewchat.");
 	await saisie(page, 'Adresse de ton Fewchat').fill(' fewchat.exemple.test ');
+	await connecter.click();
+	await expect(page.getByRole('alert')).toHaveText('Écris le mot de passe, ou continue avec Instagram.');
+	expect(combien(demandes, 'connecter_fewchat')).toBe(0);
 	await saisie(page, 'Mot de passe').fill('un mot de passe');
 	await expect(saisie(page, 'Mot de passe')).toHaveAttribute('type', 'password');
 	await capture(page, 'automations-connecter');
@@ -61,7 +65,84 @@ test('vide, la page propose les deux façons ; connecter Fewchat remplit la list
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(lignes(page)).toHaveCount(2);
 	await expect(page.locator('.avis')).toContainText('Fewchat connecté : 2 automations lues');
-	expect(demandes.filter(({ type }) => type === 'connecter_fewchat')).toEqual([{ type: 'connecter_fewchat', adresse: 'fewchat.exemple.test', mot_de_passe: 'un mot de passe' }]);
+	expect(demandes.filter(({ type }) => type === 'connecter_fewchat')).toEqual([{ type: 'connecter_fewchat', adresse: 'fewchat.exemple.test', cle: { type: 'mot_de_passe', secret: 'un mot de passe' } }]);
+});
+
+test('par Instagram, une fenêtre suffit ; la page dit jusqu’à quand la connexion vaut', async ({ page }) => {
+	const { demandes } = await banc(page, { instagram: '2099-03-26T10:00:00Z' });
+	const ouvertes: unknown[] = [];
+	page.on('request', (demande) => { if (demande.url().endsWith('/instagram')) ouvertes.push(demande.postDataJSON()); });
+	await bouton(page, 'Connecter').click();
+	await bouton(page, 'Continuer avec Instagram').click();
+	await expect(page.getByRole('alert')).toHaveText("Écris d'abord l'adresse de ton Fewchat.");
+	await saisie(page, 'Adresse de ton Fewchat').fill('fewchat.exemple.test');
+	await bouton(page, 'Continuer avec Instagram').click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(lignes(page)).toHaveCount(2);
+	await expect(page.locator('.avis')).toContainText('Fewchat connecté : 2 automations lues');
+	expect(ouvertes).toEqual([{ adresse: 'fewchat.exemple.test' }]);
+	expect(combien(demandes, 'connecter_fewchat')).toBe(0);
+	await bouton(page, 'Remplir la liste').click();
+	await expect(page.getByRole('dialog')).toContainText("Connecté jusqu'au 26 mars 2099");
+	await capture(page, 'automations-par-instagram');
+});
+
+test('la fenêtre d’Instagram ouverte, renoncer la ferme ; fermée à la main, rien n’est dit', async ({ page }) => {
+	await banc(page);
+	const gestes: unknown[] = [];
+	await page.route('**/geste', (route) => { gestes.push(route.request().postDataJSON()); return route.fulfill({ json: null }); });
+	let laFermer = () => {};
+	await page.route('**/instagram', async (route) => { await new Promise<void>((suite) => { laFermer = suite; }); await route.fulfill({ json: null }); });
+	await bouton(page, 'Connecter').click();
+	await saisie(page, 'Adresse de ton Fewchat').fill('fewchat.exemple.test');
+	await bouton(page, 'Continuer avec Instagram').click();
+	await expect(page.getByRole('dialog')).toContainText("Connecte-toi dans la fenêtre qui s'ouvre.");
+	await capture(page, 'automations-fenetre-ouverte');
+	// Un clic à côté de la feuille, ou Entrée dans le mot de passe, ne touche pas à la connexion en cours.
+	await page.mouse.click(5, 400);
+	await saisie(page, 'Mot de passe').press('Enter');
+	await expect(page.getByRole('dialog')).toContainText("Connecte-toi dans la fenêtre qui s'ouvre.");
+	await expect(page.getByRole('alert')).toHaveCount(0);
+	expect(gestes).toEqual([]);
+	laFermer();
+	await expect(page.getByRole('dialog')).toContainText('trousseau');
+	await expect(page.getByRole('alert')).toHaveCount(0);
+	await expect(saisie(page, 'Adresse de ton Fewchat')).toHaveValue('fewchat.exemple.test');
+	await bouton(page, 'Continuer avec Instagram').click();
+	await bouton(page, 'Renoncer').click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect.poll(() => gestes).toEqual([{ geste: 'fermer_connexion' }]);
+	laFermer();
+});
+
+test('la lecture du jour en route ne se mêle pas de la connexion', async ({ page }) => {
+	const lecture: Travail = { id: 't1', genre: 'automations', video: null, etat: { type: 'en_cours', part: 0.2 } };
+	const { demandes } = await banc(page, { liste: LUES, fewchat: CONNECTE, travaux: [lecture] });
+	const gestes: unknown[] = [];
+	await page.route('**/geste', (route) => { gestes.push(route.request().postDataJSON()); return route.fulfill({ json: null }); });
+	await page.route('**/instagram', () => {});
+	await bouton(page, 'Remplir la liste').click();
+	await bouton(page, 'Changer la connexion').click();
+	await bouton(page, 'Continuer avec Instagram').click();
+	await expect(page.getByRole('dialog')).toContainText("Connecte-toi dans la fenêtre qui s'ouvre.");
+	await bouton(page, 'Renoncer').click();
+	await expect.poll(() => gestes).toEqual([{ geste: 'fermer_connexion' }]);
+	expect(combien(demandes, 'arreter_travail')).toBe(0);
+});
+
+test('la connexion finie se dit, et le bandeau mène à la suivante', async ({ page }) => {
+	await banc(page, { liste: LUES, fewchat: { ...CONNECTE, connexion: { type: 'instagram', jusqu_au: '2026-03-26T10:00:00Z' }, lu_le: IL_Y_A(60 * 30) },
+		refus: { lire_fewchat: { code: 'demande_invalide', message: 'Ta connexion à Fewchat est terminée. Connecte Fewchat à nouveau.', reessayable: false } } });
+	await expect(page.getByText('Ta connexion à Fewchat est terminée.')).toBeVisible();
+	await expect(bouton(page, 'Réessayer')).toHaveCount(0);
+	await bouton(page, 'Remplir la liste').click();
+	await expect(page.getByRole('dialog')).toContainText("Fewchat n'est plus connecté");
+	await expect(page.getByRole('dialog')).toContainText('Connexion terminée le 26 mars');
+	await expect(bouton(page, 'Lire maintenant')).toHaveCount(0);
+	await capture(page, 'automations-connexion-finie');
+	await page.keyboard.press('Escape');
+	await bouton(page, 'Connecter à nouveau').click();
+	await expect(saisie(page, 'Adresse de ton Fewchat')).toHaveValue('https://fewchat.exemple.test');
 });
 
 test('un mot de passe refusé se dit dans la feuille, sans perdre l’adresse', async ({ page }) => {
@@ -84,10 +165,10 @@ test('une lecture ancienne se refait une seule fois ; en panne, la liste reste',
 	await expect.poll(() => combien(demandes, 'lire_fewchat')).toBe(2);
 });
 
-test('un nouveau mot de passe efface le refus de l’ancien', async ({ page }) => {
+test('une nouvelle connexion efface le refus de l’ancienne', async ({ page }) => {
 	await banc(page, { fewchat: { ...CONNECTE, lu_le: IL_Y_A(60 * 30) }, refus: { lire_fewchat: { code: 'demande_invalide', message: 'Fewchat refuse ce mot de passe.', reessayable: false } } });
 	await expect(page.getByText('Fewchat refuse ce mot de passe.')).toBeVisible();
-	await bouton(page, 'Changer le mot de passe').click();
+	await bouton(page, 'Changer la connexion').click();
 	await saisie(page, 'Mot de passe').fill('le nouveau');
 	await saisie(page, 'Mot de passe').press('Enter');
 	await expect(lignes(page)).toHaveCount(2);
@@ -117,7 +198,7 @@ test('déconnecter Fewchat garde ce que l’IA a noté', async ({ page }) => {
 });
 
 test('sans trousseau sur l’ordinateur, seule l’IA est proposée', async ({ page }) => {
-	await banc(page, { fewchat: { possible: false, adresse: null, lu_le: null } });
+	await banc(page, { fewchat: { possible: false, adresse: null, connexion: null, lu_le: null } });
 	await expect(page.getByRole('heading', { name: 'Demander à ton IA' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Connecter Fewchat' })).toHaveCount(0);
 });

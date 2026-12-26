@@ -1,4 +1,4 @@
-// La fenêtre Tauri. Les cinq gestes de la machine ont chacun leur commande.
+// La fenêtre Tauri. Les gestes de la machine ont chacun leur commande.
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -28,6 +28,8 @@ export function creerFenetre(): Plateforme {
 		montrer: (cible) => commande('montrer', { cible }),
 		glisser: (cibles) => commande('glisser', { cibles }),
 		ouvrirLien: (adresse) => commande('ouvrir_lien', { adresse }),
+		connecterInstagram: async (adresse) => ((await commande<Reponse | null>('connecter_instagram', { adresse }))?.donnees ?? null) as never,
+		fermerConnexion: () => commande('fermer_connexion'),
 		boutons: SUR_MAC ? null : { reduire: () => fenetre.minimize(), agrandir: () => fenetre.toggleMaximize(), fermer: () => fenetre.close() },
 	};
 }

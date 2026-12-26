@@ -2,7 +2,7 @@
 import type { Declencheur } from '../plateforme/contrat/Declencheur.ts';
 import type { EtatAutomation } from '../plateforme/contrat/EtatAutomation.ts';
 import type { GenreDeclencheur } from '../plateforme/contrat/GenreDeclencheur.ts';
-import { moment, type Instant } from './temps.ts';
+import { jour, moment, type Instant } from './temps.ts';
 
 export const ETATS: Record<EtatAutomation, string> = { en_service: 'En service', coupee: 'Coupée', brouillon: 'Brouillon' };
 /** Notée comme venant de Fewchat, mais le Fewchat connecté ne la montre pas. */
@@ -53,19 +53,27 @@ export const FEWCHAT = {
 	texte: "Régie lit ton Fewchat elle-même, une fois par jour quand tu ouvres cette page. Elle ne peut rien y changer.",
 	connecter: 'Connecter',
 	connecte: 'Fewchat est connecté',
+	terminee: "Fewchat n'est plus connecté",
 	jamaisLu: 'Pas encore lu.',
 	lire: 'Lire maintenant',
-	changer: 'Changer le mot de passe',
+	changer: 'Changer la connexion',
+	reconnecter: 'Connecter à nouveau',
 	deconnecter: 'Déconnecter',
-	deconnexion: "Déconnecter retire d'ici ce qui vient de Fewchat et oublie le mot de passe. Rien ne change dans Fewchat.",
+	deconnexion: "Déconnecter retire d'ici ce qui vient de Fewchat et oublie la connexion. Rien ne change dans Fewchat.",
 	deconnectee: 'Fewchat déconnecté',
 	adresse: 'Adresse de ton Fewchat',
 	adresseExemple: 'https://mon-fewchat.exemple.com',
+	instagram: 'Continuer avec Instagram',
+	instagramAide: "Une fenêtre s'ouvre sur ton Fewchat. Tu t'y connectes avec Instagram, puis elle se ferme toute seule. Ce sera à refaire tous les trois mois environ.",
+	ou: 'ou',
 	motDePasse: 'Mot de passe',
 	motDePasseAide: "Celui de ta page d'administration. Si tu en as un second réservé à la lecture (REVIEW_PASSWORD), il suffit aussi, mais les chiffres resteront vides.",
-	range: "Ton mot de passe se range dans le trousseau de cet ordinateur. Régie ne le montre pas à ton IA, mais un programme lancé dans ta session pourrait l'y lire.",
-	incomplet: "Écris l'adresse et le mot de passe.",
-	patience: 'Régie lit tes automations une par une, compte environ une minute pour cent.',
+	range: "La connexion se range dans le trousseau de cet ordinateur. Régie ne la montre pas à ton IA, mais un programme lancé dans ta session pourrait l'y lire.",
+	sansAdresse: "Écris d'abord l'adresse de ton Fewchat.",
+	sansMotDePasse: 'Écris le mot de passe, ou continue avec Instagram.',
+	fenetre: "Connecte-toi dans la fenêtre qui s'ouvre. Pour abandonner, ferme-la.",
+	lecture: 'Régie lit tes automations une par une, compte environ une minute pour cent.',
 };
 export const luLe = (le: string, maintenant: Instant): string => `Lu ${moment(le, maintenant)}.`;
+export const jusquAu = (fin: string, finie: boolean): string => (finie ? `Connexion terminée le ${jour(fin)}.` : `Connecté jusqu'au ${jour(fin)}.`);
 export const connectee = (nombre: number): string => `Fewchat connecté : ${nombre} ${nombre > 1 ? 'automations lues' : 'automation lue'}`;

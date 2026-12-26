@@ -79,6 +79,8 @@ interface Plateforme {
   montrer(cible: Cible): Promise<void>;
   glisser(cibles: Cible[]): Promise<void>;
   ouvrirLien(adresse: string): Promise<void>;
+  connecterInstagram(adresse: string): Promise<AutomationsVues | null>;
+  fermerConnexion(): Promise<void>;
 }
 ```
 
@@ -90,7 +92,8 @@ interface Plateforme {
 | `choisirDossier` | commande `choisir_dossier` | `POST /choisir` : rend le dossier donné au lancement du banc (`--choix`) |
 | `choisirFichiers` | commande `choisir_fichiers { genre }` | `POST /choisir-fichiers` : rend les fichiers de ce genre posés dans le dossier de `--choix` |
 | `quandDepot` | événement de dépôt de Tauri, passé par `autoriser` | `POST /deposer`, appelé par les essais ; annoncé dans le flux d'événements |
-| `montrer`, `glisser`, `ouvrirLien` | commandes `montrer`, `glisser`, `ouvrir_lien` | `POST /geste` : noté, relu par les essais avec `GET /gestes` |
+| `connecterInstagram` | commande `connecter_instagram` : la fenêtre de connexion à Fewchat | absent ; les essais d'écran le jouent |
+| `montrer`, `glisser`, `ouvrirLien`, `fermerConnexion` | commandes `montrer`, `glisser`, `ouvrir_lien`, `fermer_connexion` | `POST /geste` : noté, relu par les essais avec `GET /gestes` |
 
 **Adresse de média** : `m/<jeton>`, le jeton étant fabriqué par `commandes` pour un fichier précis et gardé en mémoire (20 000 au plus, les plus anciens retirés). Le poids ou la date du fichier change, et l'adresse change : dès que Régie l'a vu, l'ancienne n'ouvre plus, et les écrans qui l'ont encore sont prévenus. *La fenêtre garde en mémoire l'image d'une adresse : une couverture refaite sous le même nom y resterait l'ancienne.* L'écran n'y voit aucun chemin et ne peut pas en inventer. La fenêtre et le banc y ajoutent leur début d'adresse et servent des plages d'octets, par morceaux de 1 Mo. Demandé sans plage, un fichier part entier jusqu'à 64 Mo, et est refusé (413) au-delà : le couper le tronquerait sans le dire.
 
@@ -252,7 +255,9 @@ Une automation répond en message privé à qui commente un mot. Elle vit dans u
 
 - **Deux provenances, au choix de l'utilisateur** : l'IA les note (`automations.rs`, annulable, sans mot de passe, pour n'importe quel outil), ou Régie lit un Fewchat (`fewchat/`). Une automation notée qui porte le nom d'une lue lui donne seulement ce qui lui manque. Notée « Fewchat » sans être dans le Fewchat connecté, elle se montre « Pas dans Fewchat » et ne compte plus parmi celles en service.
 - **La lecture ne fait que des demandes `GET`**, à l'origine donnée et en `https`, sans suivre de renvoi. Fewchat n'a pas de porte pour les programmes : `fewchat/page.rs` lit ses pages. Une page qu'il ne reconnaît pas arrête la lecture, et la copie d'avant reste : une liste vide n'est crue que si Fewchat l'écrit.
-- **Le mot de passe va dans le trousseau du système** (`Coffre`, tenu par l'appli : Trousseau d'accès sur Mac, Gestionnaire d'informations d'identification sous Windows). Il n'est ni dans un fichier, ni dans le journal, ni dans une réponse. Sans trousseau, la connexion n'est pas proposée. *Limite connue : un programme lancé dans la session de l'utilisateur, l'outil d'une IA compris, peut le demander au trousseau comme Régie le fait. L'écran le dit.*
+- **Deux façons de se connecter, comme sur la page de Fewchat** : le mot de passe, ou Instagram. Pour Instagram, le moteur vérifie d'abord que l'adresse montre la page de connexion d'un Fewchat (`fewchat_repond`), car une fenêtre ouverte sur une mauvaise adresse resterait vide sans rien dire ; puis `crates/appli/src/connexion.rs` ouvre une fenêtre à part sur `/auth/login` et attend que Fewchat arrive dans `/admin/` ; elle y reprend le cookie `dms_session`, le confie au moteur sans passer par les écrans, puis se ferme. *Régie ne voit donc jamais le mot de passe d'Instagram, et le navigateur de l'utilisateur garde sa propre connexion pour lui.* Fewchat fixe la fin de cette connexion (90 jours) ; passé ce jour il renvoie vers sa page de connexion, et Régie demande de se reconnecter.
+- **La fenêtre d'Instagram n'a aucun droit sur Régie** : les permissions ne nomment que la fenêtre `main`, et la fermeture, les fichiers lâchés et `regie://` se limitent à elle. Elle est privée, ne va qu'en `https` et ne télécharge rien. `crates/appli/tests/connexion.rs` l'ouvre pour de vrai, cachée, devant un faux Fewchat dont la page essaie de commander Régie.
+- **La clé, mot de passe ou connexion, va dans le trousseau du système** (`Coffre`, tenu par l'appli : Trousseau d'accès sur Mac, Gestionnaire d'informations d'identification sous Windows). Elle n'est ni dans un fichier, ni dans le journal, ni dans une réponse. Sans trousseau, la connexion n'est pas proposée. *Limite connue : un programme lancé dans la session de l'utilisateur, l'outil d'une IA compris, peut la demander au trousseau comme Régie le fait. L'écran le dit.*
 - **Se connecter et se déconnecter restent à l'utilisateur** : la porte des IA refuse ces deux actions. Relire est permis.
 - **Relue à l'ouverture de la page** si la copie a plus d'un jour. *Fewchat se lit une page par automation, et chacune lui fait interroger Instagram sur le quota de ses envois.*
 

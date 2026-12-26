@@ -8,16 +8,18 @@ use crate::chemins::lire_borne;
 use crate::coffre::Coffre;
 use crate::ecriture::{ecrire, effacer};
 use crate::erreurs::{disque, refus};
-use crate::horloge::{maintenant, nouvel_id};
+use crate::horloge::{date, maintenant, nouvel_id};
 use crate::journal::Ligne;
 use crate::travaux::Suivi;
 use crate::Regie;
-use demande::Acces;
+use demande::{origine, pas_fewchat, Acces};
+pub use demande::COOKIE_FEWCHAT;
 use regie_formats::bornes::{AUTOMATIONS_MAX, AUTOMATIONS_OCTETS};
-use regie_formats::{AutomationLue, AutomationsVues, CodeErreur, CopieFewchat, Erreur, Evenement, FewchatVu, GenreTravail, Secret, VERSION_FEWCHAT};
+use regie_formats::{AutomationLue, AutomationsVues, CleFewchat, CodeErreur, ConnexionFewchat, CopieFewchat, Erreur, Evenement, FewchatVu, GenreTravail, VERSION_FEWCHAT};
 use std::collections::BTreeSet;
 use std::fs;
 use std::io::ErrorKind;
+use std::mem::discriminant;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -33,51 +35,78 @@ pub(crate) fn voir(regie: &Regie) -> Result<AutomationsVues, Erreur> {
     let ici = etat.reglages.exemple.is_none();
     let copie = if ici { lire_copie(regie)? } else { None };
     let liste = lister(etat.atelier(&regie.lieux.donnees)?, copie.as_ref());
-    let (adresse, lu_le) = copie.map(|c| (c.adresse, c.lu_le)).unzip();
-    Ok(AutomationsVues { liste, fewchat: FewchatVu { possible: ici && regie.coffre.is_some(), adresse, lu_le } })
+    let mut fewchat = FewchatVu { possible: ici && regie.coffre.is_some(), adresse: None, connexion: None, lu_le: None };
+    if let Some(CopieFewchat { adresse, connexion, lu_le, .. }) = copie {
+        (fewchat.adresse, fewchat.connexion, fewchat.lu_le) = (Some(adresse), Some(connexion), Some(lu_le));
+    }
+    Ok(AutomationsVues { liste, fewchat })
 }
 
-pub(crate) fn connecter(regie: &Regie, adresse: &str, secret: &Secret) -> Result<AutomationsVues, Erreur> {
+/// Son origine, si un Fewchat y montre sa page de connexion. Une fenêtre ouverte sur une mauvaise adresse resterait vide, sans rien dire.
+pub(crate) fn repond(regie: &Regie, adresse: &str) -> Result<String, Erreur> {
+    coffre(regie)?;
+    let adresse = origine(adresse)?;
+    let page = regie.travaux.sur_place(GenreTravail::ConnexionFewchat, |suivi| Acces { regie, adresse: &adresse, cle: None, arret: suivi.arret }.page("/login"))?;
+    if page.is_some_and(|page| page.contains("/auth/login")) { Ok(adresse) } else { Err(pas_fewchat()) }
+}
+
+pub(crate) fn connecter(regie: &Regie, adresse: &str, cle: &CleFewchat) -> Result<AutomationsVues, Erreur> {
     let coffre = coffre(regie)?;
-    let adresse = demande::origine(adresse)?;
-    let copie = regie.travaux.sur_place(GenreTravail::Automations, |suivi| lire(regie, adresse, secret.lire(), suivi))?;
-    let meme_adresse = {
-        let _etat = regie.etat()?;
-        let meme = lire_copie(regie)?.is_some_and(|c| c.adresse == copie.adresse);
-        if !meme {
-            // L'ancienne d'abord : coupée après, Régie enverrait le nouveau mot de passe à l'ancienne adresse.
-            effacer(&chemin(regie)).map_err(disque)?;
-        }
-        meme
+    let adresse = origine(adresse)?;
+    let (connexion, secret) = match cle {
+        CleFewchat::MotDePasse { secret } => (ConnexionFewchat::MotDePasse, secret.lire()),
+        CleFewchat::Session { secret } => (ConnexionFewchat::Instagram { jusqu_au: fin_de_session(secret.lire()) }, secret.lire()),
     };
-    // Hors du verrou de l'état : le trousseau peut attendre une réponse de l'utilisateur.
-    coffre.garder(secret.lire()).map_err(|_| refus(CodeErreur::Interne, TROUSSEAU))?;
-    let ecrite = regie.etat().and_then(|_etat| ecrire_copie(regie, &copie));
-    if let Err(panne) = ecrite {
-        if !meme_adresse {
-            // Pas connectée : le mot de passe ne reste pas derrière.
-            coffre.oublier().map_err(|_| refus(CodeErreur::Interne, TROUSSEAU))?;
-        }
-        return Err(panne);
-    }
+    regie.travaux.sur_place(GenreTravail::Automations, |suivi| {
+        let copie = lire(regie, adresse, connexion, secret, suivi)?;
+        // Après cette ligne, l'utilisateur ne peut plus renoncer : la connexion se range en entier.
+        suivi.continuer()?;
+        ranger(regie, coffre, secret, &copie)
+    })?;
     regie.annonces.dire(Evenement::Automations);
     voir(regie)
+}
+
+fn ranger(regie: &Regie, coffre: &dyn Coffre, secret: &str, copie: &CopieFewchat) -> Result<(), Erreur> {
+    let quittee = {
+        let _etat = regie.etat()?;
+        let quittee = lire_copie(regie)?.filter(|c| c.adresse != copie.adresse || discriminant(&c.connexion) != discriminant(&copie.connexion));
+        if quittee.is_some() {
+            // L'ancienne d'abord : coupée après, Régie enverrait la nouvelle clé à l'ancienne adresse, ou à la place d'un mot de passe.
+            effacer(&chemin(regie)).map_err(disque)?;
+        }
+        quittee
+    };
+    // Hors du verrou de l'état : le trousseau peut attendre une réponse de l'utilisateur.
+    if coffre.garder(secret).is_err() {
+        // Il a encore l'ancienne clé : l'ancienne connexion reprend sa place.
+        if let Some(ancienne) = quittee {
+            let _etat = regie.etat()?;
+            ecrire_copie(regie, &ancienne)?;
+        }
+        return Err(refus(CodeErreur::Interne, TROUSSEAU));
+    }
+    let ecrite = regie.etat().and_then(|_etat| ecrire_copie(regie, copie));
+    if ecrite.is_err() && !chemin(regie).exists() {
+        // Pas connectée : la clé ne reste pas derrière.
+        coffre.oublier().map_err(|_| refus(CodeErreur::Interne, TROUSSEAU))?;
+    }
+    ecrite
 }
 
 pub(crate) fn relire(regie: &Regie) -> Result<AutomationsVues, Erreur> {
     let coffre = coffre(regie)?;
     let deconnecte = || refus(CodeErreur::Introuvable, "Fewchat n'est pas connecté.");
-    let adresse = lire_copie(regie)?.ok_or_else(deconnecte)?.adresse;
+    let CopieFewchat { adresse, connexion, .. } = lire_copie(regie)?.ok_or_else(deconnecte)?;
     let secret = coffre.lire().map_err(|_| refus(CodeErreur::Interne, TROUSSEAU))?;
-    let secret = secret.ok_or_else(|| refus(CodeErreur::Introuvable, "Le mot de passe de Fewchat n'est plus dans ton ordinateur. Connecte Fewchat à nouveau."))?;
-    let copie = regie.travaux.sur_place(GenreTravail::Automations, |suivi| lire(regie, adresse, &secret, suivi))?;
+    let secret = secret.ok_or_else(|| refus(CodeErreur::Introuvable, "La connexion à Fewchat n'est plus dans ton ordinateur. Connecte Fewchat à nouveau."))?;
+    let copie = regie.travaux.sur_place(GenreTravail::Automations, |suivi| lire(regie, adresse, connexion, &secret, suivi))?;
     {
         let _etat = regie.etat()?;
         // Déconnecté ou connecté ailleurs pendant la lecture : elle ne revient pas dessus.
-        if lire_copie(regie)?.is_none_or(|c| c.adresse != copie.adresse) {
-            return Err(deconnecte());
-        }
-        ecrire_copie(regie, &copie)?;
+        let actuelle = lire_copie(regie)?.filter(|c| c.adresse == copie.adresse).ok_or_else(deconnecte)?;
+        // Reconnecté pendant la lecture : la connexion la plus récente reste.
+        ecrire_copie(regie, &CopieFewchat { connexion: actuelle.connexion, ..copie })?;
     }
     regie.annonces.dire(Evenement::Automations);
     voir(regie)
@@ -85,9 +114,9 @@ pub(crate) fn relire(regie: &Regie) -> Result<AutomationsVues, Erreur> {
 
 pub(crate) fn oublier(regie: &Regie) -> Result<AutomationsVues, Erreur> {
     let coffre = coffre(regie)?;
-    // Une lecture en route se servirait encore du mot de passe oublié.
+    // Une lecture en route se servirait encore de la clé oubliée.
     regie.travaux.arreter_genre(GenreTravail::Automations);
-    // Le mot de passe d'abord : coupée ici, Régie se dit encore connectée et l'utilisateur recommence.
+    // La clé d'abord : coupée ici, Régie se dit encore connectée et l'utilisateur recommence.
     coffre.oublier().map_err(|_| refus(CodeErreur::Interne, TROUSSEAU))?;
     {
         let _etat = regie.etat()?;
@@ -104,11 +133,18 @@ fn coffre(regie: &Regie) -> Result<&dyn Coffre, Erreur> {
     regie.coffre.as_deref().ok_or_else(|| refus(CodeErreur::ProgrammeAbsent, "Régie ne sait pas garder un mot de passe sur cet ordinateur. Demande à ton IA de noter tes automations."))
 }
 
+/// Fewchat écrit la fin de la connexion devant sa signature, en secondes.
+fn fin_de_session(secret: &str) -> Option<String> {
+    let secondes: u64 = secret.split_once('.')?.0.parse().ok()?;
+    let fin = date(secondes.checked_mul(1000)?);
+    (!fin.is_empty() && fin > maintenant()).then_some(fin)
+}
+
 /// Une page par automation, l'une après l'autre.
 // ponytail: une demande à la fois, une demi-seconde par automation ; les regrouper dans un seul curl si quelqu'un en a des centaines.
-fn lire(regie: &Regie, adresse: String, secret: &str, suivi: &Suivi<'_>) -> Result<CopieFewchat, Erreur> {
+fn lire(regie: &Regie, adresse: String, connexion: ConnexionFewchat, secret: &str, suivi: &Suivi<'_>) -> Result<CopieFewchat, Erreur> {
     let depart = Instant::now();
-    let acces = Acces { regie, adresse: &adresse, secret, arret: suivi.arret };
+    let acces = Acces { regie, adresse: &adresse, cle: Some((&connexion, secret)), arret: suivi.arret };
     let premiere = premiere(&acces)?;
     let mut restantes: BTreeSet<u64> = premiere.into_iter().collect();
     let (mut vues, mut automations) = (BTreeSet::new(), Vec::new());
@@ -127,7 +163,7 @@ fn lire(regie: &Regie, adresse: String, secret: &str, suivi: &Suivi<'_>) -> Resu
     if premiere.is_some() && automations.is_empty() {
         return Err(refus(CodeErreur::Occupe, "Fewchat a changé pendant la lecture. Recommence."));
     }
-    Ok(CopieFewchat { version: VERSION_FEWCHAT, adresse, lu_le: maintenant(), automations })
+    Ok(CopieFewchat { version: VERSION_FEWCHAT, adresse, connexion, lu_le: maintenant(), automations })
 }
 
 /// La page d'une automation nomme toutes les autres : une seule suffit. La liste ne montre que celles hors des dossiers.

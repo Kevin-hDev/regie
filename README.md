@@ -48,7 +48,7 @@ Régie marche sans connexion. Elle s'en sert dans trois cas, et tu peux tous les
 
 - une fois par jour au plus, elle demande à GitHub le numéro de la dernière version ;
 - si tu le demandes, elle télécharge le modèle d'écoute depuis Hugging Face ;
-- si tu connectes ton Fewchat, elle y lit tes automations à l'adresse que tu donnes. Ton mot de passe reste dans le trousseau de l'ordinateur.
+- si tu connectes ton Fewchat, elle y lit tes automations à l'adresse que tu donnes. Ta connexion reste dans le trousseau de l'ordinateur. Si tu passes par Instagram, une fenêtre de Régie ouvre ton Fewchat puis la page d'Instagram, et n'en garde que la connexion à Fewchat.
 
 Aucune statistique ne part.
 

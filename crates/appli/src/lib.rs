@@ -5,6 +5,8 @@ mod coffre;
 #[path = "coffre_windows.rs"]
 mod coffre;
 mod commandes;
+#[doc(hidden)]
+pub mod connexion;
 #[cfg(target_os = "macos")]
 mod corbeille;
 #[cfg(windows)]
@@ -26,7 +28,11 @@ use fermeture::Fermeture;
 use std::path::PathBuf;
 use tauri::{Context, Manager, RunEvent, WindowEvent};
 
-fn contexte() -> Context {
+/// La seule fenêtre qui montre les écrans de Régie. `tauri.conf.json` et les permissions la nomment aussi.
+pub(crate) const PRINCIPALE: &str = "main";
+
+#[doc(hidden)]
+pub fn contexte() -> Context {
     tauri::generate_context!()
 }
 
@@ -46,7 +52,7 @@ pub fn lancer(sans_fenetre: bool) -> tauri::Result<()> {
         }))
         .plugin(tauri_plugin_dialog::init())
         .register_asynchronous_uri_scheme_protocol("regie", medias_fenetre::recevoir)
-        .invoke_handler(tauri::generate_handler![commandes::agir, commandes::choisir_dossier, commandes::choisir_fichiers, commandes::montrer, commandes::glisser, commandes::ouvrir_lien])
+        .invoke_handler(tauri::generate_handler![commandes::agir, commandes::choisir_dossier, commandes::choisir_fichiers, commandes::montrer, commandes::glisser, commandes::ouvrir_lien, commandes::connecter_instagram, commandes::fermer_connexion])
         .setup(move |appli| {
             // Avant tout le reste : ni icône dans le Dock, ni premier plan pris à ce que fait l'utilisateur.
             #[cfg(target_os = "macos")]
@@ -57,7 +63,10 @@ pub fn lancer(sans_fenetre: bool) -> tauri::Result<()> {
             Ok(())
         })
         .on_window_event(|fenetre, evenement| match evenement {
+            // La fenêtre de connexion montre des pages d'ailleurs : la fermer ne ferme pas Régie, y lâcher un fichier ne l'autorise pas.
+            _ if fenetre.label() != PRINCIPALE => {}
             WindowEvent::CloseRequested { api, .. } => {
+                connexion::fermer(fenetre.app_handle());
                 if let Some(fermeture) = fenetre.try_state::<Fermeture>().filter(|f| !f.faite()) {
                     api.prevent_close();
                     if let Err(cause) = fenetre.hide() {

@@ -25,3 +25,7 @@
 .facons > section > div { display: flex; flex-wrap: wrap; gap: var(--e3); margin-block: var(--e2); }
 .facons .adresse { overflow-wrap: anywhere; color: var(--encre-2); }
 .feuille-fewchat { display: grid; gap: var(--e6); }
+.feuille-fewchat .par-instagram { display: grid; gap: var(--e3); }
+.feuille-fewchat .par-instagram .bouton { width: 100%; justify-content: center; }
+.feuille-fewchat .ou { display: flex; align-items: center; gap: var(--e4); color: var(--encre-3); }
+.feuille-fewchat .ou::before, .feuille-fewchat .ou::after { content: ''; flex: 1; border-top: var(--trait) solid var(--filet); }
