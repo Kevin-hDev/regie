@@ -80,7 +80,7 @@ fn le_zip_s_ouvre_partout_sans_jamais_ecraser_ni_sortir_de_son_dossier() {
 fn une_preuve_abimee_ou_disparue_est_dite_dans_le_texte() {
     let (banc, id) = complet();
     let preuves = banc.elements().remove(&id).unwrap().preuves;
-    let place = |rang: usize| banc.chemin(&format!("Regie/bibliotheque/{id}/preuves/{}", preuves[rang].fichier));
+    let place = |rang: usize| banc.chemin(&format!("Regie/Données de Régie/bibliotheque/{id}/preuves/{}", preuves[rang].fichier));
     let rang = |nom: &str| preuves.iter().position(|p| p.nom == nom).unwrap();
     fs::write(place(rang("capture.png")), "changée").unwrap();
     fs::remove_file(place(rang("Facture été.pdf"))).unwrap();

@@ -1,13 +1,11 @@
 //! Où une source peut être, et où chacune est sur cet ordinateur.
-use crate::atelier::{Atelier, PROJETS, VIDEOS};
-use crate::chemins::{morceau, Sorte};
+use crate::atelier::{creer, est, est_un_atelier, Atelier, MES_VIDEOS};
 use crate::erreurs::{disque, refus};
 use crate::etat::Etat;
 use crate::horloge::nouvel_id;
 use crate::reglages::ecrire_reglages;
 use regie_formats::bornes::SOURCES_MAX;
 use regie_formats::{CodeErreur, Decoupe, Erreur, Fiche, Id, Source};
-use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
@@ -20,7 +18,7 @@ fn invalide(message: &str) -> Erreur {
 
 /// Un relevé ne descend pas dans un atelier : la source du dehors et celle du dedans ne se mêlent pas.
 fn separes(dehors: &Path, dedans: &Path) -> bool {
-    dedans.ancestors().take_while(|d| *d != dehors).any(|d| d.join("atelier.json").is_file())
+    dedans.ancestors().take_while(|d| *d != dehors).any(est_un_atelier)
 }
 
 /// L'emplacement réel d'un dossier que l'utilisateur vient de choisir, s'il peut devenir une source.
@@ -33,7 +31,7 @@ pub(super) fn verifier(etat: &mut Etat, donnees: &Path, lieu: &str, sauf: Option
     if !racine.is_dir() {
         return Err(invalide("Ce n'est pas un dossier. Choisis le dossier qui contient tes vidéos."));
     }
-    if racine.join("atelier.json").is_file() {
+    if est_un_atelier(&racine) {
         return Err(invalide("C'est un dossier de Régie : tes vidéos n'y sont pas. Choisis le dossier qui les contient."));
     }
     let emplacements = etat.reglages.emplacements().clone();
@@ -43,7 +41,9 @@ pub(super) fn verifier(etat: &mut Etat, donnees: &Path, lieu: &str, sauf: Option
         Err(e) if e.code == CodeErreur::PasDAtelier => return Ok(racine),
         Err(e) => return Err(e),
     };
-    if racine.starts_with(&atelier.racine) && [VIDEOS, PROJETS].iter().all(|sien| !racine.starts_with(atelier.racine.join(sien))) {
+    let dedans = racine.strip_prefix(atelier.lieu()).ok().and_then(|reste| reste.components().next()).map(|c| c.as_os_str().to_string_lossy());
+    // Les deux derniers sont ceux d'un atelier d'avant « Mes vidéos ».
+    if dedans.is_some_and(|nom| ![MES_VIDEOS, "Videos", "Projets"].iter().any(|sien| est(&nom, sien))) {
         return Err(invalide("Ce dossier est à l'intérieur de celui de Régie. Choisis le dossier qui contient tes vidéos."));
     }
     for source in atelier.fiche.sources.iter().filter(|s| Some(&s.id) != sauf) {
@@ -85,14 +85,13 @@ pub(super) fn place_pour_une_source(atelier: &Atelier) -> Result<(), Erreur> {
     Ok(())
 }
 
-/// `Videos/` ou `Projets/`, créé au besoin : son emplacement réel.
-pub(crate) fn dossier_de_l_atelier(racine: &Path, nom: &str) -> Result<PathBuf, Erreur> {
-    let dossier = morceau(racine, nom, Sorte::Dossier)?;
-    fs::create_dir_all(&dossier).and_then(|()| dunce::canonicalize(dossier)).map_err(disque)
+/// Un dossier que l'utilisateur ouvre, créé au besoin : son emplacement réel.
+pub(crate) fn dossier_de_l_atelier(lieu: &Path, nom: &str) -> Result<PathBuf, Erreur> {
+    dunce::canonicalize(creer(lieu, nom)?).map_err(disque)
 }
 
-/// La source de l'un de ces dossiers ; `false` si elle n'existe pas encore.
-pub(super) fn source_de_l_atelier(etat: &mut Etat, donnees: &Path, dossier: &Path, nom: &str, decoupe: Decoupe) -> Result<(Source, bool), Erreur> {
+/// La source de « Mes vidéos » ; `false` si elle n'existe pas encore.
+pub(super) fn source_de_l_atelier(etat: &mut Etat, donnees: &Path, dossier: &Path) -> Result<(Source, bool), Erreur> {
     let emplacements = etat.reglages.emplacements().clone();
     let atelier = etat.atelier(donnees)?;
     let ici = |s: &&Source| emplacements.get(&s.id).and_then(|l| dunce::canonicalize(Path::new(l)).ok()).is_some_and(|l| l == dossier);
@@ -100,12 +99,12 @@ pub(super) fn source_de_l_atelier(etat: &mut Etat, donnees: &Path, dossier: &Pat
     let fiches = &atelier.fiches.par_id;
     let venue_d_ailleurs = |s: &&Source| {
         let est_la = |f: &Fiche| f.source == s.id && f.pieces.values().any(|p| dossier.join(&p.chemin).is_file());
-        !emplacements.contains_key(&s.id) && s.nom == nom && fiches.values().any(est_la)
+        !emplacements.contains_key(&s.id) && s.nom == MES_VIDEOS && fiches.values().any(est_la)
     };
     let connue = atelier.fiche.sources.iter().find(ici).or_else(|| atelier.fiche.sources.iter().find(venue_d_ailleurs)).cloned();
     if let Some(source) = connue {
         return Ok((source, true));
     }
     place_pour_une_source(atelier)?;
-    Ok((Source { id: nouvel_id(), nom: nom.into(), decoupe, ignores: Vec::new() }, false))
+    Ok((Source { id: nouvel_id(), nom: MES_VIDEOS.into(), decoupe: Decoupe::Dossier, ignores: Vec::new() }, false))
 }

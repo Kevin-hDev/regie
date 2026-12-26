@@ -168,7 +168,7 @@ fn le_premier_script_nait_ecrit_et_designe() {
 #[test]
 fn un_premier_script_qui_ne_s_ecrit_pas_ne_laisse_pas_de_fichier_vide() {
     let (porte, id) = sans_script();
-    let (textes, fichier) = (porte.chemin("Regie/textes"), porte.chemin("videos/v0/script.txt"));
+    let (textes, fichier) = (porte.chemin("Regie/Données de Régie/textes"), porte.chemin("videos/v0/script.txt"));
     porte.regie.ecouter(Box::new(move |_| {
         // Dès que le fichier vide est créé, l'endroit où ses versions se gardent se bouche.
         if fichier.exists() && !textes.exists() {
@@ -176,7 +176,7 @@ fn un_premier_script_qui_ne_s_ecrit_pas_ne_laisse_pas_de_fichier_vide() {
         }
     }));
     porte.refus(json!({ "type": "ecrire_script", "video": id, "contenu": "Il était une fois" }));
-    assert!(porte.chemin("Regie/textes").is_file(), "l'échec a bien eu lieu après la création");
+    assert!(porte.chemin("Regie/Données de Régie/textes").is_file(), "l'échec a bien eu lieu après la création");
     assert!(!porte.chemin("videos/v0/script.txt").exists());
     assert_eq!(porte.fiche(&id).pieces.get(&Role::Script), None);
 }

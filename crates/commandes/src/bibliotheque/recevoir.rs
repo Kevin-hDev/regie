@@ -1,11 +1,12 @@
 //! Recevoir un fichier dans la bibliothèque, hors du verrou : reconnu s'il y était, copié à côté sinon.
 use super::chantier::Chantier;
 use super::examiner::{verifier_le_contenu, Refus};
-use super::fichiers::{dans, dossier, fichier, identifiant, present};
+use super::fichiers::{dans, fichier, identifiant, present, Pris};
+use crate::atelier::{lieu, rayons};
 use crate::chemins::{morceau, Sorte};
 use crate::erreurs::{disque, refus};
 use crate::fabriques::empreinte;
-use crate::fiches::{noms, sous_dossiers, Rangee};
+use crate::fiches::{noms, Rangee};
 use crate::medias::{Image, Medias};
 use crate::sources::{dans_le_nuage, dupliquer, Depart, Trace};
 use crate::travaux::Suivi;
@@ -25,7 +26,7 @@ pub(super) struct Neuf {
 
 pub(super) enum Place {
     ACote(PathBuf),
-    /// Resté là depuis un retrait, et vérifié : son nom.
+    /// Déjà dans son rayon, et vérifié : son nom. Resté là depuis un retrait, ou rangé là par l'utilisateur.
     Restee(String),
 }
 
@@ -40,32 +41,30 @@ pub(super) struct Reception<'r> {
     pub medias: &'r Medias,
     pub suivi: &'r Suivi<'r>,
     pub rayon: Rayon,
+    /// Celui du rayon.
+    dossier: String,
     pub racine: &'r Path,
     pub chantier: Chantier,
     pub connus: BTreeMap<Id, Element>,
-    restes: BTreeMap<Id, Vec<(String, u64)>>,
+    restes: Vec<(String, u64)>,
     du_lot: BTreeSet<Id>,
     total: u64,
     faits: u64,
 }
 
-/// Les fichiers dont la fiche a été retirée, avec leur taille. Pas ceux rangés en ligne : les vérifier les téléchargerait.
-fn restes(racine: &Path, connus: &BTreeMap<Id, Element>) -> Result<BTreeMap<Id, Vec<(String, u64)>>, Erreur> {
-    let mut restes = BTreeMap::new();
-    for id in sous_dossiers(racine, Element::DOSSIER)?.into_iter().filter(|id| !connus.contains_key(id)).take(ELEMENTS_MAX) {
-        let relatif = dossier(&id);
-        let noms = noms(&morceau(racine, &relatif, Sorte::Dossier)?)?;
-        let taille = |nom: &String| dans(racine, &relatif, nom).ok()?.symlink_metadata().ok().filter(|m| m.is_file() && !dans_le_nuage(m)).map(|m| m.len());
-        let fichiers = noms.into_iter().filter_map(|nom| taille(&nom).map(|octets| (nom, octets))).collect();
-        restes.insert(id, fichiers);
-    }
-    Ok(restes)
+/// Les fichiers du rayon qu'aucune fiche ne désigne, avec leur taille. Pas ceux rangés en ligne : les vérifier les téléchargerait.
+fn restes(racine: &Path, rayon: &str, connus: &BTreeMap<Id, Element>) -> Result<Vec<(String, u64)>, Erreur> {
+    let pris = Pris::par(connus);
+    let taille = |nom: &String| dans(lieu(racine), rayon, nom).ok()?.symlink_metadata().ok().filter(|m| m.is_file() && !dans_le_nuage(m)).map(|m| m.len());
+    let noms = noms(&morceau(lieu(racine), rayon, Sorte::Dossier)?)?.into_iter().filter(|nom| !pris.contient(nom));
+    Ok(noms.filter_map(|nom| taille(&nom).map(|octets| (nom, octets))).take(ELEMENTS_MAX).collect())
 }
 
 impl<'r> Reception<'r> {
     pub(super) fn ouvrir(medias: &'r Medias, suivi: &'r Suivi<'r>, rayon: Rayon, racine: &'r Path, connus: BTreeMap<Id, Element>, total: u64) -> Result<Self, Erreur> {
         let chantier = Chantier::ouvrir(racine)?;
-        Ok(Self { medias, suivi, rayon, racine, chantier, restes: restes(racine, &connus)?, connus, du_lot: BTreeSet::new(), total: total.max(1), faits: 0 })
+        let dossier = rayons(rayon).next().unwrap_or_default();
+        Ok(Self { medias, suivi, rayon, racine, chantier, restes: restes(racine, &dossier, &connus)?, dossier, connus, du_lot: BTreeSet::new(), total: total.max(1), faits: 0 })
     }
 
     pub(super) fn recevoir(&mut self, depart: Depart) -> Result<(Id, Recu), Refus> {
@@ -79,7 +78,7 @@ impl<'r> Reception<'r> {
             }
             if let Some(nom) = self.reste(&empreinte, octets)? {
                 self.avancer(octets)?;
-                let chemin = dans(self.racine, &dossier(&identifiant(&empreinte)?), &nom)?;
+                let chemin = dans(lieu(self.racine), &self.dossier, &nom)?;
                 let trace = Trace::new(&chemin.metadata().map_err(disque)?);
                 return self.neuf(depart, empreinte, Place::Restee(nom), chemin, trace);
             }
@@ -130,7 +129,7 @@ impl<'r> Reception<'r> {
 
     fn taille_connue(&self, octets: u64) -> bool {
         // `du_lot` ne porte pas les tailles : deux fois le même fichier dans un lot se copie deux fois, et n'entre qu'une.
-        self.connus.values().any(|e| e.octets == octets) || self.restes.values().flatten().any(|(_, taille)| *taille == octets)
+        self.connus.values().any(|e| e.octets == octets) || self.restes.iter().any(|(_, taille)| *taille == octets)
     }
 
     /// L'élément de cette empreinte, et si son fichier est là.
@@ -142,11 +141,10 @@ impl<'r> Reception<'r> {
         Ok(self.connus.get(&id).map(|element| (id, element.empreinte != empreinte || present(fichier(self.racine, element), element.octets).is_some())))
     }
 
-    /// Un fichier resté là a pu changer depuis : il n'est repris que si c'est vraiment lui.
+    /// Le nom ne dit rien du contenu : un fichier du rayon n'est repris que si c'est vraiment lui.
     fn reste(&self, attendue: &str, octets: u64) -> Result<Option<String>, Refus> {
-        let id = identifiant(attendue)?;
-        for (nom, _) in self.restes.get(&id).into_iter().flatten().filter(|(_, taille)| *taille == octets) {
-            let lue = empreinte(&dans(self.racine, &dossier(&id), nom)?, self.suivi.arret).map_err(|e| e.dire("Ce fichier ne se lit pas."))?;
+        for (nom, _) in self.restes.iter().filter(|(_, taille)| *taille == octets) {
+            let lue = empreinte(&dans(lieu(self.racine), &self.dossier, nom)?, self.suivi.arret).map_err(|e| e.dire("Ce fichier ne se lit pas."))?;
             if lue == attendue {
                 return Ok(Some(nom.clone()));
             }

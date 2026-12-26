@@ -114,7 +114,7 @@ fn sans_corbeille_tout_est_refuse() {
 fn une_fiche_abimee_fait_tout_refuser() {
     for abimee in ["abimee.json", "abimee (conflit).json"] {
         let banc = deux_copies();
-        poser(&banc, &format!("Regie/fiches/{abimee}"), b"{ pas fini");
+        poser(&banc, &format!("Regie/Données de Régie/fiches/{abimee}"), b"{ pas fini");
         let avant = banc.photo("videos");
         let refus = jeter(&banc, &["a.mp4"]).unwrap_err();
         assert_eq!(refus.code, CodeErreur::FichierIllisible);

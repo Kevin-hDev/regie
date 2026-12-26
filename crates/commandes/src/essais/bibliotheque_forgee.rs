@@ -60,24 +60,25 @@ fn une_preuve_ne_passe_pas_pour_le_fichier() {
     banc.relancer();
     assert!(banc.element(&id).vu.alertes.contains(&Alerte::FichierAbsent) && montrer(&banc, &id).is_err());
     let _refuse_ou_non = banc.tenter_elements("musique", &["sons/air 1.wav"]);
-    assert_eq!(fs::read(banc.chemin(&format!("Regie/bibliotheque/{id}/preuves/{preuve}"))).unwrap(), b"un");
+    assert_eq!(fs::read(banc.chemin(&format!("Regie/Données de Régie/bibliotheque/{id}/preuves/{preuve}"))).unwrap(), b"un");
 }
 
 #[cfg(unix)]
 #[test]
 fn un_lien_a_la_place_d_un_dossier_ou_d_un_fichier_ne_mene_nulle_part() {
     use std::os::unix::fs::symlink;
-    for morceau in ["", "/air 1.wav", "/preuves"] {
+    for (morceau, au_fichier) in [("Bibliothèque", true), ("Bibliothèque/Musiques", true), ("Bibliothèque/Musiques/air 1.wav", true), ("{id}", false), ("{id}/preuves", false)] {
         let (banc, id) = pret();
-        let place = banc.chemin(&format!("Regie/bibliotheque/{id}{morceau}"));
+        let morceau = &morceau.replace("{id}", &format!("Données de Régie/bibliotheque/{id}"));
+        let place = banc.chemin("Regie").join(morceau);
         fs::rename(&place, banc.chemin("dehors")).unwrap();
         symlink(banc.chemin("dehors"), &place).unwrap();
         let avant = banc.photo("dehors");
         let detail = banc.element(&id);
-        assert_eq!((detail.vu.adresse.is_none(), detail.preuves_abimees.len()), (morceau != "/preuves", usize::from(morceau != "/air 1.wav")), "{morceau}");
-        assert_eq!(montrer(&banc, &id).is_err(), morceau != "/preuves");
+        assert_eq!((detail.vu.adresse.is_none(), detail.preuves_abimees.len()), (au_fichier, usize::from(!au_fichier)), "{morceau}");
+        assert_eq!(montrer(&banc, &id).is_err(), au_fichier);
         banc.poser("achats/b.pdf", "deux", 1);
-        assert_eq!(banc.preuves(&id, &["achats/b.pdf"]).is_err(), morceau != "/air 1.wav", "{morceau}");
+        assert_eq!(banc.preuves(&id, &["achats/b.pdf"]).is_err(), !au_fichier, "{morceau}");
         let _refuse_ou_non = banc.tenter_elements("musique", &["sons/air 1.wav"]);
         assert!(banc.photo("dehors") == avant, "écrit dehors par {morceau}");
     }
@@ -87,7 +88,7 @@ fn un_lien_a_la_place_d_un_dossier_ou_d_un_fichier_ne_mene_nulle_part() {
 fn vingt_cinq_preuves_et_la_fiche_est_signalee_sans_etre_ecrasee() {
     let (mut banc, id) = pret();
     banc.forger(&id, |e| e.preuves = vec![e.preuves[0].clone(); 25]);
-    let fiche = fs::read(banc.chemin(&format!("Regie/bibliotheque/{id}.json"))).unwrap();
+    let fiche = fs::read(banc.chemin(&format!("Regie/Données de Régie/bibliotheque/{id}.json"))).unwrap();
     banc.relancer();
     let Reponse::Demarrage(demarrage) = banc.ok(json!({ "type": "demarrage" })) else { unreachable!() };
     assert_eq!(demarrage.illisibles, [format!("{id}.json")]);
@@ -95,7 +96,7 @@ fn vingt_cinq_preuves_et_la_fiche_est_signalee_sans_etre_ecrasee() {
     // Le même fichier revient : sa fiche illisible n'est pas remplacée, et rien n'est effacé.
     let ajout = banc.tenter_elements("musique", &["sons/air 1.wav"]);
     assert_eq!(ajout.unwrap_err().code, CodeErreur::FichierIllisible);
-    assert_eq!(fs::read(banc.chemin(&format!("Regie/bibliotheque/{id}.json"))).unwrap(), fiche);
+    assert_eq!(fs::read(banc.chemin(&format!("Regie/Données de Régie/bibliotheque/{id}.json"))).unwrap(), fiche);
     assert_eq!(banc.ranges().len(), 2);
 }
 
@@ -109,5 +110,5 @@ fn une_empreinte_qui_n_est_pas_celle_de_l_identifiant_ne_montre_rien() {
         let vu = banc.element(&id).vu;
         assert!(vu.adresse.is_none() && vu.alertes.contains(&Alerte::FichierAbsent) && montrer(&banc, &id).is_err(), "{empreinte}");
     }
-    assert!(fs::read(banc.chemin(&format!("Regie/bibliotheque/{id}/air 1.wav"))).unwrap() == son(1));
+    assert!(fs::read(banc.chemin("Regie/Bibliothèque/Musiques/air 1.wav")).unwrap() == son(1));
 }

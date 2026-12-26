@@ -58,7 +58,7 @@ fn un_fichier_refait_sous_le_meme_nom_change_d_adresse_partout() {
     banc.poser("images/fond.jpg", media("couverture.jpg"), 1);
     banc.ajouter("clips", "dossier");
     let fond = banc.ajouter_elements("image", &["images/fond.jpg"]).ajoutes.remove(0);
-    let dossier = banc.chemin("Regie/bibliotheque");
+    let dossier = banc.chemin("Regie/Bibliothèque");
     let range = walkdir::WalkDir::new(dossier).into_iter().map(Result::unwrap).find(|e| e.path().extension().is_some_and(|x| x == "jpg")).unwrap().into_path();
     let adresses = || {
         let detail = banc.detail("lac");

@@ -34,7 +34,7 @@ impl Banc {
     }
 
     fn fichier_idee(&self, id: &Id) -> PathBuf {
-        self.chemin(&format!("Regie/idees/{id}.json"))
+        self.chemin(&format!("Regie/Données de Régie/idees/{id}.json"))
     }
 }
 
@@ -177,9 +177,9 @@ fn illisibles_en_conflit_ou_trop_recentes_elles_se_signalent_et_ne_s_ecrasent_pa
     let mut banc = Banc::pret();
     let id = banc.idee("idee", "Le lac");
     let texte = fs::read_to_string(banc.fichier_idee(&id)).unwrap();
-    banc.poser("Regie/idees/cassee.json", "{", 1);
-    banc.poser("Regie/idees/enorme.json", " ".repeat(300 * 1024), 1);
-    banc.poser(&format!("Regie/idees/{id} (copie en conflit).json"), &texte, 1);
+    banc.poser("Regie/Données de Régie/idees/cassee.json", "{", 1);
+    banc.poser("Regie/Données de Régie/idees/enorme.json", " ".repeat(300 * 1024), 1);
+    banc.poser(&format!("Regie/Données de Régie/idees/{id} (copie en conflit).json"), &texte, 1);
     let recente = texte.replace("\"version\": 1", "\"version\": 2");
     assert_ne!(recente, texte);
     fs::write(banc.fichier_idee(&id), &recente).unwrap();

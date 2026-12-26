@@ -50,7 +50,7 @@ fn une_fiche_effacee_ou_illisible_ailleurs_n_est_pas_recreee() {
 #[test]
 fn deux_changements_d_atelier_sur_des_choses_differentes_se_gardent() {
     let banc = Banc::pret();
-    let fichier = banc.chemin("Regie/atelier.json");
+    let fichier = banc.chemin("Regie/Données de Régie/atelier.json");
     let mut valeur: Value = serde_json::from_slice(&fs::read(&fichier).unwrap()).unwrap();
     valeur["sources"][0]["nom"] = json!("renommée ailleurs");
     valeur["revision"] = json!(9);

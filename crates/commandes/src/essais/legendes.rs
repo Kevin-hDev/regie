@@ -152,7 +152,7 @@ fn une_frappe_refusee_laisse_la_precedente_annulable() {
     ecrire(&banc, &id, "tiktok", "a").unwrap();
     // Un dossier à la place du fichier où l'écriture se note d'abord.
     let intention = fs::read_dir(banc.chemin("ordi")).unwrap().count();
-    let atelier: Value = serde_json::from_slice(&fs::read(banc.chemin("Regie/atelier.json")).unwrap()).unwrap();
+    let atelier: Value = serde_json::from_slice(&fs::read(banc.chemin("Regie/Données de Régie/atelier.json")).unwrap()).unwrap();
     let obstacle = banc.chemin(&format!("ordi/intention-{}.json", atelier["id"].as_str().unwrap()));
     fs::create_dir_all(obstacle.join("plein")).unwrap();
     assert!(ecrire(&banc, &id, "tiktok", "ab").is_err());

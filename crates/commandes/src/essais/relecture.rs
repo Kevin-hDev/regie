@@ -98,7 +98,7 @@ fn deux_copies_identiques_ne_se_devinent_pas() {
 #[test]
 fn une_source_debranchee_puis_revenue_ne_change_aucune_fiche() {
     let banc = trois_videos();
-    let (fiches, passees) = (banc.photo("Regie/fiches"), banc.historique());
+    let (fiches, passees) = (banc.photo("Regie/Données de Régie/fiches"), banc.historique());
     deplacer(&banc, "s", "parti");
     let recu = banc.ecouter();
     let bilan = banc.relire();
@@ -108,7 +108,7 @@ fn une_source_debranchee_puis_revenue_ne_change_aucune_fiche() {
     deplacer(&banc, "parti", "s");
     let bilan = banc.relire();
     assert_eq!((bilan.ajoutees, bilan.retrouvees, bilan.introuvables, bilan.sources_absentes), (0, 0, 0, 0));
-    assert!(banc.photo("Regie/fiches") == fiches && banc.historique() == passees);
+    assert!(banc.photo("Regie/Données de Régie/fiches") == fiches && banc.historique() == passees);
 }
 
 #[test]

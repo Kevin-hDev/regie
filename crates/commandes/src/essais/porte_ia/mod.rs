@@ -67,7 +67,7 @@ impl Porte {
     }
 
     fn fiche(&self, id: &Id) -> Fiche {
-        serde_json::from_slice(&fs::read(self.chemin(&format!("Regie/fiches/{id}.json"))).unwrap()).unwrap()
+        serde_json::from_slice(&fs::read(self.chemin(&format!("Regie/Données de Régie/fiches/{id}.json"))).unwrap()).unwrap()
     }
 
     fn historique(&self) -> Vec<regie_formats::ActionPassee> {

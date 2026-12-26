@@ -57,10 +57,10 @@ fn ouvrir_deux_mille_videos_et_mille_elements_puis_lister_cent_actions() {
     for id in &ids {
         banc.ailleurs(id, |f| f.retours = (0..50).map(modele).collect());
     }
-    fs::create_dir_all(banc.chemin("Regie/bibliotheque")).unwrap();
+    fs::create_dir_all(banc.chemin("Regie/Données de Régie/bibliotheque")).unwrap();
     for i in 0..1000 {
         let element = super::bibliotheque::element(&format!("son{i:04}"));
-        fs::write(banc.chemin(&format!("Regie/bibliotheque/{}.json", element.id)), serde_json::to_vec_pretty(&element).unwrap()).unwrap();
+        fs::write(banc.chemin(&format!("Regie/Données de Régie/bibliotheque/{}.json", element.id)), serde_json::to_vec_pretty(&element).unwrap()).unwrap();
     }
     chrono("fermer, rouvrir, 2 000 fiches et 1 000 éléments", || banc.relancer());
     for i in 0..100 {
@@ -83,7 +83,7 @@ fn lister_mille_elements_dont_se_servent_deux_mille_videos() {
     fs::create_dir_all(banc.chemin("videos")).unwrap();
     banc.ajouter("videos", "dossier");
     let ids = banc.poser_fiches(2000);
-    fs::create_dir_all(banc.chemin("Regie/bibliotheque")).unwrap();
+    fs::create_dir_all(banc.chemin("Regie/Données de Régie/bibliotheque")).unwrap();
     let elements: Vec<Id> = (0..1000_u32).map(|i| {
         // Quatre octets après la fin de l'image : assez pour que chacune soit unique.
         let (contenu, image) = ([super::collection::image(1), i.to_le_bytes().to_vec()].concat(), i % 4 == 0);
@@ -92,9 +92,9 @@ fn lister_mille_elements_dont_se_servent_deux_mille_videos() {
         let mut element = super::bibliotheque::element(id.as_str());
         (element.fichier, element.octets, element.empreinte) = (format!("{i}.png"), contenu.len() as u64, empreinte);
         element.rayon = if image { regie_formats::Rayon::Image } else { regie_formats::Rayon::Musique };
-        fs::create_dir_all(banc.chemin(&format!("Regie/bibliotheque/{id}"))).unwrap();
-        fs::write(banc.chemin(&format!("Regie/bibliotheque/{id}/{i}.png")), contenu).unwrap();
-        fs::write(banc.chemin(&format!("Regie/bibliotheque/{id}.json")), serde_json::to_vec_pretty(&element).unwrap()).unwrap();
+        fs::create_dir_all(banc.chemin(&format!("Regie/Données de Régie/bibliotheque/{id}"))).unwrap();
+        fs::write(banc.chemin(&format!("Regie/Données de Régie/bibliotheque/{id}/{i}.png")), contenu).unwrap();
+        fs::write(banc.chemin(&format!("Regie/Données de Régie/bibliotheque/{id}.json")), serde_json::to_vec_pretty(&element).unwrap()).unwrap();
         id
     }).collect();
     for (i, id) in ids.iter().enumerate() {
@@ -172,7 +172,7 @@ fn cinq_mille_videos_dont_deux_cents_a_controler() {
         banc.poser(&format!("clips/vidéo {i:04}/legende.txt"), "Le lac au matin", i);
     }
     banc.ajouter("clips", "dossier");
-    let mut fiche = crate::atelier::lire_fiche_atelier(&banc.chemin("Regie")).unwrap();
+    let mut fiche = crate::atelier::lire_fiche_atelier(&banc.chemin("Regie/Données de Régie")).unwrap();
     fiche.listes[0].etapes.iter_mut().find(|e| e.id.as_str() == "prete").unwrap().exigences.push(regie_formats::Exigence::Controle);
     let modele = regie_formats::CompteType::de(regie_formats::Modele::VideoCourte);
     let compte = regie_formats::Compte { id: fiche.listes[0].id.clone(), nom: "Un compte".into(), reseaux: modele.reseaux, autre: String::new(), son: modele.son, fige_s: modele.fige_s };

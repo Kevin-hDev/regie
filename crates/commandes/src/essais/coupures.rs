@@ -38,14 +38,14 @@ pub(super) fn couper<T: PartialEq + std::fmt::Debug>(preparer: impl Fn() -> (Ban
 }
 
 fn titres(banc: &Banc) -> Vec<Etape> {
-    let mut lues: Vec<Fiche> = crate::fiches::charger(&banc.chemin("Regie")).unwrap().par_id.into_values().collect();
+    let mut lues: Vec<Fiche> = crate::fiches::charger(&banc.chemin("Regie/Données de Régie")).unwrap().par_id.into_values().collect();
     lues.sort_by(|a, b| a.titre.cmp(&b.titre));
     assert_eq!(lues.len(), 3, "une fiche perdue");
     lues.into_iter().map(|f| f.etape).collect()
 }
 
 fn entrees(banc: &Banc) -> usize {
-    fs::read_dir(banc.chemin("Regie/historique")).unwrap().count()
+    fs::read_dir(banc.chemin("Regie/Données de Régie/historique")).unwrap().count()
 }
 
 #[test]
@@ -154,8 +154,8 @@ fn une_suite_de_frappes_reste_annulable_quand_un_menage_a_rate() {
     fs::write(banc.chemin("videos/v0/s.txt"), "avant").unwrap();
     let ecrire = |banc: &Banc, ancien: &[u8], contenu: &str| banc.ok(json!({ "type": "ecrire_texte", "video": id, "chemin": "v0/s.txt", "contenu": contenu, "empreinte": crate::reperes::empreinte(ancien) }));
     ecrire(&banc, b"avant", "a");
-    let entree = fs::read_dir(banc.chemin(&format!("Regie/historique/{id}"))).unwrap().map(|e| e.unwrap().path()).max().unwrap();
-    let atelier: Value = serde_json::from_slice(&fs::read(banc.chemin("Regie/atelier.json")).unwrap()).unwrap();
+    let entree = fs::read_dir(banc.chemin(&format!("Regie/Données de Régie/historique/{id}"))).unwrap().map(|e| e.unwrap().path()).max().unwrap();
+    let atelier: Value = serde_json::from_slice(&fs::read(banc.chemin("Regie/Données de Régie/atelier.json")).unwrap()).unwrap();
     let relatif = format!("historique/{id}/{}", entree.file_name().unwrap().to_str().unwrap());
     let intention = json!({ "version": 1, "ecritures": [{ "fichier": relatif, "avant": null, "apres": fs::read_to_string(&entree).unwrap() }] });
     fs::write(banc.chemin(&format!("ordi/intention-{}.json", atelier["id"].as_str().unwrap())), intention.to_string()).unwrap();
@@ -168,7 +168,7 @@ fn une_suite_de_frappes_reste_annulable_quand_un_menage_a_rate() {
 
 #[test]
 fn annuler_un_texte_ne_perd_aucune_des_deux_versions() {
-    let versions = |banc: &Banc, id: &Id| banc.chemin(&format!("Regie/textes/{id}/{}", &crate::reperes::empreinte(b"v0/s.txt")[..32]));
+    let versions = |banc: &Banc, id: &Id| banc.chemin(&format!("Regie/Données de Régie/textes/{id}/{}", &crate::reperes::empreinte(b"v0/s.txt")[..32]));
     // Avec 19 plus anciennes, on est au plafond : garder la plus récente en chasse une, et aucune ne doit se perdre.
     for anciennes in [0, 19] {
         let attendus: Vec<String> = (0..anciennes).map(|i| format!("ancien {i}")).chain(["avant".into(), "après".into()]).collect();
@@ -207,7 +207,7 @@ fn creer_un_texte_puis_l_annuler_ne_laisse_jamais_une_fiche_sans_son_fichier() {
     // Au plafond, la plus ancienne action part une fois tout écrit : dire « raté » pour elle ferait effacer le fichier.
     let au_plafond = || {
         let (banc, demande) = creer();
-        let dossier = banc.chemin("Regie/historique").join(demande["video"].as_str().unwrap());
+        let dossier = banc.chemin("Regie/Données de Régie/historique").join(demande["video"].as_str().unwrap());
         fs::create_dir(&dossier).unwrap();
         (0..100).for_each(|i| fs::write(dossier.join(format!("{i:04}.json")), "{}").unwrap());
         (banc, demande)

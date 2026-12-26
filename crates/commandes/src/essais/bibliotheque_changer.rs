@@ -83,7 +83,7 @@ fn ce_qui_sert_dans_une_video_ne_se_retire_pas() {
     let fabrique = Fabrique { chemin: "couverture.jpg".into(), empreintes: Default::default(), depart: None, reglages: String::new(), element: Some(couverture.clone()), le: maintenant() };
     banc.ailleurs(&videos[2], |f| drop(f.fabriques.insert(Role::Couverture, fabrique)));
     banc.relancer();
-    let avant = banc.photo("Regie/bibliotheque");
+    let avant = banc.photo("Regie/Données de Régie/bibliotheque");
     let retirer = |ids: &[&Id]| banc.geste(json!({ "type": "retirer_elements", "elements": ids }));
     for (seul, combien) in [(&posee, "2 vidéos s'en servent encore"), (&dedans, "Une vidéo s'en sert encore"), (&couverture, "Une vidéo s'en sert encore")] {
         let refus = retirer(&[seul]).unwrap_err();
@@ -91,7 +91,7 @@ fn ce_qui_sert_dans_une_video_ne_se_retire_pas() {
     }
     // Le lot entier reste, même ce qui ne sert pas.
     assert!(retirer(&[&libre, &dedans, &couverture]).unwrap_err().message.starts_with("Rien n'a été retiré : 2 vidéos se servent encore de 2 de ces éléments."));
-    assert!(banc.photo("Regie/bibliotheque") == avant);
+    assert!(banc.photo("Regie/Données de Régie/bibliotheque") == avant);
     let vus = banc.bibliotheque();
     let sert = |id: &Id| vus.iter().find(|v| v.id == *id).unwrap().videos;
     assert_eq!((sert(&posee), sert(&dedans), sert(&couverture), sert(&libre)), (2, 1, 1, 0));

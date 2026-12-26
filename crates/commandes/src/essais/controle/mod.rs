@@ -100,7 +100,7 @@ impl Banc {
     /// Une erreur à ne plus refaire. Rend son identifiant.
     fn lecon(&self, verification: Value) -> Id {
         self.ok(json!({ "type": "ecrire_lecon", "lecon": null, "consigne": { "phrase": "Une erreur", "verification": verification } }));
-        crate::atelier::lire_fiche_atelier(&self.chemin("Regie")).unwrap().lecons.pop().unwrap().id
+        crate::atelier::lire_fiche_atelier(&self.chemin("Regie/Données de Régie")).unwrap().lecons.pop().unwrap().id
     }
 
     /// Une autre version. Changé pendant que Régie en tire l'affiche, un fichier est « en cours d'écriture » un instant.

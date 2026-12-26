@@ -11,10 +11,8 @@ pub(super) const FINALE: &str = "videos/film/film-finale.mp4";
 
 /// Un morceau de la bibliothèque, avec un vrai son dans le dossier de Régie.
 pub(super) fn ranger(banc: &Banc, id: &str) {
-    changer(banc, id, |e| (e.titre, e.fichier) = (format!("Titre {id}"), "son.m4a".into())).unwrap();
-    let dossier = banc.chemin("Regie/bibliotheque").join(id);
-    fs::create_dir_all(&dossier).unwrap();
-    fs::write(dossier.join("son.m4a"), media("son.m4a")).unwrap();
+    changer(banc, id, |e| (e.titre, e.fichier) = (format!("Titre {id}"), format!("{id}.m4a"))).unwrap();
+    fs::write(banc.chemin(&format!("Regie/Bibliothèque/Musiques/{id}.m4a")), media("son.m4a")).unwrap();
 }
 
 /// Le même morceau, à ce volume.
@@ -106,7 +104,7 @@ fn chaque_refus_dit_pourquoi_avant_de_lancer_quoi_que_ce_soit() {
     banc.decider(&id, "a_choisir", &[]).unwrap();
     banc.regler(&id, "ajouter", a(-19.0)).unwrap();
 
-    let son = banc.chemin("Regie/bibliotheque/calme/son.m4a");
+    let son = banc.chemin("Regie/Bibliothèque/Musiques/calme.m4a");
     fs::rename(&son, banc.chemin("ailleurs.m4a")).unwrap();
     refuse(CodeErreur::Introuvable, "« Titre calme » : le fichier de ce morceau n'est plus là. Remplace-le, puis recommence.");
     // Un lien vers un autre fichier de l'ordinateur n'est pas ce morceau.

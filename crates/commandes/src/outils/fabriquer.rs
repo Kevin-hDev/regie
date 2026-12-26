@@ -28,7 +28,7 @@ fn ecriture_refusee(dossier: &Path) -> Result<bool, Erreur> {
 
 /// À côté de l'original s'il est dans une source et qu'on peut y écrire, sinon dans `Sorties/` du dossier de Régie.
 fn dossier(contexte: &Contexte, original: &Path) -> Result<(PathBuf, Rangement), Erreur> {
-    let racine = {
+    let lieu = {
         let mut etat = etat::ouvrir(&contexte.etat)?;
         let sources = etat.sources();
         let atelier = etat.atelier(&contexte.donnees)?;
@@ -37,9 +37,9 @@ fn dossier(contexte: &Contexte, original: &Path) -> Result<(PathBuf, Rangement),
                 return Ok((parent.to_owned(), Rangement::ACote));
             }
         }
-        atelier.racine.clone()
+        atelier.lieu().to_owned()
     };
-    Ok((dossier_de_l_atelier(&racine, SORTIES)?, Rangement::Sorties))
+    Ok((dossier_de_l_atelier(&lieu, SORTIES)?, Rangement::Sorties))
 }
 
 /// `besoin` : les octets attendus. `ecrire` remplit le fichier qu'on lui donne ; il ne prend son nom que si l'original est resté

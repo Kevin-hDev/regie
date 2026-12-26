@@ -21,7 +21,7 @@ pub(crate) use ajouter::ajouter;
 pub(crate) use alertes::{alertes, aujourd_hui};
 pub(crate) use credit::credit;
 pub(crate) use exporter::exporter;
-pub(crate) use fichiers::{dossier, fichier, identifiant, present};
+pub(crate) use fichiers::{fichier, identifiant, present, sortir};
 pub(crate) use modifier::modifier;
 pub(crate) use montrer::montrable;
 pub(crate) use preuves::{ajouter as ajouter_preuves, retirer as retirer_preuve};

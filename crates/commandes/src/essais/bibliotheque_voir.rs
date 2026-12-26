@@ -114,7 +114,7 @@ fn un_fichier_de_la_bibliotheque_reste_en_ligne_n_est_ni_absent_ni_lu() {
     let id = banc.musique(1);
     banc.poser("achats/a.pdf", "un", 1);
     banc.preuves(&id, &["achats/a.pdf"]).unwrap();
-    for chemin in banc.photo("Regie/bibliotheque").into_keys().filter(|c| c.extension().is_some_and(|e| e != "json")) {
+    for chemin in [banc.photo("Regie/Bibliothèque"), banc.photo("Regie/Données de Régie/bibliotheque")].into_iter().flat_map(|p| p.into_keys()).filter(|c| c.extension().is_some_and(|e| e != "json")) {
         super::fabrique::en_ligne(&chemin, true);
     }
     let recu = banc.ecouter();

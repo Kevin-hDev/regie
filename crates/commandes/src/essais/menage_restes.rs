@@ -21,7 +21,7 @@ fn garni() -> (Banc, Id) {
         banc.ok(json!({ "type": "ecrire_texte", "video": id, "chemin": "v0/script.txt", "contenu": texte, "empreinte": lu.empreinte }));
         fabriquer(&banc, &id, image, None);
     }
-    for relatif in ["Regie/textes/a-moi.txt", "Regie/couvertures/a-moi.jpg"] {
+    for relatif in ["Regie/Données de Régie/textes/a-moi.txt", "Regie/Données de Régie/couvertures/a-moi.jpg"] {
         fs::create_dir_all(banc.chemin(relatif).parent().unwrap()).unwrap();
         fs::write(banc.chemin(relatif), "à moi").unwrap();
     }
@@ -30,7 +30,7 @@ fn garni() -> (Banc, Id) {
 
 /// Les fichiers de Régie restés sous un dossier de son atelier.
 fn gardes(banc: &Banc, dossier: &str) -> usize {
-    let racine = banc.chemin("Regie").join(dossier);
+    let racine = banc.chemin("Regie/Données de Régie").join(dossier);
     walkdir::WalkDir::new(racine).into_iter().filter_map(Result::ok).filter(|e| e.file_type().is_file() && !e.file_name().to_string_lossy().starts_with("a-moi")).count()
 }
 
@@ -62,7 +62,7 @@ fn les_versions_se_vident_et_rien_ne_s_annule_plus() {
     assert!(actions(&banc, None).is_empty() && actions(&banc, Some(&id)).is_empty());
     assert_eq!(banc.photo("videos"), avant);
     assert_eq!(fs::read_to_string(banc.chemin("videos").join(LIEU)).unwrap(), "image deux");
-    for a_moi in ["Regie/textes/a-moi.txt", "Regie/couvertures/a-moi.jpg"] {
+    for a_moi in ["Regie/Données de Régie/textes/a-moi.txt", "Regie/Données de Régie/couvertures/a-moi.jpg"] {
         assert_eq!(fs::read_to_string(banc.chemin(a_moi)).unwrap(), "à moi");
     }
 }
@@ -78,7 +78,7 @@ fn coupe_pendant_le_vidage_rien_de_l_utilisateur_ne_manque() {
         coupure::apres(None);
         banc.relancer();
         assert_eq!(banc.photo("videos"), avant);
-        assert!(banc.chemin("Regie/textes/a-moi.txt").exists() && banc.chemin("Regie/couvertures/a-moi.jpg").exists());
+        assert!(banc.chemin("Regie/Données de Régie/textes/a-moi.txt").exists() && banc.chemin("Regie/Données de Régie/couvertures/a-moi.jpg").exists());
         // Une version manque : plus aucune annulation ne la demande.
         if gardes(&banc, "textes") < 2 || gardes(&banc, "couvertures") < 2 {
             assert!(actions(&banc, None).is_empty(), "au pas {pas}");

@@ -50,7 +50,7 @@ fn annulee_puis_retablie_au_mot_pres() {
     basculer(&scene.banc, "retablir");
     assert_eq!(scene.ecoute(), apres);
     // L'historique garde la phrase, pas le fichier.
-    let entree = fs::read_dir(scene.banc.chemin(&format!("Regie/historique/{}", scene.id))).unwrap().map(|e| fs::read_to_string(e.unwrap().path()).unwrap()).find(|t| t.contains("Phrase corrigée")).unwrap();
+    let entree = fs::read_dir(scene.banc.chemin(&format!("Regie/Données de Régie/historique/{}", scene.id))).unwrap().map(|e| fs::read_to_string(e.unwrap().path()).unwrap()).find(|t| t.contains("Phrase corrigée")).unwrap();
     assert!(!entree.contains("radis"), "{entree}");
 }
 

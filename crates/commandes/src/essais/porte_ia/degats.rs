@@ -6,7 +6,7 @@ use regie_formats::bornes::{ACTIONS_ANNULABLES, IA_VERSIONS_PAR_TEXTE};
 use regie_formats::{Auteur, Role};
 
 pub(super) fn textes_gardes(porte: &Porte) -> Vec<String> {
-    let versions = walkdir::WalkDir::new(porte.chemin("Regie/textes")).into_iter().flatten().filter(|e| e.file_type().is_file());
+    let versions = walkdir::WalkDir::new(porte.chemin("Regie/Données de Régie/textes")).into_iter().flatten().filter(|e| e.file_type().is_file());
     versions.map(|e| fs::read_to_string(e.path()).unwrap()).collect()
 }
 
@@ -73,7 +73,7 @@ fn ses_actions_ne_chassent_pas_celles_de_l_utilisateur() {
         au_nom_de_l_ia(json!({ "type": "modifier_retour", "video": id, "retour": retour, "texte": null, "etat": null, "reponse": format!("ia {i}") }));
     }
     assert_eq!(siennes(), avant);
-    for dossier in ["Regie/historique".into(), format!("Regie/historique/{id}")] {
+    for dossier in ["Regie/Données de Régie/historique".into(), format!("Regie/Données de Régie/historique/{id}")] {
         let actions = fs::read_dir(porte.chemin(&dossier)).unwrap().flatten().filter(|e| e.path().is_file()).count();
         assert!((ACTIONS_ANNULABLES..ACTIONS_ANNULABLES + avant.len()).contains(&actions), "{dossier} : {actions}");
     }

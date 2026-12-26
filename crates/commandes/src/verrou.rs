@@ -5,6 +5,8 @@ use regie_formats::{CodeErreur, Erreur};
 use std::fs::{File, OpenOptions, TryLockError};
 use std::path::Path;
 
+pub(crate) const NOM: &str = ".verrou";
+
 /// L'atelier est à nous tant que cette valeur existe. `None` : son disque ne connaît pas les verrous.
 pub(crate) struct Verrou(Option<File>);
 
@@ -18,7 +20,7 @@ impl Drop for Verrou {
 }
 
 pub(crate) fn prendre(atelier: &Path) -> Result<Verrou, Erreur> {
-    let lieu = morceau(atelier, ".verrou", Sorte::Fichier)?;
+    let lieu = morceau(atelier, NOM, Sorte::Fichier)?;
     let fichier = OpenOptions::new().create(true).truncate(false).write(true).open(lieu).map_err(disque)?;
     Ok(Verrou(tenu(fichier.try_lock())?.then_some(fichier)))
 }

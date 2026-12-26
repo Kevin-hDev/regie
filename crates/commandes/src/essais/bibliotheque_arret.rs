@@ -24,12 +24,11 @@ fn coupee_n_importe_ou_la_copie_ne_laisse_rien_d_incomplet() {
         let elements = banc.elements();
         assert!(elements.is_empty() || elements.len() == 2, "{} au pas {pas}", elements.len());
         assert_eq!(banc.ranges().len(), elements.len(), "reste au pas {pas} : {:?}", banc.ranges());
-        for (id, element) in &elements {
+        for element in elements.values() {
             let attendu = if element.fichier == "gros.wav" { &gros } else { &petit };
-            assert!(fs::read(banc.chemin(&format!("Regie/bibliotheque/{id}/{}", element.fichier))).unwrap() == *attendu, "incomplet au pas {pas}");
+            assert!(fs::read(banc.chemin(&format!("Regie/Bibliothèque/Musiques/{}", element.fichier))).unwrap() == *attendu, "incomplet au pas {pas}");
         }
-        let dossiers = fs::read_dir(banc.chemin("Regie/bibliotheque")).map_or(0, |d| d.filter(|e| e.as_ref().unwrap().path().is_dir()).count());
-        assert_eq!(dossiers, elements.len(), "dossier vide au pas {pas}");
+        assert_eq!(banc.dossiers_d_elements(), 0, "dossier vide au pas {pas}");
         // Recommencer finit toujours le travail.
         let suite = banc.ajouter_elements("musique", &["sons/gros.wav", "sons/petit.wav"]);
         assert_eq!((suite.ajoutes.len() + suite.deja_la.len(), banc.ranges().len()), (2, 2));
@@ -50,7 +49,7 @@ fn reparer_une_preuve_ne_la_perd_jamais() {
         banc.poser("achats/a.pdf", "un", 1);
         banc.poser("achats/b.pdf", "deux", 1);
         banc.preuves(&id, &["achats/a.pdf"]).unwrap();
-        let place = banc.chemin(&format!("Regie/bibliotheque/{id}/preuves/{}", banc.elements()[&id].preuves[0].fichier));
+        let place = banc.chemin(&format!("Regie/Données de Régie/bibliotheque/{id}/preuves/{}", banc.elements()[&id].preuves[0].fichier));
         fs::write(&place, "xx").unwrap();
         coupure::apres(Some(pas));
         let resultat = banc.preuves(&id, &["achats/a.pdf", "achats/b.pdf"]);
@@ -68,21 +67,23 @@ fn reparer_une_preuve_ne_la_perd_jamais() {
 
 /// Un nouveau et un retrouvé dans le même lot : le second ne fait pas oublier ce que le premier a posé.
 #[test]
-fn remettre_un_fichier_perdu_ne_laisse_aucun_dossier_vide() {
+fn remettre_un_fichier_perdu_ne_laisse_aucun_reste() {
     for pas in 0..100 {
         let mut banc = Banc::sans_source();
         let perdu = banc.musique(1);
-        fs::remove_file(banc.chemin(&format!("Regie/bibliotheque/{perdu}/air 1.wav"))).unwrap();
-        fs::remove_dir(banc.chemin(&format!("Regie/bibliotheque/{perdu}"))).unwrap();
+        fs::remove_file(banc.chemin("Regie/Bibliothèque/Musiques/air 1.wav")).unwrap();
         banc.poser("sons/a neuf.wav", son(2), 1);
         coupure::apres(Some(pas));
         let resultat = banc.tenter_elements("musique", &["sons/a neuf.wav", "sons/air 1.wav"]);
         coupure::apres(None);
         banc.relancer();
-        let dossiers = fs::read_dir(banc.chemin("Regie/bibliotheque")).unwrap().filter(|e| e.as_ref().unwrap().path().is_dir()).count();
-        assert_eq!(dossiers, banc.ranges().len(), "dossier vide au pas {pas}");
+        let (elements, ranges) = (banc.elements(), banc.ranges());
+        assert_eq!(banc.dossiers_d_elements(), 0, "dossier vide au pas {pas}");
+        // Le retrouvé peut être revenu sans que le neuf soit entré ; jamais un fichier que nulle fiche ne désigne.
+        assert!(ranges.iter().all(|r| elements.values().any(|e| *r == format!("Musiques/{}", e.fichier))), "reste au pas {pas} : {ranges:?}");
+        assert!(elements.contains_key(&perdu));
         if resultat.is_ok() {
-            assert_eq!(dossiers, 2);
+            assert_eq!(ranges.len(), 2);
             return;
         }
     }

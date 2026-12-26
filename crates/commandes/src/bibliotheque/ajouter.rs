@@ -1,6 +1,6 @@
 //! Ajouter des sons ou des images : copiés hors du verrou, inscrits ensuite en une seule action.
 use super::examiner::{recevable, Refus};
-use super::fichiers::{fichier, present};
+use super::fichiers::{fichier, present, Pris};
 use crate::noms::nettoyer;
 use super::recevoir::{Neuf, Place, Reception, Recu};
 use super::phrase;
@@ -67,17 +67,21 @@ fn ranger(regie: &Regie, mut reception: Reception<'_>, arrivees: Vec<Arrivee>, m
     if atelier.racine != reception.racine {
         return Err(refus(CodeErreur::ChangeAilleurs, "Tu as changé de dossier de Régie pendant la copie. Ajoute à nouveau tes fichiers."));
     }
+    let pris = Pris::par(&atelier.elements.par_id);
     let (mut changements, mut ajoutes, mut deja_la, mut retrouves) = (Vec::new(), Vec::new(), Vec::new(), 0);
     for Arrivee { nom, id, recu } in arrivees {
         let connu = atelier.elements.par_id.get(&id);
         match (recu, connu) {
             (Recu::Neuf(neuf), None) => {
-                changements.push(Changement::Element(id.clone(), Some(Box::new(inscrit(&mut reception, &id, *neuf, &nom)?))));
+                changements.push(Changement::Element(id.clone(), Some(Box::new(inscrit(&mut reception, &id, *neuf, &nom, &pris)?))));
                 ajoutes.push(id);
             }
             (Recu::Retrouve(copie), Some(element)) => {
                 if present(fichier(reception.racine, element), element.octets).is_none() {
-                    reception.chantier.remettre(element, &copie)?;
+                    let fichier = reception.chantier.remettre(element, &copie, &pris)?;
+                    if fichier != element.fichier {
+                        changements.push(Changement::Element(id.clone(), Some(Box::new(Element { fichier, ..element.clone() }))));
+                    }
                     retrouves += 1;
                 }
                 deja_la.push(id);
@@ -90,7 +94,8 @@ fn ranger(regie: &Regie, mut reception: Reception<'_>, arrivees: Vec<Arrivee>, m
     }
     let mut action = None;
     if !changements.is_empty() {
-        let inscrite = inscrire(atelier, Entree::nouvelle(phrase(Some(reception.rayon), ajoutes.len(), "ajouté"), None, Vec::new()), changements);
+        let quoi = if ajoutes.is_empty() { "Fichier retrouvé".into() } else { phrase(Some(reception.rayon), ajoutes.len(), "ajouté") };
+        let inscrite = inscrire(atelier, Entree::nouvelle(quoi, None, Vec::new()), changements);
         // Même si l'écriture des fiches s'est arrêtée au milieu : elles se finiront, et leurs fichiers doivent être là.
         if inscrite.is_ok() || en_suspens(atelier) {
             reception.chantier.garder();
@@ -104,11 +109,11 @@ fn ranger(regie: &Regie, mut reception: Reception<'_>, arrivees: Vec<Arrivee>, m
     Ok(AjoutElements { action, ajoutes, deja_la, refuses })
 }
 
-fn inscrit(reception: &mut Reception<'_>, id: &Id, neuf: Neuf, nom: &str) -> Result<Element, Erreur> {
+fn inscrit(reception: &mut Reception<'_>, id: &Id, neuf: Neuf, nom: &str, pris: &Pris) -> Result<Element, Erreur> {
     pas().map_err(disque)?;
     let range = match &neuf.place {
         Place::Restee(nom) => nom.clone(),
-        Place::ACote(a_cote) => reception.chantier.nommer(id, &neuf.depart, a_cote)?,
+        Place::ACote(a_cote) => reception.chantier.nommer(reception.rayon, &neuf.depart, a_cote, pris)?,
     };
     let le = maintenant();
     Ok(Element {

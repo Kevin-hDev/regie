@@ -1,11 +1,12 @@
 //! Ce qu'on pose dans la bibliothèque avant que sa fiche soit écrite, repris si elle ne l'est pas.
-use super::fichiers::{dans, dossier, dossier_des_preuves, fichier};
+use super::fichiers::{dans, dossier, dossier_des_preuves, fichier, Pris};
+use crate::atelier::{creer, lieu, rayons};
 use crate::chemins::{morceau, Sorte};
 use crate::ecriture::{effacer_dossier, effacer_les_restes, nom_a_cote, pas, retirer_temporaire};
 use crate::erreurs::{disque, remettre};
 use crate::fiches::Rangee;
-use crate::sources::{nommer, Depart};
-use regie_formats::{Element, Erreur, Id};
+use crate::sources::{nommer, nommer_libre, Depart};
+use regie_formats::{Element, Erreur, Id, Rayon};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -31,7 +32,7 @@ impl Chantier {
         a_cote
     }
 
-    /// Un dossier de la bibliothèque, créé au besoin.
+    /// Un dossier des notes de la bibliothèque, créé au besoin.
     pub(super) fn dossier(&mut self, relatif: &str) -> Result<PathBuf, Erreur> {
         let place = morceau(&self.racine, relatif, Sorte::Dossier)?;
         if !place.is_dir() {
@@ -41,23 +42,32 @@ impl Chantier {
         Ok(place)
     }
 
-    /// Donne à la copie le nom voulu dans le dossier de l'élément, ou le premier libre. Rend celui qu'elle a eu.
-    pub(super) fn nommer(&mut self, element: &Id, depart: &Depart, a_cote: &Path) -> Result<String, Erreur> {
-        let dossier = self.dossier(&dossier(element))?;
-        let place = pas().and_then(|()| nommer(depart, a_cote, &dossier)).map_err(disque)?;
-        let nom = place.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    fn rayon(&self, rayon: Rayon) -> Result<PathBuf, Erreur> {
+        rayons(rayon).next().map_or_else(|| Err(disque(std::io::ErrorKind::NotFound.into())), |dossier| creer(lieu(&self.racine), &dossier))
+    }
+
+    /// Donne à la copie le nom de l'original dans son rayon, ou le premier libre. Rend celui qu'elle a eu.
+    pub(super) fn nommer(&mut self, rayon: Rayon, depart: &Depart, a_cote: &Path, pris: &Pris) -> Result<String, Erreur> {
+        let dossier = self.rayon(rayon)?;
+        let place = pas().and_then(|()| nommer(depart, a_cote, &dossier, |nom| pris.contient(nom))).map_err(disque)?;
+        let nom = nom_de(&place);
         self.poses.push(place);
         Ok(nom)
     }
 
-    /// Remet la copie vérifiée à la place d'un fichier perdu ou abîmé. Bonne quoi qu'il arrive à la fiche : elle reste.
-    pub(super) fn remettre(&mut self, element: &Element, a_cote: &Path) -> Result<(), Erreur> {
-        let avant = self.dossiers.len();
-        self.dossier(&dossier(&element.id))?;
-        let place = fichier(&self.racine, element)?;
-        pas().and_then(|()| fs::rename(a_cote, place)).map_err(disque)?;
-        self.dossiers.truncate(avant);
-        Ok(())
+    /// Remet la copie vérifiée d'un fichier perdu, et rend son nom. Un autre a pu prendre la place, ou l'utilisateur modifier le
+    /// sien : elle se pose alors à côté, sous le premier nom libre.
+    pub(super) fn remettre(&mut self, element: &Element, a_cote: &Path, pris: &Pris) -> Result<String, Erreur> {
+        // Une fiche forgée ne choisit pas où il s'écrit.
+        fichier(&self.racine, element)?;
+        let dossier = self.rayon(element.rayon)?;
+        let place = pas().and_then(|()| nommer_libre(a_cote, &element.fichier, &dossier, |nom| nom != element.fichier && pris.contient(nom))).map_err(disque)?;
+        let nom = nom_de(&place);
+        // Sous son nom, elle est bonne quoi qu'il arrive à la fiche : elle reste.
+        if nom != element.fichier {
+            self.poses.push(place);
+        }
+        Ok(nom)
     }
 
     /// Une preuve prend le nom de son empreinte : ce qui le porte déjà est elle, ou une copie abîmée d'elle.
@@ -79,6 +89,10 @@ impl Chantier {
         self.poses.clear();
         self.dossiers.clear();
     }
+}
+
+fn nom_de(place: &Path) -> String {
+    place.file_name().unwrap_or_default().to_string_lossy().into_owned()
 }
 
 impl Drop for Chantier {

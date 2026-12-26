@@ -1,7 +1,8 @@
 //! La bibliothèque de l'exemple. Ses auteurs sont inventés, et ses fichiers sortent de `verifs/fabriquer-exemple.mjs`.
 use super::place::{Place, Pose};
 use crate::atelier::Atelier;
-use crate::bibliotheque::{dossier, identifiant};
+use crate::atelier::rayons;
+use crate::bibliotheque::identifiant;
 use crate::ecriture::ecrire_du_lot;
 use crate::erreurs::disque;
 use crate::historique::{inscrire, Changement, Entree};
@@ -52,9 +53,13 @@ impl Morceau {
     }
 }
 
+fn place_de(element: &Element) -> String {
+    rayons(element.rayon).take(1).chain([element.fichier.clone()]).collect::<Vec<_>>().join("/")
+}
+
 /// Pour la marque : le seul contenu de l'atelier de l'exemple que Régie n'y reconnaîtrait pas à son nom.
 pub(super) fn poses(atelier: &str) -> Result<Vec<(String, Pose)>, Erreur> {
-    let pose = |m: &Morceau| m.element().map(|e| (format!("{atelier}/{}/{}", dossier(&e.id), e.fichier), Pose { octets: e.octets, empreinte: e.empreinte }));
+    let pose = |m: &Morceau| m.element().map(|e| (format!("{atelier}/{}", place_de(&e)), Pose { octets: e.octets, empreinte: e.empreinte }));
     MORCEAUX.iter().map(pose).collect()
 }
 
@@ -62,7 +67,7 @@ pub(super) fn poses(atelier: &str) -> Result<Vec<(String, Pose)>, Erreur> {
 pub(super) fn poser(place: &Place) -> Result<(), Erreur> {
     for morceau in &MORCEAUX {
         let element = morceau.element()?;
-        ecrire_du_lot(&place.atelier.join(dossier(&element.id)).join(&element.fichier), morceau.octets).map_err(disque)?;
+        ecrire_du_lot(&place.atelier.join(place_de(&element)), morceau.octets).map_err(disque)?;
     }
     Ok(())
 }

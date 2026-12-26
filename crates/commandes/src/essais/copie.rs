@@ -13,10 +13,8 @@ fn copier(banc: &Banc, fichiers: &[&str]) -> Result<Bilan, Erreur> {
 }
 
 fn noms(banc: &Banc) -> Vec<String> {
-    let Ok(entrees) = fs::read_dir(banc.chemin("Regie/Videos")) else { return Vec::new() };
-    let mut noms: Vec<String> = entrees.map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
-    noms.sort();
-    noms
+    let racine = banc.chemin("Regie/Mes vidéos");
+    banc.photo("Regie/Mes vidéos").into_keys().map(|c| c.strip_prefix(&racine).unwrap().to_str().unwrap().replace('\\', "/")).collect()
 }
 
 #[test]
@@ -28,14 +26,14 @@ fn ce_qu_on_depose_devient_des_videos_sans_rien_ecraser() {
     let avant = (banc.photo("bureau"), banc.photo("autre"));
     assert_eq!(copier(&banc, &["bureau/film.mp4", "bureau/photo.jpg"]).unwrap().ajoutees, 1);
     assert_eq!(copier(&banc, &["autre/film.mp4"]).unwrap().ajoutees, 1);
-    assert_eq!(noms(&banc), ["film 2.mp4", "film.mp4"]);
-    assert_eq!(fs::read(banc.chemin("Regie/Videos/film.mp4")).unwrap(), b"un");
+    assert_eq!(noms(&banc), ["film/5 Montage/film.mp4", "film 2/5 Montage/film.mp4"]);
+    assert_eq!(fs::read(banc.chemin("Regie/Mes vidéos/film/5 Montage/film.mp4")).unwrap(), b"un");
     assert_eq!((banc.photo("bureau"), banc.photo("autre")), avant);
     let date = |f: &str| banc.chemin(f).metadata().unwrap().modified().unwrap();
-    assert_eq!(date("Regie/Videos/film.mp4"), date("bureau/film.mp4"));
+    assert_eq!(date("Regie/Mes vidéos/film/5 Montage/film.mp4"), date("bureau/film.mp4"));
     // Une seule source, et la relecture ne trouve rien de neuf.
     let sources = banc.sources();
-    assert_eq!((sources.len(), sources[0].nom.as_str(), sources[0].decoupe), (1, "Videos", Decoupe::Fichier));
+    assert_eq!((sources.len(), sources[0].nom.as_str(), sources[0].decoupe), (1, "Mes vidéos", Decoupe::Dossier));
     assert_eq!((banc.relire().ajoutees, banc.videos().len()), (0, 2));
     assert_eq!(banc.historique(), ["Vidéo copiée", "Vidéo copiée"]);
     let travaux = banc.travaux();
@@ -67,10 +65,12 @@ fn coupee_n_importe_ou_la_copie_ne_laisse_jamais_un_fichier_incomplet() {
         let reussie = resultat.is_ok();
         messages.extend(resultat.err().map(|e| e.message));
         for nom in noms(&banc) {
-            let attendu: &[u8] = if nom == "a.mp4" { &gros } else { b"petit" };
-            assert!(["a.mp4", "b.mp4"].contains(&nom.as_str()), "reste au pas {pas} : {nom}");
-            assert_eq!(fs::read(banc.chemin("Regie/Videos").join(&nom)).unwrap(), attendu, "incomplet au pas {pas}");
+            let attendu: &[u8] = if nom.ends_with("a.mp4") { &gros } else { b"petit" };
+            assert!(["a/5 Montage/a.mp4", "b/5 Montage/b.mp4"].contains(&nom.as_str()), "reste au pas {pas} : {nom}");
+            assert_eq!(fs::read(banc.chemin("Regie/Mes vidéos").join(&nom)).unwrap(), attendu, "incomplet au pas {pas}");
         }
+        let dossiers = fs::read_dir(banc.chemin("Regie/Mes vidéos")).unwrap().count();
+        assert_eq!(dossiers, noms(&banc).len(), "dossier vide au pas {pas}");
         // Après redémarrage : les deux vidéos ou aucune, jamais une fiche sans fichier.
         banc.relancer();
         banc.relire();
@@ -92,10 +92,10 @@ fn les_restes_d_un_arret_brutal_ne_sont_pas_des_videos_et_finissent_par_partir()
     banc.poser("bureau/a.mp4", "a", 1);
     copier(&banc, &["bureau/a.mp4"]).unwrap();
     // L'ordinateur s'est éteint pendant une copie : un temporaire à moitié écrit.
-    banc.poser("Regie/Videos/.1234.regie-tmp", "moitié", 1);
+    banc.poser("Regie/Mes vidéos/.1234.regie-tmp", "moitié", 1);
     assert_eq!((banc.relire().ajoutees, banc.videos().len()), (0, 1));
     copier(&banc, &["bureau/a.mp4"]).unwrap();
-    assert_eq!(noms(&banc), ["a 2.mp4", "a.mp4"]);
+    assert_eq!(noms(&banc), ["a/5 Montage/a.mp4", "a 2/5 Montage/a.mp4"]);
 }
 
 #[test]

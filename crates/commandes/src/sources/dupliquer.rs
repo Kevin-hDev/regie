@@ -41,7 +41,7 @@ impl Depart {
     }
 }
 
-/// Ce que la copie a posé dans `Videos/`, repris si elle ne va pas au bout.
+/// Ce que la copie a posé dans « Mes vidéos », repris si elle ne va pas au bout.
 #[derive(Default)]
 pub(super) struct Posees(pub Vec<PathBuf>);
 
@@ -92,19 +92,19 @@ pub(crate) fn dupliquer(depart: &Depart, a_cote: &Path, mut suivre: impl FnMut(&
     remettre_au_disque(&copie).map_err(disque)
 }
 
-/// Donne à la copie le nom de l'original, ou le premier libre, et sa date.
-pub(crate) fn nommer(depart: &Depart, a_cote: &Path, dossier: &Path) -> io::Result<PathBuf> {
+/// Donne à la copie le nom de l'original, ou le premier libre, et sa date. `pris` : les noms à laisser, même absents du dossier.
+pub(crate) fn nommer(depart: &Depart, a_cote: &Path, dossier: &Path, pris: impl Fn(&str) -> bool) -> io::Result<PathBuf> {
     // La date d'origine dit quel export est le plus récent. Seulement maintenant : un temporaire à la date ancienne
     // passerait pour un reste abandonné, sur un autre ordinateur qui partage ce dossier.
     File::options().write(true).open(a_cote)?.set_modified(depart.trace.modifie)?;
-    nommer_libre(a_cote, &depart.nom, dossier)
+    nommer_libre(a_cote, &depart.nom, dossier, pris)
 }
 
 /// Sous le premier nom libre : « film.mp4 », « film 2.mp4 »…
-pub(crate) fn nommer_libre(a_cote: &Path, nom: &str, dossier: &Path) -> io::Result<PathBuf> {
+pub(crate) fn nommer_libre(a_cote: &Path, nom: &str, dossier: &Path, pris: impl Fn(&str) -> bool) -> io::Result<PathBuf> {
     let (souche, extension) = nom.rsplit_once('.').unwrap_or((nom, ""));
     let premier = std::iter::once(nom.to_owned());
-    for essai in premier.chain((2..).map(|n| format!("{souche} {n}.{extension}"))).take(VIDEOS_MAX + DEPOT_FICHIERS) {
+    for essai in premier.chain((2..).map(|n| format!("{souche} {n}.{extension}"))).filter(|nom| !pris(nom)).take(VIDEOS_MAX + DEPOT_FICHIERS) {
         let place = dossier.join(essai);
         // Un second nom pour le même fichier : refusé si la place est prise, là où un renommage l'écraserait.
         match fs::hard_link(a_cote, &place) {
@@ -135,7 +135,7 @@ mod essais {
         let depart = departs(vec![chemin]).unwrap().remove(0);
         dupliquer(&depart, &a_cote, |_| Ok(())).unwrap();
         crate::ecriture::effacer_les_restes(dossier.path()).unwrap();
-        let posee = nommer(&depart, &a_cote, dossier.path()).unwrap();
+        let posee = nommer(&depart, &a_cote, dossier.path(), |_| false).unwrap();
         assert!(posee.ends_with("a 2.mp4") && posee.metadata().unwrap().modified().unwrap() == depart.trace.modifie && !a_cote.exists());
     }
 }

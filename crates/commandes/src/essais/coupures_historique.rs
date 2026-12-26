@@ -19,7 +19,7 @@ fn etat(banc: &Banc) -> (String, Vec<(String, String)>, Vec<bool>) {
 
 /// Tout ce qui a été écrit un jour se retrouve, à sa place ou parmi ce que Régie garde.
 fn rien_de_perdu(banc: &Banc, attendus: &[&str]) {
-    let lieux = ["videos/v0", "Regie/textes", "Regie/couvertures"].map(|d| banc.chemin(d));
+    let lieux = ["videos/v0", "Regie/Données de Régie/textes", "Regie/Données de Régie/couvertures"].map(|d| banc.chemin(d));
     let fichiers = lieux.iter().flat_map(walkdir::WalkDir::new).filter_map(Result::ok).filter(|e| e.file_type().is_file());
     let trouves: BTreeSet<String> = fichiers.map(|e| fs::read_to_string(e.path()).unwrap()).collect();
     assert!(attendus.iter().all(|a| trouves.contains(*a)), "perdu : {trouves:?}");
@@ -187,7 +187,7 @@ fn a_aucun_moment_une_fiche_ne_designe_une_couverture_disparue() {
             coupure::apres(Some(pas));
             let rendu = banc.agir(json!({ "type": sens, "action": null }));
             coupure::apres(None);
-            let fiche: Fiche = crate::fiches::lire(&banc.chemin("Regie"), &id).unwrap().unwrap();
+            let fiche: Fiche = crate::fiches::lire(&banc.chemin("Regie/Données de Régie"), &id).unwrap().unwrap();
             let (designee, presente) = (fiche.pieces.contains_key(&regie_formats::Role::Couverture), banc.chemin("videos").join(LIEU).exists());
             assert!(presente || !designee, "{sens}, pas {pas}");
             vus.insert((sens, designee, presente));

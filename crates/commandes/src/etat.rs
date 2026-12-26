@@ -82,7 +82,7 @@ impl Etat {
                 }
                 None => (self.reglages.atelier.as_ref().map(PathBuf::from), donnees.to_owned()),
             };
-            let racine = racine.filter(|r| r.join("atelier.json").is_file()).ok_or_else(pas_d_atelier)?;
+            let racine = racine.filter(|r| atelier::est_un_atelier(r)).ok_or_else(pas_d_atelier)?;
             self.atelier = Some(atelier::ouvrir(&racine, &donnees)?);
         }
         let atelier = self.atelier.as_mut().ok_or_else(pas_d_atelier)?;

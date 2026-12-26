@@ -196,7 +196,7 @@ impl Scene {
     }
 
     fn fichier(&self) -> PathBuf {
-        self.banc.chemin(&format!("Regie/paroles/{}.json", self.id))
+        self.banc.chemin(&format!("Regie/Données de Régie/paroles/{}.json", self.id))
     }
 
     fn gardees(&self) -> Paroles {

@@ -112,7 +112,7 @@ fn les_dix_dernieres_images_sont_gardees_et_les_autres_ne_se_rendent_plus() {
     let banc = Banc::pret();
     let id = banc.poser_fiches(1).remove(0);
     (1..=12).for_each(|i| fabriquer(&banc, &id, &format!("image {i}"), None));
-    let gardees = || fs::read_dir(banc.chemin(&format!("Regie/couvertures/{id}"))).unwrap().count();
+    let gardees = || fs::read_dir(banc.chemin(&format!("Regie/Données de Régie/couvertures/{id}"))).unwrap().count();
     assert_eq!(gardees(), 10);
     for i in (3..12).rev() {
         basculer(&banc, "annuler");

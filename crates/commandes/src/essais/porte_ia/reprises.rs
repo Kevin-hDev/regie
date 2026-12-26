@@ -142,7 +142,7 @@ fn un_texte_qu_elle_remet_comme_avant_se_dit_et_s_annule() {
 fn son_premier_script_annule_reste_a_ecrire() {
     let banc = Banc::pret();
     let id = banc.poser_fiches(1).remove(0);
-    let listes = crate::atelier::lire_fiche_atelier(&banc.chemin("Regie")).unwrap().listes;
+    let listes = crate::atelier::lire_fiche_atelier(&banc.chemin("Regie/Données de Régie")).unwrap().listes;
     let (liste, etape) = listes.iter().flat_map(|l| l.etapes.iter().map(move |e| (l, e))).find(|(_, e)| e.exigences.contains(&regie_formats::Exigence::Script)).unwrap();
     banc.ok(json!({ "type": "classer", "videos": [id], "etape": { "type": "en_cours", "liste": liste.id, "etape": etape.id } }));
     let porte = Porte::ouverte(banc);

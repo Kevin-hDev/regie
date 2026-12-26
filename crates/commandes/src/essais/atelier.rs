@@ -92,9 +92,9 @@ fn fichiers_abimes_copies_en_conflit_et_champs_inconnus() {
     let mut banc = Banc::pret();
     let ids = banc.poser_fiches(2);
     let copie = format!("{} 2.json", ids[0]);
-    fs::copy(banc.fichier_fiche(&ids[0]), banc.chemin(&format!("Regie/fiches/{copie}"))).unwrap();
-    fs::copy(banc.fichier_fiche(&ids[0]), banc.chemin("Regie/fiches/abc-pc-bureau.json")).unwrap();
-    fs::write(banc.chemin("Regie/fiches/abime.json"), "{").unwrap();
+    fs::copy(banc.fichier_fiche(&ids[0]), banc.chemin(&format!("Regie/Données de Régie/fiches/{copie}"))).unwrap();
+    fs::copy(banc.fichier_fiche(&ids[0]), banc.chemin("Regie/Données de Régie/fiches/abc-pc-bureau.json")).unwrap();
+    fs::write(banc.chemin("Regie/Données de Régie/fiches/abime.json"), "{").unwrap();
     let mut valeur: Value = serde_json::from_slice(&fs::read(banc.fichier_fiche(&ids[1])).unwrap()).unwrap();
     valeur["venu_du_futur"] = json!(1);
     fs::write(banc.fichier_fiche(&ids[1]), valeur.to_string()).unwrap();
@@ -102,7 +102,7 @@ fn fichiers_abimes_copies_en_conflit_et_champs_inconnus() {
     let vu = demarrage(&banc.regie);
     assert_eq!(vu.conflits.len(), 2);
     assert_eq!(vu.illisibles, ["abime.json"]);
-    assert!(banc.chemin(&format!("Regie/fiches/{copie}")).exists() && banc.chemin("Regie/fiches/abime.json").exists());
+    assert!(banc.chemin(&format!("Regie/Données de Régie/fiches/{copie}")).exists() && banc.chemin("Regie/Données de Régie/fiches/abime.json").exists());
     assert_eq!(vu.atelier.unwrap().sources[0].videos, 2);
 }
 
@@ -176,7 +176,7 @@ fn un_atelier_plein_refuse_un_retour_de_plus_mais_laisse_en_supprimer() {
 
 /// Réécrit `atelier.json` à la main, rouvre, et rend ce que l'appli en dit.
 fn rouvrir_avec(banc: &mut Banc, changer: impl FnOnce(&mut Value)) -> Result<Reponse, Erreur> {
-    let lieu = banc.chemin("Regie/atelier.json");
+    let lieu = banc.chemin("Regie/Données de Régie/atelier.json");
     let mut valeur: Value = serde_json::from_slice(&fs::read(&lieu).unwrap()).unwrap();
     changer(&mut valeur);
     banc.regie.fermer();
@@ -189,7 +189,7 @@ fn rouvrir_avec(banc: &mut Banc, changer: impl FnOnce(&mut Value)) -> Result<Rep
 fn un_atelier_en_poupees_russes_est_illisible_et_regie_reste_debout() {
     let mut banc = Banc::pret();
     banc.regie.fermer();
-    fs::write(banc.chemin("Regie/atelier.json"), super::fabrique::poupees_russes()).unwrap();
+    fs::write(banc.chemin("Regie/Données de Régie/atelier.json"), super::fabrique::poupees_russes()).unwrap();
     banc.regie = ouvrir(banc.dossier.path(), "ordi");
     assert_eq!(code(banc.agir(json!({ "type": "demarrage" }))), CodeErreur::FichierIllisible);
 }
@@ -199,7 +199,7 @@ fn un_atelier_retouche_a_la_main_s_ouvre_mais_pas_un_atelier_demesure() {
     let mut banc = Banc::pret();
     rouvrir_avec(&mut banc, |a| a["listes"][0]["etapes"].as_array_mut().unwrap().truncate(1)).unwrap();
     rouvrir_avec(&mut banc, |a| a["sources"][0]["ignores"] = json!(vec!["x".repeat(4_096); 20])).unwrap();
-    let sain = fs::read(banc.chemin("Regie/atelier.json")).unwrap();
+    let sain = fs::read(banc.chemin("Regie/Données de Régie/atelier.json")).unwrap();
     let long = "é".repeat(201);
     let trop = [
         ("/listes/0/nom", json!(long)), ("/listes/0/etapes/0/nom", json!(long)), ("/sources/0/nom", json!(long)), ("/cree_le", json!(long)),
@@ -207,7 +207,7 @@ fn un_atelier_retouche_a_la_main_s_ouvre_mais_pas_un_atelier_demesure() {
     ];
     for (ou, valeur) in trop {
         assert_eq!(code(rouvrir_avec(&mut banc, |a| *a.pointer_mut(ou).unwrap() = valeur)), CodeErreur::FichierIllisible, "{ou}");
-        fs::write(banc.chemin("Regie/atelier.json"), &sain).unwrap();
+        fs::write(banc.chemin("Regie/Données de Régie/atelier.json"), &sain).unwrap();
     }
     for (ou, max) in [("/listes", 20), ("/listes/0/etapes", 12), ("/sources", 50)] {
         let repeter = |a: &mut Value| {
@@ -215,7 +215,7 @@ fn un_atelier_retouche_a_la_main_s_ouvre_mais_pas_un_atelier_demesure() {
             *liste = vec![liste[0].clone(); max + 1];
         };
         assert_eq!(code(rouvrir_avec(&mut banc, repeter)), CodeErreur::FichierIllisible, "{ou}");
-        fs::write(banc.chemin("Regie/atelier.json"), &sain).unwrap();
+        fs::write(banc.chemin("Regie/Données de Régie/atelier.json"), &sain).unwrap();
     }
     rouvrir_avec(&mut banc, |_| ()).unwrap();
 }
@@ -325,7 +325,7 @@ fn deux_mille_fiches_se_chargent_vite() {
     let banc = Banc::pret();
     banc.poser_fiches(2_000);
     let debut = std::time::Instant::now();
-    let lues = crate::fiches::charger::<Fiche>(&banc.chemin("Regie")).unwrap();
+    let lues = crate::fiches::charger::<Fiche>(&banc.chemin("Regie/Données de Régie")).unwrap();
     // Le chiffre du contrat vaut pour la version optimisée ; la marge couvre la version d'essai.
     let borne = if cfg!(debug_assertions) { 1_500 } else { 300 };
     println!("2 000 fiches : {:?}", debut.elapsed());

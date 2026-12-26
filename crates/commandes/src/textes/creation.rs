@@ -1,5 +1,5 @@
 //! Créer un texte vide à côté d'une vidéo, sans jamais passer par-dessus un fichier.
-use crate::atelier::Atelier;
+use crate::atelier::{self, Atelier};
 use crate::chemins::resoudre;
 use crate::erreurs::{disque, refus};
 use crate::etat::Sources;
@@ -9,7 +9,7 @@ use crate::reperes::{empreinte, repere};
 use regie_formats::{CodeErreur, Erreur, FichierVu, Genre, Id, Piece, Role};
 use std::fs::File;
 use std::io::ErrorKind;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// Ce que Windows refuse dans un nom de fichier.
 pub(crate) const SIGNES_REFUSES: [char; 9] = ['/', '\\', '<', '>', ':', '"', '|', '?', '*'];
@@ -33,12 +33,25 @@ fn nom_complet(nom: &str) -> Result<String, Erreur> {
     Ok(if super::est_texte(Path::new(nom)) { nom.into() } else { format!("{nom}.txt") })
 }
 
+/// Où créer ce texte, et ce chemin depuis la source : dans « 1 Script » ou « 6 Publication » quand la vidéo est rangée ainsi.
+fn place(racine: PathBuf, video: &str, role: Option<Role>) -> Result<(PathBuf, String), Erreur> {
+    if video.is_empty() {
+        return Ok((racine, String::new()));
+    }
+    let range = match role {
+        Some(Role::Script) => Some(atelier::SCRIPT),
+        Some(Role::Legende) => Some(atelier::PUBLICATION),
+        _ => None,
+    };
+    let range = range.map(|nom| format!("{video}/{nom}")).and_then(|d| Some((resoudre(&racine, &d).ok().filter(|p| p.is_dir())?, format!("{d}/"))));
+    range.map_or_else(|| Ok((resoudre(&racine, video)?, format!("{video}/"))), Ok)
+}
+
 pub(crate) fn creer(atelier: &mut Atelier, sources: &Sources, video: &Id, nom: &str, role: Option<Role>) -> Result<FichierVu, Erreur> {
     let fiche = atelier.video(video)?.clone();
     let nom = nom_complet(nom)?;
-    let racine = sources.racine(&fiche.source)?;
-    let dossier = if fiche.dossier.is_empty() { racine } else { resoudre(&racine, &fiche.dossier)? };
-    let relatif = if fiche.dossier.is_empty() { nom.clone() } else { format!("{}/{nom}", fiche.dossier) };
+    let (dossier, depuis) = place(sources.racine(&fiche.source)?, &fiche.dossier, role)?;
+    let relatif = format!("{depuis}{nom}");
     let fichier = dossier.join(&nom);
     File::create_new(&fichier).map_err(|panne| match panne.kind() {
         ErrorKind::AlreadyExists => refus(CodeErreur::DemandeInvalide, "Un fichier porte déjà ce nom. Choisis-en un autre."),

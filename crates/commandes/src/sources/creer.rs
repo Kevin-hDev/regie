@@ -1,24 +1,23 @@
 //! Une vidéo qui n'a encore aucune image : son dossier, son script, puis sa fiche. Coupé avant la fiche, il ne reste qu'un dossier
 //! dont Régie ne sait rien.
 use super::ajouter::trop_de_videos;
+use super::dossier_video::DossierVideo;
 use super::lieux::{dossier_de_l_atelier, noter, source_de_l_atelier};
 use super::proposition::Unite;
 use super::rapprocher::nouvelle;
-use super::releve::jamais_releve;
 use super::reperes::Reperes;
-use crate::atelier::{Atelier, PROJETS};
-use crate::ecriture::{effacer, effacer_dossier, jusqu_au_disque, pas};
+use crate::atelier::{self, D_UNE_VIDEO, MES_VIDEOS};
+use crate::ecriture::{effacer, jusqu_au_disque, pas};
 use crate::erreurs::{disque, ranger_plus_tard, refus};
 use crate::etat::Etat;
 use crate::historique::{en_suspens, inscrire, Changement, Entree};
 use crate::idees;
 use crate::noms::nettoyer;
-use crate::reconnaitre::compose;
 use crate::reperes::repere;
 use regie_formats::bornes::VIDEOS_MAX;
 use regie_formats::{CodeErreur, Decoupe, Erreur, Etape, Fiche, GenreIdee, Id, Piece, Role, Source, VideoCreee};
-use std::collections::{BTreeMap, HashSet};
-use std::fs::{self, File};
+use std::collections::BTreeMap;
+use std::fs::File;
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
@@ -42,19 +41,18 @@ pub(crate) fn creer(etat: &mut Etat, donnees: &Path, projet: Projet) -> Result<V
     if atelier.fiches.par_id.len() >= VIDEOS_MAX {
         return Err(trop_de_videos());
     }
+    // Dans un dossier à lui, l'utilisateur a déjà ses habitudes : les sous-dossiers de Régie n'y vont pas.
+    let (dedans, place): (&[&str], _) = if source.is_none() { (&D_UNE_VIDEO, format!("{}/{SCRIPT}", atelier::SCRIPT)) } else { (&[], SCRIPT.into()) };
     let (source, racine, connue) = ou(etat, donnees, source)?;
 
     let atelier = etat.atelier(donnees)?;
-    let nom = dossier_libre(atelier, &source, &racine, &nettoyer(&titre)).map_err(disque)?;
-    let dossier = racine.join(&nom);
-    let (fichier, chemin) = (dossier.join(SCRIPT), format!("{nom}/{SCRIPT}"));
+    let mut dossier = DossierVideo::creer(atelier, &source, &racine, &nettoyer(&titre), dedans).map_err(disque)?;
+    let chemin = format!("{}/{place}", dossier.nom);
+    let fichier = racine.join(&chemin);
     // Quelqu'un d'autre a pu y poser le sien entre-temps : celui-là ne s'efface pas.
-    let script = pas().and_then(|()| File::create_new(&fichier)).map_err(|panne| {
-        ranger_plus_tard(effacer_dossier(&dossier).map_err(disque));
-        disque(panne)
-    })?;
+    let script = pas().and_then(|()| File::create_new(&fichier)).map_err(disque)?;
     let inscrite = ecrire_le_script(script, &ouverture).and_then(|()| repere(&fichier)).map_err(disque).and_then(|repere| {
-        let unite = Unite { dossier: &nom, titre, pieces: BTreeMap::new(), fichiers: Vec::new() };
+        let unite = Unite { dossier: &dossier.nom, titre, pieces: BTreeMap::new(), fichiers: Vec::new() };
         let pieces = BTreeMap::from([(Role::Script, Piece { chemin, repere, choisi: true })]);
         let fiche = Fiche { etape, idee, accroche, pieces, ..nouvelle(&source.id, &unite, &mut Reperes::new(racine)) };
         let video = fiche.id.clone();
@@ -68,9 +66,11 @@ pub(crate) fn creer(etat: &mut Etat, donnees: &Path, projet: Projet) -> Result<V
         // Une fiche de plus est toujours une action.
         action.map(|action| VideoCreee { video, action }).ok_or_else(|| disque(ErrorKind::Other.into()))
     });
-    // Notée, la fiche se finira, et son dossier doit être là. Sinon rien n'en reste, et recommencer ne crée pas « Titre 2 ».
-    if inscrite.is_err() && !en_suspens(atelier) {
-        ranger_plus_tard(effacer(&fichier).and_then(|()| effacer_dossier(&dossier)).map_err(disque));
+    // Notée, la fiche se finira, et son dossier doit être là. Sinon rien n'en reste.
+    if inscrite.is_ok() || en_suspens(atelier) {
+        dossier.garder();
+    } else {
+        ranger_plus_tard(effacer(&fichier).map_err(disque));
     }
     inscrite
 }
@@ -85,8 +85,8 @@ fn ou(etat: &mut Etat, donnees: &Path, voulue: Option<Id>) -> Result<(Source, Pa
             (source, racine, true)
         }
         None => {
-            let racine = dossier_de_l_atelier(&etat.atelier(donnees)?.racine, PROJETS)?;
-            let (source, connue) = source_de_l_atelier(etat, donnees, &racine, PROJETS, Decoupe::Dossier)?;
+            let racine = dossier_de_l_atelier(etat.atelier(donnees)?.lieu(), MES_VIDEOS)?;
+            let (source, connue) = source_de_l_atelier(etat, donnees, &racine)?;
             noter(etat, donnees, &source.id, &racine)?;
             (source, racine, connue)
         }
@@ -95,27 +95,6 @@ fn ou(etat: &mut Etat, donnees: &Path, voulue: Option<Id>) -> Result<(Source, Pa
         return Err(refus(CodeErreur::DemandeInvalide, "Choisis un dossier où chaque sous-dossier est une vidéo."));
     }
     Ok(trouvee)
-}
-
-/// Crée le dossier sous le premier nom libre : « Titre », « Titre 2 »… Jamais celui d'une autre vidéo, même disparu du disque :
-/// suivie ou retirée puis rendue, elle retrouverait là les fichiers de celle-ci.
-fn dossier_libre(atelier: &Atelier, source: &Source, racine: &Path, nom: &str) -> io::Result<String> {
-    let plat = |nom: &str| compose(nom).to_lowercase();
-    let suivies = atelier.fiches.par_id.values().filter(|f| f.source == source.id).map(|f| &f.dossier);
-    let pris: HashSet<String> = suivies.chain(&source.ignores).map(|d| plat(d)).collect();
-    let premier = std::iter::once(nom.to_owned());
-    for essai in premier.chain((2..).map(|n| format!("{nom} {n}"))).take(VIDEOS_MAX) {
-        if jamais_releve(&essai) || pris.contains(&plat(&essai)) {
-            continue;
-        }
-        pas()?;
-        match fs::create_dir(racine.join(&essai)) {
-            Ok(()) => return Ok(essai),
-            Err(panne) if panne.kind() == ErrorKind::AlreadyExists => {}
-            Err(panne) => return Err(panne),
-        }
-    }
-    Err(ErrorKind::AlreadyExists.into())
 }
 
 fn ecrire_le_script(mut script: File, ouverture: &str) -> io::Result<()> {

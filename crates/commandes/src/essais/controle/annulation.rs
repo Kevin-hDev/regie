@@ -3,7 +3,7 @@ use super::super::historique::{basculer, nu};
 use super::*;
 
 fn atelier_nu(banc: &Banc) -> String {
-    let fiche = crate::atelier::lire_fiche_atelier(&banc.chemin("Regie")).unwrap();
+    let fiche = crate::atelier::lire_fiche_atelier(&banc.chemin("Regie/Données de Régie")).unwrap();
     serde_json::to_string_pretty(&(fiche.comptes, fiche.lecons)).unwrap()
 }
 
@@ -24,7 +24,7 @@ fn tout_annuler_puis_tout_retablir_repasse_par_les_memes_etats() {
     };
     geste("volume écarté", banc.juger(&id, &sujet("volume"), Some("ecarte"), Some("exprès")).unwrap());
     geste("erreur ajoutée", banc.ok(json!({ "type": "ecrire_lecon", "lecon": null, "consigne": { "phrase": "Le logo", "verification": { "type": "a_regarder" } } })));
-    let logo = crate::atelier::lire_fiche_atelier(&banc.chemin("Regie")).unwrap().lecons.pop().unwrap().id;
+    let logo = crate::atelier::lire_fiche_atelier(&banc.chemin("Regie/Données de Régie")).unwrap().lecons.pop().unwrap().id;
     geste("erreur notée", banc.juger(&id, &json!(Sujet::Lecon { lecon: logo.clone() }), Some("present"), None).unwrap());
     geste("compte b", banc.ok(json!({ "type": "changer_comptes", "comptes": [compte("a", &[Reseau::Tiktok, Reseau::Instagram]), compte("b", &[Reseau::Tiktok, Reseau::Youtube])] })));
     geste("destinée à b", banc.ok(json!({ "type": "destiner", "videos": [id], "compte": "b", "sans": ["youtube"] })));

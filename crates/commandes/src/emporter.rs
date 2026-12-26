@@ -13,7 +13,7 @@ use std::sync::Arc;
 pub(crate) fn poser_entier(dossier: &Path, nom: &str, ecrire: impl FnOnce(&Path) -> Result<(), Erreur>) -> Result<PathBuf, Erreur> {
     effacer_les_restes(dossier).map_err(disque)?;
     let a_cote = nom_a_cote(dossier);
-    let pose = ecrire(&a_cote).and_then(|()| pas().and_then(|()| nommer_libre(&a_cote, nom, dossier)).map_err(disque));
+    let pose = ecrire(&a_cote).and_then(|()| pas().and_then(|()| nommer_libre(&a_cote, nom, dossier, |_| false)).map_err(disque));
     retirer_temporaire(&a_cote);
     pose
 }

@@ -16,6 +16,7 @@ mod charge;
 mod collection;
 mod conflits;
 mod controle;
+mod convertir;
 mod copie;
 mod coupures;
 mod coupures_historique;
@@ -180,7 +181,7 @@ impl Banc {
     }
 
     pub(super) fn fichier_fiche(&self, id: &Id) -> PathBuf {
-        self.chemin(&format!("Regie/fiches/{id}.json"))
+        self.chemin(&format!("Regie/Données de Régie/fiches/{id}.json"))
     }
 
     pub(super) fn fiche(&self, id: &Id) -> Fiche {

@@ -1,6 +1,6 @@
 //! La seule fonction de Régie qui efface un dossier. Elle ne prend pas de chemin, ne suit aucun lien, et met à part ce que Régie n'a pas écrit.
 use super::place::{vrai_dossier, Marque, Place, Pose, Trouve, MARQUE};
-use crate::atelier::{PRINCIPAL, PROJETS, SANS_IMPORTANCE};
+use crate::atelier::{DONNEES, MES_VIDEOS, PRINCIPAL, SANS_IMPORTANCE};
 use crate::chemins::lire_borne;
 use crate::ecriture::{effacer as effacer_fichier, effacer_dossier, est_temporaire};
 use crate::erreurs::{disque, refus};
@@ -37,7 +37,7 @@ struct Signe {
 }
 
 /// Ce que Régie écrit dans un atelier, à la place et sous le nom exacts qu'elle lui donne. `Videos/` n'en est pas : ce qu'on y
-/// a déposé est à l'utilisateur, qui a pu supprimer l'original depuis. Dans `Projets/`, un script où il a écrit est à lui aussi.
+/// a déposé est à l'utilisateur, qui a pu supprimer l'original depuis. Dans « Mes vidéos », un script où il a écrit est à lui aussi.
 fn ecrit_dans_l_atelier(chemin: &Path, relatif: &str) -> io::Result<bool> {
     // Une image sous ce nom n'est à Régie que si elle est celle que son nom annonce.
     if let Some(annoncee) = couvertures::empreinte_annoncee(relatif) {
@@ -74,10 +74,12 @@ fn a_nous(place: &Place, marque: &Marque, chemin: &Path) -> io::Result<bool> {
     let intacte = |pose: &Pose| Ok::<_, io::Error>(chemin.metadata()?.len() == pose.octets && empreinte(&fs::read(chemin)?) == pose.empreinte);
     let texte_vide = || Ok::<_, io::Error>(genre(chemin) == Genre::Texte && chemin.metadata()?.len() == 0);
     if let Some(relatif) = depuis(&place.atelier) {
-        if relatif.starts_with(&format!("{PROJETS}/")) {
+        let relatif = compose(&relatif);
+        if relatif.starts_with(&format!("{MES_VIDEOS}/")) {
             return texte_vide();
         }
-        return pose.map_or_else(|| ecrit_dans_l_atelier(chemin, &relatif), intacte);
+        let note = relatif.strip_prefix(DONNEES).and_then(|reste| reste.strip_prefix('/')).unwrap_or(&relatif);
+        return pose.map_or_else(|| ecrit_dans_l_atelier(chemin, note), intacte);
     }
     if let Some(relatif) = depuis(&place.ordinateur) {
         return Ok(relatif == reglages::NOM || relatif == journal::NOM || historique::est_une_intention(&relatif));
@@ -128,9 +130,9 @@ pub(super) fn effacer(place: &Place) -> Result<Issue, Erreur> {
         Trouve::Autre => return Err(place_prise()),
         Trouve::Exemple(marque) => marque,
     };
-    if vrai_dossier(&place.atelier) {
-        // Une autre fenêtre de Régie y travaille peut-être.
-        drop(verrou::prendre(&place.atelier)?);
+    // Une autre fenêtre de Régie y travaille peut-être. Le verrou est avec les notes, dans l'atelier même s'il date d'avant leur dossier.
+    if let Some(notes) = [place.atelier.join(DONNEES), place.atelier.clone()].iter().find(|dossier| vrai_dossier(dossier)) {
+        drop(verrou::prendre(notes)?);
     }
     vider(place, &marque).map_err(disque)?;
     if !il_reste(place).map_err(disque)? {

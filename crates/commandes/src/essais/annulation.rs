@@ -9,7 +9,7 @@ fn historique(banc: &Banc) -> Vec<regie_formats::ActionPassee> {
 }
 
 fn atelier_nu(banc: &Banc) -> Value {
-    let mut valeur: Value = serde_json::from_slice(&fs::read(banc.chemin("Regie/atelier.json")).unwrap()).unwrap();
+    let mut valeur: Value = serde_json::from_slice(&fs::read(banc.chemin("Regie/Données de Régie/atelier.json")).unwrap()).unwrap();
     valeur["revision"] = json!(0);
     valeur
 }
@@ -89,7 +89,7 @@ fn forger(cible: &str, contenu: &[u8], sorte: &str) -> Banc {
     let banc = Banc::pret();
     let id = banc.poser_fiches(1).remove(0);
     fs::write(banc.chemin("videos").join(cible), contenu).unwrap();
-    let versions = banc.chemin(&format!("Regie/textes/{id}/{}", &empreinte(cible.as_bytes())[..32]));
+    let versions = banc.chemin(&format!("Regie/Données de Régie/textes/{id}/{}", &empreinte(cible.as_bytes())[..32]));
     fs::create_dir_all(&versions).unwrap();
     fs::write(versions.join("aaaa.txt"), "d'un autre").unwrap();
     let defaire = json!({ "type": sorte, "video": id, "chemin": cible, "version": "aaaa", "apres": empreinte(contenu) });
@@ -102,7 +102,7 @@ fn forger(cible: &str, contenu: &[u8], sorte: &str) -> Banc {
 
 /// Où cette action se range : elle ne vise qu'une vidéo.
 fn forgees(banc: &Banc) -> PathBuf {
-    banc.chemin(&format!("Regie/historique/{}", banc.fiches()["Vidéo 0"].id))
+    banc.chemin(&format!("Regie/Données de Régie/historique/{}", banc.fiches()["Vidéo 0"].id))
 }
 
 #[test]
@@ -143,7 +143,7 @@ fn cent_actions_au_plus_sont_lues() {
 fn une_action_dont_la_version_d_avant_manque_ne_s_annule_pas() {
     let banc = forger("v0/script.txt", b"x", "texte");
     assert!(historique(&banc)[0].annulable);
-    fs::remove_dir_all(banc.chemin("Regie/textes")).unwrap();
+    fs::remove_dir_all(banc.chemin("Regie/Données de Régie/textes")).unwrap();
     assert!(!historique(&banc)[0].annulable);
 }
 
@@ -167,7 +167,7 @@ fn une_action_qui_vise_un_tube_ne_fige_pas_l_historique() {
 /// Une action écrite par quelqu'un d'autre, sous un nom qui la range après toutes les vraies.
 fn poser_action(banc: &Banc, nom: &str, quoi: &str, le: &str, defaire: Value) {
     let entree = json!({ "version": 1, "id": nom, "le": le, "quoi": quoi, "video": null, "defaire": defaire });
-    fs::write(banc.chemin(&format!("Regie/historique/{nom}.json")), entree.to_string()).unwrap();
+    fs::write(banc.chemin(&format!("Regie/Données de Régie/historique/{nom}.json")), entree.to_string()).unwrap();
 }
 
 #[test]
@@ -185,7 +185,7 @@ fn une_action_au_libelle_demesure_ne_se_montre_pas() {
 #[test]
 fn cent_actions_sur_les_dossiers_ne_lisent_l_atelier_qu_une_fois() {
     let banc = Banc::pret();
-    let lieu = banc.chemin("Regie/atelier.json");
+    let lieu = banc.chemin("Regie/Données de Régie/atelier.json");
     let mut octets = fs::read(&lieu).unwrap();
     let fiche: Value = serde_json::from_slice(&octets).unwrap();
     octets.resize(4 * 1024 * 1024, b' ');

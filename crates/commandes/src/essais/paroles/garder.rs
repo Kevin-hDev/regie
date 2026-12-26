@@ -124,7 +124,7 @@ fn une_entree_forgee_ne_pose_rien_de_faux() {
     for forger in [(|p| p["video"] = json!("autre")) as fn(&mut Value), |p| p["version"] = json!(9), |p| p["phrases"][0]["debut_s"] = json!(-1.0)] {
         let scene = Scene::prete().ecoutee();
         scene.reecouter();
-        let dossier = scene.banc.chemin(&format!("Regie/historique/{}", scene.id));
+        let dossier = scene.banc.chemin(&format!("Regie/Données de Régie/historique/{}", scene.id));
         let chemin = fs::read_dir(&dossier).unwrap().map(|e| e.unwrap().path()).find(|c| fs::read_to_string(c).unwrap().contains("Paroles réécoutées")).unwrap();
         let mut entree: Value = serde_json::from_slice(&fs::read(&chemin).unwrap()).unwrap();
         let avant = entree["defaire"].as_array_mut().unwrap().iter_mut().find_map(|d| d.get_mut("avant").filter(|a| a.is_object())).unwrap();

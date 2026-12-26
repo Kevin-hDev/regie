@@ -4,6 +4,7 @@ mod ajouter;
 mod copier;
 mod creer;
 mod depot;
+mod dossier_video;
 mod dupliquer;
 mod fil;
 mod lieux;

@@ -165,7 +165,7 @@ fn les_fichiers_que_l_utilisateur_y_a_mis_sont_gardes_a_part() {
     banc.poser("clé/vacances.mp4", "mes vacances", 1);
     let lieu = banc.autoriser("clé/vacances.mp4");
     banc.ok(json!({ "type": "copier_dans_atelier", "lieux": [lieu] }));
-    fs::write(banc.chemin("ordi/exemple/Regie/Videos/vacances.txt"), "mon texte").unwrap();
+    fs::write(banc.chemin("ordi/exemple/Regie/Mes vidéos/vacances.txt"), "mon texte").unwrap();
     assert!(banc.quitter().exemple_garde.is_some_and(|l| dunce::canonicalize(banc.chemin("ordi")).unwrap().join("exemple-garde") == Path::new(&l)));
 
     assert!(!banc.chemin("ordi/exemple").exists());
@@ -199,7 +199,7 @@ fn dans_l_atelier_de_l_exemple_seul_part_ce_que_regie_y_ecrit() {
     let script = "Tomates cerises en pot/script.txt";
     let empreinte = crate::reperes::empreinte(&fs::read(banc.chemin("ordi/exemple/Potager au balcon").join(script)).unwrap());
     banc.ok(json!({ "type": "ecrire_texte", "video": id, "chemin": script, "contenu": "retouché", "empreinte": empreinte }));
-    let versions = WalkDir::new(banc.chemin("ordi/exemple/Regie/textes")).into_iter().filter(|e| e.as_ref().unwrap().file_type().is_file()).count();
+    let versions = WalkDir::new(banc.chemin("ordi/exemple/Regie/Données de Régie/textes")).into_iter().filter(|e| e.as_ref().unwrap().file_type().is_file()).count();
     super::bibliotheque::changer(&banc, "son", |_| {}).unwrap();
     let couverture = {
         let mut etat = banc.regie.etat().unwrap();
@@ -207,21 +207,21 @@ fn dans_l_atelier_de_l_exemple_seul_part_ce_que_regie_y_ecrit() {
     };
     assert_eq!((versions, banc.historique()), (1, vec!["Élément changé".to_owned(), "Texte modifié".to_owned()]));
     // Des paroles portent l'identifiant de leur vidéo.
-    let paroles = format!("Regie/paroles/{id}.json");
+    let paroles = format!("Regie/Données de Régie/paroles/{id}.json");
     banc.poser(&format!("ordi/exemple/{paroles}"), json!({ "version": 1, "video": id }).to_string(), 1);
-    let regie = |relatif: String| banc.chemin("ordi/exemple/Regie").join(relatif);
+    let regie = |relatif: String| banc.chemin("ordi/exemple/Regie/Données de Régie").join(relatif);
     assert!(regie(format!("historique/{id}")).is_dir() && regie(format!("couvertures/{id}/{couverture}.jpg")).is_file() && regie("bibliotheque/son.json".into()).is_file());
     // Au nom d'une image gardée, sans en être une.
-    let photo = format!("Regie/couvertures/a/{}.jpg", "0".repeat(64));
+    let photo = format!("Regie/Données de Régie/couvertures/a/{}.jpg", "0".repeat(64));
     let siens = [
         "Regie/contrat signé.pdf", "Regie/atelier.txt", "Regie/Mes rushs/mariage.mp4",
         // Rangés parmi les siens, sous un nom presque pareil.
-        "Regie/fiches/photo de famille.jpg", "Regie/fiches/photo.json", "Regie/fiches/à moi/a.json", "Regie/historique/a.json", "Regie/historique/a.txt",
+        "Regie/Données de Régie/fiches/photo de famille.jpg", "Regie/Données de Régie/fiches/photo.json", "Regie/Données de Régie/fiches/à moi/a.json", "Regie/Données de Régie/historique/a.json", "Regie/Données de Régie/historique/a.txt",
         // Le son et sa preuve, copiés là par Régie : l'original a pu être supprimé depuis.
-        "Regie/bibliotheque/son/morceau.mp3", "Regie/bibliotheque/son/preuves/facture.pdf", "Regie/bibliotheque/recette.json", "Regie/idees/à moi.json", "Regie/idees/recette.json", "Regie/Projets/film/film.mp4",
-        "Regie/paroles/chanson.json", "Regie/paroles/chanson.txt",
-        "Regie/historique/a/b.json", "Regie/historique/a/b/c.json", "Regie/couvertures/a/photo.jpg", &photo,
-        "Regie/textes/roman.txt", "Regie/textes/a/roman/a.txt", "ordinateur/impôts.json", "ordinateur/cache/impôts.pdf",
+        "Regie/Bibliothèque/Musiques/morceau.mp3", "Regie/Bibliothèque/à moi.txt", "Regie/Données de Régie/bibliotheque/son/morceau.mp3", "Regie/Données de Régie/bibliotheque/son/preuves/facture.pdf", "Regie/Données de Régie/bibliotheque/recette.json", "Regie/Données de Régie/idees/à moi.json", "Regie/Données de Régie/idees/recette.json", "Regie/Projets/film/film.mp4",
+        "Regie/Données de Régie/paroles/chanson.json", "Regie/Données de Régie/paroles/chanson.txt",
+        "Regie/Données de Régie/historique/a/b.json", "Regie/Données de Régie/historique/a/b/c.json", "Regie/Données de Régie/couvertures/a/photo.jpg", &photo,
+        "Regie/Données de Régie/textes/roman.txt", "Regie/Données de Régie/textes/a/roman/a.txt", "ordinateur/impôts.json", "ordinateur/cache/impôts.pdf",
     ];
     siens.iter().for_each(|s| banc.poser(&format!("ordi/exemple/{s}"), s, 1));
     banc.quitter();
@@ -239,17 +239,18 @@ fn un_script_ecrit_dans_l_exemple_est_garde_et_un_script_vide_ne_l_est_pas() {
         banc.ok(json!({ "type": "creer_video", "titre": titre, "liste": liste, "idee": null, "accroche": null, "source": null }));
     }
     banc.idee("idee", "Une idée en essayant");
-    banc.poser("ordi/exemple/Regie/Projets/Écrite/script.txt", "mon script", 1);
+    banc.poser("ordi/exemple/Regie/Mes vidéos/Écrite/1 Script/script.txt", "mon script", 1);
     banc.quitter();
     assert_eq!(gardes(&banc), ["mon script"]);
 }
 
-/// Un disque qui ne distingue pas les majuscules copie dans le dossier « videos » déjà là, et garde ce nom.
+/// Un disque qui ne distingue pas les majuscules copie dans le dossier « mes vidéos » déjà là, et garde ce nom.
 #[test]
 fn la_copie_d_un_depot_reste_quel_que_soit_le_nom_ecrit_du_dossier() {
     let banc = Banc::nu();
     banc.essayer().unwrap();
-    fs::create_dir(banc.chemin("ordi/exemple/Regie/videos")).unwrap();
+    fs::remove_dir(banc.chemin("ordi/exemple/Regie/Mes vidéos")).unwrap();
+    fs::create_dir(banc.chemin("ordi/exemple/Regie/mes vidéos")).unwrap();
     banc.poser("clé/vacances.mp4", "mes vacances", 1);
     let lieu = banc.autoriser("clé/vacances.mp4");
     banc.ok(json!({ "type": "copier_dans_atelier", "lieux": [lieu] }));
@@ -295,7 +296,7 @@ fn sur_un_disque_exfat_l_exemple_se_fabrique_puis_s_efface() {
     banc.quitter();
     assert!(!banc.chemin("ordi/exemple").exists() && gardes(&banc).is_empty());
     banc.essayer().unwrap();
-    banc.poser("ordi/exemple/Regie/Videos/À moi/été.mp4", "à moi", 1);
+    banc.poser("ordi/exemple/Regie/Mes vidéos/À moi/été.mp4", "à moi", 1);
     banc.quitter();
     assert!(!banc.chemin("ordi/exemple").exists());
     let gardes = WalkDir::new(banc.demarrage().exemple_garde.unwrap()).into_iter().map(Result::unwrap);

@@ -27,7 +27,7 @@ pub(super) fn nu(banc: &Banc, id: &Id) -> String {
 }
 
 fn dossier(banc: &Banc, id: &Id) -> PathBuf {
-    banc.chemin(&format!("Regie/historique/{id}"))
+    banc.chemin(&format!("Regie/Données de Régie/historique/{id}"))
 }
 
 fn libelles(liste: &[ActionPassee]) -> Vec<&str> {
@@ -40,7 +40,7 @@ fn seules_les_douze_dernieres_videos_touchees_gardent_leur_historique() {
     let banc = Banc::pret();
     let ids = banc.poser_fiches(13);
     banc.ok(json!({ "type": "classer", "videos": ids, "etape": { "type": "publiee" } }));
-    let commun = |banc: &Banc| fs::read_dir(banc.chemin("Regie/historique")).unwrap().filter(|e| e.as_ref().unwrap().path().is_file()).count();
+    let commun = |banc: &Banc| fs::read_dir(banc.chemin("Regie/Données de Régie/historique")).unwrap().filter(|e| e.as_ref().unwrap().path().is_file()).count();
     assert_eq!(commun(&banc), 2);
     for id in &ids[..12] {
         banc.retour(id, "un").unwrap();
@@ -162,7 +162,7 @@ fn une_version_choisie_puis_remplacee_revient() {
 /// Une action écrite par quelqu'un d'autre, à la place qu'il veut.
 pub(super) fn forger(banc: &Banc, lieu: &str, id: &str, defaire: Value) {
     let entree = json!({ "version": 1, "id": id, "le": "2026-12-25T10:00:00Z", "quoi": "Titre changé", "video": null, "defaire": defaire });
-    let lieu = banc.chemin(&format!("Regie/historique/{lieu}.json"));
+    let lieu = banc.chemin(&format!("Regie/Données de Régie/historique/{lieu}.json"));
     fs::create_dir_all(lieu.parent().unwrap()).unwrap();
     fs::write(lieu, entree.to_string()).unwrap();
 }

@@ -1,5 +1,6 @@
 //! La liste des fichiers d'un dossier, sans en ouvrir aucun.
 use super::nuage::dans_le_nuage;
+use crate::atelier::est_un_atelier;
 use crate::erreurs::disque;
 use crate::reconnaitre::genre;
 use regie_formats::bornes::CHEMIN_CARACTERES;
@@ -111,7 +112,7 @@ fn a_ecarter(entree: &DirEntry) -> bool {
         return false;
     }
     let dossier = entree.file_type().is_dir();
-    cache(entree) || dossier && (entree.file_name().to_str().is_some_and(jamais_releve) || entree.path().join("atelier.json").is_file())
+    cache(entree) || dossier && (entree.file_name().to_str().is_some_and(jamais_releve) || est_un_atelier(entree.path()))
 }
 
 /// Relatif à `racine`, en « / ». `None` pour un nom qui n'est pas du texte, ou plus long que ce qu'une fiche sait porter :

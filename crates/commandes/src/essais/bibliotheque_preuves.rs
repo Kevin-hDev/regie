@@ -11,7 +11,7 @@ fn preuves(banc: &Banc, id: &Id) -> Vec<Preuve> {
 }
 
 fn place(banc: &Banc, id: &Id, preuve: &Preuve) -> PathBuf {
-    banc.chemin(&format!("Regie/bibliotheque/{id}/preuves/{}", preuve.fichier))
+    banc.chemin(&format!("Regie/Données de Régie/bibliotheque/{id}/preuves/{}", preuve.fichier))
 }
 
 /// Critère 8.
@@ -129,7 +129,7 @@ fn remettre_le_fichier_d_un_element_garde_ses_preuves() {
     let id = banc.musique(1);
     banc.poser("achats/a.pdf", "un", 1);
     banc.preuves(&id, &["achats/a.pdf"]).unwrap();
-    fs::remove_file(banc.chemin(&format!("Regie/bibliotheque/{id}/air 1.wav"))).unwrap();
+    fs::remove_file(banc.chemin("Regie/Bibliothèque/Musiques/air 1.wav")).unwrap();
     assert_eq!(banc.ajouter_elements("musique", &["sons/air 1.wav"]).deja_la, std::slice::from_ref(&id));
     assert!(banc.element(&id).preuves_abimees.is_empty() && fs::read(banc.regie.montrable(&Cible::Element { element: id }).unwrap()).unwrap() == son(1));
 }

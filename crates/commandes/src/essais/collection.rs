@@ -78,24 +78,29 @@ impl Banc {
 
     /// Les fiches telles qu'elles sont sur le disque.
     pub(super) fn elements(&self) -> BTreeMap<Id, Element> {
-        let Ok(entrees) = fs::read_dir(self.chemin("Regie/bibliotheque")) else { return BTreeMap::new() };
+        let Ok(entrees) = fs::read_dir(self.chemin("Regie/Données de Régie/bibliotheque")) else { return BTreeMap::new() };
         let fiches = entrees.map(|e| e.unwrap().path()).filter(|c| c.extension().is_some_and(|e| e == "json"));
         fiches.map(|c| serde_json::from_slice::<Element>(&fs::read(c).unwrap()).unwrap()).map(|e| (e.id.clone(), e)).collect()
     }
 
     /// Change une fiche d'élément sans passer par l'appli, comme un autre ordinateur ou un faussaire.
     pub(super) fn forger(&self, id: &Id, changer: impl FnOnce(&mut Element)) {
-        let chemin = self.chemin(&format!("Regie/bibliotheque/{id}.json"));
+        let chemin = self.chemin(&format!("Regie/Données de Régie/bibliotheque/{id}.json"));
         let mut element: Element = serde_json::from_slice(&fs::read(&chemin).unwrap()).unwrap();
         changer(&mut element);
         element.revision += 1;
         fs::write(chemin, serde_json::to_vec(&element).unwrap()).unwrap();
     }
 
-    /// Les noms de tout ce que contient `bibliotheque/`, fiches à part.
+    /// Les noms de tout ce que contiennent « Bibliothèque » et `bibliotheque/`, fiches à part.
     pub(super) fn ranges(&self) -> Vec<String> {
-        let racine = self.chemin("Regie/bibliotheque");
-        let fichiers = self.photo("Regie").into_keys().filter_map(|c| c.strip_prefix(&racine).ok().map(|c| c.to_str().unwrap().replace('\\', "/")));
-        fichiers.filter(|c| c.contains('/') || !c.ends_with(".json")).collect()
+        let racines = [self.chemin("Regie/Bibliothèque"), self.chemin("Regie/Données de Régie/bibliotheque")];
+        let relatif = |c: std::path::PathBuf| racines.iter().find_map(|racine| c.strip_prefix(racine).ok().map(|c| c.to_str().unwrap().replace('\\', "/")));
+        self.photo("Regie").into_keys().filter_map(relatif).filter(|c| c.contains('/') || !c.ends_with(".json")).collect()
+    }
+
+    /// Les dossiers d'éléments parmi les notes : ils ne servent plus qu'aux preuves.
+    pub(super) fn dossiers_d_elements(&self) -> usize {
+        fs::read_dir(self.chemin("Regie/Données de Régie/bibliotheque")).map_or(0, |d| d.filter(|e| e.as_ref().unwrap().path().is_dir()).count())
     }
 }

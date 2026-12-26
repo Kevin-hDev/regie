@@ -59,13 +59,13 @@ impl Banc {
 
     /// Les fiches telles qu'elles sont sur le disque, par titre.
     pub(super) fn fiches(&self) -> BTreeMap<String, Fiche> {
-        let Ok(entrees) = fs::read_dir(self.chemin("Regie/fiches")) else { return BTreeMap::new() };
+        let Ok(entrees) = fs::read_dir(self.chemin("Regie/Données de Régie/fiches")) else { return BTreeMap::new() };
         let lues = entrees.map(|e| serde_json::from_slice::<Fiche>(&fs::read(e.unwrap().path()).unwrap()).unwrap());
         lues.map(|f| (f.titre.clone(), f)).collect()
     }
 
     pub(super) fn sources(&self) -> Vec<Source> {
-        crate::atelier::lire_fiche_atelier(&self.chemin("Regie")).unwrap().sources
+        crate::atelier::lire_fiche_atelier(&self.chemin("Regie/Données de Régie")).unwrap().sources
     }
 
     pub(super) fn historique(&self) -> Vec<String> {

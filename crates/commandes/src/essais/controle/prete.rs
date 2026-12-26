@@ -83,7 +83,7 @@ fn exigee(banc: &Banc) -> Option<Manquant> {
 fn la_liste_ne_remplit_l_exigence_qu_avec_ce_qui_est_deja_mesure() {
     let (mut banc, id) = finie(programmes(), "sain.mp4");
     assert_eq!(exigee(&banc), None, "les listes toutes faites ne la demandent pas");
-    let mut listes = crate::atelier::lire_fiche_atelier(&banc.chemin("Regie")).unwrap().listes;
+    let mut listes = crate::atelier::lire_fiche_atelier(&banc.chemin("Regie/Données de Régie")).unwrap().listes;
     listes[0].etapes.iter_mut().find(|e| e.id.as_str() == "prete").unwrap().exigences.push(Exigence::Controle);
     banc.ok(json!({ "type": "changer_listes", "listes": listes }));
     let manque = exigee(&banc).unwrap();

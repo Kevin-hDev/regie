@@ -57,7 +57,7 @@ fn une_erreur_s_ecrit_se_corrige_se_retire_et_s_annule() {
 fn au_dela_de_la_borne_une_erreur_de_plus_est_refusee() {
     let banc = Banc::pret();
     let pleine = (0..LECONS_MAX).map(|i| regie_formats::Lecon { id: Id::try_from(format!("l{i}")).unwrap(), consigne: serde_json::from_value(a_regarder("X")).unwrap(), creee_le: maintenant() });
-    let mut fiche = crate::atelier::lire_fiche_atelier(&banc.chemin("Regie")).unwrap();
+    let mut fiche = crate::atelier::lire_fiche_atelier(&banc.chemin("Regie/Données de Régie")).unwrap();
     fiche.lecons = pleine.collect();
     inscrire(banc.regie.etat().unwrap().atelier(&banc.regie.lieux.donnees).unwrap(), Entree::nouvelle("Pleine", None, Vec::new()), vec![Changement::Atelier(Box::new(fiche))]).unwrap();
     assert_eq!(code(banc.ecrire(None, a_regarder("Une de trop"))), CodeErreur::Plein);
@@ -127,7 +127,7 @@ fn celle_que_la_mesure_retrouve_se_compte_sans_rien_a_annuler() {
         let mut consigne = json!({ "phrase": "Une autre", "verification": verification });
         consigne.as_object_mut().unwrap().extend(champ.as_object().unwrap().clone());
         banc.ecrire(None, consigne).unwrap();
-        crate::atelier::lire_fiche_atelier(&banc.chemin("Regie")).unwrap().lecons.pop().unwrap().id
+        crate::atelier::lire_fiche_atelier(&banc.chemin("Regie/Données de Régie")).unwrap().lecons.pop().unwrap().id
     };
     let muettes = [
         ailleurs(json!({ "type": "volume" }), json!({ "au_repos": true })),

@@ -1,5 +1,5 @@
 //! Où est l'exemple, et comment savoir que ce qu'on y trouve est bien lui.
-use crate::atelier::vide;
+use crate::atelier::{vide, DONNEES, PRINCIPAL};
 use crate::chemins::lire_borne;
 use crate::ecriture::ecrire;
 use crate::erreurs::disque;
@@ -86,7 +86,8 @@ impl Place {
     }
 
     /// On peut y travailler : ce n'est ni un reste, ni un dossier qui en a pris la place.
+    /// Celui d'une Régie d'avant « Données de Régie » ne l'est pas : il se refait, plutôt que de se convertir.
     pub(crate) fn entiere(&self) -> bool {
-        matches!(self.regarder(), Ok(Trouve::Exemple(_))) && vrai_dossier(&self.atelier) && self.atelier.join("atelier.json").is_file()
+        matches!(self.regarder(), Ok(Trouve::Exemple(_))) && vrai_dossier(&self.atelier) && self.atelier.join(DONNEES).join(PRINCIPAL).is_file()
     }
 }

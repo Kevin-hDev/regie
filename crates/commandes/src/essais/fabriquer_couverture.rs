@@ -21,8 +21,7 @@ fn banc() -> (Banc, Id) {
 /// Une image de la bibliothèque.
 fn ranger_image(banc: &Banc, id: &str) {
     changer(banc, id, |e| (e.rayon, e.fichier) = (Rayon::Image, "image.jpg".into())).unwrap();
-    fs::create_dir_all(banc.chemin("Regie/bibliotheque").join(id)).unwrap();
-    fs::write(banc.chemin("Regie/bibliotheque").join(id).join("image.jpg"), media("couverture.jpg")).unwrap();
+    fs::write(banc.chemin("Regie/Bibliothèque/Images/image.jpg"), media("couverture.jpg")).unwrap();
 }
 
 fn instant(instant_s: f64) -> Value {

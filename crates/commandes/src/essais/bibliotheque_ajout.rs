@@ -28,7 +28,7 @@ fn dix_fichiers_d_un_coup_sept_entrent_et_une_annulation_les_retire() {
     let entres = banc.elements();
     let un = &entres[&ajout.ajoutes[0]];
     assert_eq!((entres.len(), un.titre.as_str(), un.fichier.as_str(), un.rayon), (8, "Air n°2", "Air n°2.wav", Rayon::Musique));
-    let son_du_disque = fs::read(banc.chemin(&format!("Regie/bibliotheque/{}/{}", un.id, un.fichier))).unwrap();
+    let son_du_disque = fs::read(banc.chemin(&format!("Regie/Bibliothèque/Musiques/{}", un.fichier))).unwrap();
     assert!(son_du_disque == son(2) && un.octets == son_du_disque.len() as u64 && un.empreinte == crate::reperes::empreinte(&son_du_disque) && un.empreinte.starts_with(un.id.as_str()));
     assert!(un.mesures.as_ref().is_some_and(|m| (m.duree_s - 0.1).abs() < 0.01 && m.codec_son.is_some()));
 
@@ -49,7 +49,7 @@ fn le_meme_fichier_sous_deux_noms_ne_fait_qu_un_element_et_revient_sans_etre_rec
     let ajout = banc.ajouter_elements("bruitage", &["sons/un.wav", "sons/deux.wav", "sons/un.wav"]);
     assert_eq!((ajout.ajoutes.len(), &ajout.deja_la, ajout.refuses.len()), (1, &ajout.ajoutes, 0));
     let id = &ajout.ajoutes[0];
-    assert_eq!(banc.ranges(), [format!("{id}/un.wav")]);
+    assert_eq!(banc.ranges(), ["Bruitages/un.wav"]);
     assert_eq!(banc.historique()[0], "Bruitage ajouté");
 
     // Plus rien de neuf : rien à annuler.
@@ -57,8 +57,8 @@ fn le_meme_fichier_sous_deux_noms_ne_fait_qu_un_element_et_revient_sans_etre_rec
     assert_eq!((encore.action, encore.ajoutes.len(), encore.deja_la), (None, 0, vec![id.clone()]));
 
     banc.geste(json!({ "type": "retirer_elements", "elements": [id] })).unwrap();
-    assert!(banc.elements().is_empty() && banc.ranges() == [format!("{id}/un.wav")]);
-    let place = banc.chemin(&format!("Regie/bibliotheque/{id}/un.wav"));
+    assert!(banc.elements().is_empty() && banc.ranges() == ["Bruitages/un.wav"]);
+    let place = banc.chemin("Regie/Bibliothèque/Bruitages/un.wav");
     let avant = numero_du_fichier(&place);
     let retour = banc.ajouter_elements("bruitage", &["sons/deux.wav"]);
     assert_eq!((&retour.ajoutes[0], banc.elements()[id].fichier.as_str(), banc.elements()[id].titre.as_str()), (id, "un.wav", "deux"));
@@ -71,31 +71,60 @@ fn un_fichier_reste_mais_abime_n_est_pas_repris() {
     let banc = Banc::sans_source();
     let id = banc.musique(1);
     banc.geste(json!({ "type": "retirer_elements", "elements": [id] })).unwrap();
-    let place = banc.chemin(&format!("Regie/bibliotheque/{id}/air 1.wav"));
+    let place = banc.chemin("Regie/Bibliothèque/Musiques/air 1.wav");
     let mut abime = son(1);
     abime[100] ^= 1;
     fs::write(&place, &abime).unwrap();
     assert_eq!(banc.musique(1), id);
     let element = &banc.elements()[&id];
-    assert_eq!(fs::read(banc.chemin(&format!("Regie/bibliotheque/{id}/{}", element.fichier))).unwrap(), son(1));
+    assert_eq!(fs::read(banc.chemin(&format!("Regie/Bibliothèque/Musiques/{}", element.fichier))).unwrap(), son(1));
 }
 
 #[test]
 fn un_element_dont_le_fichier_a_disparu_le_retrouve_quand_on_l_ajoute_encore() {
     let banc = Banc::sans_source();
     let id = banc.musique(1);
-    let place = banc.chemin(&format!("Regie/bibliotheque/{id}/air 1.wav"));
-    for contenu in [None, Some("moitié")] {
-        fs::remove_file(&place).unwrap();
-        if let Some(c) = contenu {
-            fs::write(&place, c).unwrap();
-        }
-        assert_eq!((banc.alertes(&id)[0].clone(), banc.bibliotheque()[0].adresse.clone()), (regie_formats::Alerte::FichierAbsent, None));
-        let ajout = banc.ajouter_elements("musique", &["sons/air 1.wav"]);
-        assert_eq!((ajout.action, ajout.deja_la), (None, vec![id.clone()]));
-        assert_eq!((fs::read(&place).unwrap(), banc.ranges().len()), (son(1), 1));
-        assert!(banc.bibliotheque()[0].adresse.is_some());
-    }
+    let place = banc.chemin("Regie/Bibliothèque/Musiques/air 1.wav");
+    let perdu = || assert_eq!((banc.alertes(&id)[0].clone(), banc.bibliotheque()[0].adresse.clone()), (regie_formats::Alerte::FichierAbsent, None));
+    fs::remove_file(&place).unwrap();
+    perdu();
+    let ajout = banc.ajouter_elements("musique", &["sons/air 1.wav"]);
+    assert_eq!((ajout.action, ajout.deja_la), (None, vec![id.clone()]));
+    assert!(fs::read(&place).unwrap() == son(1) && banc.ranges().len() == 1 && banc.bibliotheque()[0].adresse.is_some());
+
+    // Retouché dans son dossier : le sien reste, et l'original revient à côté.
+    fs::write(&place, "retouché").unwrap();
+    perdu();
+    let ajout = banc.ajouter_elements("musique", &["sons/air 1.wav"]);
+    assert!(ajout.action.is_some() && ajout.ajoutes.is_empty() && ajout.deja_la == [id.clone()]);
+    assert_eq!((fs::read(&place).unwrap(), banc.elements()[&id].fichier.as_str()), (b"retouch\xc3\xa9".to_vec(), "air 1 2.wav"));
+    assert!(fs::read(place.with_file_name("air 1 2.wav")).unwrap() == son(1) && banc.bibliotheque()[0].adresse.is_some());
+    assert_eq!(banc.historique()[0], "Fichier retrouvé");
+}
+
+/// L'utilisateur ouvre ce dossier : ce qu'il y range lui-même s'ajoute sans seconde copie, et ce qui n'est pas ajouté n'est pas touché.
+#[test]
+fn un_son_range_a_la_main_dans_le_dossier_des_musiques_s_ajoute_sans_etre_recopie() {
+    let banc = Banc::sans_source();
+    let place = "Regie/Bibliothèque/Musiques/à moi.wav";
+    banc.poser(place, son(1), 1);
+    banc.poser("Regie/Bibliothèque/Musiques/autre.wav", son(2), 1);
+    let avant = numero_du_fichier(&banc.chemin(place));
+    let id = banc.ajouter_elements("musique", &[place]).ajoutes.remove(0);
+    assert_eq!((banc.elements()[&id].fichier.as_str(), numero_du_fichier(&banc.chemin(place)), banc.ranges().len()), ("à moi.wav", avant, 2));
+}
+
+/// Les deux rayons de sons se partagent les noms : passer de l'un à l'autre ne perd ni ne confond aucun fichier.
+#[test]
+fn un_element_qui_change_de_rayon_garde_son_fichier() {
+    let banc = Banc::sans_source();
+    let id = banc.musique(1);
+    banc.geste(json!({ "type": "modifier_element", "element": id, "champ": { "type": "rayon", "rayon": "bruitage" } })).unwrap();
+    assert!(banc.bibliotheque()[0].adresse.is_some() && banc.alertes(&id).iter().all(|a| *a != regie_formats::Alerte::FichierAbsent));
+    banc.poser("sons/autre/air 1.wav", son(2), 1);
+    let second = banc.ajouter_elements("bruitage", &["sons/autre/air 1.wav"]).ajoutes.remove(0);
+    assert_eq!(banc.elements()[&second].fichier, "air 1 2.wav");
+    assert!(banc.bibliotheque().iter().all(|v| v.adresse.is_some()));
 }
 
 #[cfg(unix)]
@@ -142,7 +171,7 @@ fn un_fichier_garde_puis_range_en_ligne_n_est_pas_relu() {
     let banc = Banc::sans_source();
     let id = banc.musique(1);
     banc.geste(json!({ "type": "retirer_elements", "elements": [id] })).unwrap();
-    let place = banc.chemin(&format!("Regie/bibliotheque/{id}/air 1.wav"));
+    let place = banc.chemin("Regie/Bibliothèque/Musiques/air 1.wav");
     super::fabrique::en_ligne(&place, true);
     assert_eq!(banc.musique(1), id);
     assert_eq!((banc.elements()[&id].fichier.as_str(), place.is_file()), ("air 1 2.wav", true));

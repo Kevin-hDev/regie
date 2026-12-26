@@ -22,8 +22,8 @@ fn charge() -> (Porte, Id) {
     let dit = Phrase { id: nouvel_id(), debut_s: 0.0, fin_s: 1.0, mots: vec![MotDit { debut_s: 0.0, fin_s: 1.0, texte: "Bonjour.".into() }], corrigee: false };
     let repere = repere(&banc.chemin("videos/v0/film.mp4")).unwrap();
     let paroles = Paroles { version: VERSION_PAROLES, revision: 1, video: id.clone(), repere, langue: None, modele: "essai".into(), ecoutees_le: maintenant(), phrases: vec![dit] };
-    fs::create_dir_all(banc.chemin("Regie/paroles")).unwrap();
-    fs::write(banc.chemin(&format!("Regie/paroles/{id}.json")), serde_json::to_vec(&paroles).unwrap()).unwrap();
+    fs::create_dir_all(banc.chemin("Regie/Données de Régie/paroles")).unwrap();
+    fs::write(banc.chemin(&format!("Regie/Données de Régie/paroles/{id}.json")), serde_json::to_vec(&paroles).unwrap()).unwrap();
     (Porte::ouverte(banc), id)
 }
 
@@ -75,7 +75,7 @@ fn une_video_se_lit_avec_ses_mots_et_ses_identifiants() {
 fn les_videos_se_lisent_par_etape_et_par_page() {
     let banc = Banc::pret();
     let ids = banc.poser_fiches(IA_VIDEOS_PAGE + 2);
-    let atelier = crate::atelier::lire_fiche_atelier(&banc.chemin("Regie")).unwrap();
+    let atelier = crate::atelier::lire_fiche_atelier(&banc.chemin("Regie/Données de Régie")).unwrap();
     let (liste, etape) = (&atelier.listes[0], &atelier.listes[0].etapes[0]);
     banc.ok(json!({ "type": "classer", "videos": [ids[0]], "etape": { "type": "en_cours", "liste": liste.id, "etape": etape.id } }));
     let porte = Porte::ouverte(banc);

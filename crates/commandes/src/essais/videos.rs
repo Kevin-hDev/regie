@@ -162,7 +162,7 @@ fn les_changements_sont_annonces_et_l_oreille_peut_rappeler() {
 fn une_video_retiree_est_ignoree_a_la_relecture_et_l_annulation_l_oublie() {
     let banc = Banc::pret();
     let ids = banc.poser_fiches(2);
-    let ignores = |banc: &Banc| crate::atelier::lire_fiche_atelier(&banc.chemin("Regie")).unwrap().sources.remove(0).ignores;
+    let ignores = |banc: &Banc| crate::atelier::lire_fiche_atelier(&banc.chemin("Regie/Données de Régie")).unwrap().sources.remove(0).ignores;
     banc.ok(json!({ "type": "retirer_videos", "videos": [ids[0]] }));
     assert_eq!(ignores(&banc), ["v0"]);
     banc.ok(json!({ "type": "annuler", "action": null }));
