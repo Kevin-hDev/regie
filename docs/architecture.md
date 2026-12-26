@@ -157,7 +157,7 @@ exemple-garde/<date>/         ce que l'utilisateur y avait mis, ou remplacé
 8. **Travaux longs** : tous dans un même registre, qui sait les arrêter et attendre leur fin.
 9. **Erreurs** : une phrase simple qui dit pourquoi et quoi faire. Le détail va au journal, avec l'identifiant de l'opération, sans chemin ni nom de fichier.
 10. **Bibliothèque** : un élément porte les 40 premiers caractères de l'empreinte de son fichier : le même fichier ajouté deux fois, ici ou sur un autre ordinateur, est le même élément. Retirer un élément ou une preuve n'efface que sa fiche : l'annulation retrouve le fichier. Régie dit ce que la licence notée exige, jamais « tu as le droit ». La recherche générale trouve un élément par son titre, son auteur et ses étiquettes, après les vidéos ; `TROUVAILLES_MAX` borne l'ensemble.
-11. **Écrans** : chaque zone a ses quatre états (vide, en cours, en erreur, avec contenu). Tout se fait au clavier. « Prête » ne se dit qu'à un endroit, `ecrans/video/controle/reponse.ts` : le moteur a compté ce qui reste, il n'en reste rien, et la vidéo est mesurée. Une vidéo ouverte se relit à chaque annonce, et quand on revient à la fenêtre. *Régie ne surveille pas les dossiers : un film exporté à nouveau garderait la réponse d'avant.* Les comptes partent tous ensemble vers le moteur : `ecrans/reglages/useComptes.ts` les relit juste avant chaque envoi, un geste après l'autre.
+11. **Écrans** : chaque page du menu dit à quoi elle sert, d'où vient ce qu'elle montre et quoi y faire, dans `textes/explications.ts` ; un essai refuse une page sans explication. Chaque zone a ses quatre états (vide, en cours, en erreur, avec contenu). Tout se fait au clavier. « Prête » ne se dit qu'à un endroit, `ecrans/video/controle/reponse.ts` : le moteur a compté ce qui reste, il n'en reste rien, et la vidéo est mesurée. Une vidéo ouverte se relit à chaque annonce, et quand on revient à la fenêtre. *Régie ne surveille pas les dossiers : un film exporté à nouveau garderait la réponse d'avant.* Les comptes partent tous ensemble vers le moteur : `ecrans/reglages/useComptes.ts` les relit juste avant chaque envoi, un geste après l'autre.
 
 ## La musique d'une vidéo
 
@@ -211,7 +211,7 @@ Avant de publier, `crates/commandes/src/controle/` dit ce qui reste à régler, 
 ## Le ménage
 
 - **Rien n'est jeté que la dernière recherche n'ait montré**, dans cet atelier-là, et chaque fichier est revérifié juste avant. Un seul accès au bilan : `Menage::bilan_de`.
-- **Il part à la corbeille du système**, jamais effacé. Sans corbeille, c'est refusé et dit. *Windows et Linux : pas encore faits.*
+- **Il part à la corbeille du système**, jamais effacé. Sans corbeille, c'est refusé et dit. *Linux : pas encore fait.*
 - **Le dernier exemplaire reste**, comme ce dont une vidéo se sert.
 - **Verrous, toujours dans cet ordre** : `geste`, puis l'état. *La recherche prend `geste` avant son dernier regard : ce qui a été jeté pendant ses lectures ne revient pas dans le bilan.*
 - Le bilan ne survit pas à la fermeture de Régie.

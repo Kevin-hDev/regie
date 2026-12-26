@@ -7,6 +7,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { test as base } from '@playwright/test';
 import type { Action } from '../ecrans/plateforme/contrat/Action.ts';
+import { DEJA_LUES } from './dejaLues.ts';
 import type { Reponse } from '../ecrans/plateforme/contrat/Reponse.ts';
 import { copieMarquee, media } from './medias.ts';
 
@@ -125,6 +126,11 @@ export class VraiBanc {
 
 export const test = base.extend<{ profil: Profil; reel: VraiBanc }>({
 	profil: ['debug', { option: true }],
+	// Chaque banc a son port, donc sa mémoire : la configuration ne peut pas la remplir d'avance. Une page vide n'en a pas.
+	context: async ({ context }, suite) => {
+		await context.addInitScript(({ name, value }) => { if (location.protocol === 'http:' && localStorage.getItem(name) === null) localStorage.setItem(name, value); }, DEJA_LUES);
+		await suite(context);
+	},
 	reel: async ({ profil }, suite) => {
 		const reel = new VraiBanc(profil);
 		try {

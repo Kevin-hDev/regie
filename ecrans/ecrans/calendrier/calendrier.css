@@ -6,7 +6,7 @@
 .grille-jours > section { scroll-margin-top: 3em; display: flex; flex-direction: column; gap: var(--e1); min-width: 0; min-height: 6em; padding: var(--e2); border-bottom: var(--trait) solid var(--filet); }
 .grille-jours > section:not(:nth-child(7n + 1 of section)) { border-inline-start: var(--trait) solid var(--filet); }
 .grille-jours > section[data-vise] { background: var(--choisi); }
-.grille-jours > section[data-ailleurs] > :not([popover]) { opacity: .5; }
+.grille-jours > section[data-ailleurs] > :not([popover]) { opacity: .6; }
 .numero { display: flex; align-items: center; width: 100%; min-height: var(--prise); border-radius: var(--rayon); padding-inline-start: var(--e2); }
 .numero:hover { background: var(--survol); }
 .numero .icone { opacity: 0; color: var(--encre-2); }

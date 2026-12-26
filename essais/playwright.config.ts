@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, defineConfig } from '@playwright/test';
+import { DEJA_LUES } from './dejaLues.ts';
 
 const PORT = process.env.REGIE_PORT ?? '5178';
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -29,6 +30,7 @@ export default defineConfig({
 		baseURL: `http://127.0.0.1:${PORT}`,
 		viewport: { width: 1280, height: 800 },
 		locale: 'fr-FR',
+		storageState: { cookies: [], origins: [{ origin: `http://127.0.0.1:${PORT}`, localStorage: [DEJA_LUES] }] },
 		// Sans écran, le navigateur cache les barres de défilement : les essais jugeraient une autre mise en page que la vraie.
 		launchOptions: { executablePath: navigateurPresent(), ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--mute-audio'] },
 	},

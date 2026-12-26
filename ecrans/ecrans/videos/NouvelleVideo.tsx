@@ -1,12 +1,13 @@
 // Une vidéo qui part de rien ou d'une idée : son titre, sa liste d'étapes, son accroche et où la ranger.
 import { Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { Bouton } from '../../composants/Bouton.tsx';
+import { Bouton, BoutonIcone } from '../../composants/Bouton.tsx';
 import { Champ } from '../../composants/Champ.tsx';
 import { Feuille } from '../../composants/Feuille.tsx';
 import { Interrupteur } from '../../composants/Interrupteur.tsx';
 import { Menu } from '../../composants/Menu.tsx';
 import { aller, lienVideo } from '../../coquille/route.ts';
+import { useEtroit } from '../../coquille/useEtroit.ts';
 import { useAction } from '../../donnees/useAction.ts';
 import { useAnnulation } from '../../donnees/useAnnulation.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
@@ -107,9 +108,12 @@ export function NouvelleVideo({ idee, accroches = [], quandFerme }: Props) {
 
 export function BoutonNouvelle({ genre }: { genre?: 'fort' }) {
 	const [ouverte, setOuverte] = useState(false);
+	const etroit = useEtroit();
 	return (
 		<>
-			<Bouton genre={genre} icone={Plus} onClick={() => setOuverte(true)}>{T.NOUVELLE_VIDEO}</Bouton>
+			{etroit && !genre
+				? <BoutonIcone icone={Plus} nom={T.NOUVELLE_VIDEO} onClick={() => setOuverte(true)} />
+				: <Bouton genre={genre} icone={Plus} onClick={() => setOuverte(true)}>{T.NOUVELLE_VIDEO}</Bouton>}
 			{ouverte && <NouvelleVideo quandFerme={() => setOuverte(false)} />}
 		</>
 	);
