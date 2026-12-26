@@ -58,6 +58,17 @@ fn une_seconde_ouverture_est_occupee_puis_libre() {
 }
 
 #[test]
+fn le_journal_dit_chaque_ouverture_et_une_seule_fermeture() {
+    let banc = Banc::pret();
+    banc.regie.fermer();
+    banc.regie.fermer();
+    let journal = fs::read_to_string(banc.chemin("ordi/journal.jsonl")).unwrap();
+    let combien = |mot: &str| journal.lines().filter(|l| l.contains(&format!("\"evenement\":\"{mot}\""))).count();
+    assert_eq!((combien("ouverture"), combien("fermeture")), (1, 1), "{journal}");
+    assert!(journal.lines().last().unwrap().contains("fermeture"));
+}
+
+#[test]
 fn un_atelier_deplace_est_dit_perdu() {
     let mut banc = Banc::pret();
     banc.regie.fermer();

@@ -5,6 +5,8 @@ use super::plateau::*;
 use super::*;
 use regie_formats::{CodeErreur, EtatTravail, Evenement, GenreTravail};
 #[cfg(unix)]
+use std::sync::{atomic::{AtomicBool, Ordering}, Arc};
+#[cfg(unix)]
 use std::time::{Duration, Instant};
 
 fn adresse(etat: EtatTravail) -> String {
@@ -97,6 +99,26 @@ fn fermer_pendant_une_copie_prend_moins_de_cinq_secondes_et_ne_laisse_rien() {
     // Une seconde fermeture ne fait rien, et l'atelier est libre pour une autre fenêtre.
     banc.regie.fermer();
     assert!(ouvrir(banc.dossier.path(), "ordi").agir(action(json!({ "type": "videos" }))).is_ok());
+}
+
+#[test]
+#[cfg(unix)]
+fn fermer_attend_que_l_arret_soit_dit() {
+    let outils = tempfile::tempdir().unwrap();
+    let (programmes, numero) = ffmpeg_sans_fin(outils.path());
+    let banc = avec_un_film(programmes);
+    let dit = Arc::new(AtomicBool::new(false));
+    let note = Arc::clone(&dit);
+    banc.regie.ecouter(Box::new(move |evenement| {
+        if matches!(evenement, Evenement::Travail { travail } if travail.etat == EtatTravail::Arrete) {
+            std::thread::sleep(Duration::from_millis(300));
+            note.store(true, Ordering::SeqCst);
+        }
+    }));
+    banc.preparer("lac", "lac/film.mp4").unwrap();
+    attendre("le programme", || fs::read_to_string(&numero).ok().filter(|n| n.ends_with('\n')));
+    banc.regie.fermer();
+    assert!(dit.load(Ordering::SeqCst));
 }
 
 #[test]

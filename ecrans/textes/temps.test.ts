@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { heure, horloge, poids } from './temps.ts';
+import { duree, heure, horloge, poids } from './temps.ts';
 
 test('les heures paraissent au-delà d’une heure, ou quand la vidéo est longue', () => {
 	assert.equal(horloge(63), '1:03');
 	assert.equal(horloge(63.44, { dixieme: true }), '1:03,4');
 	assert.equal(horloge(3723.45, { dixieme: true }), '1:02:03,5');
 	assert.equal(horloge(5, { long: true }), '0:00:05');
+	assert.deepEqual([duree(57.655), horloge(57.655)], ['57\u00a0s', '0:57']);
+	assert.equal(duree(0.7), '1\u00a0s');
 	assert.equal(horloge(43_200), '12:00:00');
 });
 

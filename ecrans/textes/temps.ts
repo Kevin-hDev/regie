@@ -46,9 +46,9 @@ export function moment(instant: Instant, maintenant: Instant): string {
 /** Le jour, en « 2026-12-24 » : sert à ranger, jamais à afficher. */
 export const cleJour = (instant: Instant): string => CLE.format(date(instant));
 
-/** « 1 min 03 », « 42 s » ; si dixieme, « 1 min 03,4 s », « 12,4 s ». */
+/** « 1 min 03 », « 42 s » ; si dixieme, « 1 min 03,4 s », « 12,4 s ». Une seconde commencée ne compte pas, comme dans `horloge`. */
 export function duree(secondes: number, { dixieme = false } = {}): string {
-	const total = dixieme ? Math.round(secondes * 10) / 10 : Math.round(secondes);
+	const total = dixieme ? Math.round(secondes * 10) / 10 : Math.floor(secondes + 1e-6) || Math.round(secondes);
 	if (total < 60) return `${total.toLocaleString('fr-FR', { minimumFractionDigits: dixieme ? 1 : 0 })}\u00a0s`;
 	const ronde = `${Math.floor(total / 60)}\u00a0min\u00a0${String(Math.floor(total % 60)).padStart(2, '0')}`;
 	return dixieme ? `${ronde},${Math.round(total * 10) % 10}\u00a0s` : ronde;

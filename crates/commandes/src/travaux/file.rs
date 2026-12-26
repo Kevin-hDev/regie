@@ -26,6 +26,8 @@ pub(super) struct Registre {
     pub ferme: bool,
     /// Inscrits et pas encore finis : ceux que la fermeture attend.
     pub vivants: usize,
+    /// Finis, mais pas encore écrits au journal : la fermeture les attend aussi, sinon leur ligne se perd.
+    pub a_dire: usize,
     /// Dans l'ordre d'arrivée.
     pub places: VecDeque<Place>,
 }

@@ -124,10 +124,15 @@ impl Travaux {
     }
 
     fn finir(&self, id: &Id, etat: EtatTravail) {
-        let fini = self.registre().finir(id, etat);
+        let mut registre = self.registre();
+        let fini = registre.finir(id, etat);
+        registre.a_dire += usize::from(fini.is_some());
+        drop(registre);
         self.change.notify_all();
         if let Some(travail) = fini {
             self.dire(&travail);
+            self.registre().a_dire -= 1;
+            self.change.notify_all();
         }
     }
 
@@ -154,7 +159,7 @@ impl Travaux {
         let mut registre = self.registre();
         registre.places.iter().for_each(|p: &Place| p.arret.store(true, Ordering::Relaxed));
         self.change.notify_all();
-        while registre.vivants > 0 {
+        while registre.vivants + registre.a_dire > 0 {
             let reste = echeance.saturating_duration_since(Instant::now());
             if reste == Duration::ZERO {
                 return false;

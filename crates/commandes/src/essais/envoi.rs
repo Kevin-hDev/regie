@@ -65,8 +65,16 @@ pub(super) fn demander(adresse: &str, suite: &str) -> (u16, String) {
 /// Plus personne n'écoute, et le port se reprend tout de suite.
 pub(super) fn port_rendu(adresse: &str) {
     let hote = couper(adresse).0;
-    assert!(TcpStream::connect(hote).is_err());
-    TcpListener::bind(hote).unwrap();
+    let ferme = TcpStream::connect(hote).is_err();
+    if ferme || cfg!(not(unix)) {
+        assert!(ferme);
+        TcpListener::bind(hote).unwrap();
+        return;
+    }
+    // Sur Mac, un programme lancé par un autre essai à l'instant où le port s'ouvre en hérite et le garde, sans jamais y répondre.
+    let (moi, port) = (std::process::id().to_string(), format!("-iTCP@{hote}"));
+    let tenu = std::process::Command::new("/usr/sbin/lsof").args(["-a", "-nP", "-p", &moi, &port, "-sTCP:LISTEN"]).output().unwrap();
+    assert!(tenu.stdout.is_empty(), "{}", String::from_utf8_lossy(&tenu.stdout));
 }
 
 #[test]
@@ -146,7 +154,7 @@ fn les_legendes_partent_une_fois_chacune_sous_leurs_reseaux() {
 
     // Trop grosse pour en être une : le dire, plutôt que d'envoyer la vidéo sans elle.
     banc.poser("videos/v0/legende.txt", "a".repeat(100_000), 2);
-    let avant = banc.envoi();
+    let avant = Some(attendre("la page vue", || banc.envoi().filter(|e| e.ouvert)));
     let refus = banc.envoyer(&["lac.mp4"], Some(&id)).unwrap_err();
     assert!(refus.code == CodeErreur::FichierIllisible && refus.message.contains("légende"));
     assert_eq!(banc.envoi(), avant);

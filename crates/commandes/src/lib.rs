@@ -122,6 +122,8 @@ impl Regie {
         std::fs::create_dir_all(&lieux.donnees).map_err(erreurs::disque)?;
         let (mut reglages, mis_de_cote) = reglages::lire(&lieux.donnees)?;
         let journal = Arc::new(Journal::new(&lieux.donnees));
+        // Une ouverture sans fermeture avant elle : Régie ou l'ordinateur s'est arrêté d'un coup.
+        journal.noter(Ligne { op: &horloge::nouvel_id(), evenement: "ouverture", action: None, detail: Some(format!("{version_appli} {}", std::env::consts::OS)) });
         if mis_de_cote {
             journal.noter(Ligne { op: &horloge::nouvel_id(), evenement: "reglages_illisibles", action: None, detail: None });
         }
@@ -222,7 +224,7 @@ impl Regie {
     pub fn fermer(&self) {
         let echeance = Instant::now() + FERMETURE_MAX;
         let etat = || self.etat.lock().unwrap_or_else(|e| e.into_inner());
-        etat().ferme = true;
+        let deja = std::mem::replace(&mut etat().ferme, true);
         porte_ia::fermer(self, echeance);
         versions::fermer(self, echeance);
         if !self.travaux.fermer(echeance) {
@@ -230,6 +232,9 @@ impl Regie {
         }
         self.medias.fermer(echeance);
         etat().atelier = None;
+        if !deja {
+            self.journal.noter(Ligne { op: &horloge::nouvel_id(), evenement: "fermeture", action: None, detail: None });
+        }
     }
 }
 
