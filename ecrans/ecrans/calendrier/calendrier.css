@@ -3,12 +3,15 @@
 .avant-apres { display: flex; flex: none; }
 .grille-jours { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: min-content; grid-auto-rows: auto; }
 .nom-jour { position: sticky; top: 0; z-index: 2; padding: var(--e2) var(--e5); background: var(--fond); border-bottom: var(--trait) solid var(--filet); color: var(--encre-2); font-size: var(--texte-petit); text-align: end; }
-.grille-jours > section { scroll-margin-top: 3em; display: flex; flex-direction: column; gap: var(--e1); min-width: 0; min-height: 6em; padding: var(--e2); border-bottom: var(--trait) solid var(--filet); }
+.grille-jours > section { position: relative; scroll-margin-top: 3em; display: flex; flex-direction: column; gap: var(--e1); min-width: 0; min-height: 6em; padding: var(--e2); border-bottom: var(--trait) solid var(--filet); }
 .grille-jours > section:not(:nth-child(7n + 1 of section)) { border-inline-start: var(--trait) solid var(--filet); }
 .grille-jours > section[data-vise] { background: var(--choisi); }
 .grille-jours > section[data-ailleurs] > :not([popover]) { opacity: .6; }
 .numero { display: flex; align-items: center; width: 100%; min-height: var(--prise); border-radius: var(--rayon); padding-inline-start: var(--e2); }
 .numero:hover { background: var(--survol); }
+/* Le « + » se montre au survol de toute la case : toute la case répond donc au clic, sauf ses sorties. */
+.numero::after { content: ''; position: absolute; inset: 0; }
+.grille-jours > section > :is(ul, .reste) { position: relative; z-index: 1; }
 .numero .icone { opacity: 0; color: var(--encre-2); }
 section:hover > .numero .icone, .numero:focus-visible .icone { opacity: 1; }
 .numero .long { display: none; }

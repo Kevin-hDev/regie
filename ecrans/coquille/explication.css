@@ -3,8 +3,8 @@
 .explique { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: var(--e8); padding: var(--e6) var(--e7) var(--e6) var(--e9); border-block: var(--trait) solid var(--filet); background: var(--rayure); overflow-y: auto; }
 .explique h2 { font-size: var(--texte-petit); font-weight: 600; color: var(--encre-2); margin: 0 0 var(--e2); }
 .explique p { margin: 0; line-height: 1.45; text-wrap: pretty; }
-.explique .rond, .aide { border-radius: var(--rayon); }
-.aide[aria-expanded='true'] { background: var(--choisi); color: var(--encre); }
+.explique .rond, .outils > .aide { border-radius: var(--rayon); }
+.outils > .aide[aria-expanded='true'] { background: var(--choisi); color: var(--encre); }
 .explique .chemin { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--e4); color: var(--encre-2); font-size: var(--texte-petit); padding-top: var(--e5); border-top: var(--trait) solid var(--filet); }
 /* La flèche part à la ligne avec le nom qu'elle annonce. */
 .chemin > span { display: flex; gap: var(--e4); }

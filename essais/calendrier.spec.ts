@@ -33,6 +33,12 @@ test('glisser une sortie prévue sur un autre jour garde son heure, et s’annul
 	await expect.poll(() => demandes.filter(({ type }) => type === 'annuler').length).toBe(1);
 });
 
+test('le bas vide d’une case répond au clic comme son numéro', async ({ page }) => {
+	await banc(page, MOIS);
+	await page.mouse.click(...await sur(page, '2026-06-19'));
+	await expect(page.getByRole('dialog', { name: 'Quelle vidéo sort ?' })).toBeVisible();
+});
+
 test('une sortie en ligne ne se glisse pas, et le clavier dit pourquoi', async ({ page }) => {
 	const { demandes } = await banc(page, MOIS);
 	await glisser(page, '2026-06-15', 'Ranger son atelier', '2026-06-18');
@@ -206,6 +212,8 @@ test('glisser sur le jour où l’heure d’été saute cette heure : rien ne pa
 test('une date impossible n’efface pas la fenêtre : l’écran le dit, et le suivant s’ouvre', async ({ page }) => {
 	await banc(page, [video(1, { sorties: [prevue('tiktok', 'mardi')] })]);
 	await expect(page.getByRole('main')).toContainText("Cet écran n'a pas pu s'afficher");
+	// L'explication du calendrier parlerait d'une page qui n'est pas là.
+	await expect(page.getByRole('button', { name: 'Expliquer cette page' })).toHaveCount(0);
 	await sansFauteGrave(page);
 	await capture(page, 'ecran-en-panne');
 	await page.getByRole('link', { name: 'Chiffres' }).click();

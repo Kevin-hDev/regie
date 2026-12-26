@@ -8,12 +8,13 @@ import { Explication } from './Explication.tsx';
 import { useExplication } from './explique.ts';
 import { useRoute } from './route.ts';
 
-type Props = { titre: string; entete?: ReactNode; sousTitre?: string; outils?: ReactNode; className?: string; children?: ReactNode };
+type Props = { titre: string; entete?: ReactNode; sousTitre?: string; outils?: ReactNode; className?: string; children?: ReactNode; /** L'écran ne montre pas la page de l'adresse : son explication parlerait d'autre chose. */ sansAide?: boolean };
 
 /** Un écran : sa barre d'outils, ce qui l'explique, puis son contenu. `entete` remplace le titre affiché, quand il ne fait pas que se lire. */
-export function Ecran({ titre, entete, sousTitre, outils, className = 'defile', children }: Props) {
+export function Ecran({ titre, entete, sousTitre, outils, className = 'defile', children, sansAide = false }: Props) {
 	const page = useRoute().chemin;
-	const { explication, ouverte, ouvrir } = useExplication(page);
+	const { explication: ecrite, ouverte, ouvrir } = useExplication(page);
+	const explication = sansAide ? undefined : ecrite;
 	const bande = useId();
 	const aide = useRef<HTMLButtonElement>(null);
 	return (

@@ -21,6 +21,6 @@ export class Barriere extends Component<Props, { enPanne: boolean }> {
 
 	override render() {
 		if (!this.state.enPanne) return this.props.children;
-		return <Ecran titre={PANNE}><Message icone={TriangleAlert} texte={ECRAN_EN_PANNE} action={<Bouton onClick={() => this.setState({ enPanne: false })}>{REESSAYER}</Bouton>} /></Ecran>;
+		return <Ecran titre={PANNE} sansAide><Message icone={TriangleAlert} texte={ECRAN_EN_PANNE} action={<Bouton onClick={() => this.setState({ enPanne: false })}>{REESSAYER}</Bouton>} /></Ecran>;
 	}
 }

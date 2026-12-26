@@ -25,7 +25,7 @@ export const EXPLICATIONS: Record<string, Explication> = {
 		faire: "Donne une étape à chacune. Tu peux en choisir plusieurs à la fois, ou demander à ton IA : elle s'aide du nom des dossiers.",
 	},
 	'videos/finir': {
-		sert: 'Les vidéos en cours de fabrication, une colonne par étape.',
+		sert: 'Les vidéos en cours de fabrication.',
 		vient: "De l'étape donnée à chaque vidéo. Tu choisis tes étapes dans les réglages.",
 		faire: "Ouvre une vidéo pour voir ce qu'il lui manque : script, musique, couverture, légende. Puis passe-la à l'étape suivante.",
 	},
@@ -57,7 +57,7 @@ export const EXPLICATIONS: Record<string, Explication> = {
 	retours: {
 		sert: "Ce qu'il faut changer dans tes vidéos, à l'instant exact où ça se voit.",
 		vient: 'De ce que tu écris en regardant une vidéo, avec la touche R.',
-		faire: 'Ton IA lit ces retours, corrige et répond. Quand le résultat te va, clos le retour.',
+		faire: `Ton IA lit ces retours, corrige et répond. Sa réponse est dans la vidéo, onglet « ${ONGLETS.retours} » : si le résultat ne te va pas, rouvre le retour.`,
 	},
 	idees: {
 		sert: 'Les idées de vidéos, et les premières phrases qui donnent envie de rester.',
@@ -67,12 +67,12 @@ export const EXPLICATIONS: Record<string, Explication> = {
 	musiques: {
 		sert: 'Les musiques que tu peux poser sous tes vidéos, avec leur licence.',
 		vient: COPIE,
-		faire: "Clique pour écouter. Note la licence une fois : Régie te préviendra avant qu'elle finisse.",
+		faire: "Choisis un morceau, puis appuie sur Espace pour l'écouter. Note sa licence une fois : Régie te préviendra avant qu'elle finisse.",
 	},
 	bruitages: {
 		sert: 'Les sons courts à placer dans tes vidéos, avec leur licence.',
 		vient: COPIE,
-		faire: "Clique pour écouter, puis pose le bruitage depuis la finition d'une vidéo.",
+		faire: `Choisis un bruitage, puis appuie sur Espace pour l'écouter. Il se pose depuis l'onglet « ${ONGLETS.musique} » d'une vidéo.`,
 	},
 	images: {
 		sert: "Les images que tu réutilises d'une vidéo à l'autre, avec leur licence.",
