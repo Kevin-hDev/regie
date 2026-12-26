@@ -95,7 +95,7 @@ impl Banc {
     /// Les noms de tout ce que contient `bibliotheque/`, fiches à part.
     pub(super) fn ranges(&self) -> Vec<String> {
         let racine = self.chemin("Regie/bibliotheque");
-        let fichiers = self.photo("Regie").into_keys().filter_map(|c| c.strip_prefix(&racine).ok().map(|c| c.to_str().unwrap().to_owned()));
+        let fichiers = self.photo("Regie").into_keys().filter_map(|c| c.strip_prefix(&racine).ok().map(|c| c.to_str().unwrap().replace('\\', "/")));
         fichiers.filter(|c| c.contains('/') || !c.ends_with(".json")).collect()
     }
 }

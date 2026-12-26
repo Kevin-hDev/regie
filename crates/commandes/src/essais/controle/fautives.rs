@@ -19,6 +19,8 @@ struct Cas {
 }
 
 const LES_DEUX: [Reseau; 2] = [Reseau::Tiktok, Reseau::Instagram];
+/// Celle de `pointu.mp4`.
+const CRETE: f64 = -0.2;
 const VERTICALE: Taille = Taille { largeur: 1080, hauteur: 1920 };
 
 fn cas(nom: &'static str, film: &'static str, reseaux: Option<[u32; 2]>, faute: fn(&Banc, &Id) -> Attendu) -> Cas {
@@ -44,7 +46,7 @@ fn du_fichier() -> Vec<Cas> {
         cas("sans piste de son", "sans-son.mp4", Some([1, 1]), |_, _| un(Sujet::Volume, [Constat::SansSon])),
         cas("son muet", "muet.mp4", Some([1, 1]), |_, _| un(Sujet::Volume, [Constat::SansSon])),
         cas("volume trop bas", "faible.mp4", Some([1, 1]), |_, _| un(Sujet::Volume, [Constat::Niveau { lufs: -21.8, voulu: -14.0, ecart: 1.0 }])),
-        cas("crête trop haute", "pointu.mp4", Some([1, 1]), |_, _| un(Sujet::Volume, [Constat::Crete { crete_db: -0.2, max_db: -1.0 }])),
+        cas("crête trop haute", "pointu.mp4", Some([1, 1]), |_, _| un(Sujet::Volume, [Constat::Crete { crete_db: CRETE, max_db: -1.0 }])),
         cas("image arrêtée", "fige.mp4", Some([1, 1]), |banc, _| {
             banc.lecon(json!({ "type": "fige", "des_s": 1.5 }));
             un(Sujet::Figes, [Constat::Fige { debut_s: 2.0, fin_s: 4.0 }])
@@ -195,7 +197,15 @@ fn verifier(Cas { nom, film, reseaux, faute }: &Cas) -> Vec<usize> {
     let (banc, id) = finie(programmes(), film);
     let attendu = faute(&banc, &id);
     let controle = banc.regardee(&id);
-    assert_eq!(restent(&controle), attendu, "{nom}");
+    let mut trouve = restent(&controle);
+    for constat in trouve.iter_mut().flat_map(|(_, constats)| constats) {
+        // L'encodeur du son ne rend pas la même crête sur tous les processeurs : -0,3 sous Windows, -0,2 sur Mac.
+        if let Constat::Crete { crete_db, .. } = constat {
+            assert!((*crete_db - CRETE).abs() < 0.15, "{nom} : {crete_db}");
+            *crete_db = CRETE;
+        }
+    }
+    assert_eq!(trouve, attendu, "{nom}");
     let retenue: Vec<(Reseau, u32)> = controle.reseaux.iter().map(|r| (r.reseau, r.restent)).collect();
     assert_eq!(retenue, reseaux.map_or(Vec::new(), |nombres| LES_DEUX.into_iter().zip(nombres).collect()), "{nom}");
     attendu.iter().flat_map(|(_, constats)| constats).map(rang).collect()
