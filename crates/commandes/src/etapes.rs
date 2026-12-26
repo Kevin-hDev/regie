@@ -9,7 +9,7 @@ const FINITION: &[Exigence] = &[Musique, Couverture, Legende, AucunRetour];
 const COURTE: Brouillon = &[("idee", "Idée", &[]), ("script", "Script", &[Script]), ("tournage-montage", "Tournage et montage", &[Video]), ("finition", "Finition", FINITION), ("prete", "Prête", &[])];
 const LONGUE: Brouillon = &[("idee", "Idée", &[]), ("script", "Script", &[Script]), ("tournage", "Tournage", &[Video]), ("montage", "Montage", &[Video]), ("finition", "Finition", FINITION), ("prete", "Prête", &[])];
 const PODCAST: Brouillon = &[("idee", "Idée", &[]), ("preparation", "Préparation", &[Script]), ("enregistrement", "Enregistrement", &[Video]), ("finition", "Finition", FINITION), ("prete", "Prête", &[])];
-const VIDE: Brouillon = &[("a-faire", "À faire", &[]), ("prete", "Prête", &[])];
+const VIDE: Brouillon = &[("a-faire", "À finir", &[]), ("prete", "Prête", &[])];
 
 fn id(texte: &str) -> Option<Id> {
     Id::try_from(texte.to_owned()).ok()

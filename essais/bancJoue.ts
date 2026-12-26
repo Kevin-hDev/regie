@@ -14,7 +14,7 @@ const MODELES = [
 	modele('video_courte', 'Vidéo courte', ['Idée', 'Script', 'Tournage et montage', 'Finition', 'Prête']),
 	modele('video_longue', 'Vidéo longue', ['Idée', 'Script', 'Tournage', 'Montage', 'Finition', 'Prête']),
 	modele('podcast', 'Podcast', ['Idée', 'Préparation', 'Enregistrement', 'Finition', 'Prête']),
-	modele('vide', 'Vide', ['À faire', 'Prête']),
+	modele('vide', 'Vide', ['À finir', 'Prête']),
 ];
 
 export const demarrage = (atelier: object | null) => ({ version_appli: '0.1.0', atelier, atelier_perdu: null, propose: 'p', modeles: MODELES, illisibles: [], conflits: [], exemple_garde: null }) satisfies Omit<Demarrage, 'atelier'> & { atelier: object | null };

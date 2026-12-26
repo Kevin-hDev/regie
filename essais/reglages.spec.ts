@@ -87,7 +87,7 @@ test('les étapes : renommer, ajouter, réordonner au clavier et à la souris, e
 	expect(changees(demandes)[4].listes[0].etapes).toHaveLength(6);
 	await etapes.getByRole('button', { name: 'Ajouter une liste' }).click();
 	await expect.poll(() => changees(demandes).length).toBe(6);
-	expect(changees(demandes)[5].listes[1].etapes.map(({ nom }) => nom)).toEqual(['À faire', 'Prête']);
+	expect(changees(demandes)[5].listes[1].etapes.map(({ nom }) => nom)).toEqual(['À finir', 'Prête']);
 });
 
 test('au clavier, une étape menée au bord garde le clavier sur la flèche qui reste', async ({ page }) => {
