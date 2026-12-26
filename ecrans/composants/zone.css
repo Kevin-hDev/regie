@@ -1,5 +1,5 @@
 .message { display: grid; justify-items: center; align-content: center; gap: var(--e5); padding: var(--e10) var(--e8); text-align: center; color: var(--encre-2); min-height: calc(var(--affiche-rayon) * 1.9); }
-.message p { max-width: 44ch; text-wrap: balance; overflow-wrap: anywhere; }
+.message > p { max-width: 44ch; text-wrap: balance; overflow-wrap: anywhere; }
 .bandeau { display: flex; align-items: center; gap: var(--e4); padding: var(--e3) var(--e8); border-bottom: var(--trait) solid var(--filet); background: var(--volet); font-size: var(--texte-petit); }
 .bandeau > .icone { color: var(--manque); }
 .bandeau p { flex: 1; overflow-wrap: anywhere; }

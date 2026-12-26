@@ -1,4 +1,5 @@
-// Le premier lancement, en quatre pas : accueil, ce que contient le dossier, les étapes, puis la préparation.
+// Le premier lancement, en quatre pas : accueil, ce que contient le dossier, les étapes, puis la préparation. « Je pars de zéro » saute
+// le deuxième.
 import { useEffect, useRef, useState } from 'react';
 import { Bouton } from '../../composants/Bouton.tsx';
 import { Message } from '../../composants/Zone.tsx';
@@ -10,7 +11,7 @@ import type { Modele } from '../../plateforme/contrat/Modele.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
 import { TITRES } from '../../textes/ecrans.ts';
 import { fr } from '../../textes/francais.ts';
-import { AUTRE_DOSSIER, CHANGER_EMPLACEMENT, CHOISIR, COMMENCER, CONTINUER, EMPLACEMENT, EMPLACEMENT_AIDE, ETAPES_AIDE, ETAPES_TITRE, EXEMPLE, PHRASE, PREPARATION, RETOUR, TROUVE } from '../../textes/lancement.ts';
+import { AUTRE_DOSSIER, CHANGER_EMPLACEMENT, CHOISIR, COMMENCER, CONTINUER, DE_ZERO, EMPLACEMENT, EMPLACEMENT_AIDE, EMPLACEMENT_NEUF, ETAPES_AIDE, ETAPES_TITRE, EXEMPLE, PHRASE, PREPARATION, RETOUR, TROUVE } from '../../textes/lancement.ts';
 import { LoaderCircle } from 'lucide-react';
 import { AtelierPerdu } from './AtelierPerdu.tsx';
 import { ajouterSource, type Source } from './attente.ts';
@@ -70,7 +71,7 @@ export function Lancement() {
 	const ou = emplacement ?? demarrage.donnees?.propose ?? '';
 	const commencer = async () => {
 		aller_(4);
-		aller('videos/a-trier');
+		aller(source ? 'videos/a-trier' : '');
 		try {
 			await agir({ type: 'choisir_atelier', lieu: ou, modele });
 		} catch (cause) {
@@ -94,6 +95,7 @@ export function Lancement() {
 								<p className="discret">{fr(PHRASE)}</p>
 								<div className="pied">
 									<Bouton enCours={enCours} onClick={() => tenter(async () => { await agir({ type: 'essayer_exemple' }); aller(''); })}>{EXEMPLE}</Bouton>
+									<Bouton onClick={() => { setSource(null); aller_(3); }}>{DE_ZERO}</Bouton>
 									<Bouton genre="fort" onClick={choisirSource}>{CHOISIR}</Bouton>
 								</div>
 							</>
@@ -106,11 +108,11 @@ export function Lancement() {
 								<div className="emplacement">
 									<h2>{fr(EMPLACEMENT)}</h2>
 									<p className="chemin">{ou}</p>
-									<p className="discret petit">{fr(EMPLACEMENT_AIDE)}</p>
+									<p className="discret petit">{fr(source ? EMPLACEMENT_AIDE : EMPLACEMENT_NEUF)}</p>
 									<Bouton genre="lien" onClick={() => tenter(async () => { const choisi = await plateforme.choisirDossier(); if (choisi !== null) setEmplacement(choisi); })}>{CHANGER_EMPLACEMENT}</Bouton>
 								</div>
 								<div className="pied">
-									<Bouton onClick={() => aller_(2)}>{RETOUR}</Bouton>
+									<Bouton onClick={() => aller_(source ? 2 : 1)}>{RETOUR}</Bouton>
 									<Bouton genre="fort" onClick={commencer}>{COMMENCER}</Bouton>
 								</div>
 							</>

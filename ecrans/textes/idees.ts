@@ -37,6 +37,7 @@ export const CHANGEE: Record<GenreIdee, string> = { idee: 'Idée modifiée.', ac
 export const RETIREE: Record<GenreIdee, string> = { idee: 'Idée retirée.', accroche: 'Accroche retirée.' };
 export const actions = (phrase: string): string => `Actions : ${phrase}`;
 export const EN_FAIRE_UNE_VIDEO = 'En faire une vidéo';
+export const NOUVELLE_VIDEO = 'Nouvelle vidéo';
 export const RATTACHER = 'Rattacher à une vidéo';
 export const RATTACHEE: Record<GenreIdee, string> = { idee: 'Vidéo rattachée à cette idée.', accroche: 'Vidéo rattachée à cette accroche.' };
 /** La vidéo avait déjà une autre origine de ce genre. */
@@ -61,8 +62,9 @@ export const ETAPES = "Liste d'étapes";
 export const ACCROCHE = 'Accroche';
 export const SANS_ACCROCHE = 'Aucune';
 export const RANGER_DANS = 'Ranger dans';
-export const ATELIER = "L'atelier";
+/** Pas « Mes vidéos », son nom sur le disque : le dossier de l'utilisateur s'appelle souvent comme ça aussi. */
+export const CHEZ_REGIE = 'Le dossier de Régie';
 export const CREER = 'Créer la vidéo';
 export const CREEE = 'Vidéo créée.';
-export const CE_QUI_SE_PASSE = 'Régie crée un dossier pour cette vidéo, avec un script qui commence par ton accroche.';
-export const SANS_ACCROCHE_DIT = 'Régie crée un dossier pour cette vidéo, avec un script vide.';
+export const CE_QUI_SE_PASSE = 'Régie crée un dossier pour cette vidéo, avec une place pour chaque chose : script, images, clips, sons, montage et publication. Le script commence par ton accroche.';
+export const SANS_ACCROCHE_DIT = 'Régie crée un dossier pour cette vidéo, avec une place pour chaque chose : script, images, clips, sons, montage et publication.';

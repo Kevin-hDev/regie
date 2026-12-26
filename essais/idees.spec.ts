@@ -108,12 +108,12 @@ test('en faire une vidéo avec une accroche : on arrive sur son script', async (
 	const joue = await banc(page);
 	await choisir(page, 'Réparer une chaise en dix minutes', 'En faire une vidéo');
 	await expect(saisie(page, 'Titre de la vidéo')).toHaveValue('Réparer une chaise en dix minutes');
-	await expect(fenetre(page)).toContainText('avec un script vide.');
+	await expect(fenetre(page)).not.toContainText('ton accroche');
 	// Une seule liste d'étapes et un seul rangement possible hors atelier : la liste ne se choisit pas.
 	await expect(fenetre(page)).not.toContainText("Liste d'étapes");
 	await fenetre(page).getByRole('button', { name: 'Accroche : Aucune' }).click();
 	await page.getByRole('menuitemradio', { name: /^Tu jettes encore/ }).click();
-	await expect(fenetre(page)).toContainText('avec un script qui commence par ton accroche.');
+	await expect(fenetre(page)).toContainText('Le script commence par ton accroche.');
 	await fenetre(page).getByRole('button', { name: /^Ranger dans/ }).click();
 	await page.getByRole('menuitemradio', { name: 'Vidéos' }).click();
 	await saisie(page, 'Titre de la vidéo').fill('');

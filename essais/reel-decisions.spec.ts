@@ -23,7 +23,7 @@ test('chaque réponse est celle que le moteur garde sur le disque, et une autre 
 	const pain = await regler(page, reel);
 	const { atelier } = await reel.agir<'demarrage'>({ type: 'demarrage' });
 	/** Le volume, tel que le fichier de la vidéo le garde. */
-	const surLeDisque = () => (JSON.parse(readFileSync(path.join(atelier!.lieu, 'fiches', `${pain}.json`), 'utf8')) as Fiche)
+	const surLeDisque = () => (JSON.parse(readFileSync(path.join(atelier!.lieu, 'Données de Régie/fiches', `${pain}.json`), 'utf8')) as Fiche)
 		.controle.decisions.filter(({ sujet }) => sujet.type === 'volume').map(({ verdict, raison }) => ({ verdict, raison }));
 	const laisser = async (raison: string) => {
 		await bouton(page, 'Laisser tel quel : Volume du son').click();

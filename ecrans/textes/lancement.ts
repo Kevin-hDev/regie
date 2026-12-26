@@ -6,6 +6,7 @@ import { combien } from './francais.ts';
 export const PHRASE = "Régie suit tes vidéos, du tournage à la publication. Tout reste sur ton ordinateur.";
 export const CHOISIR = 'Choisir mon dossier de vidéos';
 export const EXEMPLE = 'Essayer avec un exemple';
+export const DE_ZERO = 'Je pars de zéro';
 export const DANS_L_EXEMPLE = "Tu es dans l'exemple. Ce que tu y changes disparaît quand tu le quittes.";
 export const QUITTER_EXEMPLE = "Quitter l'exemple";
 export const fichiersGardes = (lieu: string): string => `Les fichiers que tu avais ajoutés à l'exemple sont gardés dans ${lieu}`;
@@ -35,7 +36,8 @@ export const EXAMEN = 'Régie regarde ton dossier…';
 export const ETAPES_TITRE = 'Choisis tes étapes';
 export const ETAPES_AIDE = 'Tu pourras les renommer et les changer plus tard dans les réglages.';
 export const EMPLACEMENT = 'Le dossier de Régie';
-export const EMPLACEMENT_AIDE = 'Régie y note tes étapes et tes retours. Tes vidéos ne bougent pas.';
+export const EMPLACEMENT_AIDE = "Régie y note tes étapes et tes retours, et y range ce que tu crées avec elle. Les vidéos que tu as déjà ne bougent pas.";
+export const EMPLACEMENT_NEUF = 'Régie y crée « Mes vidéos », avec un dossier par vidéo, et « Bibliothèque », pour tes musiques, tes bruitages et tes images.';
 export const CHANGER_EMPLACEMENT = "Choisir un autre emplacement";
 export const PREPARATION = 'Régie prépare ton dossier…';
 

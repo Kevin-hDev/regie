@@ -96,7 +96,17 @@ interface Plateforme {
 
 ## Sur le disque
 
-L'atelier, un dossier visible choisi par l'utilisateur :
+Le dossier de Régie, visible et choisi par l'utilisateur :
+
+```
+Mes vidéos/<titre>/       une vidéo par dossier, avec « 1 Script », « 2 Images », « 3 Clips », « 4 Voix et sons », « 5 Montage » et « 6 Publication »
+Bibliothèque/<rayon>/     les sons et les images eux-mêmes : « Musiques », « Bruitages », « Images »
+Données de Régie/         ce que l'appli note pour elle, détaillé ci-dessous
+```
+
+*Pourquoi trois dossiers : qui part de zéro range ses fichiers dans les deux premiers sans croiser les notes de l'appli.* Un dossier d'avant ce rangement est converti à son ouverture (`atelier/convertir.rs`) : que des renommages, `atelier.json` en dernier, donc une coupure se reprend à l'ouverture suivante.
+
+Dans « Données de Régie » :
 
 ```
 atelier.json              FicheAtelier : étapes, sources ; 32 Mo au plus
@@ -107,15 +117,10 @@ historique/<video>/<id>.json    celles d'une vidéo, dans les mêmes limites, po
 paroles/<id>.json         Paroles : ce qui est dit dans une vidéo, mot par mot ; 16 Mo au plus
 idees/<id>.json          Idee : une idée ou une accroche ; 256 Ko au plus, et 64 Mo pour toutes
 bibliotheque/<id>.json    Element : un son ou une image ; 1 Mo au plus, et 64 Mo pour tous
-bibliotheque/<id>/<fichier>     le son ou l'image lui-même ; ne change jamais
 bibliotheque/<id>/preuves/<fichier>
 couvertures/<video>/<empreinte>.jpg    les 10 dernières images fabriquées pour une vidéo, pour y revenir
-Videos/                   une source, créée quand on y copie le premier fichier ; chaque fichier y est une vidéo
-Projets/                  une source, créée avec la première vidéo née d'une idée ; chaque sous-dossier y est une vidéo
 .verrou
 ```
-
-Les fiches ne sont pas dans `videos/` : sur un disque qui ne distingue pas les majuscules, ce serait le même dossier que `Videos/`.
 
 L'ordinateur, dans `Lieux::donnees` : `reglages.json` (emplacement de l'atelier et des sources), `cache/` (5 Go au plus, les plus anciens retirés d'abord), `journal.jsonl` (5 Mo au plus), `porte.json` (où frapper et avec quel jeton ; seulement pendant que la porte des IA est ouverte), `modeles/` (celui qui écoute les paroles, 1,6 Go, hors du cache : *il serait à reprendre sans prévenir*), `intention-<atelier>.json` (ce qu'on est en train d'écrire, relu après une coupure ; gardé hors de l'atelier pour qu'un autre ordinateur ne le rejoue pas).
 

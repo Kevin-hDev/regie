@@ -1,4 +1,4 @@
-.feuille { border: 0; padding: 0; margin: auto; width: min(var(--feuille-l), calc(100vw - 2 * var(--e6))); max-height: min(85dvh, 100dvh - 2 * var(--e8)); border-radius: var(--rayon-grand); background: var(--feuille); color: var(--encre); box-shadow: var(--ombre-flottante); overflow: hidden; }
+.feuille { border: 0; text-align: start; padding: 0; margin: auto; width: min(var(--feuille-l), calc(100vw - 2 * var(--e6))); max-height: min(85dvh, 100dvh - 2 * var(--e8)); border-radius: var(--rayon-grand); background: var(--feuille); color: var(--encre); box-shadow: var(--ombre-flottante); overflow: hidden; }
 .feuille[data-large] { width: min(var(--lecture-l), calc(100vw - 2 * var(--e6))); }
 .feuille::backdrop { background: var(--voile); }
 .feuille > div { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: inherit; }

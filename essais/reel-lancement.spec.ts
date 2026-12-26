@@ -1,4 +1,5 @@
 // Premier lancement sur les vraies commandes : un dossier de sous-dossiers, puis des fichiers en vrac.
+import { readdirSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 import { test } from './vraiBanc.ts';
@@ -78,11 +79,38 @@ test('des fichiers en vrac, aux noms difficiles, ajoutés puis gardés après un
 	expect(erreurs).toEqual([]);
 });
 
+test('partir de zéro : créer une vidéo, et trouver ses dossiers sur le disque', async ({ page, reel }) => {
+	const erreurs = suivreErreurs(page);
+	await reel.lancer('Films');
+	await page.goto(reel.adresse);
+	await bouton(page, 'Je pars de zéro').click();
+	await bouton(page, 'Commencer').click();
+	await expect(page.getByRole('main')).toContainText("Aucune vidéo pour l'instant");
+	await capture(page, 'reel-zero-accueil');
+	await sansFauteGrave(page);
+	await bouton(page, 'Nouvelle vidéo').click();
+	await page.getByRole('textbox', { name: 'Titre de la vidéo' }).fill('Le pain : première fournée');
+	await capture(page, 'reel-zero-nouvelle');
+	await bouton(page, 'Créer la vidéo').click();
+	await expect(page).toHaveURL(/onglet=script$/);
+	await page.goto(`${reel.adresse}/#/videos/finir`);
+	await expect(lignes(page)).toHaveCount(1);
+	await expect(lignes(page)).toContainText('Le pain : première fournée');
+	await capture(page, 'reel-zero-videos');
+	const visibles = (relatif: string) => readdirSync(reel.chemin(`perso/Régie/${relatif}`)).map((nom) => nom.normalize('NFC')).filter((nom) => !nom.startsWith('.')).sort();
+	expect(visibles('')).toEqual(['Bibliothèque', 'Données de Régie', 'Mes vidéos']);
+	expect(visibles('Bibliothèque')).toEqual(['Bruitages', 'Images', 'Musiques']);
+	const [sienne, ...autres] = visibles('Mes vidéos');
+	expect(autres).toEqual([]);
+	expect(visibles(`Mes vidéos/${sienne}`)).toEqual(['1 Script', '2 Images', '3 Clips', '4 Voix et sons', '5 Montage', '6 Publication']);
+	expect(erreurs).toEqual([]);
+});
+
 test('un dossier de Régie abîmé : en choisir un autre, sans toucher au premier', async ({ page, reel }) => {
 	reel.film('Films/Pain/montage.mp4');
 	await reel.preparer('Films', 'dossier');
-	reel.texte('perso/Regie/atelier.json', '{ "version": 1, "listes": [');
-	const abime = reel.empreintes('perso/Regie');
+	reel.texte('perso/Régie/Données de Régie/atelier.json', '{ "version": 1, "listes": [');
+	const abime = reel.empreintes('perso/Régie');
 	// D'abord un dossier qui sert déjà à autre chose, puis un dossier libre.
 	await reel.lancer('Films');
 	await page.goto(reel.adresse);
@@ -99,5 +127,5 @@ test('un dossier de Régie abîmé : en choisir un autre, sans toucher au premie
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accueil');
 	await expect(page.locator('main:focus, main :focus')).toHaveCount(1);
 	expect((await reel.agir<'demarrage'>({ type: 'demarrage' })).atelier?.lieu).toBe(reel.chemin('Libre'));
-	expect(reel.empreintes('perso/Regie')).toEqual(abime);
+	expect(reel.empreintes('perso/Régie')).toEqual(abime);
 });

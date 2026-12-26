@@ -14,7 +14,7 @@ import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
 import { fr } from '../../textes/francais.ts';
 import * as T from '../../textes/idees.ts';
-import { FaireVideo } from './FaireVideo.tsx';
+import { NouvelleVideo } from '../videos/NouvelleVideo.tsx';
 import { FeuilleIdee } from './FeuilleIdee.tsx';
 import { Rattacher, useRattacher } from './Rattacher.tsx';
 
@@ -63,7 +63,7 @@ export function UneIdee({ idee, videos, chiffres, accroches, ajouter }: Props) {
 			</div>
 			<Menu nom={T.actions(phrase)} icone={Ellipsis} sections={sections} />
 			{feuille === 'modifier' && <FeuilleIdee idee={idee} genre={genre} quandFerme={fermer} />}
-			{feuille === 'video' && <FaireVideo idee={idee} accroches={accroches} quandFerme={fermer} />}
+			{feuille === 'video' && <NouvelleVideo idee={idee} accroches={accroches} quandFerme={fermer} />}
 			{feuille === 'rattacher' && <Rattacher idee={idee} quandFerme={fermer} />}
 		</li>
 	);

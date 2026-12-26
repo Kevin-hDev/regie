@@ -18,6 +18,7 @@ const script = (page: Page) => page.getByRole('textbox', { name: 'Contenu de scr
 const enregistre = (page: Page) => expect(page.locator('.barre-texte [role="status"]')).toHaveText('Enregistré');
 const idees = (reel: VraiBanc) => reel.agir<'idees'>({ type: 'idees' });
 const videos = (reel: VraiBanc) => reel.agir<'videos'>({ type: 'videos' });
+const SCRIPT = '1 Script/script.txt';
 const atelier = async (reel: VraiBanc) => (await reel.agir<'demarrage'>({ type: 'demarrage' })).atelier!.lieu;
 const liste = (page: Page, reel: VraiBanc, genre = 'idee') => page.goto(`${reel.adresse}/#/idees?genre=${genre}`);
 
@@ -101,7 +102,7 @@ test('en faire une vidéo avec une accroche : son dossier, son script ; « Annul
 	await noter(page, 'Ajouter une accroche', ACCROCHE);
 	await page.getByRole('radio', { name: /^Idées/ }).click();
 	await faireVideo(page, PHRASE, { accroche: ACCROCHE });
-	const fichier = path.join(await atelier(reel), 'Projets', PHRASE, 'script.txt');
+	const fichier = path.join(await atelier(reel), 'Mes vidéos', PHRASE, SCRIPT);
 	await expect(script(page)).toHaveValue(ACCROCHE);
 	expect(readFileSync(fichier, 'utf8')).toBe(ACCROCHE);
 	const [accroche, idee] = (await idees(reel)).map(({ idee }) => idee.id);
@@ -134,10 +135,10 @@ test('deux vidéos du même titre ont chacune leur dossier, et aucune n’écras
 		await enregistre(page);
 		adresses.push(page.url());
 	}
-	const projets = path.join(await atelier(reel), 'Projets');
+	const projets = path.join(await atelier(reel), 'Mes vidéos');
 	expect(readdirSync(projets).sort()).toEqual([PHRASE, `${PHRASE} 2`]);
-	expect(readFileSync(path.join(projets, PHRASE, 'script.txt'), 'utf8')).toBe('La première.');
-	expect(readFileSync(path.join(projets, `${PHRASE} 2`, 'script.txt'), 'utf8')).toBe('La seconde.');
+	expect(readFileSync(path.join(projets, PHRASE, SCRIPT), 'utf8')).toBe('La première.');
+	expect(readFileSync(path.join(projets, `${PHRASE} 2`, SCRIPT), 'utf8')).toBe('La seconde.');
 	await page.goto(adresses[0]!);
 	await expect(script(page)).toHaveValue('La première.');
 	expect((await idees(reel))[0]!.videos).toHaveLength(2);
@@ -153,7 +154,7 @@ test('un titre avec « / », « : » et un emoji : le dossier se crée, le titre
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(titre);
 	const fiche = await reel.fiche(titre);
 	expect(fiche.dossier).toBe('Avant_après _ le pain 🍞');
-	expect(existsSync(path.join(await atelier(reel), 'Projets', fiche.dossier, 'script.txt'))).toBe(true);
+	expect(existsSync(path.join(await atelier(reel), 'Mes vidéos', fiche.dossier, SCRIPT))).toBe(true);
 	await page.goto(`${reel.adresse}/#/videos/toutes`);
 	await expect(page.locator('.ligne-video').filter({ hasText: 'Avant/après' })).toContainText('le pain 🍞');
 	expect(erreurs).toEqual([]);
@@ -209,8 +210,8 @@ test('en quittant l’exemple, le script rempli d’une vidéo née d’une idé
 			await enregistre(page);
 		}
 	}
-	const projets = path.join(await atelier(reel), 'Projets');
-	for (const titre of titres) expect(existsSync(path.join(projets, titre, 'script.txt'))).toBe(true);
+	const projets = path.join(await atelier(reel), 'Mes vidéos');
+	for (const titre of titres) expect(existsSync(path.join(projets, titre, SCRIPT))).toBe(true);
 	await page.goto(`${reel.adresse}/#/`);
 	expect(erreurs).toEqual([]);
 	await page.getByRole('main').getByRole('button', { name: "Quitter l'exemple" }).click();
@@ -220,7 +221,7 @@ test('en quittant l’exemple, le script rempli d’une vidéo née d’une idé
 	const gardes = Object.keys(reel.empreintes('donnees/exemple-garde'));
 	const [garde, ...autres] = gardes.filter((nom) => nom.endsWith('script.txt'));
 	expect(autres).toEqual([]);
-	expect(garde).toContain(`Projets/${titres[0]}/script.txt`);
+	expect(garde).toContain(`Mes vidéos/${titres[0]}/${SCRIPT}`);
 	expect(readFileSync(reel.chemin(garde!), 'utf8')).toBe('Une pomme dans le sac.');
 	expect(gardes.join('\n')).not.toContain(titres[1]);
 	// En partant, l'écran redemande une fois l'atelier qui n'est plus : ces refus seulement.

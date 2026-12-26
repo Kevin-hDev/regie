@@ -9,7 +9,7 @@ import { auClavier, capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 const BILAN = { ajoutees: 12, retrouvees: 0, introuvables: 0, sources_absentes: 0 };
 const titre = (page: Page) => page.getByRole('heading', { level: 1 });
 
-async function banc(page: Page, { proposee = proposition(12) as unknown, refus = {} } = {}) {
+async function banc(page: Page, { proposee = proposition(12) as unknown, refus = {}, videos = lot(12, { etape: { type: 'a_trier' } }) } = {}) {
 	let cree = false;
 	const demandes = await bancJoue(page, {
 		demarrage: () => ({ ...demarrage(cree ? atelier() : null), propose: '/Documents/Régie' }),
@@ -18,7 +18,7 @@ async function banc(page: Page, { proposee = proposition(12) as unknown, refus =
 			? { ...(proposee as Proposition), decoupe: 'fichier', videos: (proposee as Proposition).videos.map((v) => ({ ...v, pieces: { regarder: `${v.dossier}/montage.mp4` } })) }
 			: proposee),
 		choisir_atelier: () => { cree = true; return atelier(); },
-		ajouter_source: BILAN, videos: lot(12, { etape: { type: 'a_trier' } }), travaux: [],
+		ajouter_source: BILAN, videos, travaux: [],
 	}, refus);
 	await page.route('**/choisir', (route) => route.fulfill({ json: '/Films/Mes vidéos' }));
 	await annonces(page, () => (cree ? [{ nom: 'message', donnees: { type: 'atelier' } }] : []));
@@ -63,6 +63,24 @@ test('les quatre pas au clavier seul, avec retour à chaque pas', async ({ page 
 		{ type: 'ajouter_source', lieu: '/Films/Mes vidéos', nom: 'Mes vidéos', decoupe: 'fichier', ignores: [] },
 	]);
 	expect(erreurs).toEqual([]);
+});
+
+test('partir de zéro, au clavier : ni dossier à choisir ni vidéo à trier', async ({ page }) => {
+	const demandes = await banc(page, { videos: [] });
+	await page.goto('/');
+	await auClavier(page, 'Je pars de zéro');
+	await expect(titre(page)).toHaveText('Choisis tes étapes');
+	await expect(page.getByRole('main')).toContainText('avec un dossier par vidéo');
+	await capture(page, 'lancement-zero');
+	await sansFauteGrave(page);
+	await auClavier(page, 'Retour');
+	await expect(titre(page)).toHaveText('Bienvenue dans Régie');
+	await auClavier(page, 'Je pars de zéro');
+	await auClavier(page, 'Commencer');
+	await expect(titre(page)).toHaveText('Accueil');
+	await auClavier(page, 'Nouvelle vidéo');
+	await expect(page.getByRole('dialog', { name: 'Nouvelle vidéo' }).getByRole('textbox', { name: 'Titre de la vidéo' })).toBeFocused();
+	expect(demandes.filter(({ type }) => type === 'ajouter_source' || type === 'examiner_source')).toEqual([]);
 });
 
 test('à 640 de large, les pas tiennent et passent le contrôle', async ({ page }) => {

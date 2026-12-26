@@ -36,8 +36,8 @@ struct Signe {
     video: Option<Id>,
 }
 
-/// Ce que Régie écrit dans un atelier, à la place et sous le nom exacts qu'elle lui donne. `Videos/` n'en est pas : ce qu'on y
-/// a déposé est à l'utilisateur, qui a pu supprimer l'original depuis. Dans « Mes vidéos », un script où il a écrit est à lui aussi.
+/// Ce que Régie écrit dans un atelier, à la place et sous le nom exacts qu'elle lui donne. Une vidéo déposée n'en est pas :
+/// elle est à l'utilisateur, qui a pu supprimer l'original depuis. Un script où il a écrit est à lui aussi.
 fn ecrit_dans_l_atelier(chemin: &Path, relatif: &str) -> io::Result<bool> {
     // Une image sous ce nom n'est à Régie que si elle est celle que son nom annonce.
     if let Some(annoncee) = couvertures::empreinte_annoncee(relatif) {

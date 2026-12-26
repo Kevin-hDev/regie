@@ -20,18 +20,20 @@ test('ajouter un fichier et son double, le décrire, joindre une preuve, exporte
 	reel.film('Films/Pain/montage.mp4');
 	await reel.preparer('Films', 'dossier', 'Sons');
 	const { lieu } = (await reel.agir<'demarrage'>({ type: 'demarrage' })).atelier!;
-	const range = (relatif: string) => path.join(path.relative(reel.racine, lieu), relatif);
+	const empreintes = (relatif: string) => reel.empreintes(path.join(path.relative(reel.racine, lieu), relatif));
+	/** Les fichiers, et ce que Régie note à côté. */
+	const rangees = () => ({ ...empreintes('Bibliothèque'), ...empreintes('Données de Régie/bibliotheque') });
 	await ajouter(page, reel, '1 musique ajoutée.');
 	const { id } = (await reel.agir<'bibliotheque'>({ type: 'bibliotheque' }))[0]!;
-	const copie = Object.entries(reel.empreintes(range(`bibliotheque/${id}`))).filter(([nom]) => nom.endsWith('.m4a'));
+	const copie = Object.entries(empreintes('Bibliothèque/Musiques')).filter(([nom]) => nom.endsWith('.m4a'));
 	expect(copie.map(([, empreinte]) => empreinte)).toEqual([reel.empreintes('Sons')[SON]]);
 
 	// Le même son sous un autre nom : rien n'est recopié.
 	copyFileSync(reel.chemin(SON), reel.chemin('Sons/copie du vent.m4a'));
-	const avant = reel.empreintes(range('bibliotheque'));
+	const avant = rangees();
 	await ajouter(page, reel, 'Ces 2 fichiers sont déjà dans ta bibliothèque.');
 	await expect(lignes(page)).toHaveCount(1);
-	expect(reel.empreintes(range('bibliotheque'))).toEqual(avant);
+	expect(rangees()).toEqual(avant);
 
 	await choisir(page, 'Vent du soir');
 	await noter(page, 'Auteur', 'Alba Fictive');
@@ -62,7 +64,7 @@ test('ajouter un fichier et son double, le décrire, joindre une preuve, exporte
 	for (const attendu of ['Vent du soir', 'Alba Fictive', 'https://exemple.test/vent', 'Achetée', createHash('sha256').update(readFileSync(reel.chemin(SON))).digest('hex'), 'preuves/facture.txt']) expect(texte).toContain(attendu);
 	expect(dansLeZip(zip, 'preuves/facture.txt').toString()).toBe(FACTURE);
 
-	const entiere = reel.empreintes(range('bibliotheque'));
+	const entiere = rangees();
 	expect(erreurs).toEqual([]);
 	await bouton(page, 'Retirer de la bibliothèque').click();
 	await expect(avis(page)).toContainText('« Vent du soir » est retiré de la bibliothèque.');
@@ -71,7 +73,7 @@ test('ajouter un fichier et son double, le décrire, joindre une preuve, exporte
 	await annuler(page);
 	await expect(lignes(page)).toHaveCount(1);
 	for (const revenu of ['Alba Fictive', 'Achetée', 'Forêt', 'facture.txt']) await expect(page.getByRole('complementary')).toContainText(revenu);
-	const revenue = reel.empreintes(range('bibliotheque'));
+	const revenue = rangees();
 	expect(Object.keys(revenue)).toEqual(Object.keys(entiere));
 	const fichiers = (empreintes: Record<string, string>) => Object.entries(empreintes).filter(([nom]) => !nom.endsWith('.json'));
 	expect(fichiers(revenue)).toEqual(fichiers(entiere));

@@ -45,7 +45,7 @@ export const RETIRER_FILTRES = 'Retirer les filtres';
 export const VIDE = {
 	'a-trier': "Rien à trier : chaque vidéo a son étape.",
 	finir: 'Rien à finir pour le moment. Une vidéo arrive ici dès qu’elle est à une étape.',
-	toutes: "Aucune vidéo pour l'instant. Ajoute un dossier dans les réglages, ou dépose-le sur la fenêtre.",
+	toutes: "Aucune vidéo pour l'instant. Crée la première, ajoute un dossier dans les réglages, ou dépose-le sur la fenêtre.",
 	programmees: 'Aucune sortie prévue. Ouvre une vidéo sur son onglet « Sorties », ou va au calendrier, pour choisir le jour où elle sort.',
 	publiees: "Aucune vidéo en ligne. Classe une vidéo « En ligne » une fois qu'elle est sortie.",
 };

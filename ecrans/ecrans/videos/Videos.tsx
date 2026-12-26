@@ -31,6 +31,7 @@ import { filtrer, lireFiltres, nombreDeFiltres, type Vue } from './filtres.ts';
 import { CarteVideo, LigneVideo } from './LigneVideo.tsx';
 import { sectionsMenu } from './menuVideo.ts';
 import { MenuFiltres, MenuTri, effacerFiltres, sectionsDossiers } from './MenuFiltres.tsx';
+import { BoutonNouvelle } from './NouvelleVideo.tsx';
 import { noterOrdre } from './ordre.ts';
 import { useChoix } from './useChoix.ts';
 import './videos.css';
@@ -73,12 +74,17 @@ export function Videos({ vue }: { vue: Vue }) {
 	const comptees = vue === 'finir' ? visibles.filter(({ etape }) => etape.type !== 'publiee') : visibles;
 	const hors = forme === 'colonnes' ? visibles.filter(({ etape }) => etape.type === 'a_trier' || etape.type === 'abandonnee').length : 0;
 
+	// Une vidéo créée commence à la première étape : ailleurs, elle n'apparaîtrait pas.
+	const creable = vue === 'finir' || vue === 'toutes';
+	const aucune = toutes?.length === 0;
+
 	const outils = (
 		<>
 			<Recherche nom={RECHERCHER} valeur={filtres.mots} quand={(q) => noterParametres({ q })} />
 			<MenuFiltres vue={vue} filtres={filtres} listes={listes} dossiers={vue === 'a-trier' ? [] : dossiers} />
 			<MenuTri vue={vue} tri={filtres.tri} />
 			<Capsule nom={AFFICHAGE} valeur={forme} choix={formes} quand={(suivante) => { noterPreference('videos-forme', suivante); setVoulue(suivante); choisir(null); }} />
+			{creable && !aucune && <BoutonNouvelle />}
 		</>
 	);
 	const apercu = !etroit && forme !== 'colonnes' && regardee !== undefined;
@@ -98,7 +104,7 @@ export function Videos({ vue }: { vue: Vue }) {
 		<Ecran titre={VUES[vue]} sousTitre={toutes && [nombreVideos(comptees.length - hors), hors > 0 ? horsColonnes(hors) : ''].filter(Boolean).join(', ')} outils={outils} className="videos">
 			<div className="gauche">
 				{vue === 'a-trier' && partout.length > 0 && <ATrier ids={visibles.map(({ id }) => id)} selection={selection} choisir={choisir} dossier={filtres.dossier} dossiers={dossiers} listes={listes} classement={classement} />}
-				<Zone etat={lues.etat} vide={visibles.length === 0} reessayer={lues.reessayer} siVide={enAjout ? <Message icone={LoaderCircle} tourne texte={PREPARATION} /> : filtre ? <Message texte={VIDE_FILTRE} action={<Bouton onClick={effacerFiltres}>{RETIRER_FILTRES}</Bouton>} /> : VIDE[vue]}>
+				<Zone etat={lues.etat} vide={visibles.length === 0} reessayer={lues.reessayer} siVide={enAjout ? <Message icone={LoaderCircle} tourne texte={PREPARATION} /> : filtre ? <Message texte={VIDE_FILTRE} action={<Bouton onClick={effacerFiltres}>{RETIRER_FILTRES}</Bouton>} /> : creable && aucune ? <Message texte={VIDE.toutes} action={<BoutonNouvelle genre="fort" />} /> : VIDE[vue]}>
 					{forme === 'colonnes'
 						? <Colonnes videos={visibles} listes={listes} selection={selection} choisir={choisir} choisi={regardee?.id ?? null} quandChoisi={regarder} ouvrir={ouvrir} classer={classement.classer} quandMenu={surMenu} />
 						: <Liste key={forme} nom={VUES[vue]} defile grille={forme === 'grille'} elements={visibles} cle={({ id }) => id} cases={vue === 'a-trier' || etroit ? 'toujours' : 'discretes'} ouvrirAuClic={etroit} {...commun}

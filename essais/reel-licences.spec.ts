@@ -1,5 +1,5 @@
 // Ce que demandent les licences, dit avant de poser la musique, sur les vraies commandes.
-import { existsSync, readdirSync, renameSync } from 'node:fs';
+import { existsSync, renameSync } from 'node:fs';
 import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { ajouter, choisir, noter, noterLicence } from './gestesBibliotheque.ts';
@@ -14,9 +14,7 @@ const FINALE = 'Films/Pain/montage-finale.mp4';
 /** Le fichier de ce morceau, tel que Régie l'a rangé. */
 async function range(reel: VraiBanc, titre: string): Promise<string> {
 	const { atelier } = await reel.agir<'demarrage'>({ type: 'demarrage' });
-	const { id } = (await reel.agir<'bibliotheque'>({ type: 'bibliotheque' })).find((un) => un.titre === titre)!;
-	const nom = readdirSync(atelier!.lieu, { recursive: true, encoding: 'utf8' }).find((lieu) => lieu.includes(id) && lieu.endsWith('.m4a'));
-	return path.join(atelier!.lieu, nom!);
+	return path.join(atelier!.lieu, 'Bibliothèque/Musiques', `${titre}.m4a`);
 }
 
 test('licence expirée, crédit exigé, fichier disparu : dits avant la pose, chacun avec sa phrase', async ({ page, reel }) => {

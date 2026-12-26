@@ -14,7 +14,7 @@ export const DERNIERES_SORTIES = 'Dernières sorties';
 export const resumeSorties = (nombre: number, le: string, maintenant: number): string => (nombre === 1 ? `${nombreSorties(1)}, ${moment(le, maintenant)}` : `${nombreSorties(nombre)}, la prochaine ${moment(le, maintenant)}`);
 export const RECENTES = 'Modifiées récemment';
 export const TOUT_VOIR = 'Tout voir';
-export const SANS_VIDEO = "Aucune vidéo pour l'instant. Ajoute le dossier où tu les ranges : tu verras ici celles à finir, ce qu'il leur manque, et les dernières modifiées.";
+export const SANS_VIDEO = "Aucune vidéo pour l'instant. Crée la première, ou ajoute le dossier où tu ranges celles que tu as déjà. Tu verras ici celles à finir, ce qu'il leur manque, et les dernières modifiées.";
 
 export const aTrier = (nombre: number): string => combien(nombre, 'vidéo à trier', 'vidéos à trier');
 /** Un retour par vidéo : le nombre de vidéos n'apprendrait rien de plus. */
