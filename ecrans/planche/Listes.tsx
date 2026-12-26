@@ -15,6 +15,7 @@ export function Listes() {
 	const [choisi, setChoisi] = useState<string | null>('b');
 	const [tri, setTri] = useState<Tri>({ colonne: 'titre', descendant: false });
 	const [selection, setSelection] = useState(new Set(['n1', 'n2']));
+	const [coches, setCoches] = useState(new Set(['a']));
 	const [clavier, setClavier] = useState<string | null>('n1');
 	const commun = { elements: VIDEOS, cle: ({ id }: Video) => id, choisi, quandChoisi: setChoisi };
 	return (
@@ -27,6 +28,7 @@ export function Listes() {
 					<Liste defile elements={LONGUE} cle={({ id }) => id} choisi={clavier} quandChoisi={setClavier} selection={selection} quandSelection={setSelection} nom="Cinq cents vidéos" rendu={({ titre }) => <div className="rangee"><Affiche adresse={null} petite /><span className="coupe">{titre}</span></div>} />
 				</div>
 			</Cas>
+			<Cas titre="Liste à cases" large><Liste {...commun} cases="toujours" selection={coches} quandSelection={setCoches} nom="Vidéos à cocher" rendu={({ titre }) => <div className="rangee"><Affiche adresse={null} petite /><span className="coupe">{titre}</span></div>} /></Cas>
 			<Cas titre="Tableau" large>
 				<Tableau nom="Chiffres" lignes={VIDEOS} cle={({ id }) => id} triPar={tri} quandTri={setTri} colonnes={[{ cle: 'titre', titre: 'Titre', rendu: ({ titre }) => titre, tri: ({ titre }) => titre }, { cle: 'vues', titre: 'Vues', nombre: true, rendu: ({ vues }) => vues ?? 'non notée', tri: ({ vues }) => vues }]} />
 			</Cas>
