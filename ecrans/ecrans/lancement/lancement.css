@@ -8,8 +8,13 @@
 .chemin { overflow-wrap: anywhere; user-select: text; }
 .pas .erreur { overflow-wrap: anywhere; }
 .examen { display: grid; gap: var(--e6); }
-.trouvees > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--e6); padding: var(--e3) var(--e6); border-radius: var(--rayon); }
-.trouvees > li:nth-child(odd) { background: var(--rayure); }
+.trouvee { display: flex; align-items: center; gap: var(--e3); }
+.trouvees .trouvees { margin-inline-start: var(--commande); }
+.trouvee > div { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--e6); padding: var(--e3) var(--e6) var(--e3) 0; }
+.deplier { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--e3); min-height: var(--commande); padding-inline-end: var(--e6); border-radius: var(--rayon); text-align: start; }
+.deplier:hover { background: var(--survol); }
+.deplier b { flex: 1; min-width: 0; }
+.deplier[aria-expanded='true'] .icone { transform: rotate(90deg); }
 .trouvees b { font-weight: 500; }
 .trouvees .roles { grid-column: 1 / -1; overflow-wrap: anywhere; }
 .cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--e4); }

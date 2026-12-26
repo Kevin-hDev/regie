@@ -132,6 +132,8 @@ impl Action {
             Self::Rechercher { texte } if texte.chars().count() > RECHERCHE_CARACTERES => Err(refus("Cette recherche est trop longue.")),
             Self::Rechercher { .. } => Ok(()),
             Self::ChoisirAtelier { lieu, .. } | Self::RetrouverAtelier { lieu } | Self::ExaminerSource { lieu, .. } | Self::RetrouverSource { lieu, .. } => chemin(lieu),
+            Self::AjouterSource { ignores, .. } if ignores.len() > IGNORES_MAX || !chemins_courts(ignores.iter()) => Err(refus("Trop de dossiers sont laissés de côté. Choisis un dossier plus petit.")),
+            Self::AjouterSource { ignores, .. } if ignores.iter().any(|c| c.split('/').any(|m| matches!(m, "" | "." | ".."))) => Err(refus("Un dossier laissé de côté ne peut pas être désigné.")),
             Self::AjouterSource { lieu, nom: n, .. } => chemin(lieu).and_then(|()| nom(n, "Le nom de la source")),
             Self::ExaminerDepot { lieux: l } | Self::CopierDansAtelier { lieux: l } => lieux(l),
             Self::ChangerListes { listes: l } => listes(l),

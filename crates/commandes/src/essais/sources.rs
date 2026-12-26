@@ -76,6 +76,71 @@ fn la_regle_d_office_suit_la_majorite() {
 }
 
 #[test]
+fn chaque_facon_de_ranger_donne_ses_videos() {
+    let banc = Banc::sans_source();
+    let poser = |racine: &str, chemins: &[&str]| chemins.iter().for_each(|c| banc.poser(&format!("{racine}/{c}"), *c, 0));
+    let lue = |racine: &str| {
+        let p = banc.examiner(racine, None);
+        (p.decoupe, p.videos.iter().map(|v| v.dossier.clone()).collect::<Vec<_>>(), p.laisses)
+    };
+    for theme in ["Cuisine", "Voyage"] {
+        poser("themes", &["une", "deux", "trois"].map(|v| format!("{theme}/{v}/export.mp4")).each_ref().map(String::as_str));
+        poser("mois", &["une", "deux", "trois"].map(|v| format!("2026-{}/{v}.mp4", if theme == "Cuisine" { 10 } else { 11 })).each_ref().map(String::as_str));
+    }
+    assert_eq!(lue("themes"), (Decoupe::Dossier, ["Cuisine/deux", "Cuisine/trois", "Cuisine/une", "Voyage/deux", "Voyage/trois", "Voyage/une"].map(String::from).into(), 0));
+    let (decoupe, videos, laisses) = lue("mois");
+    assert_eq!((decoupe, videos.len(), laisses), (Decoupe::Fichier, 6, 0));
+
+    // Rangé par sorte de fichier : les vidéos finies, chacune avec son image et son texte ; les rushs restent de côté.
+    poser("sortes", &["Rushs/lac.mp4", "Rushs/velo.mp4", "Exports/lac.mp4", "Exports/velo.mp4", "Miniatures/lac.jpg", "Scripts/lac.txt", "Musiques/m.mp3"]);
+    let p = banc.examiner("sortes", None);
+    assert_eq!((p.decoupe, p.laisses, p.videos.iter().map(|v| v.titre.as_str()).collect::<Vec<_>>()), (Decoupe::Fichier, 3, vec!["lac", "velo"]));
+    let attendu = [(Role::Regarder, "Exports/lac.mp4"), (Role::Couverture, "Miniatures/lac.jpg"), (Role::Script, "Scripts/lac.txt")];
+    assert_eq!(p.videos[0].pieces, attendu.map(|(r, n)| (r, n.to_owned())).into());
+
+    // En vrac, ce qui porte le nom d'une vidéo va avec elle ; une relecture prend aussi ce qui arrive après.
+    poser("vrac", &["lac.mp4", "lac.jpg", "lac légende.txt", "vélo.mp4", "notes.txt"]);
+    banc.ajouter("vrac", "fichier");
+    let pieces = |titre: &str| banc.fiches()[titre].pieces.iter().map(|(r, p)| (*r, p.chemin.clone())).collect::<Vec<_>>();
+    assert_eq!(pieces("lac"), [(Role::Regarder, "lac.mp4"), (Role::Couverture, "lac.jpg"), (Role::Legende, "lac légende.txt")].map(|(r, n)| (r, n.to_owned())));
+    poser("vrac", &["vélo.png"]);
+    assert_eq!(banc.relire().ajoutees, 0);
+    assert_eq!(pieces("vélo"), [(Role::Regarder, "vélo.mp4"), (Role::Couverture, "vélo.png")].map(|(r, n)| (r, n.to_owned())));
+}
+
+#[test]
+fn un_dossier_laisse_dehors_l_est_avec_tout_ce_qu_il_contient() {
+    for (decoupe, attendues) in [("dossier", vec!["lac", "vélo"]), ("fichier", vec!["publication", "velo"])] {
+        let banc = Banc::sans_source();
+        for chemin in ["prod/lac/publication/publication.mp4", "prod/vélo/publication/velo.mp4", "tmp/a/x.mp4", "tmp/b/c/y.mp4", "tmporaire/z.mp4"] {
+            banc.poser(&format!("s/{chemin}"), chemin, 0);
+        }
+        let lieu = banc.autoriser("s");
+        banc.ok(json!({ "type": "ajouter_source", "lieu": lieu, "nom": "s", "decoupe": decoupe, "ignores": ["tmp", "tmporaire"] }));
+        assert_eq!(titres(&banc), attendues);
+        // Ce qui s'y ajoute plus tard reste dehors aussi.
+        banc.poser("s/tmp/neuf/n.mp4", "n", 0);
+        banc.poser("s/prod/neuf/n.mp4", "m", 0);
+        assert_eq!(banc.relire().ajoutees, 1);
+    }
+}
+
+#[test]
+fn un_dossier_de_video_range_plus_bas_se_suit_quand_on_le_renomme() {
+    let banc = Banc::sans_source();
+    for chemin in ["Cuisine/tarte/film.mp4", "Cuisine/tarte/script.txt", "Cuisine/soupe/film.mp4", "Voyage/lac/film.mp4"] {
+        banc.poser(&format!("s/{chemin}"), chemin, 0);
+    }
+    assert_eq!(banc.ajouter("s", "dossier").ajoutees, 3);
+    std::fs::rename(banc.chemin("s/Cuisine/tarte"), banc.chemin("s/Voyage/tarte aux pommes")).unwrap();
+    let bilan = banc.relire();
+    assert_eq!((bilan.ajoutees, bilan.introuvables), (0, 0));
+    let tarte = &banc.fiches()["tarte"];
+    assert_eq!((tarte.dossier.as_str(), chemin_de(tarte, Role::Script)), ("Voyage/tarte aux pommes", Some("Voyage/tarte aux pommes/script.txt")));
+    assert_eq!(banc.fiches().len(), 3);
+}
+
+#[test]
 fn ce_qui_est_cache_les_paquets_et_un_atelier_ne_se_relevent_pas() {
     let banc = Banc::sans_source();
     banc.poser("perso2/vu.mp4", "x", 0);

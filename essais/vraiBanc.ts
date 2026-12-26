@@ -114,7 +114,7 @@ export class VraiBanc {
 		const { propose } = await this.agir<'demarrage'>({ type: 'demarrage' });
 		await this.agir<'choisir_atelier'>({ type: 'choisir_atelier', lieu: propose, modele: 'video_courte' });
 		const [lieu] = await this.deposer(source);
-		await this.agir<'ajouter_source'>({ type: 'ajouter_source', lieu: lieu!, nom: path.basename(source), decoupe });
+		await this.agir<'ajouter_source'>({ type: 'ajouter_source', lieu: lieu!, nom: path.basename(source), decoupe, ignores: [] });
 	}
 
 	async effacer(): Promise<void> {

@@ -25,11 +25,21 @@ pub(crate) fn plier(c: char, mut recevoir: impl FnMut(char)) {
     }
 }
 
-/// Le rang du premier groupe dont un mot est dans le nom, en mots entiers : « finaliste » n'est pas « final », « final2 » l'est.
-pub(super) fn rang(nom: &str, groupes: &[&[&str]]) -> Option<usize> {
+pub(super) fn replier(nom: &str) -> String {
     let mut plie = String::with_capacity(nom.len());
     nom.chars().for_each(|c| plier(c, |p| plie.push(p)));
-    let mots: Vec<&str> = plie.split(|c: char| !c.is_alphabetic()).filter(|m| !m.is_empty()).collect();
+    plie
+}
+
+/// Les mots d'un nom déjà replié ; les chiffres les séparent.
+pub(super) fn mots(plie: &str) -> impl Iterator<Item = &str> {
+    plie.split(|c: char| !c.is_alphabetic()).filter(|m| !m.is_empty())
+}
+
+/// Le rang du premier groupe dont un mot est dans le nom, en mots entiers : « finaliste » n'est pas « final », « final2 » l'est.
+pub(super) fn rang(nom: &str, groupes: &[&[&str]]) -> Option<usize> {
+    let plie = replier(nom);
+    let mots: Vec<&str> = mots(&plie).collect();
     groupes.iter().position(|groupe| mots.iter().any(|m| groupe.contains(m)))
 }
 

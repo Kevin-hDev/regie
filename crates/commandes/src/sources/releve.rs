@@ -18,6 +18,11 @@ const PAQUETS: [&str; 16] = [
     "app", "bundle", "framework", "photoslibrary", "photolibrary", "aplibrary", "fcpbundle", "imovielibrary", "theater", "tvlibrary", "musiclibrary", "lrdata", "logicx", "band", "pkg", "rtfd",
 ];
 
+/// Un chemin relatif, puis chacun des dossiers qui le contiennent, du plus proche au plus haut.
+pub(crate) fn lignee(chemin: &str) -> impl Iterator<Item = &str> {
+    std::iter::successors(Some(chemin).filter(|c| !c.is_empty()), |c| c.rsplit_once('/').map(|(dessus, _)| dessus))
+}
+
 /// Ce qui change quand un fichier change.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Trace {

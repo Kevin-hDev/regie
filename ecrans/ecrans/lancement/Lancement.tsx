@@ -18,16 +18,16 @@ import { Cartes } from './Cartes.tsx';
 import { ExamenSource, useExamen } from './ExamenSource.tsx';
 import './lancement.css';
 
-function PasDossier({ lieu, retour, autre, continuer }: { lieu: string; retour: () => void; autre: () => void; continuer: (source: Source) => void }) {
-	const examen = useExamen(lieu);
-	const { pret, decoupe } = examen;
+function PasDossier({ lieu, depart, retour, autre, continuer }: { lieu: string; depart: Source | null; retour: () => void; autre: () => void; continuer: (source: Source) => void }) {
+	const examen = useExamen(lieu, depart?.lieu === lieu ? depart : undefined);
+	const { pret, decoupe, ignores } = examen;
 	return (
 		<>
 			<ExamenSource examen={examen} />
 			<div className="pied">
 				<Bouton onClick={retour}>{RETOUR}</Bouton>
 				<Bouton onClick={autre}>{AUTRE_DOSSIER}</Bouton>
-				{pret && <Bouton genre="fort" onClick={() => continuer({ lieu, nom: pret.nom, decoupe })}>{CONTINUER}</Bouton>}
+				{pret && <Bouton genre="fort" onClick={() => continuer({ lieu, nom: pret.nom, decoupe, ignores })}>{CONTINUER}</Bouton>}
 			</div>
 		</>
 	);
@@ -98,7 +98,7 @@ export function Lancement() {
 								</div>
 							</>
 						)}
-						{pas === 2 && lieu !== null && <PasDossier key={lieu} lieu={lieu} retour={() => aller_(1)} autre={choisirSource} continuer={(choisie) => { setSource(choisie); aller_(3); }} />}
+						{pas === 2 && lieu !== null && <PasDossier key={lieu} lieu={lieu} depart={source} retour={() => aller_(1)} autre={choisirSource} continuer={(choisie) => { setSource(choisie); aller_(3); }} />}
 						{pas === 3 && (
 							<>
 								<p className="discret">{fr(ETAPES_AIDE)}</p>

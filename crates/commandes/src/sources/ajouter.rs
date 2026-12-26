@@ -25,14 +25,14 @@ pub(crate) fn examiner(regie: &Regie, lieu: String, decoupe: Option<Decoupe>) ->
     Ok(proposer(nom, lieu, &releve, decoupe))
 }
 
-pub(crate) fn ajouter(regie: &Regie, lieu: &str, nom: String, decoupe: Decoupe) -> Result<Bilan, Erreur> {
+pub(crate) fn ajouter(regie: &Regie, lieu: &str, nom: String, decoupe: Decoupe, ignores: Vec<String>) -> Result<Bilan, Erreur> {
     let donnees = &regie.lieux.donnees;
     let (racine, vise) = {
         let mut etat = regie.etat()?;
         (lieux::verifier(&mut etat, donnees, lieu, None)?, etat.atelier(donnees)?.racine.clone())
     };
     let releve = relever_source(&racine)?;
-    let source = Source { id: nouvel_id(), nom, decoupe, ignores: Vec::new() };
+    let source = Source { id: nouvel_id(), nom, decoupe, ignores };
     let trouve = rapprocher(&source, &[], &Terrain::new(&racine, &releve), &mut Reperes::new(racine.clone()), VIDEOS_MAX);
     let ajoutees = trouve.nouvelles.len();
 

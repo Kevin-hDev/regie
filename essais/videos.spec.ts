@@ -390,9 +390,11 @@ test('déposer un dossier : on montre ce qu’il contient avant de l’ajouter',
 	const feuille = page.getByRole('dialog', { name: 'Ajouter ce dossier' });
 	await expect(feuille).toContainText('2 vidéos trouvées');
 	expect(demandes.filter(({ type }) => type === 'ajouter_source')).toHaveLength(0);
+	await feuille.getByRole('checkbox', { name: proposition(2).videos[1].titre }).click();
+	await expect(feuille).toContainText('1 vidéo à ajouter sur 2');
 	await feuille.getByRole('button', { name: 'Ajouter ce dossier' }).click();
 	await expect(feuille).toHaveCount(0);
-	expect(demandes.at(-1)).toMatchObject({ type: 'ajouter_source' });
+	expect(demandes.at(-1)).toMatchObject({ type: 'ajouter_source', ignores: ['d1'] });
 });
 
 test('le filtre « il manque » propose le contrôle à passer', async ({ page }) => {

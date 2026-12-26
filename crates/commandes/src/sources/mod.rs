@@ -9,6 +9,7 @@ mod fil;
 mod lieux;
 mod nuage;
 mod proposition;
+mod rangement;
 mod rapprocher;
 mod releve;
 mod relire;

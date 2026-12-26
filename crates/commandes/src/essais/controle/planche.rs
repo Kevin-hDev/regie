@@ -49,9 +49,9 @@ fn une_petite_video_n_est_pas_agrandie_et_un_son_seul_n_a_pas_d_image() {
     // Une seule image pour deux secondes de son, comme un podcast filmé en photo.
     let photo = dossier.path().join("photo.mp4");
     fabriquer(&photo, "-f lavfi -i color=red:s=128x72:r=25:d=0.04 -f lavfi -i sine=d=2 -c:v libx264 -pix_fmt yuv420p -c:a aac");
-    banc.poser("clips/photo/photo.mp4", fs::read(photo).unwrap(), 1);
+    banc.poser("clips/portrait/photo.mp4", fs::read(photo).unwrap(), 1);
     banc.relire();
-    let images = planche(&banc, &banc.vue("photo").id).unwrap();
+    let images = planche(&banc, &banc.vue("portrait").id).unwrap();
     assert_eq!(images.len(), PLANCHE_IMAGES);
     assert!(images.iter().all(|i| taille(&banc.regie.media(&i.adresse).unwrap()) == Some((128, 72))));
 }

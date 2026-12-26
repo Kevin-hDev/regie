@@ -1,5 +1,5 @@
 //! Où tombe ce qu'on dépose sur la fenêtre : dans une source, ou ailleurs. Rien n'est écrit.
-use super::releve::relatif;
+use super::releve::{lignee, relatif};
 use crate::erreurs::fichier_introuvable;
 use crate::fiches;
 use crate::reconnaitre::{compose, genre};
@@ -17,9 +17,7 @@ struct Connue {
 impl Connue {
     /// Le fichier, puis chacun des dossiers qui le contiennent.
     fn video(&self, chemin: &str) -> Option<Id> {
-        let chemin = compose(chemin);
-        let dossiers = chemin.match_indices('/').map(|(ou, _)| &chemin[..ou]);
-        std::iter::once(chemin.as_ref()).chain(dossiers).find_map(|c| self.videos.get(c)).cloned()
+        lignee(&compose(chemin)).find_map(|c| self.videos.get(c)).cloned()
     }
 }
 

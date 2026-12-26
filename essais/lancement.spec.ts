@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { bancJoue, demarrage } from './bancJoue.ts';
 import { annonces, atelier, lot, proposition } from './donneesEcrans.ts';
 import { REFUS } from './motsDuMoteur.ts';
+import type { Proposition } from '../ecrans/plateforme/contrat/Proposition.ts';
 import { auClavier, capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 
 const BILAN = { ajoutees: 12, retrouvees: 0, introuvables: 0, sources_absentes: 0 };
@@ -12,7 +13,10 @@ async function banc(page: Page, { proposee = proposition(12) as unknown, refus =
 	let cree = false;
 	const demandes = await bancJoue(page, {
 		demarrage: () => ({ ...demarrage(cree ? atelier() : null), propose: '/Documents/Régie' }),
-		examiner_source: (action: { decoupe: string | null }) => ({ ...(proposee as object), decoupe: action.decoupe ?? 'dossier' }),
+		examiner_source: (action: { decoupe: string | null }) => (action.decoupe === 'fichier'
+			// Le moteur donne alors le chemin entier du fichier.
+			? { ...(proposee as Proposition), decoupe: 'fichier', videos: (proposee as Proposition).videos.map((v) => ({ ...v, pieces: { regarder: `${v.dossier}/montage.mp4` } })) }
+			: proposee),
 		choisir_atelier: () => { cree = true; return atelier(); },
 		ajouter_source: BILAN, videos: lot(12, { etape: { type: 'a_trier' } }), travaux: [],
 	}, refus);
@@ -43,6 +47,7 @@ test('les quatre pas au clavier seul, avec retour à chaque pas', async ({ page 
 	await auClavier(page, 'Continuer');
 	await expect(titre(page)).toHaveText('Choisis tes étapes');
 	await auClavier(page, 'Retour');
+	await expect(page.getByRole('radio', { name: 'Un fichier par vidéo' })).toHaveAttribute('aria-checked', 'true');
 	await auClavier(page, 'Continuer');
 	await page.getByRole('radio', { name: /Vidéo courte/ }).focus();
 	await page.keyboard.press('ArrowRight');
@@ -55,7 +60,7 @@ test('les quatre pas au clavier seul, avec retour à chaque pas', async ({ page 
 	const faites = demandes.filter(({ type }) => type === 'choisir_atelier' || type === 'ajouter_source');
 	expect(faites).toEqual([
 		{ type: 'choisir_atelier', lieu: '/Documents/Régie', modele: 'video_longue' },
-		{ type: 'ajouter_source', lieu: '/Films/Mes vidéos', nom: 'Mes vidéos', decoupe: 'dossier' },
+		{ type: 'ajouter_source', lieu: '/Films/Mes vidéos', nom: 'Mes vidéos', decoupe: 'fichier', ignores: [] },
 	]);
 	expect(erreurs).toEqual([]);
 });
@@ -91,6 +96,36 @@ test('un examen refusé se dit et se réessaie', async ({ page }) => {
 	await expect(page.getByText(REFUS.horsDAcces.message)).toBeVisible({ timeout: 15_000 });
 	await capture(page, 'lancement-erreur');
 	await sansFauteGrave(page);
+});
+
+test('on laisse dehors un dossier entier ou une seule vidéo, et ce choix tient jusqu’à l’ajout', async ({ page }) => {
+	const dossiers = ['productions/cuisine/un', 'productions/cuisine/deux', 'productions/trois', 'brouillons/a', 'brouillons/b'];
+	const demandes = await banc(page, { proposee: proposition(0, { videos: dossiers.map((dossier) => ({ titre: dossier.split('/').at(-1)!, dossier, fichiers: 2, pieces: { regarder: 'video.mp4' } })) }) });
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Choisir mon dossier de vidéos' }).click();
+	const toutes = page.getByRole('checkbox', { name: 'Toutes les vidéos trouvées' });
+	await expect(toutes).toHaveAttribute('aria-checked', 'true');
+	await toutes.click();
+	await expect(page.getByRole('heading', { name: 'Aucune vidéo choisie sur 5' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Continuer' })).toHaveCount(0);
+	await toutes.click();
+	await page.getByRole('checkbox', { name: 'Dossier brouillons' }).focus();
+	await page.keyboard.press('Space');
+	await page.getByRole('button', { name: /^productions/ }).focus();
+	await page.keyboard.press('Enter');
+	await page.getByRole('button', { name: /^cuisine/ }).click();
+	await page.getByRole('checkbox', { name: 'deux', exact: true }).click();
+	await expect(page.getByRole('checkbox', { name: 'Dossier productions' })).toHaveAttribute('aria-checked', 'mixed');
+	const compte = page.getByRole('heading', { name: '2 vidéos à ajouter sur 5' });
+	await expect(compte).toBeVisible();
+	await capture(page, 'lancement-dossiers');
+	await sansFauteGrave(page);
+	await page.getByRole('button', { name: 'Continuer' }).click();
+	await page.getByRole('button', { name: 'Retour' }).click();
+	await expect(compte).toBeVisible();
+	await page.getByRole('button', { name: 'Continuer' }).click();
+	await page.getByRole('button', { name: 'Commencer' }).click();
+	await expect.poll(() => demandes.find(({ type }) => type === 'ajouter_source')).toMatchObject({ ignores: ['brouillons', 'productions/cuisine/deux'] });
 });
 
 test('si l’ajout échoue après la création, on est dans l’appli, avec de quoi réessayer', async ({ page }) => {

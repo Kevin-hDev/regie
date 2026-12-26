@@ -28,11 +28,11 @@ function AjoutDossier({ lieu, quandFerme }: { lieu: string; quandFerme: () => vo
 	const { agir, enCours } = useAction();
 	const dire = useAvis();
 	const [erreur, setErreur] = useState<string | null>(null);
-	const { pret, decoupe } = examen;
+	const { pret, decoupe, ignores } = examen;
 	const ajouter = async () => {
 		setErreur(null);
 		try {
-			const bilan = await agir({ type: 'ajouter_source', lieu, nom: pret!.nom, decoupe });
+			const bilan = await agir({ type: 'ajouter_source', lieu, nom: pret!.nom, decoupe, ignores });
 			dire(videosAjoutees(bilan.ajoutees));
 			quandFerme();
 		} catch (cause) {

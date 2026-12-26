@@ -120,6 +120,16 @@ fn les_comptes_types_passent_leurs_propres_limites() {
 }
 
 #[test]
+fn ce_qu_on_laisse_dehors_reste_dans_le_dossier_ajoute() {
+    let ajouter = |ignores: serde_json::Value| from_value::<Action>(json!({ "type": "ajouter_source", "lieu": "/Films", "nom": "Films", "decoupe": "dossier", "ignores": ignores })).unwrap().verifier();
+    assert!(ajouter(json!([])).is_ok());
+    assert!(ajouter(json!(["brouillons", "prises/un.mp4"])).is_ok());
+    for refuse in ["", "..", "a/../b", "/Films/a", "a//b"] {
+        assert!(ajouter(json!([refuse])).is_err(), "{refuse}");
+    }
+}
+
+#[test]
 fn le_controle_refuse_ce_qui_n_a_pas_de_sens() {
     let compte = |limites: serde_json::Value| json!({ "type": "changer_comptes", "comptes": [{ "id": "a", "nom": "Mon compte", "reseaux": { "tiktok": limites } }] });
     assert!(!refusee(compte(json!({}))));

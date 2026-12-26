@@ -30,7 +30,14 @@ pub enum Action {
     /// Efface l'exemple et revient à l'atelier d'avant, ou au premier lancement.
     QuitterExemple {},
     ExaminerSource { lieu: String, decoupe: Option<Decoupe> },
-    AjouterSource { lieu: String, nom: String, decoupe: Decoupe },
+    AjouterSource {
+        lieu: String,
+        nom: String,
+        decoupe: Decoupe,
+        /// Les dossiers que l'utilisateur laisse dehors, relatifs à la source, avec tout ce qu'ils contiennent.
+        #[serde(default)]
+        ignores: Vec<String>,
+    },
     /// La même source, à un autre endroit de cet ordinateur.
     RetrouverSource { source: Id, lieu: String },
     /// Retire la source et ses fiches ; aucun fichier de l'utilisateur n'est touché.

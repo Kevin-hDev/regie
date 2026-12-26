@@ -1,6 +1,6 @@
 //! Garder le fil d'une fiche quand ses fichiers changent de nom ou de place : par le chemin, puis par le repère.
 use super::rapprocher::Rapproche;
-use super::releve::Fichier;
+use super::releve::{lignee, Fichier};
 use super::reperes::Reperes;
 use super::terrain::{Place, Terrain};
 use crate::horloge::instant;
@@ -37,11 +37,17 @@ fn par_repere<'f, 't>(perdus: &[Perdu<'f>], terrain: &Terrain<'t>, reperes: &mut
     reclames.into_values().filter(|qui| qui.len() == 1).flatten().collect()
 }
 
-/// Le dossier d'une fiche a changé de nom si tout ce qu'on a retrouvé est dans un même sous-dossier, qui n'est à personne.
-fn dossier_renomme<'t>(trouves: &HashMap<&str, &'t Fichier>, occupes: &Noms<'_>) -> Option<&'t str> {
-    let mut tetes = trouves.values().filter_map(|f| f.chemin.split_once('/').map(|(tete, _)| tete));
-    let tete = tetes.next()?;
-    (tetes.all(|autre| autre == tete) && !occupes.contains(&compose(tete))).then_some(tete)
+/// Le dossier d'une fiche a changé de nom ou de place si tout ce qu'on a retrouvé est dans un même dossier, qui n'est à personne
+/// et ne touche à celui de personne.
+fn dossier_renomme<'t>(dossier: &str, trouves: &HashMap<&str, &'t Fichier>, occupes: &Noms<'_>) -> Option<&'t str> {
+    let mut neufs = trouves.iter().filter_map(|(avant, f)| {
+        let reste = avant.strip_prefix(dossier).filter(|r| r.starts_with('/'));
+        reste.and_then(|r| f.chemin.strip_suffix(r)).or_else(|| if dossier.contains('/') { Some(f.parent()).filter(|p| !p.is_empty()) } else { f.chemin.split_once('/').map(|(tete, _)| tete) })
+    });
+    let neuf = neufs.next()?;
+    let dedans = format!("{}/", compose(neuf));
+    let libre = !lignee(&compose(neuf)).any(|d| occupes.contains(d)) && !occupes.iter().any(|o| o.starts_with(&dedans));
+    (libre && neufs.all(|autre| autre == neuf)).then_some(neuf)
 }
 
 /// Un fichier là où on l'attend : son repère est repris s'il a pu changer.
@@ -105,7 +111,7 @@ pub(super) fn suivre(fiches: &[&Fiche], decoupe: Decoupe, terrain: &Terrain<'_>,
         if decoupe == Decoupe::Dossier && !fiche.dossier.is_empty() {
             if let Some(ecrit) = terrain.dossier(&avant.dossier) {
                 ecrit.clone_into(&mut fiche.dossier);
-            } else if let Some(neuf) = dossier_renomme(&ailleurs, &occupes) {
+            } else if let Some(neuf) = dossier_renomme(&avant.dossier, &ailleurs, &occupes) {
                 // Le reste du dossier a suivi, même ce que son repère ne suffit pas à reconnaître.
                 for chemin in absents {
                     let reste = chemin.strip_prefix(avant.dossier.as_str()).filter(|r| r.starts_with('/'));

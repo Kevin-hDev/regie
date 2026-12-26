@@ -19,7 +19,7 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::PreparerLecture { video, chemin } => Reponse::PreparerLecture(medias::preparer(regie, video, &chemin)?),
         Action::CopierDansAtelier { lieux } => Reponse::CopierDansAtelier(sources::copier(regie, &lieux)?),
         Action::ExaminerSource { lieu, decoupe } => Reponse::ExaminerSource(sources::examiner(regie, lieu, decoupe)?),
-        Action::AjouterSource { lieu, nom, decoupe } => Reponse::AjouterSource(sources::ajouter(regie, &lieu, nom, decoupe)?),
+        Action::AjouterSource { lieu, nom, decoupe, ignores } => Reponse::AjouterSource(sources::ajouter(regie, &lieu, nom, decoupe, ignores)?),
         Action::RetrouverSource { source, lieu } => Reponse::RetrouverSource(sources::retrouver(regie, &source, &lieu)?),
         Action::RelireSources {} => Reponse::RelireSources(sources::relire(regie)?),
         Action::Designer { video, role: Role::Regarder, chemin: None } => Reponse::Designer(videos::rendre_le_choix(regie, video)?),

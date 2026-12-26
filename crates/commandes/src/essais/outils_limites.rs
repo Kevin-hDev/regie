@@ -35,16 +35,16 @@ fn le_poids_annonce_n_est_jamais_depasse() {
 #[test]
 fn une_version_convertie_ne_prend_pas_la_place_de_l_original() {
     let banc = banc(programmes());
-    let son = media_source(&banc, "Voix/voix.wav", "-f lavfi -i sine=d=1");
+    let son = media_source(&banc, "Entretien/voix.wav", "-f lavfi -i sine=d=1");
     media_source(&banc, "Pain/montage.mp4", BRUIT);
     let image = media_source(&banc, "Pain/couverture.jpg", "-f lavfi -i color=red:s=64x64 -frames:v 1");
     banc.ok(json!({ "type": "relire_sources" }));
     let pieces = |titre: &str| banc.detail(titre).fiche.pieces.into_iter().map(|(role, p)| (role, p.chemin)).collect::<Vec<_>>();
-    let avant = (pieces("Voix"), pieces("Pain"));
+    let avant = (pieces("Entretien"), pieces("Pain"));
     assert_eq!(banc.fait(&son, convertir("mp3")).unwrap().ouvrage.unwrap().nom, "voix converti.mp3");
     assert_eq!(banc.fait(&image, convertir("png")).unwrap().ouvrage.unwrap().nom, "couverture converti.png");
     banc.ok(json!({ "type": "relire_sources" }));
-    assert_eq!((pieces("Voix"), pieces("Pain")), avant);
+    assert_eq!((pieces("Entretien"), pieces("Pain")), avant);
 }
 
 #[test]

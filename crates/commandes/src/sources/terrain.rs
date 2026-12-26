@@ -1,5 +1,5 @@
 //! Un relevé rangé pour y chercher un fichier par son chemin ou sa taille.
-use super::releve::{relatif, Fichier, Releve};
+use super::releve::{lignee, relatif, Fichier, Releve};
 use crate::chemins::resoudre_dans;
 use crate::reconnaitre::compose;
 use std::borrow::Cow;
@@ -28,8 +28,8 @@ impl<'t> Terrain<'t> {
         for fichier in &releve.fichiers {
             terrain.par_chemin.entry(compose(&fichier.chemin)).or_insert(fichier);
             terrain.par_taille.entry(fichier.octets).or_default().push(fichier);
-            if let Some((tete, _)) = fichier.chemin.split_once('/') {
-                terrain.dossiers.entry(compose(tete)).or_insert(tete);
+            for dossier in lignee(fichier.parent()) {
+                terrain.dossiers.entry(compose(dossier)).or_insert(dossier);
             }
         }
         terrain
@@ -52,7 +52,7 @@ impl<'t> Terrain<'t> {
         self.par_taille.get(&octets).map_or(&[], Vec::as_slice)
     }
 
-    /// Le nom d'un sous-dossier tel qu'il est écrit sur le disque.
+    /// Le chemin d'un sous-dossier tel qu'il est écrit sur le disque.
     pub(crate) fn dossier(&self, nom: &str) -> Option<&'t str> {
         self.dossiers.get(&compose(nom)).copied()
     }
