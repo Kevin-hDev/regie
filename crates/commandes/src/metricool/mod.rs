@@ -17,7 +17,6 @@ use crate::erreurs::refus;
 use crate::Regie;
 use autorisation::{terminee, Demande};
 use cles::Cles;
-use lecture::Periode;
 use rangement::ranger;
 use regie_formats::{CodeErreur, CopieMetricool, Erreur, Evenement, GenreTravail, Id, MetricoolLu, MetricoolVu, VERSION_METRICOOL};
 use retour::Retour;
@@ -113,8 +112,8 @@ pub(crate) fn lire(regie: &Regie) -> Result<MetricoolLu, Erreur> {
     copie::lire(regie)?.ok_or_else(deconnecte)?;
     regie.travaux.sur_place(GenreTravail::Metricool, |suivi| {
         let cles = Cles::lire(coffre)?.ok_or_else(terminee)?;
-        let mut serveur = Serveur::ouvrir(regie, coffre, suivi.arret, cles)?;
-        let lues = lecture::tout(&mut serveur, &Periode::maintenant(), suivi)?;
+        let mut serveur = Serveur::ouvrir(regie, coffre, suivi, cles)?;
+        let lues = lecture::tout(&mut serveur, suivi)?;
         // Après cette ligne, l'utilisateur ne peut plus renoncer : la lecture se reporte en entier.
         suivi.continuer()?;
         ranger(regie, Some(lues), BTreeMap::new())

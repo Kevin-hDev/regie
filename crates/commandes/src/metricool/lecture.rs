@@ -15,29 +15,62 @@ pub(super) type Publications = BTreeMap<String, PublicationLue>;
 const JOUR_MS: u64 = 24 * 60 * 60 * 1000;
 const EN_ARRIERE_MS: u64 = 365 * JOUR_MS;
 const EN_AVANT_MS: u64 = 180 * JOUR_MS;
+/// En dessous, la réponse n'est plus trop longue : Metricool refuse pour une autre raison.
+const MORCEAU_MIN_MS: u64 = JOUR_MS;
 const MARQUES_MAX: usize = 20;
 pub(super) const TITRE_CARACTERES: usize = 200;
 
-/// Du plus loin que Régie regarde, à la dernière programmation possible. Metricool veut le décalage en toutes lettres.
-pub(super) struct Periode {
-    pub de: String,
-    pub a: String,
+/// En millisecondes.
+#[derive(Clone, Copy)]
+struct Periode {
+    de: u64,
+    a: u64,
 }
 
 impl Periode {
-    pub(super) fn maintenant() -> Self {
-        let la = millis();
-        Self { de: date(la.saturating_sub(EN_ARRIERE_MS)), a: date(la + EN_AVANT_MS) }
+    /// Les deux moitiés partagent leur instant commun : une publication lue deux fois n'en fait qu'une, une oubliée serait perdue.
+    fn moities(self) -> [Self; 2] {
+        let milieu = self.de + (self.a - self.de) / 2;
+        [Self { a: milieu, ..self }, Self { de: milieu, ..self }]
     }
+}
+
+/// Metricool veut le décalage en toutes lettres.
+fn ecrite(instant: u64) -> String {
+    date(instant).replace('Z', "+00:00")
 }
 
 pub(super) fn incomplet() -> Erreur {
     refus(CodeErreur::Occupe, "Metricool a répondu autrement que prévu. Rien n'a changé dans Régie. Recommence plus tard.")
 }
 
-pub(super) fn tout(serveur: &mut Serveur<'_>, periode: &Periode, suivi: &Suivi<'_>) -> Result<Publications, Erreur> {
-    let decale = |le: &str| le.replace('Z', "+00:00");
-    let reponse = serveur.lire(Lecture::Marques, &json!({}))?;
+fn refusee() -> Erreur {
+    refus(CodeErreur::Occupe, "Metricool n'a pas pu donner tout ce que Régie lui demande. Rien n'a changé dans Régie. Recommence plus tard.")
+}
+
+/// Metricool refuse une réponse trop longue (25 000 jetons le 27 décembre 2026) : la période se coupe alors en deux, jusqu'à ce que chaque morceau passe.
+/// `part` est ce que cette période pèse dans le travail.
+fn par_morceaux(serveur: &mut Serveur<'_>, quoi: Lecture, periode: Periode, part: f64, demande: &dyn Fn(Periode) -> Value, avancer: &mut dyn FnMut(f64) -> Result<(), Erreur>) -> Result<Vec<Value>, Erreur> {
+    if let Some(lu) = serveur.lire(quoi, &demande(periode))? {
+        avancer(part)?;
+        return Ok(vec![lu]);
+    }
+    if periode.a - periode.de <= MORCEAU_MIN_MS {
+        return Err(refusee());
+    }
+    let mut lus = Vec::new();
+    for moitie in periode.moities() {
+        lus.extend(par_morceaux(serveur, quoi, moitie, part / 2.0, demande, avancer)?);
+    }
+    Ok(lus)
+}
+
+/// Du plus loin que Régie regarde, à la dernière programmation possible.
+pub(super) fn tout(serveur: &mut Serveur<'_>, suivi: &Suivi<'_>) -> Result<Publications, Erreur> {
+    let maintenant = millis();
+    let passe = Periode { de: maintenant.saturating_sub(EN_ARRIERE_MS), a: maintenant };
+    let periode = Periode { a: maintenant + EN_AVANT_MS, ..passe };
+    let reponse = serveur.lire(Lecture::Marques, &json!({}))?.ok_or_else(refusee)?;
     let marques = liste(&reponse)?;
     // Un compte a toujours une marque : sans aucune, tout passerait pour retiré.
     if marques.is_empty() {
@@ -56,19 +89,21 @@ pub(super) fn tout(serveur: &mut Serveur<'_>, periode: &Periode, suivi: &Suivi<'
     let mut tableaux = Vec::new();
     for marque in marques {
         let numero_de_marque = marque.get("id").and_then(cle).ok_or_else(incomplet)?;
-        let demande = json!({ "brandId": numero_de_marque, "fromDate": decale(&periode.de), "toDate": decale(&periode.a), "timezone": "UTC" });
-        let lues = serveur.lire(Lecture::Publications, &demande)?;
-        for brute in liste(&lues)? {
-            publications.extend(publication(brute)?);
-        }
-        avancer(1.0)?;
-        for tableau in &TABLEAUX {
-            if marque.pointer(&format!("/networksData/{}", tableau.branche)).is_some_and(|branche| !branche.is_null()) {
-                let colonnes: Vec<&str> = [tableau.date, tableau.lien, tableau.texte].into_iter().chain(tableau.mesures.iter().map(|(nom, _)| *nom)).collect();
-                let demande = json!({ "brandId": numero_de_marque, "from": decale(&periode.de), "to": decale(&date(millis())), "metrics": colonnes });
-                tableaux.push((tableau, serveur.lire(Lecture::Chiffres, &demande)?));
+        let demande = |p: Periode| json!({ "brandId": numero_de_marque, "fromDate": ecrite(p.de), "toDate": ecrite(p.a), "timezone": "UTC" });
+        for lues in par_morceaux(serveur, Lecture::Publications, periode, 1.0, &demande, &mut avancer)? {
+            for brute in liste(&lues)? {
+                publications.extend(publication(brute)?);
             }
-            avancer(1.0)?;
+        }
+        for tableau in &TABLEAUX {
+            if marque.pointer(&format!("/networksData/{}", tableau.branche)).is_none_or(Value::is_null) {
+                avancer(1.0)?;
+                continue;
+            }
+            let colonnes: Vec<&str> = [tableau.date, tableau.lien, tableau.texte].into_iter().chain(tableau.mesures.iter().map(|(nom, _)| *nom)).collect();
+            let demande = |p: Periode| json!({ "brandId": numero_de_marque, "from": ecrite(p.de), "to": ecrite(p.a), "metrics": colonnes });
+            let lus = par_morceaux(serveur, Lecture::Chiffres, passe, 1.0, &demande, &mut avancer)?;
+            tableaux.extend(lus.into_iter().map(|lu| (tableau, lu)));
         }
     }
     // Après toutes les publications : une ligne de chiffres sans la sienne en devient une.

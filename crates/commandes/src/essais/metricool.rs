@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 
 /// Rend le fichier au nom de la page demandée, dans une réponse au bon numéro. `code_<page>` : ce code, une seule fois.
+/// `refus_<page>` : autant de refus d'abord. `<page>_suite` : ce qui se lit après la première réponse donnée.
 const CURL: &str = r#"for adresse; do :; done
 corps=$(cat)
 printf '%s\n' "$*" >> '{faux}/appels'
@@ -35,8 +36,11 @@ if [ -e "{faux}/code_$page" ]; then
 fi
 case "$page" in
 inscription|cles) cat "{faux}/$page"; printf '\n200 ' ;;
-*) numero=$(printf '%s' "$corps" | sed -n 's/.*\\"id\\":\([0-9][0-9]*\).*/\1/p')
-  printf 'event: message\ndata: {"jsonrpc":"2.0","id":%s,"result":%s}\n\n200 passage-7' "$numero" "$(cat "{faux}/$page")" ;;
+*) refus=$(cat "{faux}/refus_$page" 2>/dev/null || echo 0)
+  if [ "$refus" -gt 0 ]; then echo $((refus - 1)) > "{faux}/refus_$page"; page=refus; fi
+  numero=$(printf '%s' "$corps" | sed -n 's/.*\\"id\\":\([0-9][0-9]*\).*/\1/p')
+  printf 'event: message\ndata: {"jsonrpc":"2.0","id":%s,"result":%s}\n\n200 passage-7' "$numero" "$(cat "{faux}/$page")"
+  if [ -e "{faux}/${page}_suite" ]; then mv "{faux}/${page}_suite" "{faux}/$page"; fi ;;
 esac"#;
 
 #[derive(Clone, Default)]
@@ -117,6 +121,7 @@ impl Scene {
         scene.poser("bonjour", &json!({ "protocolVersion": "2025-06-18", "capabilities": {} }).to_string());
         scene.rendre("marques", json!({ "data": [{ "id": 41, "label": "Ma marque", "networksData": { "instagramData": {}, "tiktokData": {}, "youtubeData": null } }] }));
         scene.rendre("publications", json!({ "data": [] }));
+        scene.poser("refus", &json!({ "isError": true, "content": [{ "type": "text", "text": "The result exceeds the maximum allowed size." }] }).to_string());
         ["instagram", "tiktok", "youtube"].into_iter().for_each(|reseau| scene.rendre(reseau, json!({ "headers": [{ "columns": [], "rowCount": 0 }], "rows": [] })));
         scene
     }

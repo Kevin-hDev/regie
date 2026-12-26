@@ -1,15 +1,16 @@
 //! Le service que Metricool ouvre aux assistants (MCP). Régie n'y appelle que les trois outils de lecture nommés ici.
 use super::autorisation::{renouveler, terminee, DUREE_MAX, SERVICE};
 use super::cles::Cles;
+use super::lecture::court;
 use super::{muet, sans_curl};
 use crate::coffre::Coffre;
 use crate::demande_web::{DemandeWeb, ReponseWeb};
 use crate::erreurs::refus;
 use crate::horloge::{date, millis};
+use crate::travaux::Suivi;
 use crate::Regie;
 use regie_formats::{CodeErreur, Erreur};
 use serde_json::{json, Value};
-use std::sync::atomic::AtomicBool;
 use std::thread::sleep;
 use std::time::Duration;
 
@@ -19,6 +20,7 @@ const REPONSE_MAX: usize = 8 * 1024 * 1024;
 const AVANCE_MS: u64 = 60_000;
 const ESSAIS: u32 = 2;
 const REPRISE: Duration = Duration::from_secs(1);
+const RAISON_CARACTERES: usize = 300;
 
 /// Metricool a aussi des outils qui écrivent : aucun n'est ici.
 #[derive(Clone, Copy)]
@@ -41,7 +43,7 @@ impl Lecture {
 pub(super) struct Serveur<'a> {
     regie: &'a Regie,
     coffre: &'a dyn Coffre,
-    arret: &'a AtomicBool,
+    suivi: &'a Suivi<'a>,
     cles: Cles,
     /// Vides tant que Metricool ne les a pas donnés.
     session: String,
@@ -54,8 +56,8 @@ fn incomprise() -> Erreur {
 }
 
 impl<'a> Serveur<'a> {
-    pub(super) fn ouvrir(regie: &'a Regie, coffre: &'a dyn Coffre, arret: &'a AtomicBool, cles: Cles) -> Result<Self, Erreur> {
-        let mut serveur = Self { regie, coffre, arret, cles, session: String::new(), version: String::new(), numero: 0 };
+    pub(super) fn ouvrir(regie: &'a Regie, coffre: &'a dyn Coffre, suivi: &'a Suivi<'a>, cles: Cles) -> Result<Self, Erreur> {
+        let mut serveur = Self { regie, coffre, suivi, cles, session: String::new(), version: String::new(), numero: 0 };
         let bonjour = json!({ "protocolVersion": VERSION, "capabilities": {}, "clientInfo": { "name": "Regie", "version": regie.version_appli } });
         let recu = serveur.demander("initialize", &bonjour)?;
         serveur.version = recu.get("protocolVersion").and_then(Value::as_str).and_then(simple).unwrap_or_else(|| VERSION.into());
@@ -63,14 +65,24 @@ impl<'a> Serveur<'a> {
         Ok(serveur)
     }
 
-    pub(super) fn lire(&mut self, quoi: Lecture, arguments: &Value) -> Result<Value, Erreur> {
-        let rendu = self.demander("tools/call", &json!({ "name": quoi.nom(), "arguments": arguments }))?;
-        if rendu.get("isError").and_then(Value::as_bool) == Some(true) {
-            return Err(refus(CodeErreur::Occupe, "Metricool n'a pas pu donner tout ce que Régie lui demande. Rien n'a changé dans Régie. Recommence plus tard."));
+    /// `None` quand Metricool refuse cette demande-là. Refus et pannes laissent une trace qui nomme la demande.
+    pub(super) fn lire(&mut self, quoi: Lecture, arguments: &Value) -> Result<Option<Value>, Erreur> {
+        let lu = self.appeler(quoi, arguments);
+        if let Err(panne) = &lu {
+            self.suivi.noter("metricool_echec", format!("{} : {}", quoi.nom(), panne.message));
         }
+        lu
+    }
+
+    fn appeler(&mut self, quoi: Lecture, arguments: &Value) -> Result<Option<Value>, Erreur> {
+        let rendu = self.demander("tools/call", &json!({ "name": quoi.nom(), "arguments": arguments }))?;
         let texte: String = rendu.get("content").and_then(Value::as_array).into_iter().flatten().filter_map(|t| t.get("text")?.as_str()).collect();
+        if rendu.get("isError").and_then(Value::as_bool) == Some(true) {
+            self.suivi.noter("metricool_refuse", format!("{} : {}", quoi.nom(), court(&texte, RAISON_CARACTERES)));
+            return Ok(None);
+        }
         let lu = serde_json::from_str(&texte).ok().or_else(|| rendu.get("structuredContent").cloned());
-        lu.filter(Value::is_object).ok_or_else(incomprise)
+        lu.filter(Value::is_object).map(Some).ok_or_else(incomprise)
     }
 
     fn demander(&mut self, methode: &str, parametres: &Value) -> Result<Value, Erreur> {
@@ -118,7 +130,7 @@ impl<'a> Serveur<'a> {
         let mut reglages: Vec<_> = entetes.into_iter().map(|e| ("header", e)).collect();
         reglages.push(("data-raw", corps.to_owned()));
         let demande = DemandeWeb { adresse: SERVICE, reglages, entete: "mcp-session-id", duree_max: DUREE_MAX, taille_max: REPONSE_MAX };
-        let reponse = demande.envoyer(self.regie, self.arret, sans_curl(), muet())?;
+        let reponse = demande.envoyer(self.regie, self.suivi.arret, sans_curl(), muet())?;
         if let Some(session) = simple(&reponse.entete) {
             self.session = session;
         }

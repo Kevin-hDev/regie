@@ -273,6 +273,7 @@ Metricool programme des publications et garde leurs chiffres. Régie le lit pour
 - **Une vidéo n'a qu'une publication par réseau.** Quand deux publications veulent la même place, le lien l'emporte sur le texte, et l'autre attend une réponse. *Une lecture ne se refuse pas pour cela : elle resterait bloquée à chaque ouverture.* Une publication ratée ne tient pas sa place : la même vidéo reprogrammée est reconnue.
 - **Mettre de côté un échec le tait, sans délier** la publication sortie sur un autre réseau.
 - **Une réponse mal comprise arrête la lecture**, et rien ne change. *Prise pour une liste vide, elle ferait passer toutes les publications pour retirées.*
+- **Une période refusée se coupe en deux** (`lecture.rs`), jusqu'à une journée. *Metricool refuse une réponse trop longue, et le dit seulement dans une phrase en anglais : Régie coupe après tout refus, sans s'y fier. Un refus qui reste arrête la lecture.*
 - **Une date corrigée dans Régie reste**, tant que celle de Metricool ne bouge pas, même après une nouvelle connexion : la copie d'avant sert encore à comparer.
 - **Une vidéo dont toutes les sorties prévues sont en ligne passe seule dans « En ligne »**, et l'historique l'annule. *L'utilisateur l'aurait fait à la main pour chacune.*
 - **Un chiffre que Metricool ne donne pas reste « pas noté »**. Ses chiffres couvrent Instagram, TikTok et YouTube, avec environ un jour de retard.
