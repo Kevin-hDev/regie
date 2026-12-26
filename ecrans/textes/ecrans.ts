@@ -11,6 +11,7 @@ export const TITRES = {
 	chiffres: 'Chiffres',
 	idees: 'Idées',
 	retours: 'Retours',
+	automations: 'Automations',
 	musiques: 'Musiques',
 	bruitages: 'Bruitages',
 	images: 'Images',

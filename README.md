@@ -31,6 +31,7 @@ Au premier lancement, choisis le dossier de tes vidéos. Pour regarder avant de 
 - **Lire ce qui est dit.** Elle écoute tes vidéos sur ton ordinateur, te laisse corriger les phrases et en fait des sous-titres. Ce modèle d'écoute se télécharge une fois, il pèse 1,6 Go.
 - **Garder tes musiques et leurs licences.** La capture ou la facture qui prouve ton droit reste avec le morceau. Le jour d'une réclamation, tu les exportes ensemble.
 - **Noter ses idées, ses dates de sortie et ses chiffres.** Tu notes les vues toi-même : Régie ne se connecte à aucun réseau.
+- **Voir tes réponses automatiques.** Quelqu'un commente un mot et reçoit ton lien en message privé : la liste montre chaque mot, le message qui part et le lien. Ton IA la remplit, avec Fewchat, ManyChat ou un autre outil, ou bien Régie lit ton Fewchat elle-même. Elle montre, sans rien créer ni couper.
 - **Alléger, convertir, passer une vidéo en vertical**, ou envoyer des fichiers à ton téléphone par le Wi-Fi en scannant un code.
 
 ![Une vidéo ouverte : l'image, les retours à traiter, et le son sur la ligne de temps](docs/images/video.webp)
@@ -43,10 +44,11 @@ Une IA installée sur ton ordinateur, comme Claude Code, peut lire tes vidéos e
 
 ## Ce qui passe par Internet
 
-Régie marche sans connexion. Elle s'en sert dans deux cas, et tu peux refuser les deux :
+Régie marche sans connexion. Elle s'en sert dans trois cas, et tu peux tous les refuser :
 
 - une fois par jour au plus, elle demande à GitHub le numéro de la dernière version ;
-- si tu le demandes, elle télécharge le modèle d'écoute depuis Hugging Face.
+- si tu le demandes, elle télécharge le modèle d'écoute depuis Hugging Face ;
+- si tu connectes ton Fewchat, elle y lit tes automations à l'adresse que tu donnes. Ton mot de passe reste dans le trousseau de l'ordinateur.
 
 Aucune statistique ne part.
 

@@ -120,13 +120,14 @@ historique/<id>.json      une par action qui touche plusieurs vidéos, l'atelier
 historique/<video>/<id>.json    celles d'une vidéo, dans les mêmes limites, pour les 12 dernières vidéos où l'utilisateur a agi et les 12 dernières où seule une IA a écrit
 paroles/<id>.json         Paroles : ce qui est dit dans une vidéo, mot par mot ; 16 Mo au plus
 idees/<id>.json          Idee : une idée ou une accroche ; 256 Ko au plus, et 64 Mo pour toutes
+automations/<id>.json     Automation : une réponse automatique notée par l'IA ou l'utilisateur
 bibliotheque/<id>.json    Element : un son ou une image ; 1 Mo au plus, et 64 Mo pour tous
 bibliotheque/<id>/preuves/<fichier>
 couvertures/<video>/<empreinte>.jpg    les 10 dernières images fabriquées pour une vidéo, pour y revenir
 .verrou
 ```
 
-L'ordinateur, dans `Lieux::donnees` : `reglages.json` (emplacement de l'atelier et des sources), `cache/` (5 Go au plus, les plus anciens retirés d'abord), `journal.jsonl` (5 Mo au plus), `porte.json` (où frapper et avec quel jeton ; seulement pendant que la porte des IA est ouverte), `modeles/` (celui qui écoute les paroles, 1,6 Go, hors du cache : *il serait à reprendre sans prévenir*), `intention-<atelier>.json` (ce qu'on est en train d'écrire, relu après une coupure ; gardé hors de l'atelier pour qu'un autre ordinateur ne le rejoue pas).
+L'ordinateur, dans `Lieux::donnees` : `reglages.json` (emplacement de l'atelier et des sources), `cache/` (5 Go au plus, les plus anciens retirés d'abord), `journal.jsonl` (5 Mo au plus), `porte.json` (où frapper et avec quel jeton ; seulement pendant que la porte des IA est ouverte), `modeles/` (celui qui écoute les paroles, 1,6 Go, hors du cache : *il serait à reprendre sans prévenir*), `fewchat.json` (l'adresse et la copie de ce que Régie y a lu ; sa présence veut dire « connecté »), `intention-<atelier>.json` (ce qu'on est en train d'écrire, relu après une coupure ; gardé hors de l'atelier pour qu'un autre ordinateur ne le rejoue pas).
 
 L'exemple, dans `Lieux::donnees` lui aussi :
 
@@ -245,6 +246,16 @@ Régie ne lit aucun réseau et ne met rien en ligne : tout ce qu'elle sait ici v
 - **Une idée ne connaît pas ses vidéos** : retirée, elle laisse dans leur fiche un identifiant qui ne mène à rien, et la retrouver par « Annuler » rétablit le lien.
 - **Une vidéo née d'une idée** reçoit un dossier et un script qui commence par l'accroche. Annulée, sa fiche part et ses fichiers restent, comme pour une copie. Son dossier ne prend jamais le nom de celui d'une autre vidéo de la source, même retirée ou disparue du disque. *Revenue, elle retrouverait là les fichiers d'une autre.*
 
+## Les automations
+
+Une automation répond en message privé à qui commente un mot. Elle vit dans un autre outil, et Régie la montre sans jamais y toucher. *Une automation écrit au nom de l'utilisateur à des inconnus : deux endroits pour la régler finiraient par se contredire.*
+
+- **Deux provenances, au choix de l'utilisateur** : l'IA les note (`automations.rs`, annulable, sans mot de passe, pour n'importe quel outil), ou Régie lit un Fewchat (`fewchat/`). Une automation notée qui porte le nom d'une lue lui donne seulement ce qui lui manque. Notée « Fewchat » sans être dans le Fewchat connecté, elle se montre « Pas dans Fewchat » et ne compte plus parmi celles en service.
+- **La lecture ne fait que des demandes `GET`**, à l'origine donnée et en `https`, sans suivre de renvoi. Fewchat n'a pas de porte pour les programmes : `fewchat/page.rs` lit ses pages. Une page qu'il ne reconnaît pas arrête la lecture, et la copie d'avant reste : une liste vide n'est crue que si Fewchat l'écrit.
+- **Le mot de passe va dans le trousseau du système** (`Coffre`, tenu par l'appli : Trousseau d'accès sur Mac, Gestionnaire d'informations d'identification sous Windows). Il n'est ni dans un fichier, ni dans le journal, ni dans une réponse. Sans trousseau, la connexion n'est pas proposée. *Limite connue : un programme lancé dans la session de l'utilisateur, l'outil d'une IA compris, peut le demander au trousseau comme Régie le fait. L'écran le dit.*
+- **Se connecter et se déconnecter restent à l'utilisateur** : la porte des IA refuse ces deux actions. Relire est permis.
+- **Relue à l'ouverture de la page** si la copie a plus d'un jour. *Fewchat se lit une page par automation, et chacune lui fait interroger Instagram sur le quota de ses envois.*
+
 ## La porte des IA
 
 Une IA installée sur l'ordinateur tient l'atelier à la place de l'utilisateur, présent ou non : tout ce qu'il fait dans l'appli, elle le fait par ici. Fermée par défaut, la porte s'ouvre dans les réglages.
@@ -259,7 +270,7 @@ IA ⇄ regie --ia <porte.json> (crates/ia)  ⇄  127.0.0.1  ⇄  commandes/porte
 - **Régie fermée se réveille sans fenêtre** quand une IA l'appelle (`ia/reveil.rs`, `appli/sommeil.rs`), et se rendort après dix minutes sans demande. Ouverte par l'utilisateur pendant ce temps, elle devient une Régie ordinaire. Porte fermée, elle repart aussitôt, et l'IA apprend pourquoi.
 - **`a_faire` dit ce qui attend, et quel guide ouvrir.** L'IA n'a pas à deviner par où commencer, ni l'utilisateur à lui dire.
 - **`poser_question` n'arrête rien** : la question attend à l'accueil, l'IA continue le reste et lit la réponse à son prochain `a_faire`.
-- **Le guide est un seul skill, `commandes/guide/`** : `regie.md`, court, et six sujets ouverts selon le besoin. L'extension de Claude Code est écrite dans les données de l'appli à chaque ouverture de la porte et lue sur place : elle suit les mises à jour de Régie. Les autres IA le lisent par la demande `guide`. La forme des actions vient des types (`formats/formes.rs`), jamais d'une copie.
+- **Le guide est un seul skill, `commandes/guide/`** : `regie.md`, court, et sept sujets ouverts selon le besoin. L'extension de Claude Code est écrite dans les données de l'appli à chaque ouverture de la porte et lue sur place : elle suit les mises à jour de Régie. Les autres IA le lisent par la demande `guide`. La forme des actions vient des types (`formats/formes.rs`), jamais d'une copie.
 - **« Brancher Claude Code » passe par son propre programme**, trouvé sur l'ordinateur et lancé sans interpréteur de commandes ; à défaut, l'écran donne les lignes à copier.
 - **Tout est derrière un jeton au hasard**, neuf à chaque ouverture et écrit dans `porte.json`, que seul le compte de l'utilisateur peut lire (sous Windows, par les droits de son dossier). Un jeton faux ferme la connexion sans un mot, et sans trace : *un inconnu les remplirait*. *Un programme du même compte peut lire ce fichier ; il pouvait déjà lire et écrire l'atelier.*
 - **Seulement sur `127.0.0.1`, une connexion et une demande à la fois** : une ligne d'un million d'octets au plus, reçue en 5 s, une ligne rendue. Limite connue : un programme de l'ordinateur peut occuper la place 5 s à chaque fois et faire attendre l'IA, sans rien lire.

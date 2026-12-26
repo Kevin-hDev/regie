@@ -1,4 +1,5 @@
 // Ce que chaque page dit d'elle-même : à quoi elle sert, d'où vient ce qu'elle montre, quoi y faire.
+import { REMPLIR } from './automations.ts';
 import { NOTER_LES_CHIFFRES } from './chiffres.ts';
 import { TITRES } from './ecrans.ts';
 import { AJOUTER, NE_PLUS_REFAIRE } from './erreurs.ts';
@@ -63,6 +64,11 @@ export const EXPLICATIONS: Record<string, Explication> = {
 		sert: "Ce qu'il faut changer dans tes vidéos, à l'instant exact où ça se voit.",
 		vient: 'De ce que tu écris en regardant une vidéo, avec la touche R.',
 		faire: `Ton IA lit ces retours, corrige et répond. Sa réponse est dans la vidéo, onglet « ${ONGLETS.retours} » : si le résultat ne te va pas, rouvre le retour.`,
+	},
+	automations: {
+		sert: "Les réponses qui partent toutes seules en message privé : quelqu'un commente un mot, il reçoit ton lien.",
+		vient: 'De Fewchat, que Régie sait lire elle-même, ou de ton IA, qui lit ton outil et note tout ici.',
+		faire: `Choisis l'une de ces deux façons avec « ${REMPLIR} ». Pour créer, changer ou couper une automation, passe par ton outil : Régie ne fait que les montrer.`,
 	},
 	idees: {
 		sert: 'Les idées de vidéos, et les premières phrases qui donnent envie de rester.',

@@ -9,6 +9,7 @@ use crate::Regie;
 use regie_formats::bornes::{IA_ACTIONS_LOT, IA_LIGNE_OCTETS, NOM_CARACTERES};
 use regie_formats::{Action, CodeErreur, Erreur, Evenement};
 use serde_json::{json, Value};
+use std::collections::HashSet;
 use std::path::PathBuf;
 
 /// La liste des actions possibles tient dans ce qu'en dit le lecteur de JSON.
@@ -31,7 +32,11 @@ pub(super) fn agir(regie: &Regie, quoi: &str, actions: Vec<Value>) -> Result<Val
     let _ia = au_nom_de_l_ia(Some(lot.clone()));
     // Ce qui est fait est fait : une réponse trop longue pour la ligne ne doit pas passer pour un échec.
     let mut place = IA_LIGNE_OCTETS / 2;
-    let rendus: Vec<Value> = actions.into_iter().map(|action| rendre(encore_ouverte(regie).and_then(|()| une(regie, action)), &mut place)).collect();
+    let mut noms = HashSet::new();
+    let rendus: Vec<Value> = actions.into_iter().map(|action| {
+        let fait = encore_ouverte(regie).and_then(|()| nommee_une_fois(&action, &mut noms)).and_then(|()| une(regie, action));
+        rendre(fait, &mut place)
+    }).collect();
     let faites = rendus.iter().filter(|r| r["fait"] == true).count();
     // Rendue en refus, une annonce manquée ferait croire à l'IA que rien n'est fait, et elle recommencerait.
     match regie.etat().and_then(|mut etat| historique::lot_en_une_ligne(etat.atelier(&regie.lieux.donnees)?, &lot)) {
@@ -46,6 +51,15 @@ pub(super) fn agir(regie: &Regie, quoi: &str, actions: Vec<Value>) -> Result<Val
 /// L'utilisateur qui ferme la porte arrête aussi le lot en route.
 fn encore_ouverte(regie: &Regie) -> Result<(), Erreur> {
     if regie.etat()?.reglages.porte_ia { Ok(()) } else { Err(refus(CodeErreur::Arrete, "L'utilisateur a fermé la porte des IA pendant ce lot : cette action n'est pas faite.")) }
+}
+
+/// Notée sans identifiant, une automation remplace celle du même nom : deux pareilles dans un lot n'en laisseraient qu'une, sans le dire.
+fn nommee_une_fois(action: &Value, noms: &mut HashSet<String>) -> Result<(), Erreur> {
+    if action["type"] != "noter_automation" || !action["automation"].is_null() {
+        return Ok(());
+    }
+    let nom = ["outil", "compte", "nom"].map(|quoi| action["contenu"][quoi].as_str().unwrap_or_default().trim().to_lowercase()).join("\n");
+    if noms.insert(nom) { Ok(()) } else { Err(demande_invalide("Une autre automation de ce lot porte déjà ce nom, et celle-ci la remplacerait. Ajoute à son nom ce qui la distingue, comme le mot attendu.")) }
 }
 
 fn rendre(resultat: Result<Value, Erreur>, place: &mut usize) -> Value {
@@ -74,6 +88,9 @@ fn une(regie: &Regie, mut valeur: Value) -> Result<Value, Erreur> {
     }
     if matches!(action, Action::BrancherClaude { branche: false }) {
         return Err(demande_invalide("Seul l'utilisateur débranche Claude Code, dans les réglages de Régie : débranchée d'ici, une IA ne pourrait pas se rebrancher."));
+    }
+    if matches!(action, Action::ConnecterFewchat { .. } | Action::OublierFewchat {}) {
+        return Err(demande_invalide("Seul l'utilisateur connecte ou déconnecte Fewchat, à la page Automations : son mot de passe ne passe pas par toi. Tu peux noter ses automations avec noter_automation."));
     }
     if matches!(action, Action::RepondreQuestion { .. }) {
         return Err(demande_invalide("Seul l'utilisateur répond aux questions : une autre IA prendrait ta réponse pour la sienne. Si elle ne se pose plus, retire-la."));

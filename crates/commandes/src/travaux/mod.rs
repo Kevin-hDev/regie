@@ -57,6 +57,13 @@ impl Travaux {
         Ok(())
     }
 
+    pub(crate) fn arreter_genre(&self, genre: GenreTravail) {
+        for place in self.registre().places.iter().filter(|p| p.travail.genre == genre) {
+            place.arret.store(true, Ordering::Relaxed);
+        }
+        self.change.notify_all();
+    }
+
     /// Tout ce qu'un lot a encore en route. Le lot, s'il y avait quelque chose à arrêter.
     pub(crate) fn arreter_lot(&self, lot: &Id) -> Option<Lot> {
         let arrete = self.registre().arreter_lot(lot);

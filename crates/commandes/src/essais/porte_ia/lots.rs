@@ -98,6 +98,15 @@ fn ce_qui_a_change_depuis_reste_et_le_dit() {
 
 /// Deux lots de suite sur la même légende : défaire le second ne touche pas au premier.
 #[test]
+fn deux_automations_du_meme_nom_ne_se_remplacent_pas_dans_un_lot() {
+    let (porte, _) = nombreuses(1);
+    let note = |nom: &str| json!({ "type": "noter_automation", "automation": null, "contenu": crate::essais::automations::contenu(nom) });
+    let rendu = porte.lire(agir("Tes automations", vec![note("Mot, puis lien"), note(" mot, puis LIEN"), note("Autre")]));
+    assert_eq!((&rendu["faites"], &rendu["refusees"]), (&json!(2), &json!(1)));
+    assert!(rendu["actions"][1]["refus"].as_str().unwrap().contains("porte déjà ce nom"));
+}
+
+#[test]
 fn deux_lots_ne_se_melangent_pas() {
     let (porte, ids) = nombreuses(1);
     porte.lire(agir("Un", vec![legende(&ids[0], "a")]));

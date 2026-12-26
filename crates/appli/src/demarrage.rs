@@ -50,7 +50,7 @@ fn ouvrir(appli: &AppHandle, sans_fenetre: bool) -> Result<(), Erreur> {
     };
     let programmes = Programmes { ffmpeg: regie_medias::trouver("ffmpeg"), ffprobe: regie_medias::trouver("ffprobe"), whisper: regie_medias::trouver("whisper-cli"), curl: regie_medias::trouver("curl"), claude: regie_medias::trouver("claude") };
     let regie = Regie::ouvrir(lieux, programmes, env!("CARGO_PKG_VERSION"))?;
-    let mut regie = crate::reseau::brancher(crate::corbeille::brancher(regie));
+    let mut regie = crate::coffre::brancher(crate::reseau::brancher(crate::corbeille::brancher(regie)));
     // Introuvable, la porte des IA le dira à qui voudra l'ouvrir.
     if let Ok(programme) = std::env::current_exe() {
         regie = regie.avec_programme_ia(programme);

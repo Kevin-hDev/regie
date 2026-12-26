@@ -32,6 +32,8 @@ pub enum GenreTravail {
     Envoi,
     /// Claude Code, à qui Régie demande de la prendre.
     ClaudeCode,
+    /// Les automations lues dans Fewchat.
+    Automations,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]

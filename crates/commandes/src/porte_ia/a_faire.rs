@@ -2,7 +2,7 @@
 use super::lectures::{imprevue, manque};
 use crate::horloge::instant;
 use crate::Regie;
-use regie_formats::{Action, Erreur, Etape, EtatFichier, Exigence, GuideIa, Id, LigneChiffres, Question, Reponse, VideoVue};
+use regie_formats::{Action, Erreur, Etape, EtatFichier, Exigence, GuideIa, Id, LigneChiffres, OrigineAutomation, Question, Reponse, VideoVue};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashSet};
 use std::time::{Duration, SystemTime};
@@ -14,6 +14,8 @@ const JOUR: Duration = Duration::from_secs(86_400);
 /// Avant un jour, une sortie n'a rien à dire. Après un mois, ses chiffres ne bougent presque plus.
 const SUIVIE: Duration = Duration::from_secs(30 * 86_400);
 const RELEVE_TOUS_LES: Duration = Duration::from_secs(7 * 86_400);
+/// Une automation change peu : la relire plus souvent coûterait à l'IA sans rien apprendre.
+const AUTOMATION_VERIFIEE_TOUS_LES: Duration = Duration::from_secs(30 * 86_400);
 
 /// Les manques qui se règlent, dans l'ordre où une vidéo se fait. Les retours ont leur ligne à eux.
 const MANQUES: [(Exigence, GuideIa); 6] = [
@@ -71,6 +73,7 @@ pub(super) fn lire(regie: &Regie) -> Result<Value, Erreur> {
     let Reponse::Chiffres(chiffres) = regie.agir(Action::Chiffres {})? else { return Err(imprevue()) };
     let Reponse::Questions(questions) = regie.agir(Action::Questions {})? else { return Err(imprevue()) };
     let Reponse::Idees(idees) = regie.agir(Action::Idees {})? else { return Err(imprevue()) };
+    let Reponse::Automations(automations) = regie.agir(Action::Automations {})? else { return Err(imprevue()) };
     let maintenant = SystemTime::now();
     let mut liste = Liste { titres: videos.iter().map(|v| (&v.id, v.titre.as_str())).collect(), lignes: Vec::new() };
     let mut qui = |quoi: &str, guide: GuideIa, garder: &dyn Fn(&VideoVue) -> bool| liste.ajouter(quoi, guide, videos.iter().filter(|v| garder(v)).map(|v| &v.id));
@@ -90,6 +93,11 @@ pub(super) fn lire(regie: &Regie) -> Result<Value, Erreur> {
     let neuves = idees.iter().filter(|i| i.videos.is_empty()).count();
     if neuves > 0 {
         liste.lignes.push(json!({ "quoi": "Idées et accroches encore sans vidéo", "guide": GuideIa::Idees, "combien": neuves }));
+    }
+    // Celles que Régie lit elle-même se tiennent à jour sans l'IA.
+    let vieilles = automations.liste.iter().filter(|a| matches!(&a.origine, OrigineAutomation::Notee { le, .. } if depuis(le, maintenant).is_some_and(|age| age >= AUTOMATION_VERIFIEE_TOUS_LES))).count();
+    if vieilles > 0 {
+        liste.lignes.push(json!({ "quoi": "Automations à vérifier dans leur outil", "guide": GuideIa::Automations, "combien": vieilles }));
     }
 
     let (attendent, repondues): (Vec<&Question>, Vec<&Question>) = questions.iter().partition(|q| q.attend());

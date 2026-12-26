@@ -4,13 +4,14 @@ use regie_formats::{formes_des_actions, GuideIa};
 const REGIE: &str = include_str!("regie.md");
 const ACTIONS: &str = "# La forme des actions\n\nChaque élément de `actions`, dans l'outil `agir`, est l'une de ces actions. Tous ses champs se donnent : `null` là où il est permis dit « rien », et un champ en trop fait refuser l'action. Les identifiants viennent des outils qui lisent. Les heures s'écrivent en heure universelle, comme 2026-02-03T17:00:00Z.\n\n";
 
-const SUJETS: [(&str, GuideIa); 7] = [
+const SUJETS: [(&str, GuideIa); 8] = [
     ("ranger", GuideIa::Ranger),
     ("avancer", GuideIa::Avancer),
     ("finition", GuideIa::Finition),
     ("sorties", GuideIa::Sorties),
     ("chiffres", GuideIa::Chiffres),
     ("idees", GuideIa::Idees),
+    ("automations", GuideIa::Automations),
     ("actions", GuideIa::Actions),
 ];
 
@@ -36,6 +37,7 @@ pub(crate) fn texte(sujet: Option<GuideIa>) -> String {
         Some(GuideIa::Sorties) => include_str!("sorties.md").into(),
         Some(GuideIa::Chiffres) => include_str!("chiffres.md").into(),
         Some(GuideIa::Idees) => include_str!("idees.md").into(),
+        Some(GuideIa::Automations) => include_str!("automations.md").into(),
         Some(GuideIa::Actions) => format!("{ACTIONS}```ts\n{}\n```\n", formes_des_actions()),
     }
 }

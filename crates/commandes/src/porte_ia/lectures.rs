@@ -173,6 +173,11 @@ pub(super) fn erreurs(regie: &Regie) -> Result<Value, Erreur> {
     Ok(json!({ "erreurs": erreurs.collect::<Vec<_>>() }))
 }
 
+pub(super) fn automations(regie: &Regie) -> Result<Value, Erreur> {
+    let Reponse::Automations(vues) = regie.agir(Action::Automations {})? else { return Err(imprevue()) };
+    Ok(json!({ "automations": vues.liste, "fewchat": vues.fewchat }))
+}
+
 pub(super) fn idees(regie: &Regie) -> Result<Value, Erreur> {
     let Reponse::Idees(idees) = regie.agir(Action::Idees {})? else { return Err(imprevue()) };
     let idees = idees.iter().map(|i| json!({ "idee": i.idee.id, "note": i.idee.note, "creee_le": i.idee.creee_le, "videos": i.videos }));

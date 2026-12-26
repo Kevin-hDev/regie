@@ -10,7 +10,7 @@ use crate::erreurs::{change_ailleurs, disque, refus, trop_recent};
 use crate::fiches::{self, Rangee};
 use crate::fusion::fusionner;
 use crate::horloge::maintenant;
-use regie_formats::{Auteur, CodeErreur, Element, Erreur, Fiche, FicheAtelier, Id, Idee, Question, VERSION_ATELIER};
+use regie_formats::{Auteur, Automation, CodeErreur, Element, Erreur, Fiche, FicheAtelier, Id, Idee, Question, VERSION_ATELIER};
 
 /// Ce que ce changement laisse dans l'historique.
 pub(super) enum Inscription {
@@ -101,6 +101,7 @@ pub(super) fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, ins
     let mut lot = Lot::default();
     let (mut videos, mut elements) = (Suite::<Fiche>::de(atelier), Suite::<Element>::de(atelier));
     let (mut idees, mut questions) = (Suite::<Idee>::de(atelier), Suite::<Question>::de(atelier));
+    let mut automations = Suite::<Automation>::de(atelier);
     let mut atelier_apres = None;
     for changement in changements {
         match changement {
@@ -108,6 +109,7 @@ pub(super) fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, ins
             Changement::Element(id, voulu) => elements.poser(atelier, &mut lot, id, voulu)?,
             Changement::Idee(id, voulue) => idees.poser(atelier, &mut lot, id, voulue)?,
             Changement::Question(id, voulue) => questions.poser(atelier, &mut lot, id, voulue)?,
+            Changement::Automation(id, voulue) => automations.poser(atelier, &mut lot, id, voulue)?,
             Changement::Atelier(voulu) => {
                 let sur_disque = lire_fiche_atelier(&atelier.racine)?;
                 if sur_disque.version > VERSION_ATELIER {
@@ -129,6 +131,7 @@ pub(super) fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, ins
     elements.verifier(atelier)?;
     idees.verifier(atelier)?;
     questions.verifier(atelier)?;
+    automations.verifier(atelier)?;
     let inscrite = inscrire_au_lot(atelier, &mut lot, inscription)?;
     let (action, dehors) = inscrite.map_or((None, Vec::new()), |(id, dehors)| (Some(id), dehors));
     executer(atelier, Intention::new(lot.ecritures, dehors))?;
@@ -139,6 +142,7 @@ pub(super) fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, ins
     elements.retenir(atelier);
     idees.retenir(atelier);
     questions.retenir(atelier);
+    automations.retenir(atelier);
     Ok(action)
 }
 

@@ -99,6 +99,12 @@ pub enum Reponse {
     PoserQuestion(Fait),
     RepondreQuestion(Fait),
     RetirerQuestions(Fait),
+    Automations(AutomationsVues),
+    NoterAutomation(Fait),
+    RetirerAutomations(Fait),
+    ConnecterFewchat(AutomationsVues),
+    LireFewchat(AutomationsVues),
+    OublierFewchat(AutomationsVues),
     Rattacher(Fait),
     CreerVideo(VideoCreee),
 

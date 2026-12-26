@@ -116,3 +116,22 @@ fn une_video_sur_deux_reseaux_ne_compte_qu_une_fois() {
     }
     assert_eq!(ligne(&liste(&porte), "Chiffres").unwrap()["combien"], 2);
 }
+
+#[test]
+fn une_automation_notee_il_y_a_longtemps_est_a_verifier() {
+    let mut banc = Banc::pret();
+    let noter = json!({ "type": "noter_automation", "automation": null, "contenu": { "nom": "Le guide", "outil": "ManyChat", "etat": "en_service", "declencheurs": [{ "genre": "commentaire", "mots": ["guide"] }] } });
+    banc.ok(noter.clone());
+    let fiche = fs::read_dir(banc.chemin("Regie/Données de Régie/automations")).unwrap().next().unwrap().unwrap().path();
+    let mut lue: Value = serde_json::from_slice(&fs::read(&fiche).unwrap()).unwrap();
+    (lue["notee_le"], lue["modifiee_le"]) = (json!("2026-01-05T17:00:00Z"), json!("2026-01-05T17:00:00Z"));
+    fs::write(&fiche, lue.to_string()).unwrap();
+    banc.relancer();
+    let porte = Porte::ouverte(banc);
+    let avant = liste(&porte);
+    let vieille = ligne(&avant, "Automations").unwrap();
+    assert_eq!((&vieille["combien"], &vieille["guide"]), (&json!(1), &json!("automations")));
+    // La noter telle quelle suffit : elle vient d'être vérifiée.
+    porte.ok(noter);
+    assert!(ligne(&liste(&porte), "Automations").is_none());
+}

@@ -1,6 +1,7 @@
 //! Vérifie une demande à son arrivée, une seule fois : longueurs, bornes, valeurs permises. Les chemins se vérifient sur le disque.
 //! Vérifie aussi ce qui est écrit dans l'atelier, à sa lecture et avant de l'écrire : des plafonds seulement. Un nom de fichier
 //! peut donner un titre vide, et une liste retouchée à la main n'avoir qu'une étape : rien de cela n'encombre la mémoire.
+mod automations;
 mod bibliotheque;
 mod controle;
 mod finition;
@@ -185,6 +186,10 @@ impl Action {
             Self::PoserQuestion { texte, choix, .. } => questions::poser(texte, choix),
             Self::RepondreQuestion { reponse, .. } => questions::repondre(reponse),
             Self::RetirerQuestions { questions } => questions::questions(questions),
+            Self::NoterAutomation { contenu, .. } => automations::contenu(contenu),
+            Self::RetirerAutomations { automations } => automations::automations(automations),
+            Self::ConnecterFewchat { adresse, mot_de_passe } => automations::connexion(adresse, mot_de_passe),
+            Self::Automations {} | Self::LireFewchat {} | Self::OublierFewchat {} => Ok(()),
             Self::CreerVideo { titre, lieu, .. } => nom(titre, "Le titre").and_then(|()| lieu.as_deref().map_or(Ok(()), chemin)),
             Self::RetirerChiffres { .. } | Self::Chiffres {} | Self::Idees {} | Self::Questions {} | Self::Rattacher { .. } => Ok(()),
             Self::ExaminerFichier { fichier } => outils::cible(fichier),

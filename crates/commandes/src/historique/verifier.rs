@@ -11,7 +11,7 @@ use crate::paroles::{self, place, trace};
 use crate::reperes::empreinte;
 use crate::textes::{self, est_texte, versions};
 use regie_formats::bornes::{ELEMENTS_OCTETS, FICHES_OCTETS, IDEES_OCTETS, TEXTE_OCTETS};
-use regie_formats::{Element, Fiche, FicheAtelier, Id, Idee, Paroles, Question, VERSION_PAROLES};
+use regie_formats::{Automation, Element, Fiche, FicheAtelier, Id, Idee, Paroles, Question, VERSION_PAROLES};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -95,12 +95,13 @@ fn a_sa_source(atelier: &Atelier, entree: &Entree, fiche: &Fiche) -> bool {
 
 pub(super) fn annulable(atelier: &Atelier, sources: &Sources, entree: &Entree, relu: &mut Relu) -> bool {
     // Hors des fiches, chaque morceau relit un fichier entier. Une action de Régie n'en a qu'un ; une entrée forgée, sans fin.
-    let un_au_plus = entree.defaire.iter().filter(|d| !matches!(d, Defaire::Fiche { .. } | Defaire::Element { .. } | Defaire::Idee { .. } | Defaire::Question { .. })).nth(1).is_none();
+    let un_au_plus = entree.defaire.iter().filter(|d| !matches!(d, Defaire::Fiche { .. } | Defaire::Element { .. } | Defaire::Idee { .. } | Defaire::Question { .. } | Defaire::Automation { .. })).nth(1).is_none();
     un_au_plus && entree.defaire.iter().all(|d| match d {
         Defaire::Fiche { id, avant, apres } => avant.as_ref().is_none_or(|f| a_sa_source(atelier, entree, f)) && relu.intacte::<Fiche>(&atelier.racine, id, avant.as_deref(), apres),
         Defaire::Element { id, avant, apres } => relu.intacte::<Element>(&atelier.racine, id, avant.as_deref(), apres),
         Defaire::Idee { id, avant, apres } => relu.intacte::<Idee>(&atelier.racine, id, avant.as_deref(), apres),
         Defaire::Question { id, avant, apres } => relu.intacte::<Question>(&atelier.racine, id, avant.as_deref(), apres),
+        Defaire::Automation { id, avant, apres } => relu.intacte::<Automation>(&atelier.racine, id, avant.as_deref(), apres),
         Defaire::Atelier { apres, avant } => relu.atelier(atelier) == Some(apres) && sans_orpheline(atelier, avant, entree),
         Defaire::Texte { video, chemin, version, apres, avant } => {
             let version = versions::fichier(video, chemin, version);

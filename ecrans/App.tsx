@@ -9,6 +9,7 @@ import { idVideo, useRoute, type Route } from './coquille/route.ts';
 import { SansBarre } from './coquille/SansBarre.tsx';
 import { useLecture } from './donnees/useLecture.ts';
 import { Accueil } from './ecrans/accueil/Accueil.tsx';
+import { Automations } from './ecrans/automations/Automations.tsx';
 import { Bibliotheque } from './ecrans/bibliotheque/Bibliotheque.tsx';
 import { rayonDe } from './ecrans/bibliotheque/rayons.ts';
 import { Calendrier } from './ecrans/calendrier/Calendrier.tsx';
@@ -35,6 +36,7 @@ function EcranDe({ route: { chemin, parametres } }: { route: Route }) {
 	}
 	if (chemin === 'calendrier') return <Calendrier parametres={parametres} />;
 	if (chemin === 'retours') return <Retours />;
+	if (chemin === 'automations') return <Automations />;
 	if (chemin === 'outils') return <BoiteAOutils />;
 	if (chemin === 'menage') return <EcranMenage />;
 	if (chemin === 'erreurs') return <Erreurs />;

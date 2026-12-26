@@ -4,6 +4,7 @@ mod annulation;
 mod atelier;
 mod attaques;
 mod auteur;
+mod automations;
 mod bibliotheque;
 mod bibliotheque_ajout;
 mod bibliotheque_arret;
@@ -35,6 +36,8 @@ mod exemple_efface;
 mod fabrique;
 mod fabriquer_couverture;
 mod fabriques;
+#[cfg(unix)]
+mod fewchat;
 #[cfg(unix)]
 mod flux;
 mod historique;

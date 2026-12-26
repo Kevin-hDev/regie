@@ -63,6 +63,19 @@ pub const QUESTION_CHOIX_CARACTERES: usize = 80;
 pub const QUESTION_OCTETS: u64 = 64 * 1024;
 /// Toutes les questions ensemble.
 pub const QUESTIONS_OCTETS: u64 = QUESTIONS_MAX as u64 * QUESTION_OCTETS;
+pub const AUTOMATIONS_MAX: usize = 500;
+pub const AUTOMATION_TEXTE_CARACTERES: usize = 2_000;
+pub const DECLENCHEURS_MAX: usize = 10;
+/// Par déclencheur.
+pub const MOTS_MAX: usize = 50;
+pub const REPONSES_MAX: usize = 20;
+pub const MESSAGES_MAX: usize = 20;
+/// Par message : Instagram en montre treize.
+pub const BOUTONS_MAX: usize = 13;
+/// Une automation pleine y tient, même écrite en caractères de quatre octets.
+pub const AUTOMATION_OCTETS: u64 = 4 * 1024 * 1024;
+/// Toutes les automations ensemble.
+pub const AUTOMATIONS_OCTETS: u64 = 64 * 1024 * 1024;
 /// Par vidéo et par réseau : un par jour pendant six mois.
 pub const RELEVES_MAX: usize = 200;
 /// Mille milliards : au-delà, un chiffre est une faute de frappe.

@@ -1,7 +1,7 @@
 //! Chaque action vers son domaine. Ce qui a changé est annoncé ensuite.
 use crate::etat::Etat;
 use crate::erreurs::refus;
-use crate::{bibliotheque, comptes, controle, couverture, demarrage, emplacement, envoi, exemple, historique, idees, lecons, legendes, medias, menage, modele_ecoute, musique, outils, paroles, questions, porte_ia, pose, recherche, retours, sorties, sources, textes, versions, videos, vues, Regie};
+use crate::{automations, bibliotheque, comptes, controle, couverture, demarrage, emplacement, envoi, exemple, fewchat, historique, idees, lecons, legendes, medias, menage, modele_ecoute, musique, outils, paroles, questions, porte_ia, pose, recherche, retours, sorties, sources, textes, versions, videos, vues, Regie};
 use regie_formats::{Action, CodeErreur, Erreur, Evenement, Fait, Reponse, Role};
 
 /// Les actions qui lisent des dossiers ou attendent un travail prennent elles-mêmes le verrou, le temps qu'il faut.
@@ -57,6 +57,10 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::OuvrirPorteIa { ouverte } => Reponse::OuvrirPorteIa(porte_ia::ouvrir(regie, ouverte)?),
         Action::ClaudeCode {} => Reponse::ClaudeCode(porte_ia::claude::voir(regie)?),
         Action::BrancherClaude { branche } => Reponse::BrancherClaude(porte_ia::claude::brancher(regie, branche)?),
+        Action::Automations {} => Reponse::Automations(fewchat::voir(regie)?),
+        Action::ConnecterFewchat { adresse, mot_de_passe } => Reponse::ConnecterFewchat(fewchat::connecter(regie, &adresse, &mot_de_passe)?),
+        Action::LireFewchat {} => Reponse::LireFewchat(fewchat::relire(regie)?),
+        Action::OublierFewchat {} => Reponse::OublierFewchat(fewchat::oublier(regie)?),
         Action::Version {} => Reponse::Version(versions::voir(regie)?),
         Action::ChercherVersions { oui } => Reponse::ChercherVersions(versions::regler(regie, oui)?),
         Action::Envoi {} => Reponse::Envoi(regie.envois.voir()),
@@ -131,6 +135,8 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::PoserQuestion { texte, video, choix } => Reponse::PoserQuestion(questions::poser(etat.atelier(donnees)?, texte, video, choix)?),
         Action::RepondreQuestion { question, reponse } => Reponse::RepondreQuestion(questions::repondre(etat.atelier(donnees)?, question, reponse)?),
         Action::RetirerQuestions { questions: q } => Reponse::RetirerQuestions(questions::retirer(etat.atelier(donnees)?, q)?),
+        Action::NoterAutomation { automation, contenu } => Reponse::NoterAutomation(automations::noter(etat.atelier(donnees)?, automation, contenu)?),
+        Action::RetirerAutomations { automations: a } => Reponse::RetirerAutomations(automations::retirer(etat.atelier(donnees)?, a)?),
         Action::RetirerIdees { idees: i } => Reponse::RetirerIdees(idees::retirer(etat.atelier(donnees)?, i)?),
         Action::Rattacher { video, idee, accroche } => Reponse::Rattacher(idees::rattacher(etat.atelier(donnees)?, &video, idee, accroche)?),
         Action::CreerVideo { titre, liste, idee, accroche, source, lieu, places } => Reponse::CreerVideo(sources::creer(etat, donnees, sources::Projet { titre, liste, idee, accroche, source, lieu, places })?),
@@ -182,6 +188,10 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         | Action::OuvrirPorteIa { .. }
         | Action::ClaudeCode {}
         | Action::BrancherClaude { .. }
+        | Action::Automations {}
+        | Action::ConnecterFewchat { .. }
+        | Action::LireFewchat {}
+        | Action::OublierFewchat {}
         | Action::Version {}
         | Action::ChercherVersions { .. } => return Err(refus(CodeErreur::Interne, "Régie n'a pas pu faire cette action. Relance-la, puis recommence.")),
     };
@@ -211,6 +221,7 @@ fn annoncer(etat: &mut Etat, reponse: &Reponse) {
         }
         Reponse::EcrireIdee(f) | Reponse::RetirerIdees(f) if f.action.is_some() => Evenement::Idees,
         Reponse::PoserQuestion(f) | Reponse::RepondreQuestion(f) | Reponse::RetirerQuestions(f) if f.action.is_some() => Evenement::Questions,
+        Reponse::NoterAutomation(f) | Reponse::RetirerAutomations(f) if f.action.is_some() => Evenement::Automations,
         Reponse::ChangerListes(f) if f.action.is_some() => Evenement::Atelier,
         Reponse::Classer(f) | Reponse::Renommer(f) | Reponse::AjouterRetour(f) | Reponse::ModifierRetour(f) | Reponse::RetirerRetour(f) | Reponse::EcrireLegende(f) if f.action.is_some() => Evenement::Videos { videos: None },
         Reponse::ModifierElement(f) | Reponse::RetirerElements(f) | Reponse::RetirerPreuve(f) | Reponse::AjouterReclamation(f) | Reponse::ReglerReclamation(f) | Reponse::RetirerReclamation(f) if f.action.is_some() => Evenement::Bibliotheque,
@@ -220,7 +231,7 @@ fn annoncer(etat: &mut Etat, reponse: &Reponse) {
         Reponse::Designer(_) | Reponse::CreerTexte(_) | Reponse::EcrireTexte(regie_formats::TexteEcrit::Ecrit { .. }) => Evenement::Videos { videos: None },
         Reponse::Annuler(a) | Reponse::Retablir(a) => {
             // Une fiche qui revient à son état d'avant peut désigner une autre idée.
-            etat.annonces.extend([Evenement::Atelier, Evenement::Idees, Evenement::Questions]);
+            etat.annonces.extend([Evenement::Atelier, Evenement::Idees, Evenement::Questions, Evenement::Automations]);
             // Seule une action hors de toute vidéo a pu toucher la bibliothèque.
             if a.video.is_none() {
                 etat.annonces.push(Evenement::Bibliotheque);

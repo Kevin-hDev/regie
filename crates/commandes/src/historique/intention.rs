@@ -164,6 +164,7 @@ pub(crate) fn terminer(atelier: &mut Atelier) -> Result<bool, Erreur> {
             atelier.elements = charger(&atelier.racine)?;
             atelier.idees = charger(&atelier.racine)?;
             atelier.questions = charger(&atelier.racine)?;
+            atelier.automations = charger(&atelier.racine)?;
             effacer(&fichier_intention(atelier)).map_err(disque)?;
             ranger_plus_tard(borner(&atelier.racine));
             Ok(true)

@@ -3,11 +3,13 @@ mod aiguillage;
 mod annonces;
 mod atelier;
 mod auteur;
+mod automations;
 mod autorisations;
 mod bibliotheque;
 mod cache;
 mod chemins;
 mod cibles;
+mod coffre;
 mod comptes;
 mod controle;
 mod couverture;
@@ -22,6 +24,7 @@ mod etapes;
 mod etat;
 mod exemple;
 mod fabriques;
+mod fewchat;
 mod fiches;
 mod fusion;
 mod guide;
@@ -29,6 +32,7 @@ mod historique;
 mod horloge;
 mod idees;
 mod questions;
+pub use coffre::{Coffre, PanneCoffre};
 mod identite;
 mod journal;
 mod lecons;
@@ -115,6 +119,7 @@ pub struct Regie {
     outils: Arc<outils::Outils>,
     menage: Arc<Menage>,
     corbeille: Option<Corbeille>,
+    coffre: Option<Box<dyn Coffre>>,
     envois: Arc<Envois>,
     reseau: Option<Arc<AdresseLocale>>,
     porte_ia: porte_ia::PorteIa,
@@ -139,7 +144,7 @@ impl Regie {
         let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces)));
         let modele = Arc::new(Modele::new(ModeleAttendu::default(), &lieux.donnees, Arc::clone(&medias), Arc::clone(&annonces)));
         let envois = Arc::new(Envois::new(Arc::clone(&annonces), Duration::from_secs(ENVOI_S)));
-        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), menage: Arc::default(), corbeille: None, envois, reseau: None, porte_ia: Default::default(), versions: Default::default() })
+        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), menage: Arc::default(), corbeille: None, coffre: None, envois, reseau: None, porte_ia: Default::default(), versions: Default::default() })
     }
 
     /// Un autre modèle que celui de Régie : minuscule, pour les essais et le banc. Aucune action ne le permet.
@@ -151,6 +156,12 @@ impl Regie {
     /// Sans elle, Régie refuse de jeter : elle n'efface jamais à la place.
     pub fn avec_corbeille(mut self, corbeille: Corbeille) -> Self {
         self.corbeille = Some(corbeille);
+        self
+    }
+
+    /// Sans lui, Régie ne se connecte pas à Fewchat : elle n'écrit jamais un mot de passe dans un fichier.
+    pub fn avec_coffre(mut self, coffre: Box<dyn Coffre>) -> Self {
+        self.coffre = Some(coffre);
         self
     }
 

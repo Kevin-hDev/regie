@@ -1,4 +1,9 @@
 //! La fenêtre : fait passer les actions, sert les médias, ouvre les dialogues. Rien d'autre.
+#[cfg(target_os = "macos")]
+mod coffre;
+#[cfg(windows)]
+#[path = "coffre_windows.rs"]
+mod coffre;
 mod commandes;
 #[cfg(target_os = "macos")]
 mod corbeille;

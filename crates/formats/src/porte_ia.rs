@@ -16,6 +16,7 @@ pub enum GuideIa {
     Sorties,
     Chiffres,
     Idees,
+    Automations,
     Actions,
 }
 
@@ -41,6 +42,8 @@ pub enum DemandeIa {
     LireParoles { video: Id },
     LireErreurs {},
     LireIdees {},
+    /// Les réponses automatiques en message privé, et si Régie lit Fewchat elle-même.
+    LireAutomations {},
     LireChiffres {},
     Chercher { texte: String },
 
@@ -70,7 +73,7 @@ impl DemandeIa {
     pub fn est_une_ecriture(&self) -> bool {
         match self {
             Self::LireVideos { .. } | Self::LireVideo { .. } | Self::LireDossier { .. } | Self::LireRetours { .. } | Self::LireTexte { .. } | Self::LireParoles { .. } => false,
-            Self::Guide { .. } | Self::AFaire {} | Self::LireErreurs {} | Self::LireIdees {} | Self::LireChiffres {} | Self::Chercher { .. } => false,
+            Self::Guide { .. } | Self::AFaire {} | Self::LireErreurs {} | Self::LireIdees {} | Self::LireAutomations {} | Self::LireChiffres {} | Self::Chercher { .. } => false,
             Self::PoserQuestion { .. } | Self::CreerVideo { .. } | Self::ChangerEtape { .. } => true,
             Self::RepondreRetour { .. } | Self::NoterIdee { .. } | Self::EcrireScript { .. } => true,
             Self::EcrireLegende { .. } | Self::NoterChiffres { .. } | Self::MontrerVersion { .. } | Self::Agir { .. } => true,

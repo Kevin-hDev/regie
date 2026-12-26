@@ -1,4 +1,4 @@
-//! Les dix lectures : ce qu'elles disent, et ce qu'elles taisent.
+//! Les lectures : ce qu'elles disent, et ce qu'elles taisent.
 use super::*;
 use crate::reperes::repere;
 use regie_formats::bornes::{IA_LIGNE_OCTETS, IA_RETOURS_MAX, IA_VIDEOS_PAGE};
@@ -19,6 +19,7 @@ fn charge() -> (Porte, Id) {
     banc.ok(json!({ "type": "noter_chiffres", "video": id, "reseau": "tiktok", "releve": null, "le": "2026-01-06T17:00:00Z", "chiffres": { "vues": 10 } }));
     banc.ok(json!({ "type": "ecrire_idee", "idee": null, "note": { "genre": "idee", "phrase": "Le lac en hiver", "notes": "", "etiquettes": [], "lien": "" } }));
     banc.ok(json!({ "type": "ecrire_lecon", "lecon": null, "consigne": { "phrase": "Pas de lac flou", "verification": { "type": "a_regarder" } } }));
+    banc.ok(json!({ "type": "noter_automation", "automation": null, "contenu": { "nom": "La carte du lac", "outil": "ManyChat", "etat": "en_service", "declencheurs": [{ "genre": "commentaire", "mots": ["guide"] }] } }));
     let dit = Phrase { id: nouvel_id(), debut_s: 0.0, fin_s: 1.0, mots: vec![MotDit { debut_s: 0.0, fin_s: 1.0, texte: "Bonjour.".into() }], corrigee: false };
     let repere = repere(&banc.chemin("videos/v0/film.mp4")).unwrap();
     let paroles = Paroles { version: VERSION_PAROLES, revision: 1, video: id.clone(), repere, langue: None, modele: "essai".into(), ecoutees_le: maintenant(), phrases: vec![dit] };
@@ -39,6 +40,7 @@ fn aucune_autre_lecture_ne_rend_d_adresse_de_media_ni_de_dossier_de_l_ordinateur
         (json!({ "type": "lire_paroles", "video": id }), "Bonjour."),
         (json!({ "type": "lire_erreurs" }), "Pas de lac flou"),
         (json!({ "type": "lire_idees" }), "Le lac en hiver"),
+        (json!({ "type": "lire_automations" }), "La carte du lac"),
         (json!({ "type": "lire_chiffres" }), "2026-01-06T17:00:00Z"),
         (json!({ "type": "chercher", "texte": "lac" }), "Le lac en hiver"),
     ];

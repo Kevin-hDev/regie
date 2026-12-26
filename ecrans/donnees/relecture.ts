@@ -52,7 +52,7 @@ export function relire(client: QueryClient, evenement: Evenement): void {
 			for (const id of evenement.videos) invalider('video', id);
 			return;
 		case 'atelier':
-			for (const cle of ['demarrage', 'videos', 'video', 'historique', 'rechercher', 'lecons', 'idees', 'questions', 'chiffres', ...BIBLIOTHEQUE]) invalider(cle);
+			for (const cle of ['demarrage', 'videos', 'video', 'historique', 'rechercher', 'lecons', 'idees', 'questions', 'chiffres', 'automations', ...BIBLIOTHEQUE]) invalider(cle);
 			return;
 		case 'bibliotheque':
 			// La vidéo ouverte montre les titres, les crédits et les alertes de ses morceaux ; la recherche trouve les éléments.
@@ -61,6 +61,9 @@ export function relire(client: QueryClient, evenement: Evenement): void {
 		case 'idees':
 			// Une idée se cherche, et ses changements s'annulent.
 			for (const cle of ['idees', 'historique', 'rechercher']) invalider(cle);
+			return;
+		case 'automations':
+			for (const cle of ['automations', 'historique']) invalider(cle);
 			return;
 		case 'questions':
 			for (const cle of ['questions', 'historique']) invalider(cle);

@@ -1,6 +1,6 @@
 ---
 name: regie
-description: À utiliser dès qu'il s'agit des vidéos de l'utilisateur, de l'idée à la mise en ligne (rangement, scripts, retours, légendes, couvertures, dates de sortie, chiffres, idées), et quand tu travailles seul sur sa production ou qu'une tâche programmée te réveille. Régie est l'appli où tout cela est noté.
+description: À utiliser dès qu'il s'agit des vidéos de l'utilisateur, de l'idée à la mise en ligne (rangement, scripts, retours, légendes, couvertures, dates de sortie, chiffres, idées, réponses automatiques en message privé), et quand tu travailles seul sur sa production ou qu'une tâche programmée te réveille. Régie est l'appli où tout cela est noté.
 ---
 
 # Régie
@@ -26,6 +26,7 @@ Régie ne fabrique pas les vidéos et ne les met pas en ligne. Les images, les v
 | Une date à poser, une sortie à confirmer, un lien à noter | `sorties` |
 | Des vues à relever, un bilan à faire | `chiffres` |
 | Une idée ou une accroche à noter, une vidéo à créer | `idees` |
+| Les réponses automatiques en message privé (Fewchat, ManyChat…) à noter ou à vérifier | `automations` |
 | La forme exacte d'une action qu'aucun guide ne montre | `actions` |
 
 ## Décider seul, ou demander

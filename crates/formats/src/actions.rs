@@ -1,4 +1,4 @@
-use crate::{ChampElement, Chiffres, ChoixMusique, Cible, Compte, Consigne, Decoupe, DepartCouverture, EtatRetour, Etape, FormatSousTitres, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Outil, Passage, Piste, Point, Rayon, Reseau, Reste, Role, Sujet, Verdict};
+use crate::{ChampElement, Chiffres, ChoixMusique, Cible, Compte, Consigne, ContenuAutomation, Decoupe, DepartCouverture, EtatRetour, Etape, FormatSousTitres, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Outil, Passage, Piste, Point, Rayon, Reseau, Reste, Role, Secret, Sujet, Verdict};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use ts_rs::TS;
@@ -168,6 +168,18 @@ pub enum Action {
     },
     RepondreQuestion { question: Id, reponse: String },
     RetirerQuestions { questions: Vec<Id> },
+
+    // Les automations : montrées, jamais créées, changées ni coupées dans leur outil
+    Automations {},
+    /// `automation` null : une nouvelle, ou celle du même outil, du même compte et du même nom.
+    NoterAutomation { automation: Option<Id>, contenu: ContenuAutomation },
+    /// Les retire de Régie seulement.
+    RetirerAutomations { automations: Vec<Id> },
+    /// Lit Fewchat, puis garde l'adresse, et le mot de passe dans le trousseau de l'ordinateur.
+    ConnecterFewchat { adresse: String, mot_de_passe: Secret },
+    /// Quelques secondes : une page par automation.
+    LireFewchat {},
+    OublierFewchat {},
 
     /// D'où vient cette vidéo ; null : de nulle part.
     Rattacher { video: Id, idee: Option<Id>, accroche: Option<Id> },

@@ -61,6 +61,7 @@ fn aiguiller(regie: &Regie, demande: DemandeIa) -> Result<Value, Erreur> {
         DemandeIa::LireParoles { video } => return lectures::paroles(regie, video),
         DemandeIa::LireErreurs {} => return lectures::erreurs(regie),
         DemandeIa::LireIdees {} => return lectures::idees(regie),
+        DemandeIa::LireAutomations {} => return lectures::automations(regie),
         DemandeIa::LireChiffres {} => return lectures::chiffres(regie),
         DemandeIa::Chercher { texte } => return lectures::chercher(regie, texte),
         DemandeIa::CreerVideo { titre, idee } => ecritures::creer(regie, titre, idee),
