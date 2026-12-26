@@ -10,7 +10,7 @@ use regie_formats::{ActionPassee, Role};
 /// Une légende, puis le script : deux récritures ne se suivent pas dans la même minute. Sans passer par la porte, qui en laisse
 /// soixante par heure.
 fn recrire(porte: &Porte, id: &Id, rangs: std::ops::RangeInclusive<usize>) {
-    let _ia = au_nom_de_l_ia();
+    let _ia = au_nom_de_l_ia(None);
     for i in rangs {
         porte.ok(json!({ "type": "ecrire_legende", "video": id, "reseau": "tiktok", "texte": format!("légende {i}") }));
         taper(porte, id, &format!("ia {i}"));
@@ -88,7 +88,7 @@ fn coupee_en_fondant_deux_recritures_tout_s_annule_encore() {
         let empreinte = empreinte(script(&porte).as_bytes());
         coupure::apres(Some(pas));
         let rendu = {
-            let _ia = au_nom_de_l_ia();
+            let _ia = au_nom_de_l_ia(None);
             porte.agir(json!({ "type": "ecrire_texte", "video": id, "chemin": "v0/script.txt", "contenu": "ia 11", "empreinte": empreinte }))
         };
         coupure::apres(None);
@@ -154,26 +154,4 @@ fn son_premier_script_annule_reste_a_ecrire() {
     assert!(porte.fiche(&id).pieces.contains_key(&Role::Script));
     assert_ne!(ecrit, avant);
     assert_eq!(manques(), avant);
-}
-
-/// L'écran le promet : « Elle ne peut pas supprimer quoi que ce soit. »
-#[test]
-fn elle_ne_vide_ni_texte_ni_reponse() {
-    let (porte, id, retour) = pret();
-    porte.lire(legende(&id, "une légende"));
-    porte.lire(json!({ "type": "repondre_retour", "video": id, "retour": retour, "reponse": "Accéléré", "fait": false }));
-    let avant = porte.fiche(&id);
-    for vide in ["", " \n\t"] {
-        let demandes = [
-            legende(&id, vide),
-            ecrire(&porte, &id, "v0/script.txt", vide),
-            json!({ "type": "repondre_retour", "video": id, "retour": retour, "reponse": vide, "fait": true }),
-            json!({ "type": "ecrire_script", "video": id, "contenu": vide }),
-        ];
-        for demande in demandes {
-            let refus = porte.refus(demande.clone());
-            assert!(refus.contains("vide"), "{demande} : {refus}");
-        }
-    }
-    assert_eq!((porte.fiche(&id), script(&porte).as_str()), (avant, "avant"));
 }

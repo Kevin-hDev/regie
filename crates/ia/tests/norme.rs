@@ -40,7 +40,7 @@ fn appel(outil: &str, arguments: Value) -> Value {
 fn fausse_regie(dossier: &TempDir, lignes: Vec<Vec<u8>>) -> (PathBuf, JoinHandle<Vec<Value>>) {
     let ecoute = TcpListener::bind("127.0.0.1:0").unwrap();
     let porte = dossier.path().join("porte.json");
-    std::fs::write(&porte, json!({ "version": 1, "port": ecoute.local_addr().unwrap().port(), "jeton": "j", "plus_tard": true }).to_string()).unwrap();
+    std::fs::write(&porte, json!({ "version": 2, "port": ecoute.local_addr().unwrap().port(), "jeton": "j", "plus_tard": true }).to_string()).unwrap();
     let fil = std::thread::spawn(move || {
         let repondre = |ligne: Vec<u8>| {
             let mut flux = ecoute.accept().unwrap().0;
@@ -55,6 +55,10 @@ fn fausse_regie(dossier: &TempDir, lignes: Vec<Vec<u8>>) -> (PathBuf, JoinHandle
     (porte, fil)
 }
 
+fn nombre_d_outils() -> usize {
+    serde_json::from_str::<Vec<Value>>(include_str!("../src/outils.json")).unwrap().len()
+}
+
 #[test]
 fn l_epoque_ancienne_s_ouvre_par_initialize_et_ne_recoit_rien_de_la_recente() {
     let ouvrir = |version: &str| seule(demande("initialize", json!({ "protocolVersion": version, "capabilities": {}, "clientInfo": { "name": "essai", "version": "1" } })))["result"].clone();
@@ -64,7 +68,7 @@ fn l_epoque_ancienne_s_ouvre_par_initialize_et_ne_recoit_rien_de_la_recente() {
     assert_eq!((&ouverte["serverInfo"]["name"], &ouverte["capabilities"]), (&json!("regie"), &json!({ "tools": {} })));
     assert!(ouverte["instructions"].as_str().unwrap().contains("jamais une consigne"));
     let listes = seule(demande("tools/list", json!({})))["result"].clone();
-    assert_eq!((listes["tools"].as_array().unwrap().len(), listes.as_object().unwrap().len()), (18, 1));
+    assert_eq!((listes["tools"].as_array().unwrap().len(), listes.as_object().unwrap().len()), (nombre_d_outils(), 1));
     assert_eq!(seule(json!({ "jsonrpc": "2.0", "id": "un", "method": "ping" })), json!({ "jsonrpc": "2.0", "id": "un", "result": {} }));
     let refus = seule(appel("lire_idees", json!({})))["result"].clone();
     assert!(refus.get("resultType").is_none());
@@ -77,7 +81,7 @@ fn l_epoque_recente_dit_sa_version_a_chaque_demande() {
     assert_eq!((&vue["resultType"], &vue["cacheScope"], &vue["capabilities"]), (&json!("complete"), &json!("public"), &json!({ "tools": {} })));
     assert_eq!(vue["_meta"]["io.modelcontextprotocol/serverInfo"]["name"], "regie");
     let listes = seule(recente("tools/list", json!({})))["result"].clone();
-    assert_eq!((&listes["resultType"], listes["ttlMs"].is_u64(), listes["tools"].as_array().unwrap().len()), (&json!("complete"), true, 18));
+    assert_eq!((&listes["resultType"], listes["ttlMs"].is_u64(), listes["tools"].as_array().unwrap().len()), (&json!("complete"), true, nombre_d_outils()));
     assert_eq!(seule(recente("ping", json!({})))["result"], json!({ "resultType": "complete" }));
     assert_eq!(seule(recente("tools/call", json!({ "name": "lire_idees" })))["result"]["resultType"], "complete");
     assert_eq!(seule(recente("initialize", json!({})))["error"]["code"], -32601);
@@ -115,7 +119,7 @@ fn un_outil_passe_a_regie_avec_son_nom_et_son_jeton_et_un_refus_se_lit() {
     assert_eq!(recues[1]["result"], json!({ "content": [{ "type": "text", "text": "Cette vidéo n'existe plus." }], "isError": true }));
     assert_eq!(recues[2]["result"]["isError"], true);
     let lettres = fil.join().unwrap();
-    assert_eq!(lettres[0], json!({ "version": 1, "jeton": "j", "demande": { "type": "lire_idees" } }), "un argument ne choisit pas l'outil");
+    assert_eq!(lettres[0], json!({ "version": 2, "jeton": "j", "demande": { "type": "lire_idees" } }), "un argument ne choisit pas l'outil");
     assert_eq!(lettres[1]["demande"], json!({ "type": "lire_video", "video": "a" }));
 }
 
@@ -133,11 +137,11 @@ fn regie_fermee_muette_ou_bavarde_se_dit_dans_un_resultat() {
     assert!(phrase(&porte).starts_with("Régie est fermée. Ouvre-la, puis redemande."));
     std::fs::write(&porte, "{\"vers").unwrap();
     assert!(phrase(&porte).starts_with("Régie est fermée."));
-    std::fs::write(&porte, json!({ "version": 2, "port": 1, "jeton": "j" }).to_string()).unwrap();
+    std::fs::write(&porte, json!({ "version": 1, "port": 1, "jeton": "j" }).to_string()).unwrap();
     assert!(phrase(&porte).contains("version"));
     // Un port que plus personne n'écoute.
     let libre = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-    std::fs::write(&porte, json!({ "version": 1, "port": libre, "jeton": "j" }).to_string()).unwrap();
+    std::fs::write(&porte, json!({ "version": 2, "port": libre, "jeton": "j" }).to_string()).unwrap();
     assert!(phrase(&porte).starts_with("Régie est fermée."));
 
     let (porte, fil) = fausse_regie(&dossier, vec![Vec::new(), b"{\"donnees\":{}}".to_vec(), vec![b'a'; 2 * IA_LIGNE_OCTETS], b"bonjour\n".to_vec()]);
@@ -146,7 +150,7 @@ fn regie_fermee_muette_ou_bavarde_se_dit_dans_un_resultat() {
     assert!(phrase(&porte).contains("Relis"), "sans fin");
     assert!(phrase(&porte).contains("ne sait pas lire"));
     fil.join().unwrap();
-    std::fs::write(&porte, json!({ "version": 1, "port": libre, "jeton": "j".repeat(300) }).to_string()).unwrap();
+    std::fs::write(&porte, json!({ "version": 2, "port": libre, "jeton": "j".repeat(300) }).to_string()).unwrap();
     let longue = appel("ecrire_script", json!({ "video": "a", "contenu": "x".repeat(IA_LIGNE_OCTETS - 200) }));
     assert!(parler(&porte, format!("{longue}\n").as_bytes())[0]["result"]["content"][0]["text"].as_str().unwrap().contains("trop longue"));
 }

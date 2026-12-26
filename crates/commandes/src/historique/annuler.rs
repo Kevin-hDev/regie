@@ -1,0 +1,112 @@
+//! Annuler et rétablir : une action, ou toutes celles d'un lot d'un seul geste.
+use super::basculer::basculer;
+use super::dossiers::{annulee, lieux, tete, Lieu};
+use super::liste::{en_une_ligne, entree, entrees, passee};
+use super::Entree;
+use crate::atelier::Atelier;
+use crate::auteur::Lot;
+use crate::erreurs::refus;
+use crate::etat::Sources;
+use regie_formats::bornes::HISTORIQUE_OCTETS;
+use regie_formats::{ActionPassee, CodeErreur, Erreur, Id};
+
+const RIEN_A_ANNULER: &str = "Il n'y a plus rien à annuler.";
+const RIEN_A_RETABLIR: &str = "Il n'y a plus rien à rétablir.";
+
+fn introuvable(phrase: &str) -> Erreur {
+    refus(CodeErreur::Introuvable, phrase)
+}
+
+/// L'action de ce nom, ou `None` : ce nom est peut-être celui d'un lot.
+fn designee(atelier: &Atelier, action: &Id) -> Result<Option<(Lieu, Entree)>, Erreur> {
+    let lieu = lieux(&atelier.racine, None)?.into_iter().find(|lieu| lieu.id == *action);
+    Ok(lieu.and_then(|lieu| entree(&atelier.racine, &lieu).map(|e| (lieu, e))))
+}
+
+/// `None` : la plus récente qui ne soit pas déjà annulée, avec tout son lot. `action` est le nom d'une action, ou d'un lot.
+pub(crate) fn annuler(atelier: &mut Atelier, sources: &Sources, action: Option<Id>) -> Result<ActionPassee, Erreur> {
+    let (lieu, entree) = match action {
+        Some(action) => match designee(atelier, &action)? {
+            Some(trouvee) => trouvee,
+            None => return basculer_le_lot(atelier, sources, &action, false),
+        },
+        None => {
+            let faites = lieux(&atelier.racine, None)?.into_iter().filter(|lieu| annulee(&atelier.racine, lieu).is_none());
+            let derniere = entrees(&atelier.racine, faites, HISTORIQUE_OCTETS).find(|(_, e)| e.annulee.is_none());
+            let (lieu, entree) = derniere.ok_or_else(|| introuvable(RIEN_A_ANNULER))?;
+            if let Some(lot) = &entree.lot {
+                return basculer_le_lot(atelier, sources, &lot.id, false);
+            }
+            (lieu, entree)
+        }
+    };
+    if entree.annulee.is_some() {
+        return Err(introuvable("Cette action est déjà annulée."));
+    }
+    basculer(atelier, sources, lieu, entree)
+}
+
+/// `None` : la dernière annulée, avec tout son lot.
+pub(crate) fn retablir(atelier: &mut Atelier, sources: &Sources, action: Option<Id>) -> Result<ActionPassee, Erreur> {
+    let rien = || introuvable(RIEN_A_RETABLIR);
+    let (lieu, entree) = match action {
+        Some(action) => match designee(atelier, &action)? {
+            Some(trouvee) => trouvee,
+            None => return basculer_le_lot(atelier, sources, &action, true),
+        },
+        None => {
+            let annulees = lieux(&atelier.racine, None)?.into_iter().filter_map(|lieu| Some((annulee(&atelier.racine, &lieu)?, lieu)));
+            let (_, lieu) = annulees.max_by(|a, b| a.0.cmp(&b.0)).ok_or_else(rien)?;
+            let entree = entree(&atelier.racine, &lieu).ok_or_else(rien)?;
+            if let Some(lot) = &entree.lot {
+                return basculer_le_lot(atelier, sources, &lot.id, true);
+            }
+            (lieu, entree)
+        }
+    };
+    if entree.annulee.is_none() {
+        return Err(introuvable("Cette action n'est pas annulée : il n'y a rien à rétablir."));
+    }
+    basculer(atelier, sources, lieu, entree)
+}
+
+/// Les actions d'un lot, sans ce qu'elles défont ; la plus récente d'abord.
+fn du_lot(atelier: &Atelier, lot: &Id) -> Result<Vec<(Lieu, Entree)>, Erreur> {
+    let siennes = lieux(&atelier.racine, None)?.into_iter().filter_map(|lieu| tete(&atelier.racine, &lieu).map(|tete| (lieu, tete)));
+    Ok(siennes.filter(|(_, tete)| tete.lot.as_ref().is_some_and(|l| l.id == *lot)).collect())
+}
+
+/// Ce lot, sur une ligne : de quoi l'annoncer. `None` : rien de ce qu'il a fait ne s'annule.
+pub(crate) fn lot_en_une_ligne(atelier: &Atelier, lot: &Lot) -> Result<Option<ActionPassee>, Erreur> {
+    let actions: Vec<ActionPassee> = du_lot(atelier, &lot.id)?.iter().map(|(_, tete)| passee(tete, true)).collect();
+    Ok(en_une_ligne(lot, &actions))
+}
+
+/// Une action après l'autre, chacune entière. Celles qui ont changé depuis restent comme elles sont, et n'empêchent pas les autres.
+/// Coupé au milieu, le reste du lot se bascule encore.
+fn basculer_le_lot(atelier: &mut Atelier, sources: &Sources, lot: &Id, annulees: bool) -> Result<ActionPassee, Erreur> {
+    let mut visees: Vec<(Lieu, Entree)> = du_lot(atelier, lot)?.into_iter().filter(|(_, tete)| tete.annulee.is_some() == annulees).collect();
+    // Rétablir remonte le temps dans l'autre sens : la dernière annulée d'abord. Sinon, elles gardent l'ordre de l'historique.
+    visees.sort_by(|a, b| b.1.annulee.cmp(&a.1.annulee));
+    let nom = visees.first().and_then(|(_, tete)| tete.lot.clone()).ok_or_else(|| introuvable("Cette action n'est plus dans l'historique."))?;
+    let (total, mut faites, mut echec) = (visees.len(), Vec::new(), None);
+    for (lieu, _) in visees {
+        let Some(entree) = entree(&atelier.racine, &lieu) else { continue };
+        match basculer(atelier, sources, lieu, entree) {
+            Ok(faite) => faites.push(faite),
+            Err(refusee) if matches!(refusee.code, CodeErreur::ChangeAilleurs | CodeErreur::DemandeInvalide | CodeErreur::Introuvable) => echec = Some(refusee),
+            // Le disque a lâché : les suivantes échoueraient aussi.
+            Err(panne) => {
+                echec = Some(panne);
+                break;
+            }
+        }
+    }
+    let Some(mut ligne) = en_une_ligne(&nom, &faites) else {
+        return Err(echec.unwrap_or_else(|| introuvable(if annulees { RIEN_A_RETABLIR } else { RIEN_A_ANNULER })));
+    };
+    if faites.len() < total {
+        ligne.quoi = format!("{} ({} actions sur {total}, le reste a changé depuis)", nom.nom, faites.len());
+    }
+    Ok(ligne)
+}

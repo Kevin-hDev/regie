@@ -8,7 +8,7 @@ use crate::reconnaitre::compose;
 use crate::videos::est_un_dossier;
 use crate::Regie;
 use regie_formats::bornes::{IA_LIGNE_OCTETS, IA_RETOURS_MAX, IA_VIDEOS_PAGE};
-use regie_formats::{Action, CodeErreur, Erreur, Etape, EtatRetour, Exigence, Fiche, FichierVu, Id, ListeEtapes, Manquant, Reponse, Retour, Role};
+use regie_formats::{Action, CodeErreur, Erreur, Etape, EtatRetour, Exigence, Fiche, FichierVu, Id, ListeEtapes, Manquant, Reponse, Retour, Role, Source};
 use serde_json::{json, Value};
 use std::io::ErrorKind;
 
@@ -27,14 +27,31 @@ fn listes(regie: &Regie) -> Result<Vec<ListeEtapes>, Erreur> {
     Ok(regie.etat()?.atelier(&regie.lieux.donnees)?.fiche.listes.clone())
 }
 
+fn sources(regie: &Regie) -> Result<Vec<Source>, Erreur> {
+    Ok(regie.etat()?.atelier(&regie.lieux.donnees)?.fiche.sources.clone())
+}
+
 /// Les mots de `ecrans/textes/videos.ts` : l'utilisateur et son IA parlent des mêmes étapes.
-fn nom_d_etape<'a>(etape: &Etape, listes: &'a [ListeEtapes]) -> &'a str {
+pub(super) fn nom_d_etape<'a>(etape: &Etape, listes: &'a [ListeEtapes]) -> &'a str {
     match etape {
         Etape::ATrier => A_TRIER,
         Etape::Publiee => EN_LIGNE,
         Etape::Abandonnee => ABANDONNEE,
         Etape::EnCours { .. } => place(etape, listes).map_or("En cours", |(liste, rang)| &liste.etapes[rang].nom),
     }
+}
+
+/// L'inverse de `nom_d_etape`. `d_abord` : la liste où chercher en premier.
+pub(super) fn etape_nommee(listes: &[ListeEtapes], d_abord: Option<&Id>, nom: &str) -> Option<Etape> {
+    let mut listes: Vec<&ListeEtapes> = listes.iter().collect();
+    listes.sort_by_key(|l| Some(&l.id) != d_abord);
+    let nommee = |l: &&ListeEtapes| l.etapes.iter().find(|e| e.nom == nom).map(|e| Etape::EnCours { liste: l.id.clone(), etape: e.id.clone() });
+    listes.iter().find_map(nommee).or(match nom {
+        A_TRIER => Some(Etape::ATrier),
+        EN_LIGNE => Some(Etape::Publiee),
+        ABANDONNEE => Some(Etape::Abandonnee),
+        _ => None,
+    })
 }
 
 /// Même origine que les étapes.
@@ -69,9 +86,11 @@ pub(super) fn videos(regie: &Regie, etape: Option<String>, page: Option<u32>) ->
     let page = page.unwrap_or(1).max(1);
     let pages = vues.len().div_ceil(IA_VIDEOS_PAGE).max(1);
     let montrees = vues.iter().skip((page as usize - 1).saturating_mul(IA_VIDEOS_PAGE)).take(IA_VIDEOS_PAGE);
+    let sources = sources(regie)?;
+    let source = |id: &Id| sources.iter().find(|s| s.id == *id).map(|s| s.nom.as_str());
     let montrees = montrees.map(|v| {
         let sorties: Vec<Value> = v.sorties.iter().map(|s| json!({ "reseau": s.reseau, "prevue_le": s.prevue_le, "sortie_le": s.sortie_le })).collect();
-        json!({ "video": v.id, "titre": v.titre, "etape": nom_d_etape(&v.etape, &listes), "manques": manques(&v.manque), "retours_ouverts": v.retours_ouverts, "sorties": sorties })
+        json!({ "video": v.id, "titre": v.titre, "source": source(&v.source), "dossier": v.dossier, "etape": nom_d_etape(&v.etape, &listes), "manques": manques(&v.manque), "retours_ouverts": v.retours_ouverts, "sorties": sorties })
     });
     Ok(json!({ "page": page, "pages": pages, "etapes": etapes, "videos": montrees.collect::<Vec<_>>() }))
 }
@@ -101,7 +120,7 @@ pub(super) fn dossier(regie: &Regie, video: Id) -> Result<Value, Erreur> {
     let fiche = atelier.video(&video)?.clone();
     if !atelier.fiche.sources.iter().any(|s| s.id == fiche.source && est_un_dossier(&fiche, s)) {
         // Le dossier autour est à toutes les vidéos : un film de plus y en serait une nouvelle.
-        return Err(refus(CodeErreur::DemandeInvalide, "Cette vidéo est un seul fichier, sans dossier à elle. Demande à l'utilisateur où ranger ce que tu fabriques."));
+        return Err(refus(CodeErreur::DemandeInvalide, "Cette vidéo est un seul fichier, sans dossier à elle. Range ailleurs ce que tu fabriques, ou crée une vidéo avec creer_video."));
     }
     let dossier = etat.sources().fichier(&fiche, &fiche.dossier)?;
     let places: Vec<&str> = D_UNE_VIDEO.into_iter().filter(|nom| morceau(&dossier, nom, Sorte::Dossier).is_ok_and(|p| p.is_dir())).collect();

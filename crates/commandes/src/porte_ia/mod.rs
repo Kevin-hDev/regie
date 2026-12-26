@@ -4,7 +4,7 @@ mod demandes;
 mod ecoute;
 mod ecritures;
 mod lectures;
-mod rythme;
+mod lots;
 
 use crate::ecriture::{ecrire_secret, effacer};
 use crate::erreurs::disque;
@@ -16,7 +16,6 @@ use crate::reperes::empreinte;
 use crate::{Regie, FERMETURE_MAX};
 use ecoute::Ecoute;
 use regie_formats::{AdressePorte, Branchement, Erreur, Evenement, PorteIaVue, ReglagesOrdinateur, VERSION_PORTE_IA};
-use rythme::Rythme;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 use std::time::Instant;
@@ -39,8 +38,6 @@ pub(crate) struct PorteIa {
     /// Pris avant `etat`, jamais après. Le fil de l'écoute ne le prend pas : fermer la porte l'attend.
     place: Mutex<Place>,
     derniere_le: Mutex<Option<String>>,
-    /// Ici et non dans l'écoute : fermer puis rouvrir la porte ne rend pas soixante écritures.
-    rythme: Mutex<Rythme>,
 }
 
 fn prendre<T>(verrou: &Mutex<T>) -> MutexGuard<'_, T> {

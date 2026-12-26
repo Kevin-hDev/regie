@@ -1,8 +1,8 @@
-//! Annuler et rétablir : le même geste, qui rend l'état d'avant et garde à sa place celui qu'il vient de défaire.
+//! Basculer une action, faite ou annulée : le même geste, qui rend l'état d'avant et garde à sa place celui qu'il vient de défaire.
 use super::appliquer::{appliquer, Inscription};
 use super::dehors::Dehors;
-use super::dossiers::{annulee, lieux, Lieu};
-use super::liste::{entree, entrees, passee};
+use super::dossiers::Lieu;
+use super::liste::passee;
 use super::verifier::{annulable, encore_vide, intact, place_libre, Relu};
 use super::{Changement, Defaire, Entree};
 use crate::atelier::{lire_fiche_atelier, Atelier};
@@ -16,52 +16,10 @@ use crate::paroles::Geste;
 use crate::reperes::{empreinte, repere};
 use crate::sources::dans_le_nuage;
 use crate::textes::versions;
-use regie_formats::bornes::{HISTORIQUE_OCTETS, TEXTE_OCTETS};
+use regie_formats::bornes::TEXTE_OCTETS;
 use regie_formats::{ActionPassee, CodeErreur, Erreur, Fiche, Id, Piece, VERSION_ATELIER};
 
 const CHOISIE: &str = "Tu as choisi cette couverture depuis. Annule d'abord ce choix, puis recommence.";
-
-fn introuvable(phrase: &str) -> Erreur {
-    refus(CodeErreur::Introuvable, phrase)
-}
-
-fn designee(atelier: &Atelier, action: &Id) -> Result<(Lieu, Entree), Erreur> {
-    let lieu = lieux(&atelier.racine, None)?.into_iter().find(|lieu| lieu.id == *action);
-    lieu.and_then(|lieu| entree(&atelier.racine, &lieu).map(|e| (lieu, e))).ok_or_else(|| introuvable("Cette action n'est plus dans l'historique."))
-}
-
-/// `None` : la plus récente qui ne soit pas déjà annulée.
-pub(crate) fn annuler(atelier: &mut Atelier, sources: &Sources, action: Option<Id>) -> Result<ActionPassee, Erreur> {
-    let (lieu, entree) = match action {
-        Some(action) => designee(atelier, &action)?,
-        None => {
-            let faites = lieux(&atelier.racine, None)?.into_iter().filter(|lieu| annulee(&atelier.racine, lieu).is_none());
-            let derniere = entrees(&atelier.racine, faites, HISTORIQUE_OCTETS).find(|(_, e)| e.annulee.is_none());
-            derniere.ok_or_else(|| introuvable("Il n'y a plus rien à annuler."))?
-        }
-    };
-    if entree.annulee.is_some() {
-        return Err(introuvable("Cette action est déjà annulée."));
-    }
-    basculer(atelier, sources, lieu, entree)
-}
-
-/// `None` : la dernière annulée.
-pub(crate) fn retablir(atelier: &mut Atelier, sources: &Sources, action: Option<Id>) -> Result<ActionPassee, Erreur> {
-    let rien = || introuvable("Il n'y a plus rien à rétablir.");
-    let (lieu, entree) = match action {
-        Some(action) => designee(atelier, &action)?,
-        None => {
-            let annulees = lieux(&atelier.racine, None)?.into_iter().filter_map(|lieu| Some((annulee(&atelier.racine, &lieu)?, lieu)));
-            let (_, lieu) = annulees.max_by(|a, b| a.0.cmp(&b.0)).ok_or_else(rien)?;
-            entree(&atelier.racine, &lieu).map(|e| (lieu, e)).ok_or_else(rien)?
-        }
-    };
-    if entree.annulee.is_none() {
-        return Err(introuvable("Cette action n'est pas annulée : il n'y a rien à rétablir."));
-    }
-    basculer(atelier, sources, lieu, entree)
-}
 
 /// Ce qu'il faut ranger une fois l'action basculée : la version rendue est redevenue le fichier lui-même.
 enum Rendue {

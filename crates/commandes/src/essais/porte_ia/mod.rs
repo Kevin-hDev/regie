@@ -5,6 +5,7 @@ mod dossier;
 mod ecritures;
 mod interrupteur;
 mod lectures;
+mod lots;
 mod reprises;
 
 use super::*;

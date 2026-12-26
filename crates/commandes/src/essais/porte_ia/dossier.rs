@@ -112,20 +112,20 @@ fn une_video_d_un_seul_fichier_n_a_pas_de_dossier() {
 }
 
 #[test]
-fn une_ia_change_l_etape_de_fabrication_et_pas_celles_de_l_utilisateur() {
+fn une_ia_classe_plusieurs_videos_a_n_importe_quelle_etape() {
     let porte = vide();
-    let video = creer(&porte, "Le pain");
-    let aller = |etape: &str| json!({ "type": "changer_etape", "video": video, "etape": etape });
-    let nom = || porte.lire(json!({ "type": "lire_video", "video": video }))["etape"].clone();
-    porte.lire(aller("Finition"));
-    assert_eq!(nom(), "Finition");
-    assert_eq!(porte.lire(aller("Finition")), json!({ "fait": false }));
-    for refusee in ["En ligne", "Abandonnée", "À trier", "Nulle part", ""] {
-        assert!(porte.refus(aller(refusee)).contains("restent à l'utilisateur"), "{refusee}");
+    let videos = [creer(&porte, "Le pain"), creer(&porte, "Le sel")];
+    let aller = |etape: &str| json!({ "type": "changer_etape", "videos": videos, "etape": etape });
+    for etape in ["Finition", "En ligne", "Abandonnée", "À trier"] {
+        porte.lire(aller(etape));
+        for video in &videos {
+            assert_eq!(porte.lire(json!({ "type": "lire_video", "video": video }))["etape"], etape);
+        }
+        assert_eq!(porte.lire(aller(etape)), json!({ "fait": false }));
     }
-    porte.ok(json!({ "type": "classer", "videos": [video], "etape": { "type": "publiee" } }));
-    assert!(porte.refus(aller("Finition")).contains("que dans Régie"));
-    assert_eq!(porte.fiche(&video).etape, Etape::Publiee);
+    for inconnue in ["Nulle part", ""] {
+        assert!(porte.refus(aller(inconnue)).contains("Aucune étape"), "{inconnue}");
+    }
 }
 
 #[test]
@@ -137,7 +137,7 @@ fn deux_etapes_du_meme_nom_celle_de_sa_liste_passe_d_abord() {
     banc.ok(json!({ "type": "changer_listes", "listes": [liste("un"), liste("deux")] }));
     banc.ok(json!({ "type": "classer", "videos": [id], "etape": { "type": "en_cours", "liste": "deux", "etape": "a" } }));
     let porte = Porte::ouverte(banc);
-    porte.lire(json!({ "type": "changer_etape", "video": id, "etape": "Montage" }));
+    porte.lire(json!({ "type": "changer_etape", "videos": [id], "etape": "Montage" }));
     let voulue: Etape = serde_json::from_value(json!({ "type": "en_cours", "liste": "deux", "etape": "b" })).unwrap();
     assert_eq!(porte.fiche(&id).etape, voulue);
 }

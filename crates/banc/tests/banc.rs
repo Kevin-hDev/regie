@@ -259,14 +259,14 @@ fn la_porte_des_ia_s_ouvre_annonce_une_ecriture_et_disparait_avec_le_banc() {
     let frapper = || TcpStream::connect(("127.0.0.1", u16::try_from(adresse["port"].as_u64().unwrap()).unwrap())).unwrap();
     // Trois inconnus : raccroché aussitôt, jeton faux, et muet jusqu'à ce que Régie raccroche. Aucun ne laisse de trace : ils les rempliraient.
     drop(frapper());
-    for debut in ["{\"version\":1,\"jeton\":\"faux\",\"demande\":{}}\n", "{\"version\""] {
+    for debut in ["{\"version\":2,\"jeton\":\"faux\",\"demande\":{}}\n", "{\"version\""] {
         let mut inconnu = frapper();
         inconnu.write_all(debut.as_bytes()).unwrap();
         assert_eq!(inconnu.read_to_end(&mut Vec::new()).unwrap(), 0);
     }
     let mut ia = frapper();
     let demande = json!({"type": "noter_idee", "note": {"genre": "idee", "phrase": "Le lac en hiver"}});
-    writeln!(ia, "{}", json!({"version": 1, "jeton": adresse["jeton"], "demande": demande})).unwrap();
+    writeln!(ia, "{}", json!({"version": 2, "jeton": adresse["jeton"], "demande": demande})).unwrap();
     let mut recue = String::new();
     BufReader::new(ia).read_line(&mut recue).unwrap();
     assert!(recue.starts_with("{\"donnees\""), "{recue}");

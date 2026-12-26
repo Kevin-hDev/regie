@@ -19,7 +19,7 @@ fn la_marque_va_a_l_historique_a_la_reponse_et_au_releve() {
     let noter = |releve: Option<&Id>, vues: u64| banc.agir(json!({ "type": "noter_chiffres", "video": id, "reseau": "tiktok", "releve": releve, "le": "2026-01-06T17:00:00Z", "chiffres": { "vues": vues } })).unwrap();
     assert_eq!(par(&banc), Auteur::Utilisateur);
     {
-        let _ia = au_nom_de_l_ia();
+        let _ia = au_nom_de_l_ia(None);
         repondre("fait", Some("Accéléré"));
         noter(None, 10);
         assert_eq!(par(&banc), Auteur::Ia);
@@ -40,7 +40,7 @@ fn la_marque_va_a_l_historique_a_la_reponse_et_au_releve() {
 #[test]
 fn la_marque_ne_sort_ni_du_fil_ni_de_la_demande_meme_apres_une_panique() {
     let rate = std::panic::catch_unwind(|| {
-        let _ia = au_nom_de_l_ia();
+        let _ia = au_nom_de_l_ia(None);
         assert_eq!(std::thread::spawn(auteur).join().unwrap(), Auteur::Utilisateur);
         std::panic::resume_unwind(Box::new(auteur()));
     });
@@ -63,13 +63,13 @@ fn deux_auteurs_dans_la_meme_minute_font_deux_actions() {
     };
     legende(&banc, &id, "de lui");
     {
-        let _ia = au_nom_de_l_ia();
+        let _ia = au_nom_de_l_ia(None);
         legende(&banc, &id, "de l'IA");
     }
     legende(&banc, &id, "de lui encore");
     ecrire("de lui, une fois");
     {
-        let _ia = au_nom_de_l_ia();
+        let _ia = au_nom_de_l_ia(None);
         ecrire("de l'IA");
     }
     ecrire("de lui encore");
@@ -85,7 +85,7 @@ fn une_ia_qui_passe_sur_treize_videos_laisse_a_l_utilisateur_son_historique() {
     let (les_siennes, celles_de_l_ia) = ids.split_at(13);
     les_siennes.iter().for_each(|id| legende(&banc, id, "de lui"));
     {
-        let _ia = au_nom_de_l_ia();
+        let _ia = au_nom_de_l_ia(None);
         celles_de_l_ia.iter().for_each(|id| legende(&banc, id, "de l'IA"));
     }
     let gardees = |ids: &[Id]| ids.iter().map(|id| historique::actions(&banc, Some(id)).len()).collect::<Vec<_>>();

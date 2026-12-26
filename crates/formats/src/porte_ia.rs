@@ -1,11 +1,13 @@
-//! La porte des IA : une IA lit l'atelier et y écrit six choses, pas une de plus. Fermée tant que l'utilisateur ne l'ouvre pas.
+//! La porte des IA : ce que l'utilisateur fait dans Régie, son IA le fait par ici. Fermée tant qu'il ne l'ouvre pas.
 use crate::{Chiffres, Id, Note, Reseau};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use ts_rs::TS;
 
-pub const VERSION_PORTE_IA: u32 = 1;
+pub const VERSION_PORTE_IA: u32 = 2;
 
-/// Tout ce qu'une IA peut demander. Une liste à part, et non un tri parmi les `Action` : ce qui n'y est pas ne se demande pas.
+/// Tout ce qu'une IA peut demander. `Agir` porte les actions de l'appli telles quelles ; le reste est plus court à écrire pour une IA :
+/// une étape s'y dit par son nom, un script sans connaître les identifiants.
 /// Les longueurs se vérifient dans l'action que chaque demande devient.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
@@ -29,8 +31,8 @@ pub enum DemandeIa {
     /// Dans « Mes vidéos », à la première étape de la première liste.
     CreerVideo { titre: String, idee: Option<Id> },
     /// `etape` : son nom, comme dans `LireVideos`.
-    ChangerEtape { video: Id, etape: String },
-    /// `fait` : le retour passe à « fait ». Le clore reste à l'utilisateur.
+    ChangerEtape { videos: Vec<Id>, etape: String },
+    /// `fait` : le retour passe à « fait », sauf s'il est clos.
     RepondreRetour { video: Id, retour: Id, reponse: String, fait: bool },
     /// Toujours une nouvelle : celles qui existent ne se changent pas d'ici.
     NoterIdee { note: Note },
@@ -41,6 +43,8 @@ pub enum DemandeIa {
     NoterChiffres { video: Id, reseau: Reseau, le: String, chiffres: Chiffres },
     /// Le fichier que l'utilisateur regardera.
     MontrerVersion { video: Id, chemin: String },
+    /// Un lot : il s'annule d'un geste. `quoi` : ce qu'en dira l'historique. Chaque action se vérifie à part, une refusée laisse passer les autres.
+    Agir { quoi: String, actions: Vec<Value> },
 }
 
 impl DemandeIa {
@@ -50,7 +54,7 @@ impl DemandeIa {
             Self::LireErreurs {} | Self::LireIdees {} | Self::LireChiffres {} | Self::Chercher { .. } => false,
             Self::CreerVideo { .. } | Self::ChangerEtape { .. } => true,
             Self::RepondreRetour { .. } | Self::NoterIdee { .. } | Self::EcrireScript { .. } => true,
-            Self::EcrireLegende { .. } | Self::NoterChiffres { .. } | Self::MontrerVersion { .. } => true,
+            Self::EcrireLegende { .. } | Self::NoterChiffres { .. } | Self::MontrerVersion { .. } | Self::Agir { .. } => true,
         }
     }
 }

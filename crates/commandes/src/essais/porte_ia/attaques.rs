@@ -6,7 +6,7 @@ use std::time::Instant;
 const DEMANDE: &str = r#"{"type":"lire_idees"}"#;
 
 fn lettre(jeton: &str) -> String {
-    format!("{{\"version\":1,\"jeton\":\"{jeton}\",\"demande\":{DEMANDE}}}\n")
+    format!("{{\"version\":2,\"jeton\":\"{jeton}\",\"demande\":{DEMANDE}}}\n")
 }
 
 #[test]
@@ -21,7 +21,7 @@ fn sans_le_jeton_personne_n_obtient_un_mot_et_la_porte_sert_la_suivante() {
         lettre(&jeton[..31]),
         lettre(&jeton.to_uppercase()),
         lettre(&jeton).replace("\"jeton\":\"", "\"jeton\":\"\",\"jeton\":\""),
-        lettre(&jeton).replace("\"version\":1", "\"version\":1,\"plus\":1"),
+        lettre(&jeton).replace("\"version\":2", "\"version\":2,\"plus\":1"),
         format!("{{\"demande\":{DEMANDE}}}\n"),
         "GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n".into(),
         navigateur,

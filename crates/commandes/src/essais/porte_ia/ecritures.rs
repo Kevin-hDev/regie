@@ -1,6 +1,5 @@
-//! Les huit écritures : à qui elles sont, comment elles s'annulent, et où elles s'arrêtent.
+//! Les écritures courtes : à qui elles sont, comment elles s'annulent, et où elles s'arrêtent.
 use super::*;
-use regie_formats::bornes::IA_ECRITURES_HEURE;
 use regie_formats::{ActionPassee, Auteur, CodeErreur, EtatRetour, Reseau, Role};
 
 /// Un retour ouvert, un script désigné, et la vidéo en ligne sur TikTok.
@@ -56,11 +55,11 @@ fn contenu(porte: &Porte, id: &Id) -> Value {
 }
 
 #[test]
-fn les_huit_ecritures_sont_marquees_annoncees_et_s_annulent() {
+fn les_ecritures_courtes_sont_marquees_annoncees_et_s_annulent() {
     let (porte, id, retour) = pret();
     let demandes = [
         json!({ "type": "creer_video", "titre": "Le pain" }),
-        json!({ "type": "changer_etape", "video": id, "etape": "Finition" }),
+        json!({ "type": "changer_etape", "videos": [id], "etape": "Finition" }),
         json!({ "type": "repondre_retour", "video": id, "retour": retour, "reponse": "Accéléré", "fait": true }),
         idee("Le lac"),
         ecrire(&porte, &id, "v0/script.txt", "après"),
@@ -101,32 +100,7 @@ fn ce_que_l_utilisateur_fait_au_meme_moment_reste_a_lui() {
 }
 
 #[test]
-fn la_soixante_et_unieme_ecriture_attend_et_l_historique_de_l_utilisateur_reste() {
-    let (porte, id, _) = pret();
-    let siennes = || porte.historique().into_iter().filter(|a| a.par == Auteur::Utilisateur).map(|a| a.id).collect::<Vec<_>>();
-    let avant = siennes();
-    assert!(!avant.is_empty());
-    // Ni une écriture refusée ni une qui ne change rien ne prend de place.
-    porte.refus(json!({ "type": "montrer_version", "video": id, "chemin": "v0/absent.mp4" }));
-    porte.lire(legende(&id, "la même"));
-    assert_eq!(porte.lire(legende(&id, "la même")), json!({ "fait": false }));
-    for i in 1..IA_ECRITURES_HEURE {
-        porte.lire(idee(&format!("idée {i}")));
-    }
-    let refus = porte.refus(idee("de trop"));
-    assert!(refus.contains("60") && refus.contains("heure"), "{refus}");
-    // Refermer puis rouvrir n'en rend pas soixante.
-    porte.basculer(false);
-    porte.basculer(true);
-    assert_eq!(porte.refus(legende(&id, "de trop")), refus);
-    assert_eq!(porte.fiche(&id).legendes[&Reseau::Tiktok], "la même");
-    porte.lire(json!({ "type": "lire_idees" }));
-    assert_eq!(siennes(), avant);
-    porte.ok(json!({ "type": "ecrire_legende", "video": id, "reseau": "tiktok", "texte": "la sienne" }));
-}
-
-#[test]
-fn un_retour_se_dit_fait_mais_jamais_clos_ni_rouvert() {
+fn repondre_a_un_retour_clos_ne_le_rouvre_pas() {
     let (porte, id, retour) = pret();
     let repondre = |reponse: &str, fait: bool| porte.lire(json!({ "type": "repondre_retour", "video": id, "retour": retour, "reponse": reponse, "fait": fait }));
     repondre("Je regarde", false);
@@ -141,10 +115,10 @@ fn un_retour_se_dit_fait_mais_jamais_clos_ni_rouvert() {
 }
 
 #[test]
-fn seuls_le_script_et_la_legende_se_recrivent_et_jamais_par_dessus_un_changement() {
+fn un_texte_se_recrit_mais_jamais_par_dessus_un_changement() {
     let (porte, id, _) = pret();
-    assert!(porte.refus(ecrire(&porte, &id, "v0/notes.txt", "pris")).contains("script ou la légende"));
-    assert_eq!(fs::read_to_string(porte.chemin("videos/v0/notes.txt")).unwrap(), "à moi");
+    porte.lire(ecrire(&porte, &id, "v0/notes.txt", "à nous"));
+    assert_eq!(fs::read_to_string(porte.chemin("videos/v0/notes.txt")).unwrap(), "à nous");
     assert!(porte.refus(json!({ "type": "ecrire_script", "video": id, "chemin": "v0/script.txt", "contenu": "sans lire" })).contains("lire_texte"));
     let prete = ecrire(&porte, &id, "v0/script.txt", "par-dessus");
     fs::write(porte.chemin("videos/v0/script.txt"), "réécrit par l'utilisateur").unwrap();
@@ -162,7 +136,7 @@ fn le_premier_script_nait_ecrit_et_designe() {
     assert_eq!(script(&porte), "Il était une fois");
     assert_eq!(porte.fiche(&id).pieces[&Role::Script].chemin, "v0/script.txt");
     assert!(porte.historique().iter().take(2).all(|a| a.par == Auteur::Ia));
-    // Le fichier est là, mais l'utilisateur ne veut plus qu'il soit le script : ce n'est pas à une IA de le reprendre.
+    // Le fichier est là, mais il n'est plus le script : en créer un second par-dessus le perdrait.
     porte.ok(json!({ "type": "designer", "video": id, "role": "script", "chemin": null }));
     assert!(porte.refus(demande).contains("script.txt"));
     assert_eq!(script(&porte), "Il était une fois");

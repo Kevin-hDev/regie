@@ -1,0 +1,133 @@
+//! Un lot : les actions de l'appli par dizaines, une seule ligne d'historique, un seul geste pour tout défaire.
+use super::ecritures::{idee, pret};
+use super::*;
+use regie_formats::bornes::{HISTORIQUES_VIDEOS, IA_ACTIONS_LOT};
+use regie_formats::{Auteur, EtatRetour, Reseau};
+
+fn agir(quoi: &str, actions: Vec<Value>) -> Value {
+    json!({ "type": "agir", "quoi": quoi, "actions": actions })
+}
+
+fn legende(video: &Id, texte: &str) -> Value {
+    json!({ "type": "ecrire_legende", "video": video, "reseau": "tiktok", "texte": texte })
+}
+
+fn nombreuses(combien: usize) -> (Porte, Vec<Id>) {
+    let banc = Banc::pret();
+    let ids = banc.poser_fiches(combien);
+    (Porte::ouverte(banc), ids)
+}
+
+fn legendes(porte: &Porte, ids: &[Id]) -> Vec<Option<String>> {
+    ids.iter().map(|id| porte.fiche(id).legendes.get(&Reseau::Tiktok).cloned()).collect()
+}
+
+/// L'historique ne garde que les douze dernières vidéos touchées : un lot n'y prend qu'une place.
+#[test]
+fn soixante_legendes_s_annulent_et_se_retablissent_d_un_geste() {
+    let (porte, ids) = nombreuses(60);
+    assert!(ids.len() > 4 * HISTORIQUES_VIDEOS);
+    let siennes = || porte.historique().into_iter().filter(|a| a.par == Auteur::Utilisateur).map(|a| a.id).collect::<Vec<_>>();
+    let avant = siennes();
+    let rendu = porte.lire(agir("Légendes de la semaine", ids.iter().map(|id| legende(id, "Enfin")).collect()));
+    assert_eq!((&rendu["faites"], &rendu["refusees"]), (&json!(60), &json!(0)));
+    let ligne = porte.historique().remove(0);
+    assert_eq!((ligne.quoi.as_str(), ligne.par, ligne.annulable, ligne.annulee), ("Légendes de la semaine (60 actions)", Auteur::Ia, true, false));
+    assert_eq!(json!(ligne.id), rendu["lot"]);
+    let annonces = porte.annonces.lock().unwrap().iter().filter(|a| matches!(a, Evenement::ParIa { .. })).count();
+    assert_eq!(annonces, 1);
+
+    porte.ok(json!({ "type": "annuler", "action": ligne.id }));
+    assert!(legendes(&porte, &ids).iter().all(Option::is_none));
+    assert!(porte.historique()[0].annulee);
+    porte.ok(json!({ "type": "retablir", "action": null }));
+    assert!(legendes(&porte, &ids).iter().all(|l| l.as_deref() == Some("Enfin")));
+    porte.ok(json!({ "type": "annuler", "action": null }));
+    assert!(legendes(&porte, &ids).iter().all(Option::is_none));
+    assert_eq!(siennes(), avant);
+}
+
+/// Les mêmes fiches changées plusieurs fois : le lot se défait à l'envers, et se refait à l'endroit.
+#[test]
+fn un_lot_qui_revient_sur_ses_pas_se_defait_dans_l_ordre() {
+    let (porte, ids) = nombreuses(2);
+    porte.ok(legende(&ids[0], "la sienne"));
+    let renommer = |titre: &str| json!({ "type": "renommer", "video": ids[0], "titre": titre });
+    let titre = porte.fiche(&ids[0]).titre;
+    porte.lire(agir("Ranger", vec![renommer("Un"), legende(&ids[0], "a"), renommer("Deux"), legende(&ids[1], "b"), renommer("Trois")]));
+    let vu = || (porte.fiche(&ids[0]).titre, legendes(&porte, &ids));
+    let apres = vu();
+    assert_eq!(apres, ("Trois".into(), vec![Some("a".into()), Some("b".into())]));
+    porte.ok(json!({ "type": "annuler", "action": null }));
+    assert_eq!(vu(), (titre, vec![Some("la sienne".into()), None]));
+    porte.ok(json!({ "type": "retablir", "action": null }));
+    assert_eq!(vu(), apres);
+}
+
+#[test]
+fn une_action_refusee_n_arrete_pas_les_suivantes() {
+    let (porte, id, retour) = pret();
+    let clore = json!({ "type": "modifier_retour", "video": id, "retour": retour, "texte": null, "etat": "clos", "reponse": null });
+    let rendu = porte.lire(agir("Tout finir", vec![
+        json!({ "type": "voler" }),
+        json!({ "type": "renommer", "video": id }),
+        legende(&Id::try_from("absente".to_owned()).unwrap(), "a"),
+        json!({ "type": "ouvrir_porte_ia", "ouverte": false }),
+        clore,
+        json!({ "type": "video", "video": id }),
+    ]));
+    assert_eq!((&rendu["faites"], &rendu["refusees"]), (&json!(2), &json!(4)));
+    let refus = |rang: usize| rendu["actions"][rang]["refus"].as_str().unwrap().to_owned();
+    assert!(refus(0).contains("ecrire_legende"), "{}", refus(0));
+    assert!(refus(1).contains("titre"), "{}", refus(1));
+    assert!(refus(3).contains("Seul l'utilisateur"), "{}", refus(3));
+    assert_eq!(rendu["actions"][5]["donnees"]["vue"]["id"], json!(id));
+    assert_eq!(porte.fiche(&id).retours[0].etat, EtatRetour::Clos);
+    assert!(porte.vue().ouverte);
+}
+
+#[test]
+fn ce_qui_a_change_depuis_reste_et_le_dit() {
+    let (porte, ids) = nombreuses(3);
+    let lot = porte.lire(agir("Légendes", ids.iter().map(|id| legende(id, "Enfin")).collect()))["lot"].clone();
+    porte.ok(legende(&ids[1], "retouchée"));
+    let Reponse::Annuler(ligne) = porte.ok(json!({ "type": "annuler", "action": lot })) else { unreachable!() };
+    assert!(ligne.quoi.contains("2 actions sur 3"), "{}", ligne.quoi);
+    assert_eq!(legendes(&porte, &ids), [None, Some("retouchée".into()), None]);
+}
+
+/// Deux lots de suite sur la même légende : défaire le second ne touche pas au premier.
+#[test]
+fn deux_lots_ne_se_melangent_pas() {
+    let (porte, ids) = nombreuses(1);
+    porte.lire(agir("Un", vec![legende(&ids[0], "a")]));
+    porte.lire(agir("Deux", vec![legende(&ids[0], "b")]));
+    porte.ok(json!({ "type": "annuler", "action": null }));
+    assert_eq!(legendes(&porte, &ids), [Some("a".into())]);
+}
+
+#[test]
+fn une_ia_ajoute_un_dossier_qu_elle_designe_elle_meme() {
+    let (porte, _, _) = pret();
+    let lieu = porte.chemin("ailleurs");
+    fs::create_dir_all(lieu.join("Le lac")).unwrap();
+    fs::write(lieu.join("Le lac/film.mp4"), "film").unwrap();
+    let rendu = porte.lire(agir("Ajouter mes vidéos", vec![
+        json!({ "type": "ajouter_source", "lieu": lieu, "nom": "Ailleurs", "decoupe": "dossier", "ignores": [] }),
+        json!({ "type": "examiner_source", "lieu": "pas/un/chemin", "decoupe": null }),
+    ]));
+    assert_eq!((&rendu["faites"], &rendu["refusees"]), (&json!(1), &json!(1)), "{rendu}");
+    let vues = porte.lire(json!({ "type": "lire_videos" }));
+    let trouvee = vues["videos"].as_array().unwrap().iter().any(|v| v["source"] == "Ailleurs" && v["dossier"] == "Le lac");
+    assert!(trouvee, "{vues}");
+}
+
+#[test]
+fn un_lot_a_un_nom_et_cent_actions_au_plus() {
+    let (porte, _, _) = pret();
+    let une = || idee("a");
+    assert!(porte.refus(agir(" ", vec![une()])).contains("quoi"));
+    assert!(porte.refus(agir("a\nb", vec![une()])).contains("quoi"));
+    assert!(porte.refus(agir("Rien", vec![])).contains("1 à 100"));
+    assert!(porte.refus(agir("Trop", vec![une(); IA_ACTIONS_LOT + 1])).contains("1 à 100"));
+}

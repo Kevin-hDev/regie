@@ -62,8 +62,9 @@ impl Travaux {
             registre.inscrire(genre, video, cle, false)?
         };
         self.dire(&travail);
-        let (moi, id) = (Arc::clone(self), travail.id.clone());
+        let (moi, id, qui) = (Arc::clone(self), travail.id.clone(), crate::auteur::qui_agit());
         let fil = std::thread::Builder::new().spawn(move || {
+            let _qui = qui.tenir();
             // Son échec est déjà dit, noté et montré par `mener`.
             let _dit = moi.mener(&id, &arret, |suivi| tache(suivi).map(|adresse| ((), adresse)));
         });

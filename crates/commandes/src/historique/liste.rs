@@ -3,6 +3,7 @@ use super::dossiers::{gardees, lieux, Lieu};
 use super::verifier::{annulable, Relu};
 use super::{Entree, VERSION_ENTREE};
 use crate::atelier::Atelier;
+use crate::auteur::Lot;
 use crate::chemins::{lire_morceau, poids};
 use crate::etat::Sources;
 use regie_formats::bornes::{ACTION_OCTETS, ELEMENTS_MAX, HISTORIQUE_OCTETS, IDEES_MAX, NOM_CARACTERES, VIDEOS_MAX};
@@ -11,7 +12,8 @@ use std::path::Path;
 
 /// Une action de Régie se montre en une ligne, et touche au plus toutes les vidéos, toute la bibliothèque, toutes les idées et `atelier.json`.
 fn de_regie(entree: &Entree) -> bool {
-    [&entree.quoi, &entree.le].iter().all(|t| t.chars().count() <= NOM_CARACTERES) && entree.defaire.len() <= VIDEOS_MAX + ELEMENTS_MAX + IDEES_MAX + 1
+    let lot = entree.lot.as_ref().map(|lot| &lot.nom);
+    [&entree.quoi, &entree.le].into_iter().chain(lot).all(|t| t.chars().count() <= NOM_CARACTERES) && entree.defaire.len() <= VIDEOS_MAX + ELEMENTS_MAX + IDEES_MAX + 1
 }
 
 /// `None` : illisible, d'une version plus récente, ou pas à sa place. On ne sait pas la défaire.
@@ -44,11 +46,34 @@ pub(super) fn passee(entree: &Entree, annulable: bool) -> ActionPassee {
     ActionPassee { id: entree.id.clone(), le: entree.le.clone(), quoi: entree.quoi.clone(), video: entree.video.clone(), par: entree.par, annulable, annulee: entree.annulee.is_some() }
 }
 
-/// Celles d'une vidéo, ou toutes ; la plus récente d'abord.
+/// Celles d'un lot, sur une ligne. Elle s'annule sous l'identifiant du lot. `None` : il n'en reste aucune.
+pub(super) fn en_une_ligne(lot: &Lot, actions: &[ActionPassee]) -> Option<ActionPassee> {
+    let premiere = actions.first()?;
+    let reste = |annulee: bool| actions.iter().any(|a| a.annulable && a.annulee == annulee);
+    let annulee = !reste(false) && actions.iter().any(|a| a.annulee);
+    let quoi = if actions.len() == 1 { lot.nom.clone() } else { format!("{} ({} actions)", lot.nom, actions.len()) };
+    let video = premiere.video.clone().filter(|video| actions.iter().all(|a| a.video.as_ref() == Some(video)));
+    Some(ActionPassee { id: lot.id.clone(), quoi, video, annulable: reste(annulee), annulee, ..premiere.clone() })
+}
+
+/// Celles d'une vidéo, ou toutes, un lot sur une ligne ; la plus récente d'abord.
 pub(crate) fn liste(atelier: &Atelier, sources: &Sources, video: Option<&Id>) -> Result<Vec<ActionPassee>, Erreur> {
     let mut relu = Relu::rien();
     let lieux = lieux(&atelier.racine, video)?.into_iter().filter(gardees(&atelier.racine));
-    Ok(entrees(&atelier.racine, lieux, HISTORIQUE_OCTETS).map(|(_, e)| passee(&e, annulable(atelier, sources, &e, &mut relu))).collect())
+    let mut lignes: Vec<(Option<Lot>, Vec<ActionPassee>)> = Vec::new();
+    for (_, entree) in entrees(&atelier.racine, lieux, HISTORIQUE_OCTETS) {
+        let ligne = passee(&entree, annulable(atelier, sources, &entree, &mut relu));
+        let lot = entree.lot.filter(|_| video.is_none());
+        match lignes.iter_mut().find(|(le_sien, _)| lot.is_some() && *le_sien == lot) {
+            Some((_, actions)) => actions.push(ligne),
+            None => lignes.push((lot, vec![ligne])),
+        }
+    }
+    let en_ligne = |(lot, mut actions): (Option<Lot>, Vec<ActionPassee>)| match lot {
+        Some(lot) => en_une_ligne(&lot, &actions),
+        None => actions.pop(),
+    };
+    Ok(lignes.into_iter().filter_map(en_ligne).collect())
 }
 
 #[cfg(test)]

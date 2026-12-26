@@ -10,7 +10,7 @@ use std::path::PathBuf;
 const GARDES: usize = 4 * DEPOT_FICHIERS;
 
 /// Un lieu reste permis jusqu'à la fermeture : un geste raté se refait sans redéposer, et un dépôt sert à plusieurs gestes.
-/// Seule la fenêtre connaît ces lieux, une IA ne peut pas les demander.
+/// Une IA désigne les siens elle-même : lui ouvrir la porte, c'est l'y autoriser (`porte_ia/lots.rs`).
 #[derive(Default)]
 pub(crate) struct Autorisations(VecDeque<String>);
 

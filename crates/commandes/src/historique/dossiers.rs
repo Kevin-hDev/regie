@@ -4,8 +4,9 @@ use crate::chemins::{morceau, Sorte};
 use crate::ecriture::{effacer, effacer_dossier};
 use crate::erreurs::disque;
 use crate::fiches::{ids, sous_dossiers};
-use regie_formats::bornes::{ACTIONS_ANNULABLES, HISTORIQUES_VIDEOS};
+use regie_formats::bornes::{ACTIONS_ANNULABLES, ACTIONS_PAR_DOSSIER, HISTORIQUES_VIDEOS};
 use regie_formats::{Auteur, Erreur, Id};
+use std::collections::HashSet;
 use std::fs::File;
 use std::io::{ErrorKind, Read};
 use std::path::Path;
@@ -67,27 +68,40 @@ fn rien_que_l_ia(atelier: &Path, video: &Id) -> bool {
     ids(atelier, &dossier(Some(video)), ".json").is_ok_and(|ids| ids.into_iter().rev().all(|id| de_l_ia(atelier, &Lieu { video: Some(video.clone()), id })))
 }
 
+fn lot(atelier: &Path, lieu: &Lieu) -> Option<Id> {
+    tete(atelier, lieu)?.lot.map(|lot| lot.id)
+}
+
 /// Vrai tant qu'il reste une place à l'auteur. L'utilisateur et l'IA ont chacun les leurs : en bouclant, elle effacerait sinon
-/// tout ce que l'utilisateur peut annuler.
-fn places(chacun: usize) -> impl FnMut(bool) -> bool {
-    let mut prises = [0, 0];
-    move |de_l_ia| {
+/// tout ce que l'utilisateur peut annuler. Un lot n'en prend qu'une : à moitié oublié, il ne s'annulerait plus qu'à moitié.
+fn places(chacun: usize) -> impl FnMut(bool, Option<Id>) -> bool {
+    let (mut prises, mut lots) = ([0, 0], HashSet::new());
+    move |de_l_ia, lot| {
+        if lot.as_ref().is_some_and(|lot| lots.contains(lot)) {
+            return true;
+        }
         let prises = &mut prises[usize::from(de_l_ia)];
         *prises += 1;
-        *prises <= chacun
+        let libre = *prises <= chacun;
+        lots.extend(lot.filter(|_| libre));
+        libre
     }
 }
 
 /// Les actions qui se gardent, parmi celles d'un dossier ou de tous, la plus récente d'abord.
 pub(super) fn gardees(atelier: &Path) -> impl FnMut(&Lieu) -> bool + '_ {
     let mut place = places(ACTIONS_ANNULABLES);
-    move |lieu| place(de_l_ia(atelier, lieu))
+    move |lieu| place(de_l_ia(atelier, lieu), lot(atelier, lieu))
 }
 
 /// Les vidéos dont l'historique se garde, puis les autres.
 fn partager(atelier: &Path) -> Result<(Vec<Id>, Vec<Id>), Erreur> {
     let mut place = places(HISTORIQUES_VIDEOS);
-    Ok(videos(atelier)?.into_iter().partition(|video| place(rien_que_l_ia(atelier, video))))
+    let dernier_lot = |video: &Id| {
+        let id = ids(atelier, &dossier(Some(video)), ".json").ok()?.pop()?;
+        lot(atelier, &Lieu { video: Some(video.clone()), id })
+    };
+    Ok(videos(atelier)?.into_iter().partition(|video| place(rien_que_l_ia(atelier, video), dernier_lot(video))))
 }
 
 /// Les actions d'une vidéo, ou toutes ; la plus récente d'abord. Aucune n'est lue en entier.
@@ -99,7 +113,7 @@ pub(super) fn lieux(atelier: &Path, video: Option<&Id>) -> Result<Vec<Lieu>, Err
     let mut lieux = Vec::new();
     for video in dossiers {
         let ids = ids(atelier, &dossier(video.as_ref()), ".json")?;
-        lieux.extend(ids.into_iter().rev().take(2 * ACTIONS_ANNULABLES).map(|id| Lieu { video: video.clone(), id }));
+        lieux.extend(ids.into_iter().rev().take(ACTIONS_PAR_DOSSIER).map(|id| Lieu { video: video.clone(), id }));
     }
     lieux.sort_by(|a, b| b.id.cmp(&a.id));
     Ok(lieux)
@@ -140,7 +154,7 @@ fn raccourcir(atelier: &Path, video: Option<&Id>) -> Result<(), Erreur> {
     }
     let mut gardee = gardees(atelier);
     let lieux = ids.into_iter().rev().map(|id| Lieu { video: video.cloned(), id });
-    lieux.filter(|lieu| !gardee(lieu)).try_for_each(|lieu| retirer(atelier, &lieu))
+    lieux.enumerate().filter(|(rang, lieu)| !gardee(lieu) || *rang >= ACTIONS_PAR_DOSSIER).try_for_each(|(_, lieu)| retirer(atelier, &lieu))
 }
 
 fn retirer(atelier: &Path, lieu: &Lieu) -> Result<(), Erreur> {
@@ -162,7 +176,7 @@ fn vider(atelier: &Path, video: Option<&Id>) -> Result<(), Erreur> {
     }
 }
 
-/// 100 actions au plus par dossier et par auteur, et les dossiers des dernières vidéos touchées. Leur nom les range dans le temps.
+/// 100 actions ou lots au plus par dossier et par auteur, et les dossiers des dernières vidéos touchées. Leur nom les range dans le temps.
 pub(super) fn borner(atelier: &Path) -> Result<(), Erreur> {
     raccourcir(atelier, None)?;
     let (gardees, en_trop) = partager(atelier)?;

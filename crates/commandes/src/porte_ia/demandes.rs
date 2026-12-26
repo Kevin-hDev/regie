@@ -1,15 +1,14 @@
 //! Une demande d'IA, de la ligne reçue à la ligne rendue. Tout ce qui arrive est hostile jusqu'à ce que le jeton soit reconnu.
-use super::{ecritures, lectures, prendre};
+use super::{ecritures, lectures, lots, prendre};
 use crate::auteur::au_nom_de_l_ia;
 use crate::erreurs::{detail, refus, remis};
 use crate::horloge::{maintenant, nouvel_id};
 use crate::journal::{nom_de, Ligne};
 use crate::reperes::empreinte;
 use crate::Regie;
-use regie_formats::bornes::{IA_ECRITURES_HEURE, IA_LIGNE_OCTETS};
+use regie_formats::bornes::IA_LIGNE_OCTETS;
 use regie_formats::{CodeErreur, DemandeIa, Erreur, Evenement, LettreIa, RetourIa, VERSION_PORTE_IA};
 use serde_json::Value;
-use std::time::Instant;
 
 const AUTRE_VERSION: &str = "Cette IA est branchée à une autre version de Régie. Relance-la, puis recommence.";
 const PAS_COMPRISE: &str = "Régie ne comprend pas cette demande : un champ manque, est de trop, ou n'a pas la bonne forme. Relis la description de l'outil.";
@@ -47,10 +46,7 @@ fn servir(regie: &Regie, demande: Value) -> Result<Value, Erreur> {
 
 /// Chaque demande vers la seule chose qu'elle permet.
 fn aiguiller(regie: &Regie, demande: DemandeIa) -> Result<Value, Erreur> {
-    if demande.est_une_ecriture() && prendre(&regie.porte_ia.rythme).plein(Instant::now()) {
-        return Err(refus(CodeErreur::Plein, &format!("{IA_ECRITURES_HEURE} écritures en une heure : c'est la limite, pour que l'utilisateur puisse encore annuler les siennes. Attends, ou demande-lui de finir dans Régie.")));
-    }
-    let _ia = au_nom_de_l_ia();
+    let _ia = au_nom_de_l_ia(None);
     let faite = match demande {
         DemandeIa::LireVideos { etape, page } => return lectures::videos(regie, etape, page),
         DemandeIa::LireVideo { video } => return lectures::video(regie, video),
@@ -63,7 +59,8 @@ fn aiguiller(regie: &Regie, demande: DemandeIa) -> Result<Value, Erreur> {
         DemandeIa::LireChiffres {} => return lectures::chiffres(regie),
         DemandeIa::Chercher { texte } => return lectures::chercher(regie, texte),
         DemandeIa::CreerVideo { titre, idee } => ecritures::creer(regie, titre, idee),
-        DemandeIa::ChangerEtape { video, etape } => ecritures::etape(regie, video, &etape),
+        DemandeIa::Agir { quoi, actions } => return lots::agir(regie, &quoi, actions),
+        DemandeIa::ChangerEtape { videos, etape } => ecritures::etape(regie, videos, &etape),
         DemandeIa::RepondreRetour { video, retour, reponse, fait } => ecritures::retour(regie, video, retour, reponse, fait),
         DemandeIa::NoterIdee { note } => ecritures::idee(regie, note),
         DemandeIa::EcrireScript { video, chemin: Some(chemin), contenu, empreinte } => ecritures::script(regie, video, chemin, contenu, empreinte),

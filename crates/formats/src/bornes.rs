@@ -25,7 +25,9 @@ pub const ACTION_OCTETS: u64 = 512 * 1024 * 1024;
 pub const VERSIONS_PAR_TEXTE: usize = 20;
 /// Par vidéo, et autant pour ce qui touche plusieurs vidéos, l'atelier ou la bibliothèque.
 pub const ACTIONS_ANNULABLES: usize = 100;
-/// Les dernières vidéos touchées, qui gardent leur historique.
+/// Un lot d'une IA ne compte que pour une action : ce qu'un dossier garde en tout, quand elle n'envoie que des lots.
+pub const ACTIONS_PAR_DOSSIER: usize = 1_000;
+/// Les dernières vidéos touchées, qui gardent leur historique. Celles d'un même lot n'en font qu'une.
 pub const HISTORIQUES_VIDEOS: usize = 12;
 /// Ce que pèsent ensemble les actions montrées, sans compter la plus récente.
 pub const HISTORIQUE_OCTETS: u64 = 128 * 1024 * 1024;
@@ -136,7 +138,7 @@ pub const IA_VIDEOS_PAGE: usize = 100;
 pub const IA_RETOURS_MAX: usize = 200;
 /// Récritures d'affilée d'un même texte par une IA : au-delà, les deux plus anciennes n'en font plus qu'une. Le reste des places est à l'utilisateur.
 pub const IA_VERSIONS_PAR_TEXTE: usize = VERSIONS_PAR_TEXTE / 2;
-/// Ce qu'une IA qui boucle peut faire avant de s'arrêter ; tout tient dans ses 100 places de l'historique, donc s'annule.
-pub const IA_ECRITURES_HEURE: usize = 60;
+/// Les actions d'un lot : elles tiennent dans ce que l'historique garde d'une IA.
+pub const IA_ACTIONS_LOT: usize = ACTIONS_ANNULABLES;
 /// Une connexion muette rend la place.
 pub const IA_LECTURE_S: u64 = 5;

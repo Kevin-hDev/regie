@@ -30,7 +30,7 @@ fn les_ecrans_recoivent_les_memes_limites() {
         ("ETAPES_MAX", bornes::ETAPES_MAX),
         ("ETIQUETTES_MAX", bornes::ETIQUETTES_MAX),
         ("ETIQUETTE_CARACTERES", bornes::ETIQUETTE_CARACTERES),
-        ("IA_ECRITURES_HEURE", bornes::IA_ECRITURES_HEURE),
+        ("IA_ACTIONS_LOT", bornes::IA_ACTIONS_LOT),
         ("IDEE_NOTES_CARACTERES", bornes::IDEE_NOTES_CARACTERES),
         ("JETER_MAX", bornes::JETER_MAX),
         ("LECONS_MAX", bornes::LECONS_MAX),
@@ -246,14 +246,15 @@ fn une_demande_inconnue_ou_tordue_est_refusee() {
     }
 }
 
-/// Quatre noms sont communs aux deux listes ; aucune autre action n'est à la portée d'une IA.
+/// Quatre noms sont communs aux deux listes. Les autres actions passent par `agir`, où chacune se vérifie.
 #[test]
-fn une_ia_ne_peut_demander_que_ce_qui_est_dans_sa_liste() {
+fn une_ia_a_ses_demandes_courtes_et_toutes_les_actions_par_agir() {
     let connue = |nom: &str| !from_value::<DemandeIa>(json!({ "type": nom })).is_err_and(|e| e.to_string().contains("unknown variant"));
     let permises: Vec<String> = noms(&Action::decl(&Config::new())).into_iter().filter(|nom| connue(nom)).collect();
     assert_eq!(permises, ["creer_video", "ecrire_legende", "lire_texte", "noter_chiffres"]);
 
     let demande = |d: serde_json::Value| from_value::<DemandeIa>(d);
+    assert!(demande(json!({ "type": "agir", "quoi": "Ranger", "actions": [{ "type": "renommer" }] })).unwrap().est_une_ecriture());
     assert!(!demande(json!({ "type": "lire_videos" })).unwrap().est_une_ecriture());
     assert!(demande(json!({ "type": "montrer_version", "video": "a", "chemin": "v2.mp4" })).unwrap().est_une_ecriture());
     assert!(demande(json!({ "type": "lire_idees", "en_plus": 1 })).is_err());

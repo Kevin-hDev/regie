@@ -1,4 +1,5 @@
 //! Inscrire une action annulable : la seule porte qui modifie les fiches, la bibliothèque, les idées et `atelier.json`.
+mod annuler;
 mod appliquer;
 mod basculer;
 mod dehors;
@@ -9,7 +10,7 @@ mod paroles;
 mod revenir;
 mod verifier;
 
-pub(crate) use basculer::{annuler, retablir};
+pub(crate) use annuler::{annuler, lot_en_une_ligne, retablir};
 pub(crate) use dossiers::{est_une_action, tout_oublier};
 pub(crate) use intention::{en_suspens, est_une_intention, terminer};
 pub(crate) use liste::liste;
@@ -17,7 +18,7 @@ pub(crate) use revenir::revenir_a;
 pub(crate) use verifier::place_libre;
 
 use crate::atelier::Atelier;
-use crate::auteur::auteur;
+use crate::auteur::{auteur, lot, Lot};
 use crate::chemins::{morceau, Sorte};
 use crate::couvertures::Version;
 use crate::erreurs::disque;
@@ -110,6 +111,8 @@ pub(crate) struct Entree {
     pub video: Option<Id>,
     #[serde(default)]
     pub par: Auteur,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lot: Option<Lot>,
     /// Quand elle a été annulée, tant qu'elle l'est.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub annulee: Option<Id>,
@@ -119,7 +122,7 @@ pub(crate) struct Entree {
 
 impl Entree {
     pub(crate) fn nouvelle(quoi: impl Into<String>, video: Option<Id>, defaire: Vec<Defaire>) -> Self {
-        Self { version: VERSION_ENTREE, id: id_date(), le: maintenant(), quoi: quoi.into(), video, par: auteur(), annulee: None, defaire }
+        Self { version: VERSION_ENTREE, id: id_date(), le: maintenant(), quoi: quoi.into(), video, par: auteur(), lot: lot(), annulee: None, defaire }
     }
 }
 
@@ -147,13 +150,14 @@ pub(crate) fn noter_reperes(atelier: &mut Atelier, changements: Vec<Changement>)
     appliquer(atelier, changements, Inscription::Aucune).map(drop)
 }
 
-/// La dernière action, si la suivante peut la prolonger : ni annulée, ni suivie d'annulées qu'une nouvelle action oublierait.
+/// La dernière action, si la suivante peut la prolonger : ni annulée, ni suivie d'annulées qu'une nouvelle action oublierait,
+/// ni d'un autre lot, dont l'annulation emporterait la suite.
 pub(crate) fn derniere(atelier: &Atelier) -> Result<Option<Entree>, Erreur> {
     let Some(lieu) = dossiers::lieux(&atelier.racine, None)?.into_iter().next() else { return Ok(None) };
     if !dossiers::annulees(&atelier.racine, lieu.video.as_ref())?.is_empty() {
         return Ok(None);
     }
-    Ok(liste::entree(&atelier.racine, &lieu))
+    Ok(liste::entree(&atelier.racine, &lieu).filter(|e| e.lot == lot()))
 }
 
 /// La dernière action d'une IA qui répond à `voulue` : de quoi l'annoncer, et l'annuler.

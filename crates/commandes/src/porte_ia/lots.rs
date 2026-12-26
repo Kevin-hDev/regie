@@ -1,0 +1,87 @@
+//! `agir` : les actions de l'appli elles-mêmes, plusieurs à la fois. Ce que l'utilisateur fait dans Régie, son IA le fait par ici.
+//! Une action refusée n'arrête pas les suivantes : personne n'est peut-être là pour relancer.
+use crate::auteur::{au_nom_de_l_ia, Lot};
+use crate::erreurs::refus;
+use crate::historique;
+use crate::horloge::nouvel_id;
+use crate::noms::raccourcir;
+use crate::Regie;
+use regie_formats::bornes::{IA_ACTIONS_LOT, IA_LIGNE_OCTETS, NOM_CARACTERES};
+use regie_formats::{Action, CodeErreur, Erreur, Evenement};
+use serde_json::{json, Value};
+use std::path::PathBuf;
+
+/// La liste des actions possibles tient dans ce qu'en dit le lecteur de JSON.
+const EXPLICATION_CARACTERES: usize = 2_500;
+
+fn demande_invalide(phrase: &str) -> Erreur {
+    refus(CodeErreur::DemandeInvalide, phrase)
+}
+
+/// `quoi` : ce que l'historique en dira, en quelques mots.
+pub(super) fn agir(regie: &Regie, quoi: &str, actions: Vec<Value>) -> Result<Value, Erreur> {
+    let quoi = quoi.trim();
+    if quoi.is_empty() || quoi.contains(char::is_control) || quoi.chars().count() > NOM_CARACTERES {
+        return Err(demande_invalide("Dis dans « quoi » ce que fait ce lot, en quelques mots : c'est ce que l'utilisateur lira."));
+    }
+    if actions.is_empty() || actions.len() > IA_ACTIONS_LOT {
+        return Err(demande_invalide(&format!("Un lot a de 1 à {IA_ACTIONS_LOT} actions. Coupe-le en plusieurs.")));
+    }
+    let lot = Lot { id: nouvel_id(), nom: quoi.into() };
+    let _ia = au_nom_de_l_ia(Some(lot.clone()));
+    // Ce qui est fait est fait : une réponse trop longue pour la ligne ne doit pas passer pour un échec.
+    let mut place = IA_LIGNE_OCTETS / 2;
+    let rendus: Vec<Value> = actions.into_iter().map(|action| rendre(une(regie, action), &mut place)).collect();
+    let faites = rendus.iter().filter(|r| r["fait"] == true).count();
+    let ligne = historique::lot_en_une_ligne(regie.etat()?.atelier(&regie.lieux.donnees)?, &lot)?;
+    if let Some(ligne) = &ligne {
+        regie.annonces.dire(Evenement::ParIa { quoi: ligne.quoi.clone(), video: ligne.video.clone(), action: ligne.id.clone() });
+    }
+    Ok(json!({ "faites": faites, "refusees": rendus.len() - faites, "lot": ligne.map(|l| l.id), "actions": rendus }))
+}
+
+fn rendre(resultat: Result<Value, Erreur>, place: &mut usize) -> Value {
+    match resultat {
+        Err(refus) => json!({ "fait": false, "refus": refus.message }),
+        Ok(donnees) => {
+            let octets = donnees.to_string().len();
+            if octets > *place {
+                return json!({ "fait": true, "trop_long": "Fait, mais la réponse ne tient pas ici. Demande-la seule, ou plus précise." });
+            }
+            *place -= octets;
+            json!({ "fait": true, "donnees": donnees })
+        }
+    }
+}
+
+fn une(regie: &Regie, mut valeur: Value) -> Result<Value, Erreur> {
+    permettre(regie, &mut valeur)?;
+    let action: Action = serde_json::from_value(valeur).map_err(|e| {
+        let entiere = e.to_string();
+        let pourquoi = raccourcir(&entiere, EXPLICATION_CARACTERES);
+        demande_invalide(&format!("Régie ne comprend pas cette action : {pourquoi}. L'outil guide donne leurs formes."))
+    })?;
+    if matches!(action, Action::OuvrirPorteIa { .. }) {
+        return Err(demande_invalide("Seul l'utilisateur ouvre ou ferme la porte des IA, dans les réglages de Régie : fermée d'ici, elle ne se rouvrirait pas."));
+    }
+    let reponse = serde_json::to_value(regie.agir(action)?);
+    let mut reponse = reponse.map_err(|_| super::lectures::imprevue())?;
+    Ok(reponse["donnees"].take())
+}
+
+/// En ouvrant la porte, l'utilisateur laisse son IA désigner des dossiers et des fichiers : ils entrent comme ceux qu'il dépose lui-même.
+fn permettre(regie: &Regie, valeur: &mut Value) -> Result<(), Erreur> {
+    let un = |lieu: &mut String| -> Result<(), Erreur> {
+        *lieu = regie.autoriser(&[PathBuf::from(&*lieu)])?.pop().ok_or_else(super::lectures::imprevue)?;
+        Ok(())
+    };
+    match valeur {
+        Value::Object(champs) => champs.iter_mut().try_for_each(|(nom, valeur)| match (nom.as_str(), valeur) {
+            ("lieu", Value::String(lieu)) => un(lieu),
+            ("lieux", Value::Array(lieux)) => lieux.iter_mut().try_for_each(|l| if let Value::String(lieu) = l { un(lieu) } else { Ok(()) }),
+            (_, dedans) => permettre(regie, dedans),
+        }),
+        Value::Array(valeurs) => valeurs.iter_mut().try_for_each(|v| permettre(regie, v)),
+        _ => Ok(()),
+    }
+}

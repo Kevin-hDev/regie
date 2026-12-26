@@ -65,7 +65,7 @@ fn ses_actions_ne_chassent_pas_celles_de_l_utilisateur() {
     let siennes = || porte.historique().into_iter().filter(|a| a.par == Auteur::Utilisateur).map(|a| a.id).collect::<Vec<_>>();
     let avant = siennes();
     let au_nom_de_l_ia = |action: Value| {
-        let _ia = au_nom_de_l_ia();
+        let _ia = au_nom_de_l_ia(None);
         porte.ok(action);
     };
     for i in 0..=ACTIONS_ANNULABLES {
