@@ -2,6 +2,8 @@
 /* Dans une suite de réseaux, un logo ne finit jamais une ligne loin de son nom. */
 .nom-reseau { display: inline-flex; align-items: center; max-width: 100%; }
 .nom-reseau .logo { flex: none; }
+/* Plus d'air après la virgule qu'entre un logo et son nom, sinon le logo se lit avec le nom d'avant. */
+.nom-reseau:has(+ .nom-reseau) { margin-inline-end: var(--e3); }
 svg.logo[data-de] { color: var(--encre-forte); fill: currentColor; }
 /* Le triangle de YouTube et le f de Facebook sont des trous dans le dessin : du blanc passe derrière, comme sur leurs logos. */
 svg.logo[data-de='youtube'] { color: var(--marque-youtube); background: linear-gradient(var(--encre-forte), var(--encre-forte)) 53% 50% / 34% 34% no-repeat; }

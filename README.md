@@ -19,6 +19,8 @@ C'est une application pour Mac et Windows, gratuite et en français. Tes fichier
 1. Télécharge le fichier `.exe` de la [dernière version](https://github.com/Kevin-hDev/regie/releases/latest), puis ouvre-le.
 2. Windows affiche un avertissement, pour la même raison. Clique sur « Informations complémentaires », puis sur « Exécuter quand même ».
 
+Les versions suivantes s'installent d'un clic : leur numéro apparaît en bas à gauche, Régie se ferme, puis se rouvre à jour.
+
 Pour lire les paroles, il faut un processeur de 2013 ou plus récent (AVX2).
 
 Au premier lancement, choisis le dossier de tes vidéos. Pour regarder avant de lui montrer tes fichiers, essaie le projet d'exemple : sept petites vidéos de jardinage et un script.
@@ -30,7 +32,7 @@ Au premier lancement, choisis le dossier de tes vidéos. Pour regarder avant de 
 - **La vérifier avant de la publier.** Régie mesure la vidéo : une image restée figée, un son trop bas, une taille ou une durée que le réseau refuse. Elle dessine aussi sur l'image la place des boutons de TikTok ou d'Instagram, pour que tu voies le texte qu'ils cacheront.
 - **Lire ce qui est dit.** Elle écoute tes vidéos sur ton ordinateur, te laisse corriger les phrases et en fait des sous-titres. Ce modèle d'écoute se télécharge une fois, il pèse 1,6 Go.
 - **Garder tes musiques et leurs licences.** La capture ou la facture qui prouve ton droit reste avec le morceau. Le jour d'une réclamation, tu les exportes ensemble.
-- **Noter ses idées, ses dates de sortie et ses chiffres.** Tu notes les vues toi-même : Régie ne se connecte à aucun réseau.
+- **Noter ses idées, ses dates de sortie et ses chiffres.** Tu notes les vues toi-même, ou tu connectes ton Metricool : Régie y lit les dates, les liens et les chiffres de tes vidéos, sans rien y changer.
 - **Voir tes réponses automatiques.** Quelqu'un commente un mot et reçoit ton lien en message privé : la liste montre chaque mot, le message qui part et le lien. Ton IA la remplit, avec Fewchat, ManyChat ou un autre outil, ou bien Régie lit ton Fewchat elle-même. Elle montre, sans rien créer ni couper.
 - **Alléger, convertir, passer une vidéo en vertical**, ou envoyer des fichiers à ton téléphone par le Wi-Fi en scannant un code.
 
@@ -40,15 +42,18 @@ Elle ne fait pas de montage et ne publie rien à ta place.
 
 ## Avec une IA
 
-Une IA installée sur ton ordinateur, comme Claude Code, peut lire tes vidéos et tes retours, créer une vidéo, écrire un script ou une légende, noter une idée, et ranger ce qu'elle fabrique dans le dossier de la vidéo. Cet accès est fermé tant que tu ne l'ouvres pas dans les Réglages. Régie ne lui laisse rien supprimer ni publier, et tu annules d'un clic ce qu'elle y a changé. Les fichiers qu'elle dépose elle-même dans un dossier, c'est à toi de les retirer.
+Une IA installée sur ton ordinateur, comme Claude Code, peut faire dans Régie ce que tu y fais : trier les vidéos, écrire un script ou une légende, poser une musique, noter une date ou des chiffres. Cet accès est fermé tant que tu ne l'ouvres pas dans les Réglages. Ensuite, même quand Régie est fermée, elle se réveille sans fenêtre si ton IA l'appelle.
+
+Quand elle hésite, l'IA te laisse une question dans l'accueil et passe à la vidéo suivante. Tu retrouves ce qu'elle a changé dans l'historique, où cent changements s'annulent d'un geste. Elle ne publie rien, et ce qu'elle jette va dans la corbeille. Les fichiers qu'elle dépose elle-même dans un dossier, c'est à toi de les retirer.
 
 ## Ce qui passe par Internet
 
-Régie marche sans connexion. Elle s'en sert dans trois cas, et tu peux tous les refuser :
+Régie marche sans connexion. Elle s'en sert dans quatre cas, et tu peux tous les refuser :
 
-- une fois par jour au plus, elle demande à GitHub le numéro de la dernière version ;
+- une fois par heure au plus, elle demande à GitHub le numéro de la dernière version, et ne la télécharge que si tu cliques dessus ou si ton IA le demande ;
 - si tu le demandes, elle télécharge le modèle d'écoute depuis Hugging Face ;
-- si tu connectes ton Fewchat, elle y lit tes automations à l'adresse que tu donnes. Ta connexion reste dans le trousseau de l'ordinateur. Si tu passes par Instagram, une fenêtre de Régie ouvre ton Fewchat puis la page d'Instagram, et n'en garde que la connexion à Fewchat.
+- si tu connectes ton Fewchat, elle y lit tes automations à l'adresse que tu donnes. Ta connexion reste dans le trousseau de l'ordinateur. Si tu passes par Instagram, une fenêtre de Régie ouvre ton Fewchat puis la page d'Instagram, et n'en garde que la connexion à Fewchat ;
+- si tu connectes ton Metricool, elle le lit à l'ouverture, puis toutes les heures. Tu acceptes dans ton navigateur, sur la page de Metricool : Régie ne voit pas ton mot de passe, et n'a que le droit de lire.
 
 Aucune statistique ne part.
 
