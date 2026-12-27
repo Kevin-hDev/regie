@@ -203,7 +203,7 @@ Avant de publier, `crates/commandes/src/controle/` dit ce qui reste à régler, 
 - **Réécouter remplace tout, et s'annule** : l'action garde les paroles d'avant, corrections comprises, telles qu'elles sont au moment d'écrire. Une correction ne garde que sa phrase et sa place. *Des corrections faites à la main ne se refont pas.*
 - **Le modèle invente dans les silences** : une phrase sans lettre ni chiffre, ou entièrement dans un silence, est retirée. Limite connue : sur de la musique seule, rien ne le voit.
 - **Des sous-titres coupés à chaque pause**, puis à la ponctuation, puis au milieu (`paroles/sous_titres.rs`, bornes `SOUS_TITRE_*`), jamais deux à la fois. L'export ne remplace aucun fichier.
-- **Des langues qui séparent les mots par une espace** seulement, pour l'instant (`Langue`).
+- **Des langues qui séparent les mots par une espace** seulement, pour l'instant (`Langue`, la langue parlée dans la vidéo ; celle de l'appli est `LangueAppli`).
 
 ## La boîte à outils
 
@@ -312,6 +312,17 @@ IA ⇄ regie --ia <porte.json> (crates/ia)  ⇄  127.0.0.1  ⇄  commandes/porte
 - **Le branchement ne garde rien** : `porte.json` est relu à chaque demande. *Régie se ferme et se rouvre sans que l'utilisateur ait à relancer son IA.*
 - **Deux époques de la norme sont servies**, sans réglage : jusqu'à `2025-11-25`, la conversation s'ouvre par `initialize` ; depuis `2026-07-28`, chaque demande dit sa version. La sortie standard ne porte que des réponses.
 - **`crates/ia/src/outils.json` est écrit à la main**, et un essai le tient égal à `DemandeIa` : noms, champs, obligatoires, valeurs permises.
+
+## Les langues de l'appli
+
+Six langues : français, anglais, espagnol, italien, russe, chinois traditionnel (`LangueAppli`, crate `regie-langues`).
+
+- **Le français est la source, écrit là où il sert** : `dit('Aucune vidéo')` dans les écrans, `dit!("Aucune vidéo")` dans le moteur. La phrase est aussi la clé de sa traduction, dans `ecrans/langue/<langue>.json` et `langues/<langue>.json`. *Une phrase changée en français n'a plus de traduction, et l'essai le dit ; un numéro ou un nom de clé laisserait l'ancienne en place.*
+- **Le nombre choisit le mot** : `{0#vidéo|vidéos}` porte une forme en chinois, deux en français, en anglais, en espagnol et en italien, trois en russe. Même règle dans `ecrans/langue/dire.ts` et `langues/src/accord.rs`.
+- **La langue appartient au moteur**, dans les réglages de l'ordinateur. Au premier lancement, il prend celle du système si Régie la parle, sinon l'anglais. La fenêtre la lui demande avant de charger un écran, et se recharge quand elle change. *Les textes se lisent au chargement ; les suivre un par un toucherait chaque écran.*
+- **Les dates et les nombres** viennent d'`Intl` dans les écrans, et de `chiffres.rs` dans le moteur.
+- **Restent en français** : les guides et les réponses faites aux IA, avec une ligne qui leur dit la langue de l'utilisateur ; les noms des dossiers créés sur le disque ; ce que l'utilisateur a écrit et ce qui est déjà dans l'historique.
+- **Ajouter ou changer une phrase** : `node verifs/langues.mjs en` liste ce qui manque en anglais, avec l'endroit où la phrase sert. `verifs/langues.test.mjs` refuse une traduction absente, en trop, ou dont les trous et les formes ne vont pas.
 
 ## La nouvelle version et les licences
 

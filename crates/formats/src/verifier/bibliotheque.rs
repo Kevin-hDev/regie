@@ -14,7 +14,7 @@ pub(super) fn lien(texte: &str) -> Result<(), Erreur> {
     if texte.is_empty() || texte.strip_prefix("https://").is_some_and(entier) {
         Ok(())
     } else {
-        Err(refus(&format!("Ce lien doit commencer par https://, sans espace, et tenir en {LIEN_CARACTERES} caractères.")))
+        Err(refus(&dit!("Ce lien doit commencer par https://, sans espace, et tenir en {LIEN_CARACTERES} caractères.")))
     }
 }
 

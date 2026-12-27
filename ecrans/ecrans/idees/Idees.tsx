@@ -1,4 +1,5 @@
 // Les idées et les accroches gardées pour plus tard.
+import { lieu } from '../../langue/dire.ts';
 import { Lightbulb, Plus, Quote, Tag } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Bouton } from '../../composants/Bouton.tsx';
@@ -29,7 +30,7 @@ export function Idees({ parametres }: { parametres: URLSearchParams }) {
 	const [ajoute, setAjoute] = useState(false);
 	const plus = useRef<HTMLButtonElement>(null);
 	const duGenre = toutes.filter(({ idee }) => idee.note.genre === genre);
-	const etiquettes = [...new Set(duGenre.flatMap(({ idee }) => idee.note.etiquettes))].sort((a, b) => a.localeCompare(b, 'fr'));
+	const etiquettes = [...new Set(duGenre.flatMap(({ idee }) => idee.note.etiquettes))].sort((a, b) => a.localeCompare(b, lieu()));
 	// Retirée ou renommée, l'étiquette choisie ne filtre plus rien.
 	const etiquette = choix?.genre === genre && etiquettes.includes(choix.etiquette) ? choix.etiquette : null;
 	const montrees = etiquette === null ? duGenre : duGenre.filter(({ idee }) => idee.note.etiquettes.includes(etiquette));

@@ -5,6 +5,7 @@ import { Bouton } from '../../../composants/Bouton.tsx';
 import { Menu } from '../../../composants/Menu.tsx';
 import { Bandeau } from '../../../composants/Zone.tsx';
 import { useAvis } from '../../../composants/Avis.tsx';
+import { langue } from '../../../langue/dire.ts';
 import type { TexteLu } from '../../../plateforme/contrat/TexteLu.ts';
 import type { VersionTexte } from '../../../plateforme/contrat/VersionTexte.ts';
 import * as T from '../../../textes/scripts.ts';
@@ -51,7 +52,7 @@ export function Editeur({ video, chemin, nom, lu, pied }: Props) {
 			)}
 			{version !== null && <VersionGardee video={video} chemin={chemin} version={version} fermer={() => setVersion(null)} reprendre={lu.modifiable && etat.disque === null ? reprendre : null} />}
 			{etat.disque === null && (
-				<textarea className="defile" aria-label={fr(T.contenuDe(nom))} value={etat.contenu} readOnly={!lu.modifiable} spellCheck lang="fr" onChange={({ target }) => enregistreur.taper(target.value)} />
+				<textarea className="defile" aria-label={fr(T.contenuDe(nom))} value={etat.contenu} readOnly={!lu.modifiable} spellCheck lang={langue()} onChange={({ target }) => enregistreur.taper(target.value)} />
 			)}
 			{pied ? pied(etat.contenu, lu.modifiable && etat.disque === null ? enregistreur.taper : null) : <p className="discret petit">{T.mesure(compte)}</p>}
 		</div>

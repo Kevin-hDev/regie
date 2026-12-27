@@ -1,5 +1,5 @@
 // La plateforme est choisie une fois, au démarrage, selon la présence de Tauri.
-import { createContext, use, useState, type ReactNode } from 'react';
+import { createContext, use, type ReactNode } from 'react';
 import { creerBanc } from './banc.ts';
 import { dansFenetre } from './dansFenetre.ts';
 import { creerFenetre } from './fenetre.ts';
@@ -7,8 +7,9 @@ import type { Plateforme } from './plateforme.ts';
 
 const Contexte = createContext<Plateforme | null>(null);
 
-export function FournirPlateforme({ children }: { children: ReactNode }) {
-	const [plateforme] = useState(() => (dansFenetre() ? creerFenetre() : creerBanc()));
+export const creerPlateforme = (): Plateforme => (dansFenetre() ? creerFenetre() : creerBanc());
+
+export function FournirPlateforme({ plateforme, children }: { plateforme: Plateforme; children: ReactNode }) {
 	return <Contexte value={plateforme}>{children}</Contexte>;
 }
 

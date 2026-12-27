@@ -1,20 +1,22 @@
 // Ce que « ? » montre, et le geste « / » qui mène à la recherche.
+import { dit } from '../langue/dire.ts';
 import { dansFenetre } from '../plateforme/dansFenetre.ts';
 import { SUR_MAC } from '../plateforme/surMac.ts';
 
 const COMMANDE = SUR_MAC ? '⌘' : 'Ctrl';
 /** La combinaison telle qu'une infobulle l'écrit sur cet ordinateur : « ⇧⌘Z » ou « Ctrl + Maj + Z ». */
-export const avecCommande = (touche: string, maj = false): string => (SUR_MAC ? `${maj ? '⇧' : ''}⌘${touche}` : ['Ctrl', ...(maj ? ['Maj'] : []), touche].join(' + '));
+export const SUPPR = dit('Suppr');
+export const avecCommande = (touche: string, maj = false): string => (SUR_MAC ? `${maj ? '⇧' : ''}⌘${touche}` : ['Ctrl', ...(maj ? [dit('Maj')] : []), touche].join(' + '));
 
 export const RACCOURCIS: { titre: string; touches: [touches: string[], effet: string][] }[] = [
-	{ titre: 'Partout', touches: [[['/'], 'Rechercher'], ...(dansFenetre() ? [[[COMMANDE, 'I'], 'Noter une idée'] as [string[], string]] : []), [['Échap'], 'Fermer, ou effacer la recherche'], [['↑', '↓'], "Passer d'une ligne à l'autre"], [['Entrée'], 'Ouvrir la vidéo choisie'], [[COMMANDE, 'Z'], 'Annuler la dernière action'], [['Maj', COMMANDE, 'Z'], 'Rétablir'], [['?'], 'Montrer cette liste'], [[COMMANDE, '+'], "Agrandir l'appli"], [[COMMANDE, '−'], "Réduire l'appli"], [[COMMANDE, '0'], 'Revenir à la taille réelle']] },
-	{ titre: 'Dans la barre de gauche', touches: [[['↑', '↓'], 'Changer de rubrique'], [['Début', 'Fin'], 'Aller à la première ou à la dernière rubrique'], [['→', 'Entrée'], "Aller dans l'écran"], [['←'], 'Revenir à la barre depuis une liste']] },
-	{ titre: 'Dans une liste de vidéos', touches: [[['Espace'], 'Cocher ou décocher la vidéo'], [['Maj', '↑', '↓'], 'Cocher à la suite'], [[COMMANDE, 'A'], 'Tout cocher'], [['Échap'], 'Tout décocher']] },
-	{ titre: 'Dans les colonnes', touches: [[['Alt', '←', '→'], "Changer d'étape la carte choisie"]] },
-	{ titre: 'Dans le calendrier', touches: [[['←', '→', '↑', '↓'], "Passer d'un jour à l'autre"], [['Tab'], 'Aller aux sorties de ce jour'], [['Entrée'], 'Poser une vidéo ce jour-là, ou ouvrir la sortie choisie'], [['Alt', '←', '→'], "Déplacer d'un jour la sortie choisie"], [['Alt', '↑', '↓'], "Déplacer d'une semaine la sortie choisie"]] },
-	{ titre: 'Dans la bibliothèque', touches: [[['Espace'], 'Écouter ou mettre en pause'], [['Entrée'], 'Aller dans la fiche'], [['Échap'], 'Revenir à la liste'], [['Suppr'], 'Retirer de la bibliothèque']] },
-	{ titre: 'Dans une vidéo', touches: [[['Espace'], 'Lire ou mettre en pause'], [['←', '→'], "Reculer ou avancer d'une seconde"], [['Maj', '←', '→'], 'Reculer ou avancer de cinq secondes'], [[',', '.'], "Reculer ou avancer d'une image"], [['Début', 'Fin'], 'Aller au début ou à la fin'], [['J'], 'Revenir deux secondes en arrière'], [['K'], 'Mettre en pause'], [['L'], 'Lire, puis accélérer'], [['R'], 'Écrire un retour à cet instant'], [['C'], 'Couper le morceau choisi'], [['Suppr'], 'Retirer le morceau choisi'], [[COMMANDE, '+'], 'Agrandir les pistes, quand le clavier y est']] },
-	{ titre: 'Dans les paroles', touches: [[['←', '→'], "Passer d'un mot à l'autre"], [['↑', '↓'], "Passer d'une phrase à l'autre"], [['Entrée'], 'Amener la vidéo à ce mot'], [['Début', 'Fin'], 'Aller au premier mot, ou au bouton pour corriger']] },
+	{ titre: dit('Partout'), touches: [[['/'], dit('Rechercher')], ...(dansFenetre() ? [[[COMMANDE, 'I'], dit('Noter une idée')] as [string[], string]] : []), [[dit('Échap')], dit('Fermer, ou effacer la recherche')], [['↑', '↓'], dit("Passer d'une ligne à l'autre")], [[dit('Entrée')], dit('Ouvrir la vidéo choisie')], [[COMMANDE, 'Z'], dit('Annuler la dernière action')], [[dit('Maj'), COMMANDE, 'Z'], dit('Rétablir')], [['?'], dit('Montrer cette liste')], [[COMMANDE, '+'], dit("Agrandir l'appli")], [[COMMANDE, '−'], dit("Réduire l'appli")], [[COMMANDE, '0'], dit('Revenir à la taille réelle')]] },
+	{ titre: dit('Dans la barre de gauche'), touches: [[['↑', '↓'], dit('Changer de rubrique')], [[dit('Début'), dit('Fin')], dit('Aller à la première ou à la dernière rubrique')], [['→', dit('Entrée')], dit("Aller dans l'écran")], [['←'], dit('Revenir à la barre depuis une liste')]] },
+	{ titre: dit('Dans une liste de vidéos'), touches: [[[dit('Espace')], dit('Cocher ou décocher la vidéo')], [[dit('Maj'), '↑', '↓'], dit('Cocher à la suite')], [[COMMANDE, 'A'], dit('Tout cocher')], [[dit('Échap')], dit('Tout décocher')]] },
+	{ titre: dit('Dans les colonnes'), touches: [[['Alt', '←', '→'], dit("Changer d'étape la carte choisie")]] },
+	{ titre: dit('Dans le calendrier'), touches: [[['←', '→', '↑', '↓'], dit("Passer d'un jour à l'autre")], [['Tab'], dit('Aller aux sorties de ce jour')], [[dit('Entrée')], dit('Poser une vidéo ce jour-là, ou ouvrir la sortie choisie')], [['Alt', '←', '→'], dit("Déplacer d'un jour la sortie choisie")], [['Alt', '↑', '↓'], dit("Déplacer d'une semaine la sortie choisie")]] },
+	{ titre: dit('Dans la bibliothèque'), touches: [[[dit('Espace')], dit('Écouter ou mettre en pause')], [[dit('Entrée')], dit('Aller dans la fiche')], [[dit('Échap')], dit('Revenir à la liste')], [[dit('Suppr')], dit('Retirer de la bibliothèque')]] },
+	{ titre: dit('Dans une vidéo'), touches: [[[dit('Espace')], dit('Lire ou mettre en pause')], [['←', '→'], dit("Reculer ou avancer d'une seconde")], [[dit('Maj'), '←', '→'], dit('Reculer ou avancer de cinq secondes')], [[',', '.'], dit("Reculer ou avancer d'une image")], [[dit('Début'), dit('Fin')], dit('Aller au début ou à la fin')], [['J'], dit('Revenir deux secondes en arrière')], [['K'], dit('Mettre en pause')], [['L'], dit('Lire, puis accélérer')], [['R'], dit('Écrire un retour à cet instant')], [['C'], dit('Couper le morceau choisi')], [[dit('Suppr')], dit('Retirer le morceau choisi')], [[COMMANDE, '+'], dit('Agrandir les pistes, quand le clavier y est')]] },
+	{ titre: dit('Dans les paroles'), touches: [[['←', '→'], dit("Passer d'un mot à l'autre")], [['↑', '↓'], dit("Passer d'une phrase à l'autre")], [[dit('Entrée')], dit('Amener la vidéo à ce mot')], [[dit('Début'), dit('Fin')], dit('Aller au premier mot, ou au bouton pour corriger')]] },
 ];
 
 export const chercher = (): void => document.querySelector<HTMLInputElement>('[data-recherche]')?.focus();

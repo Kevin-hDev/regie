@@ -37,12 +37,12 @@ export function Restes({ restes }: { restes: Gardes }) {
 						<p>{T.cacheGarde(restes.cache)}</p>
 						{vide && restes.cache > 0 && <p className="discret petit">{fr(T.RESTE_SERT)}</p>}
 					</div>
-					<Bouton enCours={enCours} aria-label={`${T.VIDER} les images et les mesures`} onClick={() => vider('cache')}>{T.VIDER}</Bouton>
+					<Bouton enCours={enCours} aria-label={T.VIDER_CACHE} onClick={() => vider('cache')}>{T.VIDER}</Bouton>
 				</li>
 				<li>
 					<div><p>{T.versionsGardees(restes.versions)}</p></div>
 					{/* Le premier clic s'oublie dès qu'on s'en va ; la retenue du clic évite qu'un double clic confirme. */}
-					<Bouton enCours={enCours} className={sur ? 'arrete' : ''} aria-label={sur ? undefined : `${T.VIDER} les anciennes versions`} onClick={versions} onBlur={() => setSur(false)}>{sur ? T.VIDER_SUR : T.VIDER}</Bouton>
+					<Bouton enCours={enCours} className={sur ? 'arrete' : ''} aria-label={sur ? undefined : T.VIDER_VERSIONS} onClick={versions} onBlur={() => setSur(false)}>{sur ? T.VIDER_SUR : T.VIDER}</Bouton>
 				</li>
 			</ul>
 			{refus !== null && <p className="souci" role="alert">{fr(refus)}</p>}

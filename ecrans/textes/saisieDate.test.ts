@@ -5,7 +5,7 @@ import { ecrireHeure, ecrireJour, ecrireMoment, lireHeure, lireJour, lireMoment 
 const NOEL = '2026-12-25';
 
 test('un jour s’écrit en chiffres ou en lettres', () => {
-	for (const texte of ['06/01/2027', ' 6/1/2027 ', '6 janvier 2027', '6 janv. 2027', 'mer. 6 janvier 2027', 'Mercredi 6 JANVIER 2027']) assert.equal(lireJour(texte, 'avenir', NOEL), '2027-01-06', texte);
+	for (const texte of ['06/01/2027', ' 6/1/2027 ', '6 janvier 2027', '6 janv. 2027', '2027-01-06', 'mer. 6 janvier 2027', 'Mercredi 6 JANVIER 2027']) assert.equal(lireJour(texte, 'avenir', NOEL), '2027-01-06', texte);
 	assert.equal(lireJour('1er août 2027', 'avenir', NOEL), '2027-08-01');
 	assert.equal(lireJour('29/02/2028', 'avenir', NOEL), '2028-02-29');
 });
@@ -24,7 +24,7 @@ test('sans année : le prochain pour ce qui est à venir, le dernier pour ce qui
 });
 
 test('un jour impossible ou ambigu est refusé', () => {
-	for (const texte of ['31/02/2027', '29/02/2027', '00/01/2027', '12/13/2027', '2027-01-06', '6/1/27', '6 jui', '6 brumaire', 'demain', '']) assert.equal(lireJour(texte, 'avenir', NOEL), null, texte);
+	for (const texte of ['31/02/2027', '29/02/2027', '00/01/2027', '12/13/2027', '2027-13-06', '6/1/27', '6 jui', '6 brumaire', 'demain', '']) assert.equal(lireJour(texte, 'avenir', NOEL), null, texte);
 });
 
 test('une heure s’écrit à la française ou avec deux points', () => {

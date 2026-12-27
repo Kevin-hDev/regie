@@ -3,7 +3,7 @@ import { Copy, History, Redo2, Scissors, Trash2, Undo2, ZoomIn, ZoomOut, type Lu
 import { BoutonIcone } from '../../../composants/Bouton.tsx';
 import * as H from '../../../textes/historique.ts';
 import * as T from '../../../textes/musique.ts';
-import { avecCommande } from '../../../textes/raccourcis.ts';
+import { avecCommande, SUPPR } from '../../../textes/raccourcis.ts';
 
 export const ZOOM_MAX = 8;
 export type GestesMontage = { couper: () => void; dupliquer: () => void; supprimer: () => void };
@@ -28,7 +28,7 @@ export function Outils({ aller, ouvrirHistorique, gestes, choisi, zoom, agrandir
 			<i className="separe" aria-hidden />
 			<Outil icone={Scissors} nom={T.COUPER} touche="C" raison={surUn} faire={gestes.couper} />
 			<Outil icone={Copy} nom={T.DUPLIQUER} raison={surUn} faire={gestes.dupliquer} />
-			<Outil icone={Trash2} nom={T.SUPPRIMER} touche="Suppr" raison={surUn} faire={gestes.supprimer} />
+			<Outil icone={Trash2} nom={T.SUPPRIMER} touche={SUPPR} raison={surUn} faire={gestes.supprimer} />
 			<span className="loupe">
 				<Outil icone={ZoomOut} nom={T.REDUIRE} touche={avecCommande('−')} raison={agrandir === null ? T.RIEN_A_AGRANDIR : zoom === 1 ? T.DEJA_TOUT : null} faire={() => vers(Math.max(1, zoom / 2))} />
 				<Outil icone={ZoomIn} nom={T.AGRANDIR} touche={avecCommande('+')} raison={agrandir === null ? T.RIEN_A_AGRANDIR : zoom === ZOOM_MAX ? T.DEJA_GRAND : null} faire={() => vers(Math.min(ZOOM_MAX, zoom * 2))} />

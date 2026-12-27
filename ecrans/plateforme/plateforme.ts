@@ -1,4 +1,5 @@
 // La seule porte des écrans vers le reste : la fenêtre (Tauri) ou le banc d'essai la réalisent.
+import { dit } from '../langue/dire.ts';
 import type { Action } from './contrat/Action.ts';
 import type { AutomationsVues } from './contrat/AutomationsVues.ts';
 import type { Cible } from './contrat/Cible.ts';
@@ -47,7 +48,7 @@ const estErreur = (valeur: unknown): valeur is Erreur => {
 };
 
 /** Tout échec devient une ErreurRegie : ce qui n'en a pas la forme est montré sans son détail, qui va dans la console. */
-export function enErreur(cause: unknown, message = "Régie n'a pas pu faire ça. Ferme l'appli et rouvre-la.", reessayable = false): ErreurRegie {
+export function enErreur(cause: unknown, message = dit("Régie n'a pas pu faire ça. Ferme l'appli et rouvre-la."), reessayable = false): ErreurRegie {
 	if (cause instanceof ErreurRegie) return cause;
 	if (estErreur(cause)) return new ErreurRegie(cause);
 	console.warn('Échec sans forme connue', cause);
