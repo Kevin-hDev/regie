@@ -46,6 +46,7 @@ mod mise_a_jour;
 mod modele_ecoute;
 mod musique;
 mod noms;
+mod nouvelles;
 mod ordinateur;
 mod outils;
 mod paroles;
@@ -87,6 +88,7 @@ pub use menage::{Corbeille, PanneCorbeille};
 use modele_ecoute::Modele;
 pub use mise_a_jour::Installateur;
 pub use modele_ecoute::ModeleAttendu;
+pub use nouvelles::{Nouvelle, Nouvelles};
 pub use ordinateur::Ordinateur;
 pub use reconnaitre::extensions;
 use regie_formats::bornes::ENVOI_S;
@@ -243,6 +245,11 @@ impl Regie {
         let faite = sauvegardes::du_jour(self);
         etat::diffuser(&self.etat, &self.annonces);
         faite
+    }
+
+    /// Fermer la fenêtre laisse Régie tourner. Faux aussi une fois Régie fermée.
+    pub fn reste_ouverte(&self) -> bool {
+        self.etat().is_ok_and(|etat| etat.reglages.preferences.rester_ouverte)
     }
 
     /// Une seule oreille : la dernière posée.

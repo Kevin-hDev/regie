@@ -2,7 +2,7 @@
 use crate::erreurs::refus;
 use crate::reglages::ecrire_reglages;
 use crate::{Ordinateur, Regie};
-use regie_formats::{CodeErreur, Erreur, Evenement, OrdinateurVu, Preference, PreferencesVues, ReglagesOrdinateur};
+use regie_formats::{Autorisation, CodeErreur, Erreur, Evenement, OrdinateurVu, Preference, PreferencesVues, ReglagesOrdinateur};
 use regie_langues::dit;
 
 pub(crate) fn voir(regie: &Regie) -> Result<PreferencesVues, Erreur> {
@@ -16,6 +16,7 @@ pub(crate) fn voir(regie: &Regie) -> Result<PreferencesVues, Erreur> {
 }
 
 pub(crate) fn changer(regie: &Regie, preference: Preference) -> Result<PreferencesVues, Erreur> {
+    let prevenir = matches!(preference, Preference::NotifierQuestions(true) | Preference::NotifierTravaux(true) | Preference::NotifierSorties(true) | Preference::NotifierVersion(true));
     let (avant, apres) = {
         let mut etat = regie.etat()?;
         let avant = etat.reglages.preferences.clone();
@@ -29,7 +30,18 @@ pub(crate) fn changer(regie: &Regie, preference: Preference) -> Result<Preferenc
     if apres.cache_go != avant.cache_go {
         regie.medias.cache.borner(apres.cache_octets());
     }
+    if prevenir {
+        demander_une_fois(regie);
+    }
     relu(regie)
+}
+
+/// Le choix de l'utilisateur est gardé même si la question ne peut pas se poser maintenant : elle le sera à la première notification.
+fn demander_une_fois(regie: &Regie) {
+    let Some(ordinateur) = regie.ordinateur.as_ref().filter(|o| o.notifications() == Autorisation::ADemander) else { return };
+    if let Err(erreur) = ordinateur.demander_notifications() {
+        eprintln!("autorisation de prévenir non demandée : {:?}", erreur.code);
+    }
 }
 
 pub(crate) fn ouvrir_au_demarrage(regie: &Regie, oui: bool) -> Result<PreferencesVues, Erreur> {

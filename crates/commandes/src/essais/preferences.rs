@@ -128,3 +128,38 @@ fn l_ordinateur_repond_lui_meme_et_sans_lui_regie_refuse() {
     let garde = fs::read_to_string(dossier.path().join("donnees/reglages.json")).unwrap_or_default();
     assert!(!garde.contains("demarrage"), "{garde}");
 }
+
+/// La question du système se pose quand on allume une notification, jamais quand on l'éteint ; impossible, le choix est gardé quand même.
+#[test]
+fn allumer_une_notification_demande_le_droit_d_en_montrer() {
+    struct Muet;
+    impl Ordinateur for Muet {
+        fn au_demarrage(&self) -> Result<bool, Erreur> {
+            Ok(false)
+        }
+        fn changer_au_demarrage(&self, _oui: bool) -> Result<(), Erreur> {
+            Ok(())
+        }
+        fn notifications(&self) -> Autorisation {
+            Autorisation::ADemander
+        }
+        fn demander_notifications(&self) -> Result<(), Erreur> {
+            Err(Erreur::new(CodeErreur::DemandeInvalide, "pas maintenant"))
+        }
+        fn decalage_s(&self) -> i32 {
+            0
+        }
+    }
+    let dossier = tempfile::tempdir().unwrap();
+    let regie = ouvrir(dossier.path()).avec_ordinateur(Arc::new(Faux::default()));
+    let notifications = |vues: PreferencesVues| vues.ordinateur.unwrap().notifications;
+    for (nom, valeur) in [("notifier_travaux", json!(false)), ("rester_ouverte", json!(true))] {
+        assert_eq!(notifications(changer(&regie, nom, valeur).unwrap()), Autorisation::ADemander);
+    }
+    assert_eq!(notifications(changer(&regie, "notifier_travaux", json!(true)).unwrap()), Autorisation::Refusees);
+    drop(regie);
+
+    let regie = ouvrir(dossier.path()).avec_ordinateur(Arc::new(Muet));
+    changer(&regie, "notifier_sorties", json!(false)).unwrap();
+    assert!(changer(&regie, "notifier_sorties", json!(true)).unwrap().preferences.notifier_sorties);
+}

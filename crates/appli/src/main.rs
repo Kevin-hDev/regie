@@ -1,6 +1,7 @@
 // Sans cette ligne, Windows ouvre une console noire à côté de la fenêtre.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use regie_appli::Depart;
 use regie_langues::dit;
 use std::ffi::OsString;
 use std::io::{stdin, stdout};
@@ -10,8 +11,11 @@ fn main() {
     let mut arguments = std::env::args_os().skip(1);
     let fini = match arguments.next() {
         Some(option) if option == "--ia" => brancher(arguments.next()),
-        Some(option) if option == regie_appli::APRES => regie_appli::relancer(arguments.next()).map_err(pas_lancee),
-        autre => regie_appli::lancer(autre.is_some_and(|option| option == regie_ia::SANS_FENETRE)).map_err(pas_lancee),
+        Some(option) if option == regie_appli::APRES => {
+            let ancienne = arguments.next();
+            regie_appli::relancer(ancienne, Depart::lu(arguments.next().as_deref())).map_err(pas_lancee)
+        }
+        autre => regie_appli::lancer(Depart::lu(autre.as_deref())).map_err(pas_lancee),
     };
     if let Err(cause) = fini {
         eprintln!("{cause}");

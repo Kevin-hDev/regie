@@ -59,6 +59,7 @@ mod metricool_morceaux;
 #[cfg(unix)]
 mod mise_a_jour;
 mod musique;
+mod nouvelles;
 mod onde;
 mod outils;
 mod outils_limites;

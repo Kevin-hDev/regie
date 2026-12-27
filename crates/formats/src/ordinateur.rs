@@ -1,5 +1,6 @@
 use crate::{Id, Preferences, RetourEnCours, Versions};
 use regie_langues::LangueAppli;
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::BTreeMap;
 
@@ -21,8 +22,20 @@ pub struct ReglagesOrdinateur {
     pub langue: Option<LangueAppli>,
     pub versions: Versions,
     pub preferences: Preferences,
-    #[serde(deserialize_with = "retour_lisible", skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "lisible", skip_serializing_if = "Option::is_none")]
     pub retour: Option<RetourEnCours>,
+    #[serde(deserialize_with = "lisible")]
+    pub nouvelles: NouvellesDites,
+}
+
+/// Ce que les notifications ont déjà dit : rien ne se redit au lancement suivant.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct NouvellesDites {
+    /// Jusqu'où les questions et les heures de sortie ont été regardées. Rien : jamais encore.
+    pub regard: Option<String>,
+    /// Le numéro de la dernière version dite.
+    pub version: Option<String>,
 }
 
 /// Une langue qu'une version plus récente a ajoutée ne rend pas tout le fichier illisible.
@@ -31,8 +44,8 @@ fn langue_connue<'de, D: Deserializer<'de>>(source: D) -> Result<Option<LangueAp
 }
 
 /// Retouché à la main, il ne rend pas non plus le fichier illisible.
-fn retour_lisible<'de, D: Deserializer<'de>>(source: D) -> Result<Option<RetourEnCours>, D::Error> {
-    Ok(serde_json::from_value(serde_json::Value::deserialize(source)?).ok())
+fn lisible<'de, T: DeserializeOwned + Default, D: Deserializer<'de>>(source: D) -> Result<T, D::Error> {
+    Ok(serde_json::from_value(serde_json::Value::deserialize(source)?).unwrap_or_default())
 }
 
 impl ReglagesOrdinateur {
@@ -48,6 +61,6 @@ impl ReglagesOrdinateur {
 
 impl Default for ReglagesOrdinateur {
     fn default() -> Self {
-        Self { version: VERSION_REGLAGES, atelier: None, sources: BTreeMap::new(), exemple: None, porte_ia: false, langue: None, versions: Versions::default(), preferences: Preferences::default(), retour: None }
+        Self { version: VERSION_REGLAGES, atelier: None, sources: BTreeMap::new(), exemple: None, porte_ia: false, langue: None, versions: Versions::default(), preferences: Preferences::default(), retour: None, nouvelles: NouvellesDites::default() }
     }
 }

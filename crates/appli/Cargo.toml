@@ -38,10 +38,14 @@ tempfile = "=3.27.0"
 objc2.workspace = true
 objc2-foundation.workspace = true
 objc2-app-kit.workspace = true
+objc2-user-notifications.workspace = true
+block2.workspace = true
 dunce.workspace = true
 rustix.workspace = true
 
 [target.'cfg(windows)'.dependencies]
+# L'icône près de l'heure : le Mac a le Dock.
+tauri = { workspace = true, features = ["tray-icon"] }
 windows.workspace = true
 # Le code écrit par `#[implement]` la nomme directement.
 windows-core.workspace = true

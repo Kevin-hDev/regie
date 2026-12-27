@@ -20,6 +20,7 @@
 				"minWidth": 640,
 				"minHeight": 480,
 				"visible": false,
+				"backgroundThrottling": "disabled",
 				"transparent": true,
 				"titleBarStyle": "Overlay",
 				"hiddenTitle": true,
