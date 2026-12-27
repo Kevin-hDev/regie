@@ -101,7 +101,9 @@ test('renommer, et deux réseaux basculés coup sur coup : aucun ne défait l’
 	await nom.fill('Cuisine du midi');
 	await nom.press('Enter');
 	await expect(groupe(page, 'Cuisine du midi')).toBeVisible();
-	await expect(groupe(page, 'Cuisine du midi').getByRole('textbox')).toBeFocused();
+	await expect(groupe(page, 'Cuisine du midi').getByRole('textbox', { name: 'Nom du compte' })).toBeFocused();
+	await page.keyboard.press('Tab');
+	await expect(groupe(page, 'Cuisine du midi').getByRole('textbox', { name: 'Heure de sortie habituelle' })).toBeFocused();
 	await page.keyboard.press('Tab');
 	await expect(interrupteur(page, 'Cuisine du midi', 'TikTok')).toBeFocused();
 	const avant = envois(demandes).length;

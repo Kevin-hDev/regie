@@ -50,3 +50,9 @@ test('un jour et une heure font un instant, ou disent ce qui ne va pas', () => {
 	assert.deepEqual(Object.keys((lireMoment({ jour: 'demain', heure: 'midi' }) as { faux: object }).faux), ['jour', 'heure']);
 	assert.deepEqual(Object.keys((lireMoment({ jour: '6 janvier 2027', heure: '' }) as { faux: object }).faux), ['heure']);
 });
+
+test('« 6:30 PM » et « 18h30 » se lisent pareil, et les heures sur 12 heures de chaque langue', () => {
+	for (const ecrite of ['6:30 PM', '18h30', '18:30', '6:30 p.\u00a0m.', '下午6:30']) assert.equal(lireHeure(ecrite), '18:30', ecrite);
+	assert.equal(lireHeure('上午12:30'), '00:30');
+	assert.equal(lireHeure('下午18:30'), null);
+});

@@ -1,5 +1,6 @@
 // Un jour et une heure comme la personne les écrit : « 25 décembre », « 25/12/2026 », « 17:30 », « 17h30 ».
 import { dit, lieu } from '../langue/dire.ts';
+import { cycleHeure } from '../langue/usages.ts';
 import { pourChercher } from './francais.ts';
 import { ajouterMois, estJour, instantDe, midi, type Jour } from './jours.ts';
 import { cleJour, heure } from './temps.ts';
@@ -8,14 +9,14 @@ import { cleJour, heure } from './temps.ts';
 export type Moment = { jour: string; heure: string };
 
 export const HEURE_NOM = dit('Heure');
-export const HEURE_EXEMPLE = dit('17:30');
+export const HEURE_EXEMPLE = cycleHeure() === 'h12' ? '5:30 PM' : dit('17:30');
 export const JOUR_EXEMPLE = dit('25 décembre');
 export const CHOISIR_JOUR = dit('Choisir dans un calendrier');
 export const MOIS_AVANT = dit('Mois précédent');
 export const MOIS_APRES = dit('Mois suivant');
 const JOUR_VIDE = dit('Choisis un jour, ou écris-le comme 31 décembre.');
 export const JOUR_FAUX = dit("Cette date n'existe pas, ou Régie ne la comprend pas. Écris-la comme 31 décembre, ou 31/12/2027.");
-const HEURE_FAUSSE = dit('Écris une heure de 0:00 à 23:59, comme 17:30 ou 17h30.');
+export const HEURE_FAUSSE = dit('Écris une heure de 0:00 à 23:59, comme 17:30 ou 17h30.');
 const HEURE_SAUTEE = dit("Cette heure n'existe pas ce jour-là : les horloges avancent d'une heure. Choisis une heure plus tard.");
 
 /** Les façons de nommer un mois dans la langue de l'appli : « декабрь » seul, « декабря » après un jour, « дек. ». */
@@ -32,7 +33,7 @@ const FORMES = [
 	new RegExp(`^${SEMAINE}(?<jour>\\d{1,2})(?:er|st|nd|rd|th)? (?:de |of )?(?<nom>\\p{L}{3,})\\.?,?(?: (?:de )?(?<annee>\\d{4}))?(?: г\\.?)?$`, 'u'),
 	new RegExp(`^${SEMAINE}(?<nom>\\p{L}{3,})\\.? (?<jour>\\d{1,2})(?:st|nd|rd|th)?(?:,? (?<annee>\\d{4}))?$`, 'u'),
 ];
-const HEURE = /^(\d{1,2})(?: ?[:h](?: ?(\d{2}))?)?(?: ?([ap])\.? ?m\.?)?$/;
+const HEURE = /^(上午|下午)? ?(\d{1,2})(?: ?[:h](?: ?(\d{2}))?)?(?: ?([ap])\.? ?m\.?)?$/;
 const deux = (nombre: number | string) => String(nombre).padStart(2, '0');
 
 /** De quel côté chercher un jour écrit sans année. */
@@ -61,8 +62,9 @@ export const ecrireJour = (jour: Jour): string => ECRIT.format(midi(jour));
 /** « 17:30 », aussi pour « 5:30 PM » ; null si cette heure n'existe pas ou ne se comprend pas. */
 export function lireHeure(texte: string): string | null {
 	const lu = HEURE.exec(pourChercher(texte));
-	if (lu === null || Number(lu[1]) > 23 || Number(lu[2] ?? 0) > 59) return null;
-	const [, ecrite, minutes = '00', moitie] = lu;
+	if (lu === null || Number(lu[2]) > 23 || Number(lu[3] ?? 0) > 59) return null;
+	const [, chinoise, ecrite, minutes = '00', latine] = lu;
+	const moitie = latine ?? (chinoise === undefined ? undefined : chinoise === '下午' ? 'p' : 'a');
 	if (moitie && (Number(ecrite) < 1 || Number(ecrite) > 12)) return null;
 	return `${deux(moitie ? (Number(ecrite) % 12) + (moitie === 'p' ? 12 : 0) : ecrite)}:${minutes}`;
 }

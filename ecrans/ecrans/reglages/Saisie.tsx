@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react';
 import { NOM_CARACTERES } from '../../plateforme/contrat/bornes.ts';
 import { fr } from '../../textes/francais.ts';
 
-/** Un nom qui s'enregistre en quittant le champ ou avec Entrée, qui garde le clavier ; vide, il revient à ce qu'il était. Échap aussi. `refus` change après un refus : le champ reprend alors ce que Régie a gardé. */
-export function Saisie({ nom, valeur, refus, quand }: { nom: string; valeur: string; refus: number; quand: (valeur: string) => void }) {
+/** Un nom qui s'enregistre en quittant le champ ou avec Entrée, qui garde le clavier ; vide, il revient à ce qu'il était, sauf `videPermis`. Échap aussi. `refus` change après un refus : le champ reprend alors ce que Régie a gardé. */
+export function Saisie({ nom, valeur, refus, videPermis = false, quand }: { nom: string; valeur: string; refus: number; videPermis?: boolean; quand: (valeur: string) => void }) {
 	const champ = useRef<HTMLInputElement>(null);
 	const connu = useRef(valeur);
 	const remettre = () => { champ.current!.value = valeur; connu.current = valeur; };
@@ -15,7 +15,7 @@ export function Saisie({ nom, valeur, refus, quand }: { nom: string; valeur: str
 	}, [valeur]);
 	const enregistrer = () => {
 		const saisi = champ.current!.value.trim();
-		if (saisi === '') return remettre();
+		if (saisi === '' && !videPermis) return remettre();
 		if (saisi === connu.current) return;
 		connu.current = saisi;
 		quand(saisi);

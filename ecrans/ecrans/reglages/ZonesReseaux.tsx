@@ -11,7 +11,7 @@ export function ZonesReseaux() {
 			<p>{fr(T.PHRASE_REGLAGES)}</p>
 			<ul className="rangees">
 				{RESEAUX.filter(({ zones }) => zones.length > 0).map(({ reseau, lu_le }) => (
-					<li key={reseau}><span className="nom"><NomReseau reseau={reseau} /></span><span className="discret petit">{fr(T.luLe(lu_le))}</span></li>
+					<li key={reseau}><span className="nom"><span><NomReseau reseau={reseau} /></span></span><span className="discret petit">{fr(T.luLe(lu_le))}</span></li>
 				))}
 			</ul>
 			<p className="discret petit">{fr(T.NOTE_REGLAGES)}</p>

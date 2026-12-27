@@ -13,6 +13,8 @@
 	.categories { display: none; }
 	.categories-menu { display: flex; }
 }
+.choix-reglage { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2) var(--e4); }
+.choix-reglage > p { flex-basis: 100%; }
 .taille-texte output { min-width: 3.5em; text-align: center; font-weight: 600; }
 .reglages > section { display: grid; gap: var(--e5); }
 .reglages > section > .bouton-menu { justify-self: start; }

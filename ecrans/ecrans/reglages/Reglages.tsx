@@ -10,6 +10,7 @@ import type { Categorie } from './categories.ts';
 import { ChoixCategorie } from './ChoixCategorie.tsx';
 import { Comptes } from './Comptes.tsx';
 import { ConnecterIa } from './ConnecterIa.tsx';
+import { DemarrageFermeture } from './DemarrageFermeture.tsx';
 import { DossierRegie } from './DossierRegie.tsx';
 import { Dossiers } from './Dossiers.tsx';
 import { Ecoute } from './Ecoute.tsx';
@@ -17,6 +18,12 @@ import { Etapes } from './Etapes.tsx';
 import { Historique } from './Historique.tsx';
 import { Journal } from './Journal.tsx';
 import { Langue } from './Langue.tsx';
+import { Notifications } from './Notifications.tsx';
+import { PlaceDisque } from './PlaceDisque.tsx';
+import { Sauvegardes } from './Sauvegardes.tsx';
+import { SemaineHeure } from './SemaineHeure.tsx';
+import { ServiceFewchat } from './ServiceFewchat.tsx';
+import { ServiceMetricool } from './ServiceMetricool.tsx';
 import { TailleTexte } from './TailleTexte.tsx';
 import { ZonesReseaux } from './ZonesReseaux.tsx';
 import './reglages.css';
@@ -25,12 +32,12 @@ type Atelier = NonNullable<Demarrage['atelier']>;
 
 function Contenu({ categorie, demarrage, atelier }: { categorie: Categorie; demarrage: Demarrage; atelier: Atelier }) {
 	switch (categorie) {
-		case 'general': return <Langue />;
+		case 'general': return <><Langue /><DemarrageFermeture /><Notifications /><SemaineHeure /></>;
 		case 'apparence': return <TailleTexte />;
-		case 'dossiers': return <><Dossiers sources={atelier.sources} /><DossierRegie demarrage={demarrage} /></>;
+		case 'dossiers': return <><Dossiers sources={atelier.sources} /><DossierRegie demarrage={demarrage} /><Sauvegardes exemple={atelier.exemple} /><PlaceDisque /></>;
 		case 'comptes': return <><Comptes comptes={atelier.fiche.comptes} /><ZonesReseaux /></>;
 		case 'videos': return <><Etapes listes={atelier.fiche.listes} vide={demarrage.modeles.find(({ modele }) => modele === 'vide')?.liste} /><Ecoute /></>;
-		case 'connexions': return <ConnecterIa />;
+		case 'connexions': return <><ConnecterIa /><ServiceMetricool /><ServiceFewchat /></>;
 		case 'version': return <><Historique /><Journal /><APropos version={demarrage.version_appli} /></>;
 	}
 }

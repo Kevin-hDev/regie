@@ -14,7 +14,7 @@ import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
 import { nomReseau } from '../../textes/controle.ts';
 import { fr } from '../../textes/francais.ts';
 import type { Jour } from '../../textes/jours.ts';
-import { ecrireJour, ecrireMoment, lireMoment, type Moment } from '../../textes/saisieDate.ts';
+import { ecrireHeure, ecrireJour, ecrireMoment, lireMoment, type Moment } from '../../textes/saisieDate.ts';
 import * as T from '../../textes/sorties.ts';
 import { FeuilleSortie } from './FeuilleSortie.tsx';
 import { reseauxDe } from './reseaux.ts';
@@ -26,7 +26,8 @@ export function Planifier({ video, sortie, reseau: demande, jour, changerVideo, 
 	const maintenant = useMaintenant();
 	const comptes = useLecture({ type: 'demarrage' }).donnees?.atelier?.fiche.comptes ?? [];
 	const { donnees: detail, etat, reessayer } = useLecture({ type: 'video', video: video.id }, { actif: sortie === undefined });
-	const [ecrit, setEcrit] = useState<Moment>(() => (sortie ? ecrireMoment(sortie.le) : { jour: jour === undefined ? '' : ecrireJour(jour), heure: '' }));
+	// heure null : rien n'a été tapé, l'heure habituelle du compte se propose.
+	const [ecrit, setEcrit] = useState<{ jour: string; heure: string | null }>(() => (sortie ? ecrireMoment(sortie.le) : { jour: jour === undefined ? '' : ecrireJour(jour), heure: null }));
 	const [faux, setFaux] = useState<Partial<Moment & { reseaux: string }>>({});
 	const [choix, setChoix] = useState<Reseau[] | null>(demande === undefined ? null : [demande]);
 
@@ -35,7 +36,8 @@ export function Planifier({ video, sortie, reseau: demande, jour, changerVideo, 
 	const enLigne = [...siens, ...autres].filter((reseau) => notee(reseau)?.sortie_le);
 	const choisis = sortie?.reseaux ?? choix ?? siens.filter((reseau) => notee(reseau) === undefined);
 	const basculer = (reseau: Reseau, oui: boolean) => { setChoix(oui ? [...choisis, reseau] : choisis.filter((un) => un !== reseau)); setFaux({ ...faux, reseaux: undefined }); };
-	const lu = lireMoment(ecrit);
+	const valeur = { jour: ecrit.jour, heure: ecrit.heure ?? (compte?.heure ? ecrireHeure(compte.heure) : '') };
+	const lu = lireMoment(valeur);
 	const envoyer = async () => {
 		const reseaux = choisis.length === 0 ? T.SANS_RESEAU : undefined;
 		if ('faux' in lu || reseaux) return setFaux({ ...('faux' in lu && lu.faux), reseaux });
@@ -53,7 +55,7 @@ export function Planifier({ video, sortie, reseau: demande, jour, changerVideo, 
 	return (
 		<FeuilleSortie titre={sortie ? T.DEPLACER_LA_SORTIE : T.PLANIFIER_LA_SORTIE} video={video} autre={changerVideo && <Bouton onClick={changerVideo}>{T.CHANGER_VIDEO}</Bouton>}
 			bouton={sortie ? T.DEPLACER : T.METTRE_AU_CALENDRIER} enCours={enRoute.length > 0} envoyer={() => void envoyer()} quandFerme={quandFerme}>
-			<ChampDate nom={T.JOUR} valeur={ecrit} quand={(suite) => { setEcrit((avant) => ({ ...avant, ...suite })); setFaux(({ reseaux }) => ({ reseaux })); }} faux={faux} fige={enRoute.length > 0} />
+			<ChampDate nom={T.JOUR} valeur={valeur} quand={(suite) => { setEcrit((avant) => ({ ...avant, ...suite })); setFaux(({ reseaux }) => ({ reseaux })); }} faux={faux} fige={enRoute.length > 0} />
 			{'le' in lu && Date.parse(lu.le) <= maintenant && <p className="discret petit">{fr(T.HEURE_PASSEE)}</p>}
 			{sortie ? <p className="discret"><NomsReseaux reseaux={sortie.reseaux} /></p> : (
 				<Zone etat={etat} vide={detail === undefined} siVide={null} reessayer={reessayer}>

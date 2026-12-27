@@ -6,7 +6,7 @@ import { Etat } from '../../composants/Etat.tsx';
 import { Feuille } from '../../composants/Feuille.tsx';
 import { Liste } from '../../composants/Liste.tsx';
 import { Poignee } from '../../composants/Poignee.tsx';
-import { Bandeau, Zone } from '../../composants/Zone.tsx';
+import { Zone } from '../../composants/Zone.tsx';
 import { Ecran } from '../../coquille/Ecran.tsx';
 import { RechercheGlobale } from '../../coquille/RechercheGlobale.tsx';
 import { useEtroit } from '../../coquille/useEtroit.ts';
@@ -16,11 +16,11 @@ import { virgules } from '../../langue/ponctuation.ts';
 import type { AutomationVue } from '../../plateforme/contrat/AutomationVue.ts';
 import * as T from '../../textes/automations.ts';
 import { TITRES } from '../../textes/ecrans.ts';
-import { REESSAYER } from '../../textes/etats.ts';
 import { fr } from '../../textes/francais.ts';
 import { jour } from '../../textes/temps.ts';
 import '../videos/videos.css';
 import './automations.css';
+import { RefusFewchat } from './ConnexionFewchat.tsx';
 import { DeuxFacons } from './DeuxFacons.tsx';
 import { FeuilleFewchat } from './FeuilleFewchat.tsx';
 import { Fiche } from './Fiche.tsx';
@@ -59,15 +59,12 @@ export function Automations() {
 	const apercu = !etroit && regardee !== undefined;
 	const connecter = () => setFeuille('connecter');
 	const facons = fewchat && <DeuxFacons fewchat={fewchat} lecture={lecture} connecter={connecter} />;
-	const { refus } = lecture;
-	// Mot de passe refusé, connexion terminée ou perdue : relire n'y changerait rien.
-	const aReconnecter = refus?.code === 'demande_invalide' || refus?.code === 'introuvable';
 	return (
 		<Ecran titre={TITRES.automations} className="videos"
 			sousTitre={fewchat && liste.length > 0 ? T.resume(liste.filter(enService).length, fewchat.lu_le, maintenant) : undefined}
 			outils={<>{liste.length > 0 && <Bouton icone={ListPlus} onClick={() => setFeuille('remplir')}>{T.REMPLIR}</Bouton>}<RechercheGlobale /></>}>
 			<div className="gauche">
-				{refus !== null && <Bandeau texte={refus.message} action={aReconnecter ? <Bouton onClick={connecter}>{T.FEWCHAT.reconnecter}</Bouton> : <Bouton enCours={lecture.enRoute} onClick={lecture.relire}>{REESSAYER}</Bouton>} />}
+				<RefusFewchat lecture={lecture} connecter={connecter} />
 				<Zone etat={etat} vide={liste.length === 0} reessayer={reessayer} siVide={<div className="remplir defile"><p>{fr(T.VIDE)}</p>{facons}</div>}>
 					<Liste nom={TITRES.automations} defile elements={liste} cle={({ cle }) => cle} choisi={regardee?.cle ?? null} quandChoisi={setChoisie}
 						ouvrirAuClic={etroit} quandOuvrir={etroit ? (cle) => { setChoisie(cle); setFeuille('fiche'); } : undefined} rendu={(une) => <Ligne {...une} />} />

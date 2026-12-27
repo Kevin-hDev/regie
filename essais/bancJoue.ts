@@ -6,6 +6,8 @@ import type { Erreur } from '../ecrans/plateforme/contrat/Erreur.ts';
 import type { Modele } from '../ecrans/plateforme/contrat/Modele.ts';
 import type { ModeleVu } from '../ecrans/plateforme/contrat/ModeleVu.ts';
 import type { OutilEcoute } from '../ecrans/plateforme/contrat/OutilEcoute.ts';
+import type { Preferences } from '../ecrans/plateforme/contrat/Preferences.ts';
+import type { PreferencesVues } from '../ecrans/plateforme/contrat/PreferencesVues.ts';
 
 type Reponses = { [T in Action['type']]?: unknown };
 
@@ -21,7 +23,9 @@ export const demarrage = (atelier: object | null) => ({ version_appli: '0.1.0', 
 
 /** De quoi écouter les paroles, prêt : les Réglages le lisent toujours. */
 export const OUTIL: OutilEcoute = { programme: true, telechargeable: true, modele: { nom: 'ggml-large-v3-turbo.bin', octets: 1_624_555_275, source: 'https://huggingface.co/ggerganov/whisper.cpp', licence: 'MIT', etat: { type: 'pret' } } };
-const TOUJOURS_LUS: Reponses = { langue: 'fr', bibliotheque: [], questions: [], historique: [], metricool: { possible: false, connecte: false, lu_le: null, a_relier: [], pas_parties: [], ecartees: 0 }, outil_ecoute: OUTIL, porte_ia: { ouverte: false, branchement: null, empechee: null, derniere_le: null }, version: { chercher: true, nouvelle: null, installable: false, depot: 'https://github.com/Kevin-hDev/regie', page: 'https://github.com/Kevin-hDev/regie/releases/latest' } };
+export const PREFERENCES: Preferences = { notifier_questions: true, notifier_travaux: true, notifier_sorties: true, notifier_version: true, rester_ouverte: false, premier_jour: 'selon_la_langue', format_heure: 'selon_la_langue', langue_parlee: null, sous_titres_caracteres: 42, cache_go: 5, sauvegardes_gardees: 7 };
+export const VUES: PreferencesVues = { preferences: PREFERENCES, ordinateur: { au_demarrage: false, notifications: 'permises' } };
+const TOUJOURS_LUS: Reponses = { langue: 'fr', preferences: VUES, sauvegardes: { sauvegardes: [], a_lieu: '/Documents/Sauvegardes' }, automations: { liste: [], fewchat: { possible: false, adresse: null, connexion: null, lu_le: null } }, bibliotheque: [], questions: [], historique: [], metricool: { possible: false, connecte: false, lu_le: null, a_relier: [], pas_parties: [], ecartees: 0 }, outil_ecoute: OUTIL, porte_ia: { ouverte: false, branchement: null, empechee: null, derniere_le: null }, version: { chercher: true, nouvelle: null, installable: false, depot: 'https://github.com/Kevin-hDev/regie', page: 'https://github.com/Kevin-hDev/regie/releases/latest' } };
 
 /** Une réponse peut être une fonction de l'action ; `refus` donne l'erreur d'une action. Rend les demandes reçues, dans l'ordre. */
 export async function bancJoue(page: Page, reponses: Reponses, refus: { [T in Action['type']]?: Erreur } = {}): Promise<Action[]> {
@@ -29,8 +33,8 @@ export async function bancJoue(page: Page, reponses: Reponses, refus: { [T in Ac
 	await page.route('**/evenements', (route) => route.fulfill({ contentType: 'text/event-stream', body: 'retry: 600000\n\n' }));
 	await page.route('**/agir', (route) => {
 		const action = route.request().postDataJSON() as Action;
-		// Demandée à chaque ouverture, avant tout écran.
-		if (action.type !== 'langue') demandes.push(action);
+		// Demandées à chaque ouverture, avant tout écran.
+		if (action.type !== 'langue' && action.type !== 'preferences') demandes.push(action);
 		const erreur = refus[action.type];
 		if (erreur) return route.fulfill({ status: 400, json: erreur });
 		// L'accueil lit toujours la bibliothèque, et les Réglages le modèle, la porte des IA et la version : sans importance, sauf quand l'essai en donne un.

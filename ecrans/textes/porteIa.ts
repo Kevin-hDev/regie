@@ -20,6 +20,8 @@ export const NE_PEUT_PAS = [
 	dit('Publier sur tes réseaux : Régie ne le fait pour personne'),
 	dit("Effacer une vidéo pour de bon : ce qu'elle jette va dans la corbeille"),
 	dit('Ouvrir ou fermer cette porte'),
+	dit('Connecter ou déconnecter Metricool et Fewchat'),
+	dit("Revenir à une sauvegarde : elle peut seulement en faire une"),
 	dit("Répondre à ta place aux questions qu'elle te pose"),
 ];
 export const POUR_CLAUDE = dit('Pour Claude Code');
