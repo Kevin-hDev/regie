@@ -2824,7 +2824,7 @@ checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
 name = "regie-appli"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "dirs",
  "dunce",
@@ -2849,7 +2849,7 @@ dependencies = [
 
 [[package]]
 name = "regie-banc"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "dunce",
  "http-body-util",
@@ -2866,7 +2866,7 @@ dependencies = [
 
 [[package]]
 name = "regie-commandes"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "base64 0.22.1",
  "crc32fast",
@@ -2889,7 +2889,7 @@ dependencies = [
 
 [[package]]
 name = "regie-formats"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2898,7 +2898,7 @@ dependencies = [
 
 [[package]]
 name = "regie-ia"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "regie-formats",
  "serde_json",
@@ -2907,7 +2907,7 @@ dependencies = [
 
 [[package]]
 name = "regie-medias"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "percent-encoding",
  "tempfile",
@@ -2915,7 +2915,7 @@ dependencies = [
 
 [[package]]
 name = "regie-telephone"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "base64 0.22.1",
  "hyper",
