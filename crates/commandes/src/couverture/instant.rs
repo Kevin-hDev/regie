@@ -1,5 +1,4 @@
 //! L'image qu'on voit à un instant : la dernière qui a commencé, même si la suivante se fait attendre.
-use regie_langues::dit;
 use super::{rendre, COTE_MAX, DUREE_MAX, POINTS_MAX};
 use crate::medias::COULEURS_JPEG;
 use crate::programmes::{executer_en_flux, par_ligne, Echec};
@@ -64,7 +63,7 @@ fn une_image(programmes: &Programmes, video: &Path, place_s: Option<f64>, date: 
     commande.arg("-i").arg(video).args(["-map", "0:V:0", "-fps_mode", "passthrough"]);
     let elle_seule = date.map(|date| format!("trim={:.6}:{:.6},", date - ARRONDI_S, date + ARRONDI_S)).unwrap_or_default();
     // `dar` : la vraie forme à l'écran, quand les points de la vidéo ne sont pas carrés.
-    let taille = dit!("min(1,{COTE_MAX}/max(ih*dar,ih))");
+    let taille = format!("min(1,{COTE_MAX}/max(ih*dar,ih))");
     commande.args(["-vf", &format!("{elle_seule}scale=w='round(ih*dar*{taille})':h='round(ih*{taille})':{COULEURS_JPEG},setsar=1,format=yuvj420p")]);
     rendre(commande, arret)
 }

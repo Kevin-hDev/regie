@@ -13,13 +13,12 @@ import { NOM_CARACTERES } from '../../plateforme/contrat/bornes.ts';
 import type { Element } from '../../plateforme/contrat/Element.ts';
 import type { Licence } from '../../plateforme/contrat/Licence.ts';
 import type { LicenceConnue } from '../../plateforme/contrat/LicenceConnue.ts';
-import { LICENCES } from '../../plateforme/contrat/licences.ts';
 import type { VersionCc } from '../../plateforme/contrat/VersionCc.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
 import * as T from '../../textes/bibliotheque.ts';
 import { fr } from '../../textes/francais.ts';
 import { useGeste } from './geste.ts';
-import { aFin, aPrecision, aVersion, exigePrecision, lueLe, noterLicence, saisieDe, VERSION_LUE, type Erreurs, type Saisie } from './licence.ts';
+import { aFin, aPrecision, aVersion, exigePrecision, LICENCES, lueLe, noterLicence, saisieDe, VERSION_LUE, type Erreurs, type Saisie } from './licence.ts';
 
 const VERSIONS: VersionCc[] = ['4.0', '3.0', '2.5', '2.0'];
 

@@ -50,5 +50,8 @@ export function dit(phrase: string | TemplateStringsArray, ...valeurs: unknown[]
 	});
 }
 
+/** Un texte que le moteur donne aux écrans, dans `contrat/licences.ts` ou `contrat/reseaux.ts` : `verifs/langues.mjs` le lit là-bas. */
+export const ditDuMoteur = (phrase: string): string => dit(phrase);
+
 /** Des phrases à la suite, sans celles qui n'ont pas lieu d'être. Le chinois ne met pas d'espace entre elles. */
 export const enSuite = (...morceaux: (string | false | null | undefined)[]): string => morceaux.filter(Boolean).join(courante === 'zh-Hant' ? '' : ' ');

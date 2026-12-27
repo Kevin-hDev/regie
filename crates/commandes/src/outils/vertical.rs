@@ -11,7 +11,7 @@ const PRES_DU_VERTICAL: f64 = 0.01;
 
 fn cadre(cadrage: Cadrage) -> String {
     let (l, h) = (VERTICAL_LARGEUR, VERTICAL_HAUTEUR);
-    let dedans = dit!("scale={l}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2");
+    let dedans = format!("scale={l}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2");
     let dehors = "force_original_aspect_ratio=increase";
     match cadrage {
         Cadrage::Bandes {} => format!("{dedans},pad={l}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1"),

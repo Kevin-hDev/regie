@@ -3,7 +3,7 @@ import { lieu } from '../../langue/dire.ts';
 import { RECHERCHE_CARACTERES } from '../../plateforme/contrat/bornes.ts';
 import type { ElementVu } from '../../plateforme/contrat/ElementVu.ts';
 import type { Licence } from '../../plateforme/contrat/Licence.ts';
-import { LICENCES } from '../../plateforme/contrat/licences.ts';
+import { LICENCES } from './licence.ts';
 import type { Rayon } from '../../plateforme/contrat/Rayon.ts';
 import { TRIS } from '../../textes/bibliotheque.ts';
 import { contient } from '../../textes/francais.ts';

@@ -11,7 +11,7 @@ fn idees() -> [(GenreIdee, &'static str, &'static str, &'static str); 3] {
     [
         (GenreIdee::Idee, dit!("Un légume prêt en moins d'un mois"), dit!("Montrer le pot le premier jour, puis le même pot à la récolte."), dit!("débuter")),
         (GenreIdee::Idee, dit!("Sauver les tomates restées vertes"), dit!("Avec une pomme, dans un sac en papier. Compter les jours."), dit!("tomates")),
-        (GenreIdee::Accroche, dit!("Tu arroses trop, et ta plante essaie de te le dire."), "dit!(", ")arrosage"),
+        (GenreIdee::Accroche, dit!("Tu arroses trop, et ta plante essaie de te le dire."), "", dit!("arrosage")),
     ]
 }
 

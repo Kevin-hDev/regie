@@ -51,7 +51,7 @@ export const MEME_ENDROIT = dit('Le même endroit pour tous les fichiers.');
 export const fabriquer = (nombre: number): string => (nombre === 0 ? dit('Fabriquer un fichier') : dit`Fabriquer ${nombre} {0#fichier|fichiers}`);
 export const PAS_D_OUTIL = dit('Ajoute une vidéo, un son ou une image que Régie peut lire.');
 export const PAS_EXAMINES = dit('Lecture des fichiers…');
-export const surCombien = (partants: number, total: number, raison: string): string => fr(dit`${partants} ${partants > 1 ? 'fichiers' : 'fichier'} sur ${total} : ${raison}`);
+export const surCombien = (partants: number, total: number, raison: string): string => fr(dit`${partants} {0#fichier|fichiers} sur ${total} : ${raison}`);
 
 export const RAISONS = {
 	imagesSansSon: dit("les images n'ont pas de son."),

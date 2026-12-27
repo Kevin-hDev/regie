@@ -53,7 +53,7 @@ pub(crate) fn remettre(panne: ErrorKind) {
 }
 
 pub(crate) fn remis() -> Option<String> {
-    REMIS.take().map(|panne| dit!("rangement remis {panne:?}"))
+    REMIS.take().map(|panne| format!("rangement remis {panne:?}"))
 }
 
 pub(crate) fn video_introuvable() -> Erreur {

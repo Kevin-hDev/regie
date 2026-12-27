@@ -27,7 +27,7 @@ pub(super) fn pour(programme: &Path, porte: &Path, plugin: &Path) -> Result<(Bra
     let ((programme, porte), plugin) = absolu(programme).zip(absolu(porte)).zip(absolu(plugin)).ok_or(illisible())?;
     let reglage = json!({ "mcpServers": { "regie": { "command": programme, "args": ["--ia", porte] } } });
     // Deux lignes plutôt que `&&`, que le PowerShell de Windows ne connaît pas.
-    let commande = dit!("claude plugin marketplace add {}\nclaude plugin install {PLUGIN} --scope user", un_mot(&plugin));
+    let commande = format!("claude plugin marketplace add {}\nclaude plugin install {PLUGIN} --scope user", un_mot(&plugin));
     Ok((Branchement { commande, reglage: format!("{reglage:#}") }, reglage))
 }
 

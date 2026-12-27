@@ -129,7 +129,7 @@ fn filtres(droite: (u32, u32), forme: (u32, u32)) -> String {
     let garde = |points: u32, autant: f64| f64::from(points).min(autant.round()).max(1.0);
     let (cl, ch) = (garde(droite.0, f64::from(droite.1) * rapport), garde(droite.1, f64::from(droite.0) / rapport));
     let flou = largeur.max(hauteur) / 40 + 1;
-    dit!("split[a][b];[a]crop={cl}:{ch},scale={largeur}:{hauteur},gblur=sigma={flou}[fond];[b]scale={l}:{h}:flags=lanczos[nette];[fond][nette]overlay=(W-w)/2:(H-h)/2:format=gbrp,scale={COULEURS_JPEG},setsar=1,format=yuvj420p")
+    format!("split[a][b];[a]crop={cl}:{ch},scale={largeur}:{hauteur},gblur=sigma={flou}[fond];[b]scale={l}:{h}:flags=lanczos[nette];[fond][nette]overlay=(W-w)/2:(H-h)/2:format=gbrp,scale={COULEURS_JPEG},setsar=1,format=yuvj420p")
 }
 
 /// Prise téléphone debout : FFmpeg la redresse, et sa largeur devient sa hauteur.

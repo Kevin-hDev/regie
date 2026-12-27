@@ -30,9 +30,9 @@ impl DemandeWeb<'_> {
     pub(crate) fn envoyer(self, regie: &Regie, arret: &AtomicBool, absent: Erreur, muet: Erreur) -> Result<ReponseWeb, Erreur> {
         let mut commande = regie.medias.programmes.curl().map_err(|_| absent)?;
         let lent = self.duree_max.as_secs().to_string();
-        let fin = if self.entete.is_empty() { r"\n%{http_code}".to_owned() } else { format!(r"\n%{{http_code}} %header{{{}}}dit!(", self.entete) };
+        let fin = if self.entete.is_empty() { r"\n%{http_code}".to_owned() } else { format!(r"\n%{{http_code}} %header{{{}}}", self.entete) };
         // Sans `--location` : un secret ne suit pas un renvoi vers un autre site.
-        commande.args([")--disable", "--config", "-", "--proto", "=https", "--silent", "--max-time", &lent, "--write-out", &fin, self.adresse]);
+        commande.args(["--disable", "--config", "-", "--proto", "=https", "--silent", "--max-time", &lent, "--write-out", &fin, self.adresse]);
         let mut reglages = Some(self.reglages);
         let mut nourrir = |tampon: &mut Vec<u8>| {
             for (nom, valeur) in reglages.take().unwrap_or_default() {

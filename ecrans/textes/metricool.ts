@@ -30,7 +30,7 @@ export const lu = (videos: number): string => dit`Metricool lu : ${videos} {0#vi
 
 const publications = (nombre: number): string => dit`${nombre} {0#publication|publications}`;
 export const aRelier = (nombre: number): string => dit`${publications(nombre)} à relier`;
-export const pasParties = (nombre: number): string => dit`${publications(nombre)} pas ${nombre > 1 ? 'parties' : 'partie'}`;
+export const pasParties = (nombre: number): string => dit`${nombre} {0#publication pas partie|publications pas parties}`;
 /** Ce qui attend l'utilisateur, en une ligne ; vide quand rien n'attend. */
 export const annonce = (relier: number, ratees: number): string => {
 	const morceaux = [relier > 0 && aRelier(relier), ratees > 0 && pasParties(ratees)].filter((un) => un !== false);

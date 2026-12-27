@@ -61,7 +61,7 @@ fn vers_image(piste: &str, vers: FormatFichier) -> Vec<String> {
         return arguments(&["-filter_complex", &format!("[{piste}]null[v]"), "-map", "[v]", "-frames:v", "1", "-c:v", "png", "-f", "image2pipe"]);
     }
     // Le JPEG n'a pas de transparence : ce qui est transparent devient blanc.
-    let filtre = dit!("[{piste}]format=rgba,split[a][b];[a]drawbox=c=white:t=fill:replace=1[fond];[fond][b]overlay=format=auto,scale={COULEURS_JPEG},format=yuvj444p[v]");
+    let filtre = format!("[{piste}]format=rgba,split[a][b];[a]drawbox=c=white:t=fill:replace=1[fond];[fond][b]overlay=format=auto,scale={COULEURS_JPEG},format=yuvj444p[v]");
     arguments(&["-filter_complex", &filtre, "-map", "[v]", "-frames:v", "1", "-q:v", "2", "-f", "mjpeg"])
 }
 

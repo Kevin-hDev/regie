@@ -1,6 +1,8 @@
 // Les phrases à traduire, tirées du code, et ce qui cloche dans chaque traduction. `node verifs/langues.mjs en` écrit celles qui manquent en anglais.
 import { globSync, readFileSync } from 'node:fs';
 import { parseSync } from 'vite';
+import { LICENCES } from '../ecrans/plateforme/contrat/licences.ts';
+import { RESEAUX } from '../ecrans/plateforme/contrat/reseaux.ts';
 
 /** Combien de formes la langue accorde ; le choix de la forme est dans ecrans/langue/dire.ts et crates/langues/src/accord.rs. */
 export const FORMES = { en: 2, es: 2, it: 2, ru: 3, 'zh-Hant': 1 };
@@ -21,8 +23,10 @@ function ranger(phrases, phrase, ou, code) {
 	phrases.set(phrase, [...deja, phrase.length > 30 ? ou : `${ou} ${code.trim().slice(0, 160)}`]);
 }
 
-function desEcrans() {
+function desEcrans(moteur) {
 	const phrases = new Map();
+	// Ce que `ditDuMoteur` affiche, sans les noms propres, que le moteur ne donne pas à traduire.
+	for (const texte of [...LICENCES.flatMap(({ nom, resume }) => [nom, resume]), ...RESEAUX.map(({ reserve }) => reserve)]) if (moteur.has(texte)) phrases.set(texte, moteur.get(texte));
 	for (const fichier of globSync('ecrans/**/*.{ts,tsx}').filter((un) => !/\.test\.|contrat\/|langue\/dire\.ts/.test(un)).sort()) {
 		const texte = lire(fichier);
 		if (!texte.includes('langue/dire.ts')) continue;
@@ -51,7 +55,10 @@ function duMoteur() {
 	return phrases;
 }
 
-export const aTraduire = () => ({ ecrans: desEcrans(), moteur: duMoteur() });
+export function aTraduire() {
+	const moteur = duMoteur();
+	return { ecrans: desEcrans(moteur), moteur };
+}
 
 const TROU = /\{([^{}#]*)(?:#([^{}]*))?\}/g;
 /** « {} » compte : la phrase traduite peut nommer les siens « {1} … {0} » pour en changer l'ordre. */
@@ -71,7 +78,8 @@ export function defauts(francais, traduite, langue) {
 	}
 	if (/^\s/.test(francais) !== /^\s/.test(traduite) || /\s$/.test(francais) !== /\s$/.test(traduite)) dits.push('espace au bord');
 	if (/[«»]/.test(traduite) && !['es', 'it', 'ru'].includes(langue)) dits.push('guillemets français');
-	if (/\s[:;?!]/.test(traduite)) dits.push('espace devant la ponctuation');
+	// Après un mot seulement : une liste de signes interdits (« / \\ : * ») garde ses espaces.
+	if (/[\p{L}\p{N}})”»」]\s[:;?!]/u.test(traduite)) dits.push('espace devant la ponctuation');
 	return dits;
 }
 
