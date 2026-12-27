@@ -265,6 +265,8 @@ pub enum Action {
     // Les versions de Régie
     Version {},
     ChercherVersions { oui: bool },
+    /// Demande tout de suite à GitHub s'il y a une nouvelle version, et attend sa réponse. Régie le fait déjà seule, une fois par heure.
+    DemanderVersion {},
     /// Télécharge et vérifie la nouvelle version, attend la fin des autres travaux, puis Régie se ferme, se met à jour et se rouvre.
     MettreAJour {},
 

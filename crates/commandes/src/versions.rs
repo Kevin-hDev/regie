@@ -1,6 +1,6 @@
-//! La nouvelle version de Régie : une demande à GitHub par heure au plus, et le fil qui la fait. L'installer : `mise_a_jour`.
+//! La nouvelle version de Régie : une demande à GitHub par heure au plus, ou tout de suite quand l'utilisateur le veut. L'installer : `mise_a_jour`.
 use crate::annonces::Annonces;
-use crate::erreurs::detail;
+use crate::erreurs::{detail, refus};
 use crate::etat::{self, Etat};
 use crate::horloge::{instant, maintenant, millis, nouvel_id};
 use crate::journal::{Journal, Ligne};
@@ -8,7 +8,8 @@ use crate::programmes::{executer_en_flux, Echec};
 use crate::reglages::ecrire_reglages;
 use crate::Regie;
 use regie_formats::bornes::VERSION_RELUE_S;
-use regie_formats::{Erreur, Evenement, ReglagesOrdinateur, VersionVue, Versions, DEPOT};
+use regie_formats::{CodeErreur, Erreur, Evenement, ReglagesOrdinateur, VersionVue, Versions, DEPOT};
+use regie_langues::dit;
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -52,6 +53,20 @@ struct Retour {
 /// Ce qui est su. S'il date, la question repart à GitHub : la réponse s'annoncera.
 pub(crate) fn voir(regie: &Regie) -> Result<VersionVue, Erreur> {
     chercher(regie);
+    vue(regie)
+}
+
+/// Le bouton « Chercher maintenant » : la question part même dans l'heure, même la recherche éteinte, et la réponse s'attend.
+pub(crate) fn demander(regie: &Regie) -> Result<VersionVue, Erreur> {
+    let commande = partir(regie, &mut *regie.etat()?)?;
+    let lue = lire(commande, &regie.versions.arret).and_then(|numero| Retour::de(regie).noter_lue(numero));
+    if lue.is_err() {
+        noter(&regie.journal, "version_non_lue");
+    }
+    lue.and_then(|()| vue(regie))
+}
+
+fn vue(regie: &Regie) -> Result<VersionVue, Erreur> {
     let versions = regie.etat()?.reglages.versions.clone();
     Ok(VersionVue { chercher: versions.chercher, nouvelle: nouvelle(&versions, &regie.version_appli), installable: regie.installateur.is_some(), depot: DEPOT.into(), page: format!("{DEPOT}/releases/latest") })
 }
@@ -78,14 +93,14 @@ pub(crate) fn regler(regie: &Regie, oui: bool) -> Result<VersionVue, Erreur> {
 
 fn chercher(regie: &Regie) {
     let Some(commande) = preparer(regie) else { return };
-    let retour = Retour { etat: Arc::clone(&regie.etat), annonces: Arc::clone(&regie.annonces), journal: Arc::clone(&regie.journal), donnees: regie.lieux.donnees.clone(), version_appli: regie.version_appli.clone() };
+    let retour = Retour::de(regie);
     let arret = Arc::clone(&regie.versions.arret);
     let (fil, fini) = channel();
     let lance = std::thread::Builder::new().name("version".into()).spawn(move || {
         let _fil = fil;
-        match lire(commande, &arret) {
-            Some(numero) => retour.noter_lue(numero),
-            None => noter(&retour.journal, "version_non_lue"),
+        if lire(commande, &arret).and_then(|numero| retour.noter_lue(numero)).is_err() {
+            detail();
+            noter(&retour.journal, "version_non_lue");
         }
     });
     match lance {
@@ -94,27 +109,33 @@ fn chercher(regie: &Regie) {
     }
 }
 
-/// La commande à lancer, s'il y a lieu. La demande est notée avant de partir : coupée au milieu, elle ne se répète pas aussitôt.
+/// La commande à lancer, s'il y a lieu.
 fn preparer(regie: &Regie) -> Option<Command> {
     let mut etat = regie.etat().ok()?;
     let versions = &etat.reglages.versions;
     if !versions.chercher || versions.demandee_le.as_deref().is_some_and(recente) {
         return None;
     }
+    partir(regie, &mut etat)
+        .inspect_err(|_| {
+            // Le détail d'un disque en panne ne doit pas passer à l'action suivante.
+            detail();
+            noter(&regie.journal, "version_non_lue");
+        })
+        .ok()
+}
+
+/// La demande est notée avant de partir : coupée au milieu, elle ne se répète pas aussitôt.
+fn partir(regie: &Regie, etat: &mut Etat) -> Result<Command, Erreur> {
     let mut voulus: ReglagesOrdinateur = etat.reglages.clone();
     voulus.versions.demandee_le = Some(maintenant());
-    let commande = regie.medias.programmes.curl().and_then(|commande| ecrire_reglages(&regie.lieux.donnees, &voulus).map(|()| commande));
-    let Ok(mut commande) = commande else {
-        // Le détail d'un disque en panne ne doit pas passer à l'action suivante.
-        detail();
-        noter(&regie.journal, "version_non_lue");
-        return None;
-    };
+    let mut commande = regie.medias.programmes.curl()?;
+    ecrire_reglages(&regie.lieux.donnees, &voulus)?;
     etat.reglages = voulus;
     // Sans `--location` : l'adresse du renvoi dit la dernière version, et c'est tout ce qu'on lit.
     commande.args(["--disable", "--proto", "=https", "--silent", "--head", "--max-time", "10", "--max-filesize", "65536", "--write-out", r"\n%{redirect_url}"]);
     commande.arg(format!("{DEPOT}/releases/latest"));
-    Some(commande)
+    Ok(commande)
 }
 
 /// Dans le futur ou illisible : ancienne.
@@ -123,7 +144,7 @@ fn recente(date: &str) -> bool {
     instant(date).and_then(|le| maintenant.duration_since(le).ok()).is_some_and(|ecart| ecart < ENTRE_DEUX)
 }
 
-fn lire(commande: Command, arret: &AtomicBool) -> Option<String> {
+fn lire(commande: Command, arret: &AtomicBool) -> Result<String, Erreur> {
     let mut recu = Vec::new();
     let mut borner = |morceau: &[u8]| {
         if recu.len() + morceau.len() > SORTIE_MAX {
@@ -132,8 +153,10 @@ fn lire(commande: Command, arret: &AtomicBool) -> Option<String> {
         recu.extend_from_slice(morceau);
         Ok(())
     };
-    executer_en_flux(commande, DUREE_MAX, arret, None, &mut borner).ok()?;
+    executer_en_flux(commande, DUREE_MAX, arret, None, &mut borner)
+        .map_err(|_| Erreur { reessayable: true, ..refus(CodeErreur::Interne, dit!("Régie n'a pas pu joindre GitHub. Vérifie ta connexion, puis réessaie.")) })?;
     numero(&String::from_utf8_lossy(&recu))
+        .ok_or_else(|| Erreur { reessayable: true, ..refus(CodeErreur::Interne, dit!("GitHub a répondu, mais sans numéro de version. Réessaie plus tard.")) })
 }
 
 /// La réponse est une donnée étrangère : sa dernière ligne est exactement l'adresse d'une version, ou rien.
@@ -159,16 +182,17 @@ fn nouvelle(versions: &Versions, version_appli: &str) -> Option<String> {
 }
 
 impl Retour {
-    fn noter_lue(&self, numero: String) {
+    fn de(regie: &Regie) -> Self {
+        Self { etat: Arc::clone(&regie.etat), annonces: Arc::clone(&regie.annonces), journal: Arc::clone(&regie.journal), donnees: regie.lieux.donnees.clone(), version_appli: regie.version_appli.clone() }
+    }
+
+    fn noter_lue(&self, numero: String) -> Result<(), Erreur> {
         // Régie fermée : plus rien ne s'écrit.
-        let Ok(mut etat) = etat::ouvrir(&self.etat) else { return };
+        let Ok(mut etat) = etat::ouvrir(&self.etat) else { return Ok(()) };
         let avant = nouvelle(&etat.reglages.versions, &self.version_appli);
         let mut voulus = etat.reglages.clone();
         voulus.versions.lue = Some(numero);
-        if ecrire_reglages(&self.donnees, &voulus).is_err() {
-            detail();
-            return noter(&self.journal, "version_non_lue");
-        }
+        ecrire_reglages(&self.donnees, &voulus)?;
         let change = nouvelle(&voulus.versions, &self.version_appli) != avant;
         etat.reglages = voulus;
         drop(etat);
@@ -176,6 +200,7 @@ impl Retour {
         if change {
             self.annonces.dire(Evenement::Version);
         }
+        Ok(())
     }
 }
 

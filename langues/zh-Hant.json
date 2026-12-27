@@ -610,6 +610,8 @@
 	"L'ordinateur n'a plus de place pour ce travail. Ferme d'autres programmes, puis recommence.": "電腦沒有資源處理這項工作。請關閉其他程式，再試一次。",
 	"Régie n'a pas pu finir ce travail. Recommence.": "Régie 沒能完成這項工作。請再試一次。",
 	"Ce dossier est déjà ouvert dans une autre fenêtre de Régie. Ferme-la, puis réessaie.": "這個資料夾已經在另一個 Régie 視窗中開啟。請關閉那個視窗，再試一次。",
+	"Régie n'a pas pu joindre GitHub. Vérifie ta connexion, puis réessaie.": "Régie 無法連上 GitHub。請檢查網路連線後再試一次。",
+	"GitHub a répondu, mais sans numéro de version. Réessaie plus tard.": "GitHub 有回應，但沒有提供版本號碼。請晚點再試。",
 	"Cette étape n'existe pas. Choisis-en une dans la liste.": "這個階段不存在。請從清單中選一個。",
 	"Étape changée": "階段已更改",
 	"Étape changée pour {nombre} vidéos": "已更改 {nombre} 部影片的階段",

@@ -610,6 +610,8 @@
 	"L'ordinateur n'a plus de place pour ce travail. Ferme d'autres programmes, puis recommence.": "The computer doesn't have enough resources left for this task. Close other programs, then try again.",
 	"Régie n'a pas pu finir ce travail. Recommence.": "Régie couldn't finish this task. Try again.",
 	"Ce dossier est déjà ouvert dans une autre fenêtre de Régie. Ferme-la, puis réessaie.": "This folder is already open in another Régie window. Close it, then try again.",
+	"Régie n'a pas pu joindre GitHub. Vérifie ta connexion, puis réessaie.": "Régie couldn't reach GitHub. Check your connection, then try again.",
+	"GitHub a répondu, mais sans numéro de version. Réessaie plus tard.": "GitHub replied, but without a version number. Try again later.",
 	"Cette étape n'existe pas. Choisis-en une dans la liste.": "This stage doesn't exist. Choose one from the list.",
 	"Étape changée": "Stage changed",
 	"Étape changée pour {nombre} vidéos": "Stage changed for {nombre} videos",

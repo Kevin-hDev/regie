@@ -610,6 +610,8 @@
 	"L'ordinateur n'a plus de place pour ce travail. Ferme d'autres programmes, puis recommence.": "Компьютеру не хватает ресурсов для этой задачи. Закройте другие программы и повторите.",
 	"Régie n'a pas pu finir ce travail. Recommence.": "Не удалось завершить эту задачу. Повторите.",
 	"Ce dossier est déjà ouvert dans une autre fenêtre de Régie. Ferme-la, puis réessaie.": "Эта папка уже открыта в другом окне Régie. Закройте его и повторите.",
+	"Régie n'a pas pu joindre GitHub. Vérifie ta connexion, puis réessaie.": "Не удалось связаться с GitHub. Проверьте подключение и повторите.",
+	"GitHub a répondu, mais sans numéro de version. Réessaie plus tard.": "GitHub ответил, но не сообщил номер версии. Повторите позже.",
 	"Cette étape n'existe pas. Choisis-en une dans la liste.": "Такого этапа нет. Выберите этап из списка.",
 	"Étape changée": "Этап изменён",
 	"Étape changée pour {nombre} vidéos": "Этап изменён у видео: {nombre}",

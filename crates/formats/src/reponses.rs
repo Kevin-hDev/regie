@@ -146,6 +146,7 @@ pub enum Reponse {
     RevenirASauvegarde(Demarrage),
     Version(VersionVue),
     ChercherVersions(VersionVue),
+    DemanderVersion(VersionVue),
     MettreAJour(Travail),
 
     ArreterTravail(Fait),

@@ -79,6 +79,7 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::RevenirASauvegarde { nom } => Reponse::RevenirASauvegarde(sauvegardes::revenir(regie, &nom)?),
         Action::Version {} => Reponse::Version(versions::voir(regie)?),
         Action::ChercherVersions { oui } => Reponse::ChercherVersions(versions::regler(regie, oui)?),
+        Action::DemanderVersion {} => Reponse::DemanderVersion(versions::demander(regie)?),
         Action::MettreAJour {} => Reponse::MettreAJour(mise_a_jour::lancer(regie)?),
         Action::Envoi {} => Reponse::Envoi(regie.envois.voir()),
         Action::FermerEnvoi {} => Reponse::FermerEnvoi(regie.envois.fermer()?),
@@ -225,6 +226,7 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         | Action::Sauvegarder {}
         | Action::RevenirASauvegarde { .. }
         | Action::Version {}
+        | Action::DemanderVersion {}
         | Action::MettreAJour {}
         | Action::ChercherVersions { .. } => return Err(refus(CodeErreur::Interne, dit!("Régie n'a pas pu faire cette action. Relance-la, puis recommence."))),
     };

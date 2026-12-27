@@ -610,6 +610,8 @@
 	"L'ordinateur n'a plus de place pour ce travail. Ferme d'autres programmes, puis recommence.": "Il computer non ha più spazio per questa attività. Chiudi altri programmi, poi riprova.",
 	"Régie n'a pas pu finir ce travail. Recommence.": "Régie non è riuscita a finire questa attività. Riprova.",
 	"Ce dossier est déjà ouvert dans une autre fenêtre de Régie. Ferme-la, puis réessaie.": "Questa cartella è già aperta in un’altra finestra di Régie. Chiudila, poi riprova.",
+	"Régie n'a pas pu joindre GitHub. Vérifie ta connexion, puis réessaie.": "Régie non è riuscita a contattare GitHub. Controlla la connessione, poi riprova.",
+	"GitHub a répondu, mais sans numéro de version. Réessaie plus tard.": "GitHub ha risposto, ma senza numero di versione. Riprova più tardi.",
 	"Cette étape n'existe pas. Choisis-en une dans la liste.": "Questa fase non esiste. Scegline una dall’elenco.",
 	"Étape changée": "Fase cambiata",
 	"Étape changée pour {nombre} vidéos": "Fase cambiata per {nombre} video",

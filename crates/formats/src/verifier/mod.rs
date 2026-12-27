@@ -203,7 +203,7 @@ impl Action {
             Self::RevenirASauvegarde { nom } if lire_nom_sauvegarde(nom).is_some() => Ok(()),
             Self::RevenirASauvegarde { .. } => Err(refus(dit!("Cette sauvegarde n'existe pas. Choisis-en une dans la liste."))),
             Self::Metricool {} | Self::ConnecterMetricool {} | Self::LireMetricool {} | Self::OublierMetricool {} | Self::RevoirPublications {} => Ok(()),
-            Self::Transformations {} | Self::ChercherMenage {} | Self::Menage {} | Self::ViderReste { .. } | Self::Envoi {} | Self::FermerEnvoi {} | Self::PorteIa {} | Self::OuvrirPorteIa { .. } | Self::ClaudeCode {} | Self::BrancherClaude { .. } | Self::Langue {} | Self::ChangerLangue { .. } | Self::Version {} | Self::MettreAJour {} | Self::ChercherVersions { .. } => Ok(()),
+            Self::Transformations {} | Self::ChercherMenage {} | Self::Menage {} | Self::ViderReste { .. } | Self::Envoi {} | Self::FermerEnvoi {} | Self::PorteIa {} | Self::OuvrirPorteIa { .. } | Self::ClaudeCode {} | Self::BrancherClaude { .. } | Self::Langue {} | Self::ChangerLangue { .. } | Self::Version {} | Self::DemanderVersion {} | Self::MettreAJour {} | Self::ChercherVersions { .. } => Ok(()),
             Self::Analyser { .. } | Self::Planche { .. } | Self::Lecons {} | Self::RetirerLecon { .. } => Ok(()),
         }
     }
