@@ -203,3 +203,15 @@ fn fermer_la_porte_arrete_le_lot_en_route() {
         assert!(a_la_fermeture < ids.len());
     });
 }
+
+/// Elle peut en faire une avant un grand changement ; défaire tout ce qui a été fait depuis, non.
+#[test]
+fn une_ia_sauvegarde_mais_ne_revient_pas_en_arriere() {
+    let (porte, ids) = nombreuses(1);
+    let faite = porte.lire(agir("Sauvegarder", vec![json!({ "type": "sauvegarder" })]));
+    let nom = faite["actions"][0]["donnees"]["sauvegardes"][0]["nom"].clone();
+    porte.ok(legende(&ids[0], "Enfin"));
+    let lot = porte.lire(agir("Revenir", vec![json!({ "type": "revenir_a_sauvegarde", "nom": nom })]));
+    assert!(lot.to_string().contains("Seul l'utilisateur revient"), "{lot}");
+    assert_eq!(legendes(&porte, &ids), [Some("Enfin".into())]);
+}

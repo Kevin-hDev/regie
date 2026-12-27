@@ -35,4 +35,8 @@ impl Ordinateur for EnMemoire {
         self.lu(|etat| etat.1 = Autorisation::Permises);
         Ok(())
     }
+
+    fn decalage_s(&self) -> i32 {
+        0
+    }
 }

@@ -3,7 +3,7 @@ use regie_formats::Id;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::SystemTime;
 use time::format_description::well_known::Rfc3339;
-use time::{OffsetDateTime, UtcOffset};
+use time::{Date, OffsetDateTime, UtcOffset};
 
 #[cfg(test)]
 thread_local! { pub(crate) static AVANCE_MS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; }
@@ -34,6 +34,12 @@ pub(crate) fn instant(date: &str) -> Option<SystemTime> {
 pub(crate) fn relue(le: &str) -> Option<String> {
     let instant = OffsetDateTime::parse(le, &Rfc3339).ok()?.checked_to_offset(UtcOffset::UTC)?;
     instant.replace_nanosecond(0).ok()?.format(&Rfc3339).ok()
+}
+
+/// Le jour où tombe une date écrite par `date`, là où l'heure est décalée d'autant de secondes.
+pub(crate) fn jour(le: &str, decalage_s: i32) -> Option<Date> {
+    let ici = UtcOffset::from_whole_seconds(decalage_s).unwrap_or(UtcOffset::UTC);
+    Some(OffsetDateTime::parse(le, &Rfc3339).ok()?.checked_to_offset(ici)?.date())
 }
 
 pub(crate) fn date_de(instant: SystemTime) -> String {

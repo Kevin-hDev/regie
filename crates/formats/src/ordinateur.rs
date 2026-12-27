@@ -1,4 +1,4 @@
-use crate::{Id, Preferences, Versions};
+use crate::{Id, Preferences, RetourEnCours, Versions};
 use regie_langues::LangueAppli;
 use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::BTreeMap;
@@ -21,11 +21,18 @@ pub struct ReglagesOrdinateur {
     pub langue: Option<LangueAppli>,
     pub versions: Versions,
     pub preferences: Preferences,
+    #[serde(deserialize_with = "retour_lisible", skip_serializing_if = "Option::is_none")]
+    pub retour: Option<RetourEnCours>,
 }
 
 /// Une langue qu'une version plus récente a ajoutée ne rend pas tout le fichier illisible.
 fn langue_connue<'de, D: Deserializer<'de>>(source: D) -> Result<Option<LangueAppli>, D::Error> {
     Ok(Option::<String>::deserialize(source)?.and_then(|code| LangueAppli::du_code(&code)))
+}
+
+/// Retouché à la main, il ne rend pas non plus le fichier illisible.
+fn retour_lisible<'de, D: Deserializer<'de>>(source: D) -> Result<Option<RetourEnCours>, D::Error> {
+    Ok(serde_json::from_value(serde_json::Value::deserialize(source)?).ok())
 }
 
 impl ReglagesOrdinateur {
@@ -41,6 +48,6 @@ impl ReglagesOrdinateur {
 
 impl Default for ReglagesOrdinateur {
     fn default() -> Self {
-        Self { version: VERSION_REGLAGES, atelier: None, sources: BTreeMap::new(), exemple: None, porte_ia: false, langue: None, versions: Versions::default(), preferences: Preferences::default() }
+        Self { version: VERSION_REGLAGES, atelier: None, sources: BTreeMap::new(), exemple: None, porte_ia: false, langue: None, versions: Versions::default(), preferences: Preferences::default(), retour: None }
     }
 }

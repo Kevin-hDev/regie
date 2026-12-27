@@ -25,6 +25,8 @@ pub enum Evenement {
     Langue,
     /// Une habitude a changé, ou ce que l'ordinateur permet.
     Preferences,
+    /// Une sauvegarde de plus, ou de moins.
+    Sauvegardes,
     /// Un numéro plus récent vient d'être lu.
     Version,
     /// Une IA vient d'écrire : de quoi le dire, et l'annuler.

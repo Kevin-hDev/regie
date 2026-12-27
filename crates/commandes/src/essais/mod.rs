@@ -85,6 +85,8 @@ mod recherche;
 mod relecture;
 mod relecture_seule;
 mod retablir;
+mod sauvegardes;
+mod sauvegardes_retour;
 mod sorties;
 mod sources;
 mod sources_fabriques;

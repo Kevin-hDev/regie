@@ -58,6 +58,7 @@ mod reconnaitre;
 mod reglages;
 mod reperes;
 mod retours;
+mod sauvegardes;
 mod sorties;
 mod sources;
 mod telechargement;
@@ -136,6 +137,8 @@ pub struct Regie {
     ordinateur: Option<Arc<dyn Ordinateur>>,
     /// La copie de Metricool, une écriture à la fois. Pris avant `etat`.
     metricool: Mutex<()>,
+    /// Une sauvegarde ou un retour à la fois. Pris avant `etat`.
+    sauvegardes: Mutex<()>,
     envois: Arc<Envois>,
     relecture: sources::Relecture,
     reseau: Option<Arc<AdresseLocale>>,
@@ -168,7 +171,7 @@ impl Regie {
         let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces), cache_octets));
         let modele = Arc::new(Modele::new(ModeleAttendu::default(), &lieux.donnees, Arc::clone(&medias), Arc::clone(&annonces)));
         let envois = Arc::new(Envois::new(Arc::clone(&annonces), Duration::from_secs(ENVOI_S)));
-        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), relecture: Default::default(), menage: Arc::default(), corbeille: None, coffre: None, navigateur: None, ordinateur: None, metricool: Mutex::default(), envois, reseau: None, porte_ia: Default::default(), versions: Default::default(), installateur: None })
+        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), relecture: Default::default(), menage: Arc::default(), corbeille: None, coffre: None, navigateur: None, ordinateur: None, metricool: Mutex::default(), sauvegardes: Mutex::default(), envois, reseau: None, porte_ia: Default::default(), versions: Default::default(), installateur: None })
     }
 
     /// Une fois l'oreille posée : rouvre la porte des IA si l'utilisateur l'a laissée ouverte.
@@ -233,6 +236,13 @@ impl Regie {
         let sources = etat.sources();
         let atelier = etat.atelier(&self.lieux.donnees)?;
         sources.fichier(atelier.video(video)?, chemin)
+    }
+
+    /// La sauvegarde du jour, si elle manque. À appeler de temps en temps, hors du fil des écrans. Vrai : elle vient d'être faite.
+    pub fn sauvegarder_du_jour(&self) -> Result<bool, Erreur> {
+        let faite = sauvegardes::du_jour(self);
+        etat::diffuser(&self.etat, &self.annonces);
+        faite
     }
 
     /// Une seule oreille : la dernière posée.

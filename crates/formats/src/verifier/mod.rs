@@ -12,7 +12,7 @@ mod paroles;
 mod sorties;
 
 use regie_langues::dit;
-use crate::{bornes::*, Action, CodeErreur, Erreur, Fiche, FicheAtelier, ListeEtapes, Point};
+use crate::{bornes::*, lire_nom_sauvegarde, Action, CodeErreur, Erreur, Fiche, FicheAtelier, ListeEtapes, Point};
 use std::collections::HashSet;
 
 fn refus(message: &str) -> Erreur {
@@ -199,7 +199,9 @@ impl Action {
             Self::OuvrirEnvoi { fichiers, .. } => outils::envoi(fichiers),
             Self::RelierPublications { choix } => sorties::relier(choix),
             Self::ChangerPreference { preference } => preference.verifier(),
-            Self::Preferences {} | Self::OuvrirAuDemarrage { .. } | Self::DemanderNotifications {} => Ok(()),
+            Self::Preferences {} | Self::OuvrirAuDemarrage { .. } | Self::DemanderNotifications {} | Self::Sauvegardes {} | Self::Sauvegarder {} => Ok(()),
+            Self::RevenirASauvegarde { nom } if lire_nom_sauvegarde(nom).is_some() => Ok(()),
+            Self::RevenirASauvegarde { .. } => Err(refus(dit!("Cette sauvegarde n'existe pas. Choisis-en une dans la liste."))),
             Self::Metricool {} | Self::ConnecterMetricool {} | Self::LireMetricool {} | Self::OublierMetricool {} | Self::RevoirPublications {} => Ok(()),
             Self::Transformations {} | Self::ChercherMenage {} | Self::Menage {} | Self::ViderReste { .. } | Self::Envoi {} | Self::FermerEnvoi {} | Self::PorteIa {} | Self::OuvrirPorteIa { .. } | Self::ClaudeCode {} | Self::BrancherClaude { .. } | Self::Langue {} | Self::ChangerLangue { .. } | Self::Version {} | Self::MettreAJour {} | Self::ChercherVersions { .. } => Ok(()),
             Self::Analyser { .. } | Self::Planche { .. } | Self::Lecons {} | Self::RetirerLecon { .. } => Ok(()),

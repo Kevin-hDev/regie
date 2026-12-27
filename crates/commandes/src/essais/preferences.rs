@@ -9,9 +9,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 #[derive(Default)]
-struct Faux {
+pub(super) struct Faux {
     au_demarrage: AtomicBool,
     demande: AtomicBool,
+    pub decalage_s: i32,
 }
 
 impl Ordinateur for Faux {
@@ -28,6 +29,9 @@ impl Ordinateur for Faux {
     fn demander_notifications(&self) -> Result<(), Erreur> {
         self.demande.store(true, Ordering::Relaxed);
         Ok(())
+    }
+    fn decalage_s(&self) -> i32 {
+        self.decalage_s
     }
 }
 

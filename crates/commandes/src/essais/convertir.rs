@@ -7,7 +7,7 @@ use regie_formats::{CodeErreur, Demarrage};
 const NEUF: [&str; 3] = ["Bibliothèque", "Données de Régie", "Mes vidéos"];
 
 /// Deux musiques, une image, trois vidéos, un script modifié et un historique, rangés comme avant.
-fn ancien() -> (Banc, Vec<Id>) {
+pub(super) fn ancien() -> (Banc, Vec<Id>) {
     let banc = Banc::pret();
     banc.poser("sons/air 3.wav", collection::son(3), 1);
     let elements = vec![banc.musique(1), banc.musique(2), banc.ajouter_elements("bruitage", &["sons/air 3.wav"]).ajoutes.remove(0)];

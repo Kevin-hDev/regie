@@ -6,7 +6,7 @@ use crate::autorisations::Autorisations;
 use crate::chemins::resoudre;
 use crate::erreurs::refus;
 use crate::exemple::Place;
-use crate::historique;
+use crate::{historique, sauvegardes};
 use regie_formats::{CodeErreur, Erreur, Evenement, Fiche, Id, ReglagesOrdinateur};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -86,6 +86,8 @@ impl Etat {
             let racine = racine.filter(|r| atelier::est_un_atelier(r)).ok_or_else(pas_d_atelier)?;
             self.atelier = Some(atelier::ouvrir(&racine, &donnees)?);
         }
+        // Coupé en route, l'atelier est à moitié d'hier et à moitié d'aujourd'hui : rien ne se lit avant la fin.
+        sauvegardes::reprendre(self, donnees)?;
         let atelier = self.atelier.as_mut().ok_or_else(pas_d_atelier)?;
         // Une action coupée se finit avant que la suivante lise quoi que ce soit : la mémoire ne la connaît pas encore.
         if historique::terminer(atelier)? {

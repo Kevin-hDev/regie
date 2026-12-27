@@ -17,12 +17,25 @@ pub(crate) fn pas() -> io::Result<()> {
 
 pub(crate) fn ecrire(chemin: &Path, contenu: &[u8]) -> io::Result<()> {
     poser(chemin, contenu, &neuf(), jusqu_au_disque)?;
-    // Le fichier est en place, entier : dire « raté » ferait recommencer, ou croire perdu, ce qui est écrit.
+    en_place(chemin);
+    Ok(())
+}
+
+/// Un dossier rempli à côté prend son nom : personne ne le voit à moitié. Sous Windows, un antivirus qui en lit un fichier l'empêche.
+pub(crate) fn nommer_dossier(a_cote: &Path, chemin: &Path) -> io::Result<()> {
+    pas()?;
+    fs::rename(a_cote, chemin)?;
+    en_place(chemin);
+    Ok(())
+}
+
+/// Ce qui vient d'être renommé est entier : dire « raté » ferait recommencer, ou croire perdu, ce qui est écrit.
+#[cfg_attr(not(unix), allow(unused_variables))]
+fn en_place(chemin: &Path) {
     #[cfg(unix)]
     if let Err(panne) = rendre_le_nom_durable(chemin) {
         remettre(panne.kind());
     }
-    Ok(())
 }
 
 /// Le contenu est sur le disque, mais son nouveau nom vit dans le dossier : une panne de courant peut encore le perdre.

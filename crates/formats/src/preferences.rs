@@ -48,6 +48,7 @@ pub struct Preferences {
     pub sous_titres_caracteres: u8,
     /// Place laissée aux images et aux mesures que Régie sait refaire, en Go.
     pub cache_go: u8,
+    /// De chaque motif : celles qu'on demande ne chassent pas celles des jours passés.
     pub sauvegardes_gardees: u8,
 }
 

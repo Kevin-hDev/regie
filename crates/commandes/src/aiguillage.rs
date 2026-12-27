@@ -2,7 +2,7 @@
 use regie_langues::dit;
 use crate::etat::Etat;
 use crate::erreurs::refus;
-use crate::{automations, bibliotheque, comptes, controle, couverture, demarrage, emplacement, envoi, exemple, fewchat, historique, idees, lecons, legendes, medias, menage, metricool, mise_a_jour, modele_ecoute, musique, outils, paroles, questions, porte_ia, pose, preferences, recherche, retours, sorties, sources, textes, versions, videos, vues, Regie};
+use crate::{automations, bibliotheque, comptes, controle, couverture, demarrage, emplacement, envoi, exemple, fewchat, historique, idees, lecons, legendes, medias, menage, metricool, mise_a_jour, modele_ecoute, musique, outils, paroles, questions, porte_ia, pose, preferences, recherche, retours, sauvegardes, sorties, sources, textes, versions, videos, vues, Regie};
 use regie_formats::{Action, CodeErreur, Erreur, Evenement, Fait, Reponse, Role};
 
 /// Les actions qui lisent des dossiers ou attendent un travail prennent elles-mêmes le verrou, le temps qu'il faut.
@@ -74,6 +74,9 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::ChangerPreference { preference } => Reponse::ChangerPreference(preferences::changer(regie, preference)?),
         Action::OuvrirAuDemarrage { oui } => Reponse::OuvrirAuDemarrage(preferences::ouvrir_au_demarrage(regie, oui)?),
         Action::DemanderNotifications {} => Reponse::DemanderNotifications(preferences::demander_notifications(regie)?),
+        Action::Sauvegardes {} => Reponse::Sauvegardes(sauvegardes::voir(regie)?),
+        Action::Sauvegarder {} => Reponse::Sauvegarder(sauvegardes::sauvegarder(regie)?),
+        Action::RevenirASauvegarde { nom } => Reponse::RevenirASauvegarde(sauvegardes::revenir(regie, &nom)?),
         Action::Version {} => Reponse::Version(versions::voir(regie)?),
         Action::ChercherVersions { oui } => Reponse::ChercherVersions(versions::regler(regie, oui)?),
         Action::MettreAJour {} => Reponse::MettreAJour(mise_a_jour::lancer(regie)?),
@@ -218,6 +221,9 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         | Action::ChangerPreference { .. }
         | Action::OuvrirAuDemarrage { .. }
         | Action::DemanderNotifications {}
+        | Action::Sauvegardes {}
+        | Action::Sauvegarder {}
+        | Action::RevenirASauvegarde { .. }
         | Action::Version {}
         | Action::MettreAJour {}
         | Action::ChercherVersions { .. } => return Err(refus(CodeErreur::Interne, dit!("Régie n'a pas pu faire cette action. Relance-la, puis recommence."))),

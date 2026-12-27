@@ -35,4 +35,8 @@ sous_titres_caracteres: number,
 /**
  * Place laissée aux images et aux mesures que Régie sait refaire, en Go.
  */
-cache_go: number, sauvegardes_gardees: number, };
+cache_go: number, 
+/**
+ * De chaque motif : celles qu'on demande ne chassent pas celles des jours passés.
+ */
+sauvegardes_gardees: number, };

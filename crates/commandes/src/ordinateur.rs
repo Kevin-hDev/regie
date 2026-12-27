@@ -8,4 +8,6 @@ pub trait Ordinateur: Send + Sync {
     fn notifications(&self) -> Autorisation;
     /// Pose la question à l'utilisateur et rend la main sans attendre sa réponse : `notifications` la dira.
     fn demander_notifications(&self) -> Result<(), Erreur>;
+    /// Ce que l'heure d'ici a de plus que l'heure universelle, en secondes. Ni Rust ni `time`, sans autre bibliothèque, ne savent le demander.
+    fn decalage_s(&self) -> i32;
 }

@@ -99,6 +99,9 @@ fn une(regie: &Regie, mut valeur: Value) -> Result<Value, Erreur> {
     if matches!(action, Action::RepondreQuestion { .. }) {
         return Err(demande_invalide("Seul l'utilisateur répond aux questions : une autre IA prendrait ta réponse pour la sienne. Si elle ne se pose plus, retire-la."));
     }
+    if matches!(action, Action::RevenirASauvegarde { .. }) {
+        return Err(demande_invalide("Seul l'utilisateur revient à une sauvegarde, dans les réglages de Régie : tout ce qui a été fait depuis serait défait. Tu peux en faire une avec sauvegarder, et annuler tes propres actions avec annuler."));
+    }
     let reponse = regie.agir(action)?;
     if let Some(courte) = metricool::abreger(&reponse) {
         return Ok(courte);

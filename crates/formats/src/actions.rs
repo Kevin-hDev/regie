@@ -255,6 +255,13 @@ pub enum Action {
     /// Fait apparaître la question de l'ordinateur, s'il ne l'a pas encore posée.
     DemanderNotifications {},
 
+    // Les sauvegardes des données de Régie, sur cet ordinateur : textes, retours, dates, idées. Pas les vidéos.
+    Sauvegardes {},
+    /// Régie en fait déjà une par jour : à demander avant un grand changement. Les plus anciennes demandées partent.
+    Sauvegarder {},
+    /// Remet tout comme ce jour-là. L'état d'avant est sauvegardé d'abord : y revenir annule. À la demande de l'utilisateur seulement.
+    RevenirASauvegarde { nom: String },
+
     // Les versions de Régie
     Version {},
     ChercherVersions { oui: bool },
