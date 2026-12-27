@@ -12,7 +12,9 @@ while [ -e '{faux}/bloque' ]; do sleep 0.02; done
 cp ecoute.wav '{faux}/entendu.wav'
 cp '{faux}/resultat.json' ecoute.json`;
 
-const CURL = `echo "$@" >> '{faux}/appels'
+const CURL = `# Régie lui demande aussi sa dernière version : là, rien à écrire.
+case "$*" in *--output*) ;; *) exit 22 ;; esac
+echo "$@" >> '{faux}/appels'
 echo $$ > '{faux}/numero'
 sortie='ggml-large-v3-turbo.bin.partiel'
 deja() { if [ -e "$sortie" ]; then wc -c < "$sortie" | tr -d ' '; else echo 0; fi; }
