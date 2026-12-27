@@ -43,3 +43,6 @@ export function sensDuZoom({ key, code, metaKey, ctrlKey, altKey }: KeyboardEven
 export const zoomPose = (): number => Number(document.documentElement.style.getPropertyValue('--zoom')) || 1;
 const suivre = (quand: () => void) => { addEventListener(CHANGE, quand); return () => removeEventListener(CHANGE, quand); };
 export const useZoom = (): number => useSyncExternalStore(suivre, zoomPose);
+const suivreFenetre = (quand: () => void) => { addEventListener('resize', quand); return () => removeEventListener('resize', quand); };
+/** Le plus petit et le plus grand palier que cette fenêtre permet. */
+export const useBornesZoom = (): [number, number] => [PALIERS[0], useSyncExternalStore(suivreFenetre, () => permis().at(-1)!)];

@@ -25,7 +25,7 @@ async function reglages(page: Page, depart: Compte[], refus: Parameters<typeof b
 		changer_comptes: ({ comptes }: { comptes: Compte[] }) => { garde.comptes = comptes; void joue.annoncer({ type: 'atelier' }); return { action: 'c1' }; },
 		annuler: { id: 'c1', le: '2026-05-31T10:00:00Z', quoi: 'Compte retiré', video: null, par: 'utilisateur', annulable: false, annulee: true },
 	}, refus);
-	await page.goto('/#/reglages');
+	await page.goto('/#/reglages/comptes');
 	await expect(section(page)).toBeVisible();
 	return { ...joue, garde };
 }

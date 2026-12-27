@@ -1,9 +1,13 @@
+import { useLayoutEffect, useRef } from 'react';
 import { Ecran } from '../../coquille/Ecran.tsx';
 import { RechercheGlobale } from '../../coquille/RechercheGlobale.tsx';
 import { Zone } from '../../composants/Zone.tsx';
 import { useLecture } from '../../donnees/useLecture.ts';
+import type { Demarrage } from '../../plateforme/contrat/Demarrage.ts';
 import { TITRES } from '../../textes/ecrans.ts';
 import { APropos } from './APropos.tsx';
+import type { Categorie } from './categories.ts';
+import { ChoixCategorie } from './ChoixCategorie.tsx';
 import { Comptes } from './Comptes.tsx';
 import { ConnecterIa } from './ConnecterIa.tsx';
 import { DossierRegie } from './DossierRegie.tsx';
@@ -13,30 +17,39 @@ import { Etapes } from './Etapes.tsx';
 import { Historique } from './Historique.tsx';
 import { Journal } from './Journal.tsx';
 import { Langue } from './Langue.tsx';
+import { TailleTexte } from './TailleTexte.tsx';
 import { ZonesReseaux } from './ZonesReseaux.tsx';
 import './reglages.css';
 
-export function Reglages() {
+type Atelier = NonNullable<Demarrage['atelier']>;
+
+function Contenu({ categorie, demarrage, atelier }: { categorie: Categorie; demarrage: Demarrage; atelier: Atelier }) {
+	switch (categorie) {
+		case 'general': return <Langue />;
+		case 'apparence': return <TailleTexte />;
+		case 'dossiers': return <><Dossiers sources={atelier.sources} /><DossierRegie demarrage={demarrage} /></>;
+		case 'comptes': return <><Comptes comptes={atelier.fiche.comptes} /><ZonesReseaux /></>;
+		case 'videos': return <><Etapes listes={atelier.fiche.listes} vide={demarrage.modeles.find(({ modele }) => modele === 'vide')?.liste} /><Ecoute /></>;
+		case 'connexions': return <ConnecterIa />;
+		case 'version': return <><Historique /><Journal /><APropos version={demarrage.version_appli} /></>;
+	}
+}
+
+export function Reglages({ categorie }: { categorie: Categorie }) {
 	const { donnees, etat, reessayer } = useLecture({ type: 'demarrage' });
+	const page = useRef<HTMLDivElement>(null);
+	// Une autre catégorie se lit depuis le haut, même quand la précédente était longue.
+	useLayoutEffect(() => { page.current?.closest('main')?.scrollTo(0, 0); }, [categorie]);
 	return (
 		<Ecran titre={TITRES.reglages} outils={<RechercheGlobale />}>
-			<Zone etat={etat} vide={!donnees?.atelier} siVide={null} reessayer={reessayer}>
-				{donnees?.atelier && (
-					<div className="reglages">
-						<Dossiers sources={donnees.atelier.sources} />
-						<Comptes comptes={donnees.atelier.fiche.comptes} />
-						<Etapes listes={donnees.atelier.fiche.listes} vide={donnees.modeles.find(({ modele }) => modele === 'vide')?.liste} />
-						<ZonesReseaux />
-						<Ecoute />
-						<ConnecterIa />
-						<Langue />
-						<DossierRegie demarrage={donnees} />
-						<Historique />
-						<Journal />
-						<APropos version={donnees.version_appli} />
-					</div>
-				)}
-			</Zone>
+			<div className="page-reglages" ref={page}>
+				<div className="reglages-cote-a-cote">
+					<ChoixCategorie choisie={categorie} />
+					<Zone etat={etat} vide={!donnees?.atelier} siVide={null} reessayer={reessayer}>
+						{donnees?.atelier && <div className="reglages" key={categorie}><Contenu categorie={categorie} demarrage={donnees} atelier={donnees.atelier} /></div>}
+					</Zone>
+				</div>
+			</div>
 		</Ecran>
 	);
 }

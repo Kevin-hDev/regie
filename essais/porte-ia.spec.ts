@@ -22,7 +22,7 @@ async function reglages(page: Page, depart: PorteIaVue = FERMEE, refus: { porte_
 		claude_code: () => etat.claude,
 		brancher_claude: ({ branche }: { branche: boolean }) => (etat.claude = branche ? 'branche' : 'a_brancher'),
 	}, refus);
-	await page.goto('/#/reglages');
+	await page.goto('/#/reglages/connexions');
 	const section = page.getByRole('region', { name: 'Connecter une IA' });
 	const interrupteur = section.getByRole('switch', { name: 'Laisser une IA se connecter' });
 	return { ...joue, etat, section, interrupteur };
@@ -147,7 +147,7 @@ test('tout au clavier, et rien ne défile de côté en fenêtre étroite', async
 
 test('une IA écrit : l’avis, le dernier remplace le précédent, et « Annuler » vise son action', async ({ page }) => {
 	const joue = await banc(page, { porte_ia: FERMEE, annuler: { id: 'a7', quoi: 'Idée notée' } });
-	await page.goto('/#/reglages');
+	await page.goto('/#/reglages/connexions');
 	await expect(page.getByRole('region', { name: 'Connecter une IA' })).toBeVisible();
 	await joue.annoncer({ type: 'par_ia', quoi: 'Retour modifié', video: 'v1', action: 'a6' });
 	const avis = page.locator('.avis');

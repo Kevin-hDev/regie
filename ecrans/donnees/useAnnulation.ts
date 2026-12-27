@@ -16,6 +16,8 @@ const SENS = {
 export type Annulation = {
 	/** null : la dernière action de toutes. */
 	annuler: (action: Id | null, ensuite?: () => void) => void;
+	/** Refait une action annulée. */
+	retablir: (action: Id) => void;
 	/** Dit ce qui vient d'être fait, avec son bouton « Annuler ». Sans action, rien n'a changé : l'avis d'avant garde le sien. */
 	direAvecAnnuler: (texte: string, fait: { action: Id | null }) => void;
 	/** La dernière action de cette vidéo ; null : de toutes. */
@@ -30,6 +32,9 @@ export function useAnnulation(video: Id | null = null): Annulation {
 	const annuler = useCallback((action: Id | null, ensuite?: () => void) => {
 		aSonTour(video, () => agir({ type: 'annuler', action })).then(({ quoi }) => { dire(annule(quoi)); ensuite?.(); }, direLErreur);
 	}, [agir, dire, direLErreur, video]);
+	const retablir = useCallback((action: Id) => {
+		aSonTour(video, () => agir({ type: 'retablir', action })).then(({ quoi }) => dire(retabli(quoi)), direLErreur);
+	}, [agir, dire, direLErreur, video]);
 	const direAvecAnnuler = useCallback((texte: string, { action }: { action: Id | null }) => {
 		if (action !== null) dire(texte, { annuler: () => annuler(action) });
 	}, [annuler, dire]);
@@ -43,5 +48,5 @@ export function useAnnulation(video: Id | null = null): Annulation {
 		};
 		aSonTour(dans, () => (dans === null ? faire(null) : dansLaVideo(dans))).catch(direLErreur);
 	}, [agir, dire, direLErreur]);
-	return { annuler, direAvecAnnuler, aller };
+	return { annuler, retablir, direAvecAnnuler, aller };
 }

@@ -9,7 +9,7 @@ const JAMAIS = { ecoute: null };
 const ABSENT = outil({ type: 'absent' });
 const COMMENCE = outil({ type: 'commence', octets: 700_000_000 });
 const reglages = (page: Page) => page.getByRole('region', { name: 'Paroles et sous-titres' });
-const LIEUX: [string, string, (page: Page) => ReturnType<typeof volet>][] = [['le volet', 'video/v1?onglet=paroles', volet], ['les Réglages', 'reglages', reglages]];
+const LIEUX: [string, string, (page: Page) => ReturnType<typeof volet>][] = [['le volet', 'video/v1?onglet=paroles', volet], ['les Réglages', 'reglages/videos', reglages]];
 
 for (const [ou, adresse, zone] of LIEUX) {
 	const nom = adresse.split('/')[0];
@@ -98,7 +98,7 @@ for (const [ou, adresse, zone] of LIEUX) {
 
 test('Réglages : effacer dit avant ce que ça change, et un refus se dit', async ({ page }) => {
 	const refus = { effacer_modele: REFUS.enTravail } as { effacer_modele?: typeof REFUS.enTravail };
-	const { envois } = await ecoutee(page, { adresse: 'reglages', refus });
+	const { envois } = await ecoutee(page, { adresse: 'reglages/videos', refus });
 	await expect(reglages(page)).toContainText("L'effacer libère 1,6 Go. Tes paroles restent, mais il faudra le réinstaller pour écouter une autre vidéo.");
 	await reglages(page).scrollIntoViewIfNeeded();
 	await capture(page, 'modele-pret');
@@ -116,7 +116,7 @@ test('Réglages : effacer dit avant ce que ça change, et un refus se dit', asyn
 
 test('Réglages : le programme manquant se dit, sa page s’ouvre dans le navigateur', async ({ page }) => {
 	const ouverts: unknown[] = [];
-	await ecoutee(page, { adresse: 'reglages', outil: { ...ABSENT, programme: false } });
+	await ecoutee(page, { adresse: 'reglages/videos', outil: { ...ABSENT, programme: false } });
 	await page.route('**/geste', (route) => { ouverts.push(route.request().postDataJSON()); return route.fulfill({ json: null }); });
 	await expect(reglages(page).locator('.bandeau')).toContainText(REFUS.sansProgramme.message);
 	await bouton(page, "Sa page d'origine").click();

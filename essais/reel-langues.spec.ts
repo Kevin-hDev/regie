@@ -5,7 +5,7 @@ import { capture, suivreErreurs } from './regard.ts';
 import { test } from './vraiBanc.ts';
 
 const LANGUES = ['en', 'es', 'it', 'ru', 'zh-Hant'] as const;
-const PAGES = ['accueil', 'videos/a-trier', 'videos/finir', 'videos/pretes', 'videos/toutes', 'videos/programmees', 'videos/publiees', 'calendrier', 'chiffres', 'retours', 'automations', 'idees', 'musiques', 'bruitages', 'images', 'outils', 'menage', 'erreurs', 'reglages'];
+const PAGES = ['accueil', 'videos/a-trier', 'videos/finir', 'videos/pretes', 'videos/toutes', 'videos/programmees', 'videos/publiees', 'calendrier', 'chiffres', 'retours', 'automations', 'idees', 'musiques', 'bruitages', 'images', 'outils', 'menage', 'erreurs', 'reglages', 'reglages/apparence', 'reglages/dossiers', 'reglages/comptes', 'reglages/videos', 'reglages/connexions', 'reglages/version'];
 const VOLETS = ['musique', 'couverture', 'retours', 'legende', 'sorties', 'controle', 'paroles', 'script', 'fichiers'];
 const VIDEOS = ['Tomates cerises en pot', 'Radis en 25 jours'];
 const PLUS_LARGE = 2;

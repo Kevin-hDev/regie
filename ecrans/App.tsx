@@ -20,6 +20,7 @@ import { AtelierRefuse } from './ecrans/lancement/AtelierRefuse.tsx';
 import { Lancement } from './ecrans/lancement/Lancement.tsx';
 import { Recherche } from './ecrans/recherche/Recherche.tsx';
 import { Reglages } from './ecrans/reglages/Reglages.tsx';
+import { categorieDe } from './ecrans/reglages/categories.ts';
 import { Retours } from './ecrans/retours/Retours.tsx';
 import { Video } from './ecrans/video/Video.tsx';
 import { FeuilleEnvoi } from './ecrans/envoi/FeuilleEnvoi.tsx';
@@ -43,7 +44,7 @@ function EcranDe({ route: { chemin, parametres } }: { route: Route }) {
 	if (chemin === 'erreurs') return <Erreurs />;
 	if (chemin === 'chiffres') return <Chiffres parametres={parametres} />;
 	if (chemin === 'idees') return <Idees parametres={parametres} />;
-	if (chemin === 'reglages') return <Reglages />;
+	if (chemin.split('/')[0] === 'reglages') return <Reglages categorie={categorieDe(chemin)} />;
 	if (chemin === 'recherche') return <Recherche texte={parametres.get('q') ?? ''} />;
 	const rayon = rayonDe(chemin);
 	if (rayon !== undefined) return <Bibliotheque key={rayon} rayon={rayon} />;

@@ -41,6 +41,7 @@ export const FAMILLES: { nom: string; rubriques: Rubrique[] }[] = [
 const PAR_ETAPE = { a_trier: 'videos/a-trier', en_cours: 'videos/finir', publiee: 'videos/publiees', abandonnee: 'videos/toutes' };
 /** La rubrique à allumer : l'écran lui-même, ou celle où se trouve la vidéo ouverte. Aucune tant que la liste n'est pas lue. */
 export function rubriqueDe(chemin: string, videos: VideoVue[] | undefined, listes: ListeEtapes[]): string | null {
+	if (chemin.startsWith(`${REGLAGES.chemin}/`)) return REGLAGES.chemin;
 	if (!chemin.startsWith('video/')) return chemin;
 	const video = videos?.find(({ id }) => id === idVideo(chemin));
 	if (video === undefined) return null;

@@ -18,8 +18,8 @@ export function ARegarder({ demarrage: { atelier, illisibles, conflits }, videos
 	const lignes = [
 		aTrier > 0 && { vers: 'videos/a-trier', icone: Inbox, texte: T.aTrier(aTrier) },
 		retours > 0 && { vers: 'retours', icone: MessageSquare, texte: T.retours(retours, aRetoucher) },
-		absents.length > 0 && { vers: 'reglages', icone: FolderX, texte: T.dossiersAbsents(absents) },
-		illisibles.length + conflits.length > 0 && { vers: 'reglages', icone: FileWarning, texte: T.fichesDeCote(illisibles.length, conflits.length) },
+		absents.length > 0 && { vers: 'reglages/dossiers', icone: FolderX, texte: T.dossiersAbsents(absents) },
+		illisibles.length + conflits.length > 0 && { vers: 'reglages/dossiers', icone: FileWarning, texte: T.fichesDeCote(illisibles.length, conflits.length) },
 		...RAYONS.map((rayon) => {
 			const nombre = presses.filter((element) => element.rayon === rayon).length;
 			return nombre > 0 && { vers: `${CHEMINS[rayon]}?renouveler=oui`, icone: CalendarClock, texte: licencesARenouveler(rayon, nombre) };

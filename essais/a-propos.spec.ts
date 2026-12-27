@@ -24,7 +24,7 @@ async function reglages(page: Page, depart: VersionVue = AUCUNE) {
 		return etat.refus ? route.fulfill({ status: 400, json: etat.refus }) : route.fulfill({ json: null });
 	});
 	await page.route('**/licences.txt', (route) => (etat.licences ? route.fulfill({ contentType: 'text/plain; charset=utf-8', body: TEXTE }) : route.fulfill({ status: 404, body: '' })));
-	await page.goto('/#/reglages');
+	await page.goto('/#/reglages/version');
 	const zone = (name: string) => page.getByRole('region', { name, exact: true });
 	const aPropos = zone('À propos');
 	return { ...joue, etat, gestes, aPropos, journal: zone('Journal'), zones: zone('Texte caché par les boutons'), interrupteur: aPropos.getByRole('switch', { name: 'Prévenir quand une nouvelle version sort' }) };
@@ -35,17 +35,17 @@ const bouton = (page: Page, name: string) => page.getByRole('button', { name, ex
 test('les trois sections et leurs textes', async ({ page }) => {
 	const erreurs = suivreErreurs(page);
 	const { zones, journal, aPropos } = await reglages(page);
+	await page.goto('/#/reglages/comptes');
 	await expect(zones).toContainText('te montre ce qu\'ils cachent, dans le contrôle de chaque vidéo.');
 	await expect(zones.getByRole('listitem').filter({ hasText: 'TikTok' })).toContainText(/Relevé le \d+/);
 	await expect(zones).toContainText('regarde ta vidéo dans leur appli.');
+	await page.goto('/#/reglages/version');
 	await expect(journal).toContainText('ni nom de fichier, ni dossier, ni texte à toi');
 	await expect(aPropos).toContainText('Régie est gratuite, et son code est ouvert à tous sous licence MIT.');
 	await expect(aPropos).toContainText('Version 0.1.0');
 	await expect(aPropos).toContainText('Rien ne s\'installe tout seul.');
 	await expect(aPropos.locator('.bandeau')).toHaveCount(0);
-	// Le journal puis « À propos » ferment la page, après l'historique.
-	await expect(page.locator('.reglages > section > h2')).toContainText(['Texte caché', 'Historique', 'Journal', 'À propos']);
-	await expect(page.locator('.reglages > section').last()).toHaveAttribute('aria-label', 'À propos');
+	await expect(page.locator('.reglages > section > h2')).toHaveText(['Historique', 'Journal', 'À propos']);
 	await aPropos.scrollIntoViewIfNeeded();
 	await capture(page, 'a-propos');
 	await sansFauteGrave(page);

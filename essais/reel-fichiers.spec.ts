@@ -19,7 +19,7 @@ test('un fichier renommé se retrouve, un dossier débranché aussi, avec les re
 	await reel.agir<'ajouter_retour'>({ type: 'ajouter_retour', video: pain, instant_s: 1, texte: 'À garder.', point: null });
 
 	renameSync(reel.chemin('Films/Pain/montage.mp4'), reel.chemin('Films/Pain/pain, version 2.mp4'));
-	await page.goto(`${reel.adresse}/#/reglages`);
+	await page.goto(`${reel.adresse}/#/reglages/dossiers`);
 	await bouton(page, 'Relire maintenant').click();
 	await expect(avis(page)).toContainText('1 fichier retrouvé');
 	await page.goto(`${reel.adresse}/#/video/${pain}?onglet=fichiers`);
@@ -30,7 +30,7 @@ test('un fichier renommé se retrouve, un dossier débranché aussi, avec les re
 
 	// Le disque s'en va.
 	renameSync(reel.chemin('Films'), reel.chemin('Disque/Films'));
-	await page.goto(`${reel.adresse}/#/reglages`);
+	await page.goto(`${reel.adresse}/#/reglages/dossiers`);
 	await bouton(page, 'Relire maintenant').click();
 	await expect(avis(page)).toContainText('1 dossier absent');
 	await expect(page.getByText('Absent de cet ordinateur')).toBeVisible();
@@ -45,7 +45,7 @@ test('un fichier renommé se retrouve, un dossier débranché aussi, avec les re
 	await sansFauteGrave(page);
 
 	// On montre à Régie où il est passé.
-	await page.goto(`${reel.adresse}/#/reglages`);
+	await page.goto(`${reel.adresse}/#/reglages/dossiers`);
 	await bouton(page, 'Le retrouver').click();
 	await expect(page.getByText('Absent de cet ordinateur')).toHaveCount(0);
 	await page.goto(`${reel.adresse}/#/video/${pain}`);

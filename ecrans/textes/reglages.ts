@@ -46,6 +46,9 @@ export const HISTORIQUE = dit('Historique');
 export const AUCUNE_ACTION = dit("Rien pour l'instant. Ce que tu changes s'inscrit ici, pour pouvoir l'annuler.");
 export const PAR: Record<Auteur, string> = { utilisateur: dit('toi'), ia: dit('une IA'), metricool: 'Metricool' };
 export const annulerQuoi = (quoi: string): string => dit`Annuler : ${quoi}`;
+export const retablirQuoi = (quoi: string): string => dit`Rétablir : ${quoi}`;
+/** Une action de l'historique. */
+export const ANNULEE = dit('annulée');
 
 export const DOSSIER_REGIE = dit('Le dossier de Régie');
 export const DOSSIER_AIDE = dit("Régie y garde tes étapes, tes retours et ce que tu crées avec elle. Tu peux le mettre dans un projet : il s'y déplace en entier, et les dossiers de vidéos que tu as ajoutés restent où ils sont.");

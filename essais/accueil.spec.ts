@@ -18,7 +18,7 @@ test('tout ce qui attend, de haut en bas, à 1280 puis à 640', async ({ page })
 	await expect(page.getByText('Jeudi 4 juin', { exact: true })).toBeVisible();
 	const lignes = contenu(page).locator('.a-regarder').getByRole('link');
 	await expect(lignes).toHaveText(['2 vidéos à trier', '3 retours ouverts dans 1 vidéo', 'Le dossier « Vieux disque » est absent de cet ordinateur', '1 fiche illisible, 2 copies en conflit']);
-	expect(await lignes.evaluateAll((liens) => liens.map((lien) => lien.getAttribute('href')))).toEqual(['#/videos/a-trier', '#/retours', '#/reglages', '#/reglages']);
+	expect(await lignes.evaluateAll((liens) => liens.map((lien) => lien.getAttribute('href')))).toEqual(['#/videos/a-trier', '#/retours', '#/reglages/dossiers', '#/reglages/dossiers']);
 	await expect(contenu(page)).toContainText('24 sans couverture, 24 sans légende');
 	await expect(cartes(page).first()).toContainText('Sans couverture');
 	await expect(contenu(page)).not.toContainText(/sortie|publiée le/i);
