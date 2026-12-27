@@ -12,7 +12,7 @@ export const CONNEXIONS = dit('Connexions');
 export const HISTORIQUE_ET_VERSION = dit('Historique et version');
 
 export const TAILLE_TEXTE = dit('Taille du texte');
-export const TAILLE_AIDE = dit('Elle change la taille de toute la fenêtre. Au clavier : Cmd ou Ctrl avec +, − ou 0.');
+export const TAILLE_AIDE = dit('Elle agrandit ou réduit tout ce que montre la fenêtre. Au clavier : Cmd ou Ctrl avec +, − ou 0.');
 export const PLUS_PETIT = dit('Plus petit');
 export const PLUS_GRAND = dit('Plus grand');
 export const TAILLE_NORMALE = dit('Taille normale');

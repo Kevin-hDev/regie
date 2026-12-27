@@ -10,7 +10,7 @@ export const derniere = (le: string): string => dit`Dernière sauvegarde : ${jou
 export const SAUVEGARDER = dit('Sauvegarder maintenant');
 export const FAITE = dit('Sauvegarde faite.');
 export const GARDEES = dit('Sauvegardes gardées');
-export const GARDEES_AIDE = dit('Ce nombre vaut à part pour celles du jour, celles que tu demandes et celles faites avant un retour.');
+export const GARDEES_AIDE = dit('Régie en garde autant de chaque sorte : du jour, à ta demande, avant un retour.');
 export const NOMBRES: [number, string][] = [3, 7, 14, 30, 60].map((nombre) => [nombre, String(nombre)]);
 export const toutes = (nombre: number): string => dit`Toutes les sauvegardes (${nombre})`;
 export const MOTIFS: Record<MotifSauvegarde, string> = { jour: dit('Du jour'), main: dit('À ta demande'), retour: dit('Avant un retour') };

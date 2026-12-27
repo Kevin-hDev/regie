@@ -159,7 +159,7 @@ impl Preference {
             Self::SousTitresCaracteres(n) if !(SOUS_TITRE_LIGNE_MIN..=SOUS_TITRE_LIGNE_CARACTERES).contains(n) => {
                 refus(dit!("Une ligne de sous-titre a de {SOUS_TITRE_LIGNE_MIN} à {SOUS_TITRE_LIGNE_CARACTERES} caractères."))
             }
-            Self::CacheGo(n) if !(CACHE_GO_MIN..=CACHE_GO_MAX).contains(n) => refus(dit!("La place va de {CACHE_GO_MIN} à {CACHE_GO_MAX} Go.")),
+            Self::CacheGo(n) if !(CACHE_GO_MIN..=CACHE_GO_MAX).contains(n) => refus(dit!("La place maximale va de {CACHE_GO_MIN} à {CACHE_GO_MAX} Go.")),
             Self::SauvegardesGardees(n) if !(SAUVEGARDES_MIN..=SAUVEGARDES_MAX).contains(n) => {
                 refus(dit!("Garde de {SAUVEGARDES_MIN} à {SAUVEGARDES_MAX} sauvegardes."))
             }

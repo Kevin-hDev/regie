@@ -142,7 +142,7 @@ test('sauvegardes et place : aucune, puis une de plus, la liste, les nombres, au
 	await expect(page.locator('.avis')).toContainText('Sauvegarde faite.');
 	await expect(zone).toContainText(/Dernière\s+sauvegarde\s*:\s*5\s+mars\s+à\s+\d+\sh\s30/);
 	await expect(zone).toContainText('/Documents/Sauvegardes');
-	await expect(zone).toContainText('Ce nombre vaut à part pour celles du jour');
+	await expect(zone).toContainText('Régie en garde autant de chaque sorte');
 	await page.keyboard.press('Tab');
 	await expect(zone.getByRole('button', { name: /^Sauvegardes gardées/ })).toBeFocused();
 	await choisir(page, zone, 'Sauvegardes gardées', '14');
