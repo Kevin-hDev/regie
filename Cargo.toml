@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/dit", "crates/langues", "crates/formats", "crates/commandes", "crates/medias", "crates/telephone", "crates/ia", "crates/appli", "crates/banc"]
 
 [workspace.package]
-version = "1.0.0"
+version = "0.9.0"
 edition = "2021"
 license = "MIT"
 publish = false
