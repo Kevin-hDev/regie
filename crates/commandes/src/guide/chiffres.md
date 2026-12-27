@@ -8,8 +8,8 @@ Metricool programme des publications et garde leurs chiffres. `lire_chiffres` di
 
 Quand `connecte` est vrai, tu ne recopies rien :
 
-1. Tu lances `{ "type": "lire_metricool" }` avec `agir`. Régie note les dates prévues, les sorties, les liens et les chiffres des vidéos qu'elle reconnaît.
-2. `{ "type": "metricool" }` rend dans `a_relier` les publications dont elle n'est pas sûre. Quand `video` porte une proposition, tu compares le texte et la date avec ceux de cette vidéo. Quand `video` vaut `null`, sa vidéo n'est sans doute pas dans Régie : rien n'attend, et tu ne la relies que si tu la reconnais.
+1. Tu lances `{ "type": "lire_metricool" }` avec `agir`. Régie note les dates prévues, les sorties, les liens et les chiffres des vidéos qu'elle reconnaît. Sa réponse ne contient que ce qui reste à trancher, et `combien_sans_video` compte les autres publications.
+2. `a_relier` donne les publications dont elle n'est pas sûre, avec la vidéo qu'elle propose dans `video` : tu compares le texte et la date avec ceux de cette vidéo. Les publications sans vidéo n'attendent rien, parce que la leur n'est sans doute pas dans Régie. S'il manque une sortie à une vidéo, `{ "type": "metricool" }` les donne toutes dans `sans_video`, et tu relies celle que tu reconnais.
 3. Tu relies celles dont tu es sûr, plusieurs d'un coup, avec le numéro que chacune porte dans `publication`. `null` met de côté une publication dont la proposition est fausse :
 
 ```json

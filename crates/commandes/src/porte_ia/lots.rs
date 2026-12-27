@@ -1,5 +1,6 @@
 //! `agir` : les actions de l'appli elles-mêmes, plusieurs à la fois. Ce que l'utilisateur fait dans Régie, son IA le fait par ici.
 //! Une action refusée n'arrête pas les suivantes : personne n'est peut-être là pour relancer.
+use super::metricool;
 use crate::auteur::{au_nom_de_l_ia, Lot};
 use crate::erreurs::refus;
 use crate::historique;
@@ -98,8 +99,11 @@ fn une(regie: &Regie, mut valeur: Value) -> Result<Value, Erreur> {
     if matches!(action, Action::RepondreQuestion { .. }) {
         return Err(demande_invalide("Seul l'utilisateur répond aux questions : une autre IA prendrait ta réponse pour la sienne. Si elle ne se pose plus, retire-la."));
     }
-    let reponse = serde_json::to_value(regie.agir(action)?);
-    let mut reponse = reponse.map_err(|_| super::lectures::imprevue())?;
+    let reponse = regie.agir(action)?;
+    if let Some(courte) = metricool::abreger(&reponse) {
+        return Ok(courte);
+    }
+    let mut reponse = serde_json::to_value(reponse).map_err(|_| super::lectures::imprevue())?;
     Ok(reponse["donnees"].take())
 }
 

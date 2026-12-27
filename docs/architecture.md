@@ -283,6 +283,7 @@ Metricool programme des publications et garde leurs chiffres. Régie le lit pour
 - **Un chiffre que Metricool ne donne pas reste « pas noté »**. Ses chiffres couvrent Instagram, TikTok et YouTube, avec environ un jour de retard.
 - **Relu à l'ouverture du calendrier ou des chiffres** si la copie a plus de `METRICOOL_RELU_S`, une fois par visite.
 - **Se connecter et se déconnecter restent à l'utilisateur** : la porte des IA refuse ces deux actions. Relire, relier et mettre de côté sont permis.
+- **Une IA ne reçoit que ce qui attend une réponse** (`porte_ia/metricool.rs`), et le compte des autres publications. La liste entière se demande avec `metricool`, sans les chiffres. *La réponse faite pour l'écran lui rendait toutes les publications sans vidéo à chaque lien posé, et l'utilisateur paie ce qu'elle lit.*
 
 ## La porte des IA
 
