@@ -1,5 +1,6 @@
 //! Ce que chaque réseau attend d'une vidéo, lu dans sa documentation à la date écrite ici. Une seule autorité : le contrôle,
 //! les comptes neufs et les écrans la lisent tous. Les réseaux changent sans prévenir : l'utilisateur corrige ses comptes.
+use regie_langues::dit;
 use crate::{Limites, Modele, Reseau, Taille};
 use serde::Serialize;
 use ts_rs::TS;
@@ -54,28 +55,28 @@ impl Reseau {
                 &["h264", "hevc", "vp8", "vp9"],
                 &[],
                 "https://developers.tiktok.com/doc/content-posting-api-media-requirements",
-                "10 minutes au plus, mais certains comptes n'ont droit qu'à 3 ou 5. Zones d'après son gabarit pour les publicités : une publication ordinaire en cache moins.",
+                dit!("10 minutes au plus, mais certains comptes n'ont droit qu'à 3 ou 5. Zones d'après son gabarit pour les publicités : une publication ordinaire en cache moins."),
             ),
             Self::Instagram => (
                 &["h264", "hevc"],
                 &["aac"],
                 "https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media",
-                "Zones d'après son guide pour les publicités : une publication ordinaire en cache moins.",
+                dit!("Zones d'après son guide pour les publicités : une publication ordinaire en cache moins."),
             ),
             Self::Youtube => (
                 &[],
                 &[],
                 "https://support.google.com/youtube/answer/15424877",
-                "YouTube accepte presque tous les formats, et conseille H.264 avec AAC. Au-delà de 3 minutes, une vidéo verticale n'est plus un Short. Au-delà de 15 minutes, il faut un compte validé par téléphone. Zones mesurées par des tiers : YouTube n'en publie pas.",
+                dit!("YouTube accepte presque tous les formats, et conseille H.264 avec AAC. Au-delà de 3 minutes, une vidéo verticale n'est plus un Short. Au-delà de 15 minutes, il faut un compte validé par téléphone. Zones mesurées par des tiers : YouTube n'en publie pas."),
             ),
             Self::Facebook => (
                 &["h264", "hevc", "vp9", "av1"],
                 &["aac"],
                 "https://developers.facebook.com/docs/video-api/guides/reels-publishing",
-                "90 secondes pour un Reel envoyé par un autre outil. Depuis l'appli, Facebook a annoncé en 2025 ne plus avoir de limite : à vérifier.",
+                dit!("90 secondes pour un Reel envoyé par un autre outil. Depuis l'appli, Facebook a annoncé en 2025 ne plus avoir de limite : à vérifier."),
             ),
-            Self::Linkedin => (&[], &[], "https://www.linkedin.com/help/linkedin/answer/a548372", "15 minutes d'après son aide, 30 d'après sa documentation pour développeurs."),
-            Self::X => (&["h264"], &["aac"], "https://docs.x.com/x-api/media/quickstart/best-practices", "2 minutes 20 sans abonnement : à vérifier. Avec un abonnement, la vidéo et le texte peuvent être bien plus longs."),
+            Self::Linkedin => (&[], &[], "https://www.linkedin.com/help/linkedin/answer/a548372", dit!("15 minutes d'après son aide, 30 d'après sa documentation pour développeurs.")),
+            Self::X => (&["h264"], &["aac"], "https://docs.x.com/x-api/media/quickstart/best-practices", dit!("2 minutes 20 sans abonnement : à vérifier. Avec un abonnement, la vidéo et le texte peuvent être bien plus longs.")),
             Self::Autre => (&[], &[], "", ""),
         };
         let zones = match self {

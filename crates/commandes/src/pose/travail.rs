@@ -1,5 +1,6 @@
 //! La pose, travail du registre : elle prépare, fabrique, puis écrit la fiche et le fichier. Le verrou n'est tenu que pour lire
 //! et écrire la fiche, relue à chaque fois : elle a pu changer pendant les minutes que dure une pose.
+use regie_langues::dit;
 use super::preparer::{preparer, Prete};
 use super::{poser, Demande};
 use crate::annonces::Annonces;
@@ -64,7 +65,7 @@ impl Pose {
     fn installer(&self, prete: &Prete, en_cours: EnCours, empreinte: String, arret: &AtomicBool) -> Result<(), Erreur> {
         // `poser` surveille le sien depuis qu'elle a commencé ; ici, depuis que ses réglages ont été relevés.
         if prete.chemin.metadata().map(|m| Trace::new(&m)).ok() != Some(prete.trace) {
-            return Err(refus(CodeErreur::ChangeAilleurs, "Cette vidéo a changé pendant la pose de la musique. Recommence quand elle est finie."));
+            return Err(refus(CodeErreur::ChangeAilleurs, dit!("Cette vidéo a changé pendant la pose de la musique. Recommence quand elle est finie.")));
         }
         let repere = repere(en_cours.chemin()).map_err(disque)?;
         let ancienne = prete.origine.rouvrir(&self.etat, &self.donnees, |atelier| Ok(atelier.video(&self.video)?.fabriques.get(&Role::Finale).cloned()))?;
@@ -96,7 +97,7 @@ impl Pose {
             depart.repere = prete.repere.clone();
         }
         fiche.fabriques.insert(Role::Finale, fabrique);
-        let quoi = if choisie.is_some() { "Musique posée à la place de ta version finale" } else { "Musique posée" };
+        let quoi = if choisie.is_some() { dit!("Musique posée à la place de ta version finale") } else { dit!("Musique posée") };
         // Rien ne s'inscrit quand aucun choix de l'utilisateur ne change : une pose ne s'annule pas, elle se refait.
         inscrire(atelier, Entree::nouvelle(quoi, Some(self.video.clone()), Vec::new()), vec![Changement::Fiche(self.video.clone(), Some(Box::new(fiche)))]).map(drop)
     }

@@ -1,4 +1,5 @@
 //! Écrire à côté de l'original sans rien casser : entier ou absent, et jamais à la place d'un autre fichier.
+use regie_langues::dit;
 use super::faire::Contexte;
 use crate::atelier::SORTIES;
 use crate::cibles::Choisi;
@@ -51,7 +52,7 @@ pub(super) fn fabriquer(contexte: &Contexte, choisi: &Choisi, nom: &str, besoin:
         ecrire(a_cote)?;
         File::options().write(true).open(a_cote).and_then(|f| remettre_au_disque(&f)).map_err(disque)?;
         let intact = choisi.chemin.metadata().is_ok_and(|m| Trace::new(&m) == choisi.trace);
-        intact.then_some(()).ok_or_else(|| refus(CodeErreur::ChangeAilleurs, "Le fichier a changé pendant la préparation. Recommence quand il est fini."))
+        intact.then_some(()).ok_or_else(|| refus(CodeErreur::ChangeAilleurs, dit!("Le fichier a changé pendant la préparation. Recommence quand il est fini.")))
     })?;
     Ok((chemin, rangement))
 }

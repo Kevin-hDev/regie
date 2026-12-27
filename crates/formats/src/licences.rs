@@ -1,5 +1,6 @@
 //! Ce que chaque licence exige, d'après son texte officiel, lu à la date écrite ici. Une seule autorité : les alertes, la
 //! phrase d'attribution et les écrans la lisent tous.
+use regie_langues::dit;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -99,10 +100,18 @@ pub struct LicenceConnue {
 }
 
 const LU: &str = "2026-12-25";
-const CC: &str = "Créditer l'auteur, donner le lien vers la licence et dire si le morceau a été modifié.";
-const CC_SA: &str = "Créditer l'auteur, donner le lien vers la licence, dire si le morceau a été modifié, et diffuser la version modifiée sous la même licence.";
-const CC_ND: &str = "Créditer l'auteur et donner le lien vers la licence. Creative Commons compte une musique posée sous une voix comme une version modifiée.";
-const LIBRE: &str = "Ne pas laisser croire que l'auteur soutient la vidéo. D'autres droits, comme le droit à l'image, peuvent rester.";
+fn cc() -> &'static str {
+    dit!("Créditer l'auteur, donner le lien vers la licence et dire si le morceau a été modifié.")
+}
+fn cc_sa() -> &'static str {
+    dit!("Créditer l'auteur, donner le lien vers la licence, dire si le morceau a été modifié, et diffuser la version modifiée sous la même licence.")
+}
+fn cc_nd() -> &'static str {
+    dit!("Créditer l'auteur et donner le lien vers la licence. Creative Commons compte une musique posée sous une voix comme une version modifiée.")
+}
+fn libre() -> &'static str {
+    dit!("Ne pas laisser croire que l'auteur soutient la vidéo. D'autres droits, comme le droit à l'image, peuvent rester.")
+}
 
 impl Licence {
     pub const TOUTES: [Self; 16] = [
@@ -128,22 +137,22 @@ impl Licence {
         let regles = |nom, citer, commercial, modifier, resume, lien: &'static str| LicenceConnue { licence: self, nom, citer, commercial, modifier, resume, lien: Some(lien), lu_le: Some(LU) };
         let a_toi = |nom, citer, commercial, modifier, resume| LicenceConnue { licence: self, nom, citer, commercial, modifier, resume, lien: None, lu_le: None };
         match self {
-            Self::CreeeParMoi => a_toi("Créée par moi", Non, Oui, Oui, "Tu en es l'auteur."),
-            Self::CcBy => regles("Creative Commons BY", Oui, Oui, Oui, CC, "https://creativecommons.org/licenses/by/4.0/deed.fr"),
-            Self::CcBySa => regles("Creative Commons BY-SA", Oui, Oui, Oui, CC_SA, "https://creativecommons.org/licenses/by-sa/4.0/deed.fr"),
-            Self::CcByNc => regles("Creative Commons BY-NC", Oui, Non, Oui, CC, "https://creativecommons.org/licenses/by-nc/4.0/deed.fr"),
-            Self::CcByNcSa => regles("Creative Commons BY-NC-SA", Oui, Non, Oui, CC_SA, "https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr"),
-            Self::CcByNd => regles("Creative Commons BY-ND", Oui, Oui, Non, CC_ND, "https://creativecommons.org/licenses/by-nd/4.0/deed.fr"),
-            Self::CcByNcNd => regles("Creative Commons BY-NC-ND", Oui, Non, Non, CC_ND, "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.fr"),
-            Self::Cc0 => regles("Creative Commons Zéro (CC0)", Non, Oui, Oui, LIBRE, "https://creativecommons.org/publicdomain/zero/1.0/deed.fr"),
-            Self::DomainePublic => regles("Domaine public", Non, Oui, Oui, LIBRE, "https://creativecommons.org/publicdomain/mark/1.0/deed.fr"),
-            Self::Youtube => regles("Bibliothèque audio de YouTube", Non, AVerifier, AVerifier, "La page permet de gagner de l'argent avec la vidéo sur YouTube. Elle n'accorde rien pour les autres réseaux.", "https://support.google.com/youtube/answer/3376882?hl=fr"),
-            Self::YoutubeAttribution => regles("Bibliothèque audio de YouTube, avec attribution", Oui, AVerifier, AVerifier, "Recopier dans la description le texte d'attribution donné par YouTube. C'est un titre sous licence Creative Commons : ce texte dit laquelle.", "https://support.google.com/youtube/answer/3376882?hl=fr"),
-            Self::Pixabay => regles("Pixabay", Non, Oui, Oui, "Ne pas vendre ni distribuer le morceau seul. En cas de réclamation, arrêter de s'en servir. La page ne parle pas de Content ID.", "https://pixabay.com/service/terms/"),
-            Self::Achat => a_toi("Achetée", AVerifier, AVerifier, AVerifier, "Ce que tu peux faire est écrit dans ta licence d'achat. Garde-la en preuve."),
-            Self::Abonnement => a_toi("Abonnement", AVerifier, AVerifier, AVerifier, "Ce que tu peux faire, et ce qui reste permis après la fin, est écrit dans ton contrat. Garde-le en preuve."),
-            Self::AccordEcrit => a_toi("Accord écrit de l'auteur", AVerifier, AVerifier, AVerifier, "Seul ce que l'accord écrit compte. Garde-le en preuve."),
-            Self::Autre => a_toi("Autre licence", AVerifier, AVerifier, AVerifier, "Note son nom, et garde son texte en preuve."),
+            Self::CreeeParMoi => a_toi(dit!("Créée par moi"), Non, Oui, Oui, dit!("Tu en es l'auteur.")),
+            Self::CcBy => regles("Creative Commons BY", Oui, Oui, Oui, cc(), "https://creativecommons.org/licenses/by/4.0/deed.fr"),
+            Self::CcBySa => regles("Creative Commons BY-SA", Oui, Oui, Oui, cc_sa(), "https://creativecommons.org/licenses/by-sa/4.0/deed.fr"),
+            Self::CcByNc => regles("Creative Commons BY-NC", Oui, Non, Oui, cc(), "https://creativecommons.org/licenses/by-nc/4.0/deed.fr"),
+            Self::CcByNcSa => regles("Creative Commons BY-NC-SA", Oui, Non, Oui, cc_sa(), "https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr"),
+            Self::CcByNd => regles("Creative Commons BY-ND", Oui, Oui, Non, cc_nd(), "https://creativecommons.org/licenses/by-nd/4.0/deed.fr"),
+            Self::CcByNcNd => regles("Creative Commons BY-NC-ND", Oui, Non, Non, cc_nd(), "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.fr"),
+            Self::Cc0 => regles(dit!("Creative Commons Zéro (CC0)"), Non, Oui, Oui, libre(), "https://creativecommons.org/publicdomain/zero/1.0/deed.fr"),
+            Self::DomainePublic => regles(dit!("Domaine public"), Non, Oui, Oui, libre(), "https://creativecommons.org/publicdomain/mark/1.0/deed.fr"),
+            Self::Youtube => regles(dit!("Bibliothèque audio de YouTube"), Non, AVerifier, AVerifier, dit!("La page permet de gagner de l'argent avec la vidéo sur YouTube. Elle n'accorde rien pour les autres réseaux."), "https://support.google.com/youtube/answer/3376882?hl=fr"),
+            Self::YoutubeAttribution => regles(dit!("Bibliothèque audio de YouTube, avec attribution"), Oui, AVerifier, AVerifier, dit!("Recopier dans la description le texte d'attribution donné par YouTube. C'est un titre sous licence Creative Commons : ce texte dit laquelle."), "https://support.google.com/youtube/answer/3376882?hl=fr"),
+            Self::Pixabay => regles("Pixabay", Non, Oui, Oui, dit!("Ne pas vendre ni distribuer le morceau seul. En cas de réclamation, arrêter de s'en servir. La page ne parle pas de Content ID."), "https://pixabay.com/service/terms/"),
+            Self::Achat => a_toi(dit!("Achetée"), AVerifier, AVerifier, AVerifier, dit!("Ce que tu peux faire est écrit dans ta licence d'achat. Garde-la en preuve.")),
+            Self::Abonnement => a_toi(dit!("Abonnement"), AVerifier, AVerifier, AVerifier, dit!("Ce que tu peux faire, et ce qui reste permis après la fin, est écrit dans ton contrat. Garde-le en preuve.")),
+            Self::AccordEcrit => a_toi(dit!("Accord écrit de l'auteur"), AVerifier, AVerifier, AVerifier, dit!("Seul ce que l'accord écrit compte. Garde-le en preuve.")),
+            Self::Autre => a_toi(dit!("Autre licence"), AVerifier, AVerifier, AVerifier, dit!("Note son nom, et garde son texte en preuve.")),
         }
     }
 }

@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { Bouton } from '../../composants/Bouton.tsx';
 import { Groupe } from '../../composants/Groupe.tsx';
 import type { Sortie } from '../../donnees/sorties.ts';
+import { deuxPoints } from '../../langue/ponctuation.ts';
 import { fr } from '../../textes/francais.ts';
 import { DEPLACER, EST_ELLE_EN_LIGNE, OUI, nombreSorties } from '../../textes/sorties.ts';
 import { EnLigne } from '../sorties/EnLigne.tsx';
@@ -17,7 +18,7 @@ export function AConfirmer({ sorties, maintenant }: { sorties: Sortie[]; mainten
 		// La sortie réglée s'en va avec le bouton qui avait le clavier.
 		requestAnimationFrame(() => { if (document.activeElement === document.body) (liste.current?.querySelector('button') ?? document.querySelector('main'))?.focus(); });
 	};
-	const pour = (geste: string, { video }: Sortie) => fr(`${geste} : ${video.titre}`);
+	const pour = (geste: string, { video }: Sortie) => fr(deuxPoints(geste, video.titre));
 	return (
 		<>
 			{sorties.length > 0 && (

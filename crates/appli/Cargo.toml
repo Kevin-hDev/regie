@@ -18,6 +18,7 @@ harness = false
 tauri-build.workspace = true
 
 [dependencies]
+regie-langues.workspace = true
 regie-commandes.workspace = true
 regie-formats.workspace = true
 regie-ia.workspace = true

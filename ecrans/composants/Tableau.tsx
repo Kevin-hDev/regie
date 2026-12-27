@@ -1,3 +1,4 @@
+import { lieu } from '../langue/dire.ts';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { fr } from '../textes/francais.ts';
@@ -19,7 +20,7 @@ export function trier<Ligne>(lignes: Ligne[], colonnes: Colonne<Ligne>[], { colo
 	return [...lignes].sort((a, b) => {
 		const [x, y] = [valeurDe(a), valeurDe(b)];
 		if (x === null || y === null) return Number(x === null) - Number(y === null);
-		return sens * (typeof x === 'string' && typeof y === 'string' ? x.localeCompare(y, 'fr') : Number(x) - Number(y));
+		return sens * (typeof x === 'string' && typeof y === 'string' ? x.localeCompare(y, lieu()) : Number(x) - Number(y));
 	});
 }
 

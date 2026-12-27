@@ -1,5 +1,6 @@
 //! Jeter à la corbeille, fichier par fichier, chaque contrôle refait au moment du geste.
 //! Aucun chemin de code n'efface ici un fichier de l'utilisateur.
+use regie_langues::dit;
 use super::proteges::{cites, identite, Proteges};
 use super::{PanneCorbeille, Trouve};
 use crate::atelier::Atelier;
@@ -12,11 +13,11 @@ use regie_formats::{Cible, CodeErreur, Erreur, Fiche, GenreTravail, Jetes, Refus
 use std::path::{Path, PathBuf};
 
 fn pas_dans_la_liste() -> Erreur {
-    refus(CodeErreur::Introuvable, "Ce fichier n'est plus dans la liste. Relance la recherche.")
+    refus(CodeErreur::Introuvable, dit!("Ce fichier n'est plus dans la liste. Relance la recherche."))
 }
 
 fn a_change() -> Erreur {
-    refus(CodeErreur::ChangeAilleurs, "Ce fichier a changé depuis la recherche. Relance-la avant de le jeter.")
+    refus(CodeErreur::ChangeAilleurs, dit!("Ce fichier a changé depuis la recherche. Relance-la avant de le jeter."))
 }
 
 /// Ce que disent les fiches du disque, relues : un autre ordinateur a pu y passer. Une seule illisible, et on ne sait plus rien.
@@ -29,7 +30,7 @@ fn sur_le_disque(regie: &Regie, racines: &mut Racines) -> Result<Proteges, Erreu
     let lues = fiches::charger::<Fiche>(&racine)?;
     let entieres = lues.illisibles.is_empty() && lues.conflits.is_empty() && lues.par_id.values().all(|f| f.version <= VERSION_FICHE);
     if !memoire_entiere || !entieres {
-        return Err(refus(CodeErreur::FichierIllisible, "Une fiche de vidéo ne se lit pas : Régie ne sait plus quels fichiers elle utilise. Répare-la avant de jeter quoi que ce soit."));
+        return Err(refus(CodeErreur::FichierIllisible, dit!("Une fiche de vidéo ne se lit pas : Régie ne sait plus quels fichiers elle utilise. Répare-la avant de jeter quoi que ce soit.")));
     }
     Ok(Proteges::new(cites(lues.par_id.values()), racines))
 }
@@ -65,14 +66,14 @@ fn un(regie: &Regie, racine: &Path, cible: &Cible, sur_disque: &Proteges, racine
     let en_memoire = Proteges::new(en_memoire, racines);
     let fichier = identite(&reel).ok_or_else(a_change)?;
     if let Some(titre) = en_memoire.titre(source, chemin, &reel, &fichier).or_else(|| sur_disque.titre(source, chemin, &reel, &fichier)) {
-        return Err(refus(CodeErreur::Occupe, &format!("La vidéo « {titre} » s'en sert.")));
+        return Err(refus(CodeErreur::Occupe, &dit!("La vidéo « {titre} » s'en sert.")));
     }
     if autres.is_some_and(|autres| !reste_un_exemplaire(regie, &autres, &reel)) {
-        return Err(refus(CodeErreur::DemandeInvalide, "C'est le dernier exemplaire : Régie le garde."));
+        return Err(refus(CodeErreur::DemandeInvalide, dit!("C'est le dernier exemplaire : Régie le garde.")));
     }
     corbeille(&pour_le_systeme(reel)).map_err(|panne| match panne {
-        PanneCorbeille::Absente => refus(CodeErreur::Disque, "Ce disque n'a pas de corbeille. Montre le fichier dans son dossier pour l'effacer toi-même."),
-        PanneCorbeille::Refusee => refus(CodeErreur::Disque, "L'ordinateur a refusé de jeter ce fichier. Vérifie qu'il n'est pas ouvert ailleurs, puis recommence."),
+        PanneCorbeille::Absente => refus(CodeErreur::Disque, dit!("Ce disque n'a pas de corbeille. Montre le fichier dans son dossier pour l'effacer toi-même.")),
+        PanneCorbeille::Refusee => refus(CodeErreur::Disque, dit!("L'ordinateur a refusé de jeter ce fichier. Vérifie qu'il n'est pas ouvert ailleurs, puis recommence.")),
     })?;
     if let Some(bilan) = regie.menage.bilan_de(racine).as_mut() {
         bilan.retirer(cible);
@@ -81,7 +82,7 @@ fn un(regie: &Regie, racine: &Path, cible: &Cible, sur_disque: &Proteges, racine
 }
 
 fn pas_de_corbeille() -> Erreur {
-    refus(CodeErreur::ProgrammeAbsent, "Régie ne sait pas encore jeter un fichier sur cet ordinateur. Montre-le dans son dossier, puis jette-le de là.")
+    refus(CodeErreur::ProgrammeAbsent, dit!("Régie ne sait pas encore jeter un fichier sur cet ordinateur. Montre-le dans son dossier, puis jette-le de là."))
 }
 
 /// Un refus n'arrête pas les suivants.
@@ -105,7 +106,7 @@ pub(crate) fn jeter(regie: &Regie, cibles: &[Cible]) -> Result<Jetes, Erreur> {
                 Err(e) => {
                     let nom = match cible {
                         Cible::Source { chemin, .. } => chemin.rsplit('/').next().unwrap_or(chemin),
-                        _ => "Ce fichier",
+                        _ => dit!("Ce fichier"),
                     };
                     jetes.refus.push(RefusJeter { nom: nom.into(), message: e.message });
                 }

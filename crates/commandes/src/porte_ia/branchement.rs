@@ -1,11 +1,16 @@
 //! Ce que l'utilisateur copie pour brancher son IA : deux lignes pour Claude Code, un réglage pour les autres.
+use regie_langues::dit;
 use super::claude::PLUGIN;
 use regie_formats::Branchement;
 use serde_json::{json, Value};
 use std::path::Path;
 
-const DEPLACEE: &str = "Range d'abord Régie dans le dossier Applications, puis relance-la.";
-const ILLISIBLE: &str = "Le dossier où est Régie a un nom que les IA ne savent pas lire. Range-la ailleurs, puis relance-la.";
+fn deplacee() -> &'static str {
+    dit!("Range d'abord Régie dans le dossier Applications, puis relance-la.")
+}
+fn illisible() -> &'static str {
+    dit!("Le dossier où est Régie a un nom que les IA ne savent pas lire. Range-la ailleurs, puis relance-la.")
+}
 
 /// Ce que PowerShell et l'invite de commandes remplacent même entre guillemets ; PowerShell prend aussi les guillemets courbes pour des droits.
 const INTERPRETES: [char; 6] = ['$', '`', '%', '“', '”', '„'];
@@ -15,11 +20,11 @@ const INTERPRETES: [char; 6] = ['$', '`', '%', '“', '”', '„'];
 pub(super) fn pour(programme: &Path, porte: &Path, plugin: &Path) -> Result<(Branchement, Value), String> {
     // Un Mac lance une appli tout juste téléchargée depuis un dossier au hasard, qui n'existe plus au lancement suivant.
     if programme.components().any(|c| c.as_os_str() == "AppTranslocation") {
-        return Err(DEPLACEE.into());
+        return Err(deplacee().into());
     }
     // Un saut de ligne dans un chemin copié ferait une commande de plus dans un terminal.
     let absolu = |chemin: &Path| std::path::absolute(chemin).ok()?.into_os_string().into_string().ok().filter(|c| !c.contains(char::is_control) && !(cfg!(windows) && c.contains(INTERPRETES)));
-    let ((programme, porte), plugin) = absolu(programme).zip(absolu(porte)).zip(absolu(plugin)).ok_or(ILLISIBLE)?;
+    let ((programme, porte), plugin) = absolu(programme).zip(absolu(porte)).zip(absolu(plugin)).ok_or(illisible())?;
     let reglage = json!({ "mcpServers": { "regie": { "command": programme, "args": ["--ia", porte] } } });
     // Deux lignes plutôt que `&&`, que le PowerShell de Windows ne connaît pas.
     let commande = format!("claude plugin marketplace add {}\nclaude plugin install {PLUGIN} --scope user", un_mot(&plugin));
@@ -60,14 +65,14 @@ mod essais {
         let plugin = Path::new(r"C:\donnees\claude-code");
         assert!(pour(Path::new(r"C:\Program Files\Régie\regie.exe"), porte, plugin).is_ok());
         for dossier in ["$(calc)", "`a", "%TEMP%", "a” calc “"] {
-            assert_eq!(pour(&Path::new(r"C:\").join(dossier).join("regie.exe"), porte, plugin), Err(ILLISIBLE.into()), "{dossier}");
+            assert_eq!(pour(&Path::new(r"C:\").join(dossier).join("regie.exe"), porte, plugin), Err(illisible().into()), "{dossier}");
         }
     }
 
     #[test]
     fn une_appli_qui_ne_restera_pas_la_ou_un_nom_illisible_ne_proposent_rien() {
         let (porte, plugin) = (Path::new("/donnees/porte.json"), Path::new("/donnees/claude-code"));
-        assert_eq!(pour(Path::new("/private/var/folders/x/AppTranslocation/ABC/d/Régie.app/Contents/MacOS/regie"), porte, plugin), Err(DEPLACEE.into()));
-        assert_eq!(pour(Path::new("/Applications/Régie\n.app/regie"), porte, plugin), Err(ILLISIBLE.into()));
+        assert_eq!(pour(Path::new("/private/var/folders/x/AppTranslocation/ABC/d/Régie.app/Contents/MacOS/regie"), porte, plugin), Err(deplacee().into()));
+        assert_eq!(pour(Path::new("/Applications/Régie\n.app/regie"), porte, plugin), Err(illisible().into()));
     }
 }

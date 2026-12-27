@@ -1,4 +1,5 @@
 // Où est rangée une vidéo : le dossier ajouté à Régie, puis le chemin dedans. Un lieu s'écrit « source/chemin ».
+import { lieu } from '../../langue/dire.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
 
 type Rangee = Pick<VideoVue, 'source' | 'dossier'>;
@@ -35,7 +36,7 @@ export function sousDossiers(videos: Rangee[], ici: string): SousDossier[] {
 	});
 	// Un seul dossier, qui porte tout : le proposer ne changerait rien, on descend dedans.
 	if (dedans.length === 1 && dedans[0].nombre === videos.filter((video) => estDans(video, ici)).length) return sousDossiers(videos, dedans[0].lieu);
-	return dedans.sort((a, b) => a.lieu.localeCompare(b.lieu, 'fr', { numeric: true }));
+	return dedans.sort((a, b) => a.lieu.localeCompare(b.lieu, lieu(), { numeric: true }));
 }
 
 /** Les dossiers au-dessus de `lieu`, du plus haut au plus proche, sans ceux qui montreraient les mêmes vidéos que le suivant. */

@@ -1,5 +1,6 @@
 //! Regarder ce qui a bougé dans les dossiers. Le relevé et les repères se lisent hors du verrou ; les fiches se
 //! remettent en face sous le verrou, d'après leur état du moment.
+use regie_langues::dit;
 use super::ajouter::RIEN;
 use super::rapprocher::{rapprocher, Rapproche};
 use super::releve::{relever_source, Releve, Trace};
@@ -90,12 +91,12 @@ pub(crate) fn retrouver(regie: &Regie, source: &Id, lieu: &str) -> Result<Bilan,
         let racine = lieux::verifier(&mut etat, donnees, lieu, Some(source))?;
         let atelier = etat.atelier(donnees)?;
         let connue = atelier.fiche.sources.iter().find(|s| s.id == *source).cloned();
-        let connue = connue.ok_or_else(|| refus(CodeErreur::Introuvable, "Ce dossier de vidéos n'est plus dans la liste."))?;
+        let connue = connue.ok_or_else(|| refus(CodeErreur::Introuvable, dit!("Ce dossier de vidéos n'est plus dans la liste.")))?;
         (racine, connue, fiches_de(atelier, source).into_iter().cloned().collect::<Vec<_>>())
     };
     let (lue, a_blanc) = Lue::lire(&connue, racine, &fiches)?;
     if a_blanc.presents == 0 && a_blanc.introuvables > 0 {
-        return Err(refus(CodeErreur::DemandeInvalide, "Aucune des vidéos suivies n'est dans ce dossier. Choisis celui où elles sont maintenant."));
+        return Err(refus(CodeErreur::DemandeInvalide, dit!("Aucune des vidéos suivies n'est dans ce dossier. Choisis celui où elles sont maintenant.")));
     }
     lieux::noter(&mut *regie.etat()?, donnees, source, &lue.racine)?;
     let bilan = ranger(regie, &mut [lue], false)?;
@@ -155,9 +156,9 @@ fn ranger_une_fois(regie: &Regie, lues: &mut [Lue], seule: bool, relire_avant: b
         return Ok(bilan);
     }
     let quoi = match bilan.ajoutees {
-        0 => "Fichiers retrouvés".into(),
-        1 => "Nouvelle vidéo trouvée".into(),
-        n => format!("{n} nouvelles vidéos trouvées"),
+        0 => dit!("Fichiers retrouvés").into(),
+        1 => dit!("Nouvelle vidéo trouvée").into(),
+        n => dit!("{n} nouvelles vidéos trouvées"),
     };
     inscrire(atelier, Entree::nouvelle(quoi, None, Vec::new()), en_changements(visibles).chain(discrets).collect())?;
     etat.annonces.push(Evenement::Atelier);

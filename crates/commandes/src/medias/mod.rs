@@ -19,7 +19,7 @@ pub(crate) use affiche::COULEURS_JPEG;
 pub(crate) use analyse::{a_une_image, Analyse};
 pub(crate) use contenu::{empreinte_lue, empreinte_retenue, retenir_empreinte};
 pub(crate) use jetons::hasard;
-pub(crate) use lecture::{filtre, preparer, Avance, ILLISIBLE};
+pub(crate) use lecture::{filtre, preparer, Avance, illisible};
 pub(crate) use mesurer::{couleurs_ordinaires, duree_des_pistes, mesurer, taille_vue};
 pub(crate) use onde::onde;
 pub(crate) use vignette::{de_la_famille_mp4, lecteur, Image, POINTS_MAX};

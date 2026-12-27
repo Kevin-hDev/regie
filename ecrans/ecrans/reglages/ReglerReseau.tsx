@@ -1,6 +1,7 @@
 // Ce que le contrôle attend sur un réseau, et d'où viennent les valeurs proposées.
 import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';
+import { ditDuMoteur } from '../../langue/dire.ts';
 import { useAvis } from '../../composants/Avis.tsx';
 import { Bouton } from '../../composants/Bouton.tsx';
 import { Champ } from '../../composants/Champ.tsx';
@@ -41,7 +42,7 @@ export function ReglerReseau({ compte, reseau, fermer }: { compte: Compte; resea
 			{connu?.source && connu.lu_le
 				? <p className="discret petit">{fr(T.source(connu.lu_le))} <Bouton genre="lien" icone={ExternalLink} onClick={() => ouvrir(connu.source)}>{new URL(connu.source).hostname}</Bouton></p>
 				: <p className="discret petit">{fr(T.SANS_SOURCE)}</p>}
-			{connu?.reserve && <p className="discret petit texte-libre">{fr(connu.reserve)}</p>}
+			{connu?.reserve && <p className="discret petit texte-libre">{fr(ditDuMoteur(connu.reserve))}</p>}
 		</FeuilleCompte>
 	);
 }

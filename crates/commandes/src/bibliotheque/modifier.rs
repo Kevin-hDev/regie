@@ -1,4 +1,5 @@
 //! Changer un champ d'un élément.
+use regie_langues::dit;
 use super::{changer, connu};
 use crate::atelier::Atelier;
 use crate::erreurs::refus;
@@ -6,28 +7,28 @@ use regie_formats::{ChampElement, CodeErreur, Erreur, Fait, Id, Rayon};
 
 pub(crate) fn modifier(atelier: &mut Atelier, id: &Id, champ: ChampElement) -> Result<Fait, Erreur> {
     let nom = match connu(atelier, id)?.rayon {
-        Rayon::Musique => "Musique",
-        Rayon::Bruitage => "Bruitage",
-        Rayon::Image => "Image",
+        Rayon::Musique => dit!("Musique"),
+        Rayon::Bruitage => dit!("Bruitage"),
+        Rayon::Image => dit!("Image"),
     };
     let change = match &champ {
-        ChampElement::Titre { .. } => "titre changé",
-        ChampElement::Auteur { .. } => "auteur changé",
-        ChampElement::Lien { .. } => "lien changé",
-        ChampElement::Credit { .. } => "crédit changé",
-        ChampElement::Rayon { .. } => "rubrique changée",
-        ChampElement::Etiquettes { .. } => "étiquettes changées",
-        ChampElement::Licence { .. } => "licence changée",
-        ChampElement::ContentId { .. } => "Content ID changé",
+        ChampElement::Titre { .. } => dit!("titre changé"),
+        ChampElement::Auteur { .. } => dit!("auteur changé"),
+        ChampElement::Lien { .. } => dit!("lien changé"),
+        ChampElement::Credit { .. } => dit!("crédit changé"),
+        ChampElement::Rayon { .. } => dit!("rubrique changée"),
+        ChampElement::Etiquettes { .. } => dit!("étiquettes changées"),
+        ChampElement::Licence { .. } => dit!("licence changée"),
+        ChampElement::ContentId { .. } => dit!("Content ID changé"),
     };
-    changer(atelier, id, format!("{nom} : {change}"), |element| {
+    changer(atelier, id, dit!("{nom} : {change}"), |element| {
         match champ {
             ChampElement::Titre { texte } => element.titre = texte,
             ChampElement::Auteur { texte } => element.auteur = texte,
             ChampElement::Lien { texte } => element.lien = texte,
             ChampElement::Credit { texte } => element.credit = texte,
             ChampElement::Rayon { rayon } if (rayon == Rayon::Image) != (element.rayon == Rayon::Image) => {
-                return Err(refus(CodeErreur::DemandeInvalide, "Un son ne se range pas avec les images, ni une image avec les sons."));
+                return Err(refus(CodeErreur::DemandeInvalide, dit!("Un son ne se range pas avec les images, ni une image avec les sons.")));
             }
             ChampElement::Rayon { rayon } => element.rayon = rayon,
             ChampElement::Etiquettes { etiquettes } => element.etiquettes = etiquettes,

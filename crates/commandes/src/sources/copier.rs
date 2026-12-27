@@ -1,5 +1,6 @@
 //! Copier dans « Mes vidéos » ce qu'on dépose, un dossier par vidéo : à côté d'abord, hors du verrou ; sous son nom ensuite, sans
 //! jamais rien écraser.
+use regie_langues::dit;
 use super::ajouter::{trop_de_videos, RIEN};
 use super::dossier_video::DossierVideo;
 use super::dupliquer::{departs, dupliquer, nommer, Depart, Posees};
@@ -56,7 +57,7 @@ fn ranger(regie: &Regie, racine: &Path, dossier: &Path, departs: &[Depart], pose
     let mut etat = regie.etat()?;
     let atelier = etat.atelier(donnees)?;
     if atelier.racine != racine {
-        return Err(refus(CodeErreur::ChangeAilleurs, "Tu as changé de dossier de Régie pendant la copie. Dépose à nouveau tes fichiers."));
+        return Err(refus(CodeErreur::ChangeAilleurs, dit!("Tu as changé de dossier de Régie pendant la copie. Dépose à nouveau tes fichiers.")));
     }
     verifier_la_place(atelier.fiches.par_id.len(), departs.len())?;
     let source = source_de_l_atelier(&mut etat, donnees, dossier)?;
@@ -77,7 +78,7 @@ fn ranger(regie: &Regie, racine: &Path, dossier: &Path, departs: &[Depart], pose
         let fiche = nouvelle(&source.id, &unite, &mut reperes);
         changements.push(Changement::Fiche(fiche.id.clone(), Some(Box::new(fiche))));
     }
-    let quoi = if departs.len() == 1 { "Vidéo copiée".into() } else { format!("{} vidéos copiées", departs.len()) };
+    let quoi = if departs.len() == 1 { dit!("Vidéo copiée").into() } else { dit!("{} vidéos copiées", departs.len()) };
     let inscrite = inscrire(atelier, Entree::nouvelle(quoi, None, Vec::new()), changements);
     // Notées, même si l'écriture des fiches s'est arrêtée au milieu : elles se finiront, et leurs fichiers doivent être là.
     if inscrite.is_ok() || en_suspens(atelier) {

@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Bouton } from '../../composants/Bouton.tsx';
 import { Case } from '../../composants/Case.tsx';
 import { Deplier } from '../../composants/Deplier.tsx';
+import { deuxPoints } from '../../langue/ponctuation.ts';
 import type { Role } from '../../plateforme/contrat/Role.ts';
 import { fr } from '../../textes/francais.ts';
 import { AUCUN_ROLE, ROLES, dossierNomme, fichiersDe, montrerLaSuite, videosDe } from '../../textes/lancement.ts';
@@ -42,7 +43,7 @@ function Video({ trouvee, dehors, garder }: Commun & { trouvee: Trouvee }) {
 			<div>
 				<b className="coupe">{fr(titre)}</b>
 				<span className="discret petit">{fichiersDe(fichiers)}</span>
-				<span className="discret petit roles">{(Object.keys(ROLES) as Role[]).filter((role) => pieces[role]).map((role) => `${ROLES[role]} : ${pieces[role]}`).join(' · ') || AUCUN_ROLE}</span>
+				<span className="discret petit roles">{(Object.keys(ROLES) as Role[]).filter((role) => pieces[role]).map((role) => deuxPoints(ROLES[role], String(pieces[role]))).join(' · ') || AUCUN_ROLE}</span>
 			</div>
 		</li>
 	);

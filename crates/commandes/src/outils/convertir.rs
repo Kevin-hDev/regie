@@ -1,6 +1,7 @@
 //! Changer de format, sans recompresser ce qui est déjà bon.
+use regie_langues::dit;
 use super::alleger::{arguments, en_m4a, en_mp4, CARRE};
-use super::conduire::{conduire, Ouvrage, ILLISIBLE};
+use super::conduire::{conduire, Ouvrage, illisible};
 use super::fabriquer::fabriquer;
 use super::faire::{Contexte, Recette, Source};
 use super::noms::extension;
@@ -32,13 +33,13 @@ pub(super) fn recette(choisi: &Choisi, source: &Source, vers: FormatFichier, ord
     let bonne = image == Some("h264") && ordinaires;
     let lisible = vers == Mp4 && bonne && matches!(son, None | Some("aac" | "mp3"));
     if lisible && est_deja(choisi, vers) {
-        return Err(deja("C'est déjà un .mp4 que tout le monde sait lire."));
+        return Err(deja(dit!("C'est déjà un .mp4 que tout le monde sait lire.")));
     }
     if vers != Mp4 && son.is_none() {
-        return Err(deja("Cette vidéo n'a pas de son."));
+        return Err(deja(dit!("Cette vidéo n'a pas de son.")));
     }
     if vers != Mp4 && choisi.genre == Genre::Son && est_deja(choisi, vers) {
-        return Err(deja(&format!("C'est déjà un .{}.", extension(vers))));
+        return Err(deja(&dit!("C'est déjà un .{}.", extension(vers))));
     }
     let arguments = match vers {
         Mp4 if lisible => arguments(&["-map", "0:V:0", "-map", "0:a:0?", "-c", "copy", "-movflags", "+faststart", "-f", "mp4"]),
@@ -48,7 +49,7 @@ pub(super) fn recette(choisi: &Choisi, source: &Source, vers: FormatFichier, ord
         Wav => arguments(&["-map", "0:a:0", "-c:a", "pcm_s16le", "-rf64", "auto", "-f", "wav"]),
         M4a if son == Some("aac") => en_m4a(&["-c:a", "copy"]),
         M4a => en_m4a(&["-c:a", "aac", "-b:a", "192k"]),
-        _ => return Err(deja("Cette vidéo ne se convertit pas en image.")),
+        _ => return Err(deja(dit!("Cette vidéo ne se convertit pas en image."))),
     };
     let besoin = if vers == Wav { (source.mesures.duree_s * OCTETS_WAV_PAR_S) as u64 } else { choisi.trace.octets };
     Ok(Recette { arguments, besoin })
@@ -65,13 +66,13 @@ fn vers_image(piste: &str, vers: FormatFichier) -> Vec<String> {
 }
 
 pub(super) fn image(contexte: &Contexte, choisi: &Choisi, outil: Outil, nom: &str, suivi: &Suivi<'_>) -> Result<(PathBuf, Rangement), Erreur> {
-    let Outil::Convertir { vers } = outil else { return Err(deja("Cet outil ne prend pas les images.")) };
+    let Outil::Convertir { vers } = outil else { return Err(deja(dit!("Cet outil ne prend pas les images."))) };
     if est_deja(choisi, vers) {
-        return Err(deja(&format!("C'est déjà un .{}.", extension(vers))));
+        return Err(deja(&dit!("C'est déjà un .{}.", extension(vers))));
     }
-    let (large, haut) = taille_vue(&contexte.medias.programmes, &choisi.chemin, suivi.arret).map_err(|e| e.dire(ILLISIBLE))?;
+    let (large, haut) = taille_vue(&contexte.medias.programmes, &choisi.chemin, suivi.arret).map_err(|e| e.dire(illisible()))?;
     if u64::from(large) * u64::from(haut) > POINTS_MAX {
-        return Err(deja(&format!("Cette image est trop grande pour être convertie ici : {} millions de points au plus.", POINTS_MAX / 1_000_000)));
+        return Err(deja(&dit!("Cette image est trop grande pour être convertie ici : {} millions de points au plus.", POINTS_MAX / 1_000_000)));
     }
     let en_carreaux = de_la_famille_mp4(&choisi.chemin).map_err(crate::erreurs::disque)?;
     fabriquer(contexte, choisi, nom, choisi.trace.octets, |sortie| {

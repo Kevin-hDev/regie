@@ -1,4 +1,5 @@
 //! Les publications et leurs chiffres, tels que Metricool les donne. Une seule réponse manque : rien n'est gardé.
+use regie_langues::dit;
 use super::chiffres::{noter, par_lien, TABLEAUX};
 use super::liens::propre;
 use super::serveur::{Lecture, Serveur};
@@ -41,11 +42,11 @@ fn ecrite(instant: u64) -> String {
 }
 
 pub(super) fn incomplet() -> Erreur {
-    refus(CodeErreur::Occupe, "Metricool a répondu autrement que prévu. Rien n'a changé dans Régie. Recommence plus tard.")
+    refus(CodeErreur::Occupe, dit!("Metricool a répondu autrement que prévu. Rien n'a changé dans Régie. Recommence plus tard."))
 }
 
 fn refusee() -> Erreur {
-    refus(CodeErreur::Occupe, "Metricool n'a pas pu donner tout ce que Régie lui demande. Rien n'a changé dans Régie. Recommence plus tard.")
+    refus(CodeErreur::Occupe, dit!("Metricool n'a pas pu donner tout ce que Régie lui demande. Rien n'a changé dans Régie. Recommence plus tard."))
 }
 
 /// Metricool refuse une réponse trop longue (25 000 jetons le 27 décembre 2026) : la période se coupe alors en deux, jusqu'à ce que chaque morceau passe.
@@ -77,7 +78,7 @@ pub(super) fn tout(serveur: &mut Serveur<'_>, suivi: &Suivi<'_>) -> Result<Publi
         return Err(incomplet());
     }
     if marques.len() > MARQUES_MAX {
-        return Err(refus(CodeErreur::HorsLimites, &format!("Ton Metricool a plus de {MARQUES_MAX} marques. Régie n'en lit pas autant.")));
+        return Err(refus(CodeErreur::HorsLimites, &dit!("Ton Metricool a plus de {MARQUES_MAX} marques. Régie n'en lit pas autant.")));
     }
     let etapes = (marques.len() * (1 + TABLEAUX.len())).max(1) as f64;
     let (mut faites, mut publications) = (0.0, Publications::new());

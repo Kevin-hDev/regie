@@ -1,3 +1,4 @@
+use regie_langues::dit;
 use super::finition::entre;
 use super::{message, nom, noms_courts, refus};
 use crate::{bornes::*, Compte, Consigne, ControleNote, Erreur, Lecon, Limites, Passage, Sujet, Taille, Verdict, Verification};
@@ -19,26 +20,26 @@ fn fige(secondes: f64) -> bool {
 
 pub(super) fn comptes(comptes: &[Compte]) -> Result<(), Erreur> {
     if comptes.len() > COMPTES_MAX {
-        return Err(refus(&format!("{COMPTES_MAX} comptes au plus.")));
+        return Err(refus(&dit!("{COMPTES_MAX} comptes au plus.")));
     }
     let mut vus = HashSet::new();
     for compte in comptes {
-        nom(&compte.nom, "Le nom du compte")?;
+        nom(&compte.nom, dit!("Le nom du compte"))?;
         if !vus.insert(&compte.id) {
-            return Err(refus("Deux comptes portent le même identifiant."));
+            return Err(refus(dit!("Deux comptes portent le même identifiant.")));
         }
         if compte.autre.chars().count() > NOM_CARACTERES || compte.autre.chars().any(char::is_control) {
-            return Err(refus(&format!("Le nom de l'autre réseau est trop long, ou contient un caractère interdit. {NOM_CARACTERES} caractères au plus.")));
+            return Err(refus(&dit!("Le nom de l'autre réseau est trop long, ou contient un caractère interdit. {NOM_CARACTERES} caractères au plus.")));
         }
         if !compte.reseaux.values().all(limites) {
-            return Err(refus(&format!("Une taille va de {COTE_MIN} à {COTE_MAX} points, une durée minimale reste sous la durée maximale, et une légende a {LEGENDE_CARACTERES} caractères au plus.")));
+            return Err(refus(&dit!("Une taille va de {COTE_MIN} à {COTE_MAX} points, une durée minimale reste sous la durée maximale, et une légende a {LEGENDE_CARACTERES} caractères au plus.")));
         }
         let son = &compte.son;
         if !entre(son.lufs, LUFS_MIN, LUFS_MAX) || !entre(son.ecart, LUFS_ECART_MIN, LUFS_ECART_MAX) || !entre(son.crete_max_db, CRETE_MIN_DB, CRETE_MAX_DB) {
-            return Err(refus(&format!("Volume de {LUFS_MIN} à {LUFS_MAX} LUFS, à {LUFS_ECART_MAX} près au plus, et crête de {CRETE_MIN_DB} à {CRETE_MAX_DB} dB.")));
+            return Err(refus(&dit!("Volume de {LUFS_MIN} à {LUFS_MAX} LUFS, à {LUFS_ECART_MAX} près au plus, et crête de {CRETE_MIN_DB} à {CRETE_MAX_DB} dB.")));
         }
         if !compte.fige_s.is_none_or(fige) {
-            return Err(refus(&format!("Un passage figé se signale à partir de {FIGE_MIN_S} à {FIGE_MAX_S} secondes.")));
+            return Err(refus(&dit!("Un passage figé se signale à partir de {FIGE_MIN_S} à {FIGE_MAX_S} secondes.")));
         }
     }
     Ok(())
@@ -47,10 +48,10 @@ pub(super) fn comptes(comptes: &[Compte]) -> Result<(), Erreur> {
 pub(super) fn consigne(consigne: &Consigne) -> Result<(), Erreur> {
     message(&consigne.phrase)?;
     if consigne.exemple.as_ref().is_some_and(|e| !entre(e.instant_s, 0.0, INSTANT_MAX_S)) {
-        return Err(refus("Cette seconde n'existe pas dans la vidéo."));
+        return Err(refus(dit!("Cette seconde n'existe pas dans la vidéo.")));
     }
     match consigne.verification {
-        Verification::Fige { des_s } if !fige(des_s) => Err(refus(&format!("Un passage figé se compte de {FIGE_MIN_S} à {FIGE_MAX_S} secondes."))),
+        Verification::Fige { des_s } if !fige(des_s) => Err(refus(&dit!("Un passage figé se compte de {FIGE_MIN_S} à {FIGE_MAX_S} secondes."))),
         _ => Ok(()),
     }
 }
@@ -62,18 +63,18 @@ pub(super) fn jugement(sujet: &Sujet, verdict: Option<Verdict>, raison: Option<&
         None => true,
     };
     if !permis {
-        return Err(refus("Ce point ne se décide pas ainsi : règle ce qu'il signale."));
+        return Err(refus(dit!("Ce point ne se décide pas ainsi : règle ce qu'il signale.")));
     }
     match raison {
-        Some(_) if verdict != Some(Verdict::Ecarte) => Err(refus("Une raison ne se note que pour un point écarté.")),
-        Some(texte) if texte.chars().count() > NOM_CARACTERES => Err(refus(&format!("Cette raison est trop longue : {NOM_CARACTERES} caractères au plus."))),
+        Some(_) if verdict != Some(Verdict::Ecarte) => Err(refus(dit!("Une raison ne se note que pour un point écarté."))),
+        Some(texte) if texte.chars().count() > NOM_CARACTERES => Err(refus(&dit!("Cette raison est trop longue : {NOM_CARACTERES} caractères au plus."))),
         Some(texte) => message(texte),
         None => Ok(()),
     }
 }
 
 pub(super) fn passage(p: &Passage) -> Result<(), Erreur> {
-    if entre(p.debut_s, 0.0, INSTANT_MAX_S) && entre(p.fin_s, 0.0, INSTANT_MAX_S) && p.debut_s < p.fin_s { Ok(()) } else { Err(refus("Ce passage n'existe pas dans la vidéo.")) }
+    if entre(p.debut_s, 0.0, INSTANT_MAX_S) && entre(p.fin_s, 0.0, INSTANT_MAX_S) && p.debut_s < p.fin_s { Ok(()) } else { Err(refus(dit!("Ce passage n'existe pas dans la vidéo."))) }
 }
 
 /// Des plafonds seulement, comme le reste de la fiche.

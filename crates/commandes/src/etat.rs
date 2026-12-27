@@ -1,4 +1,5 @@
 //! Ce que `Regie` garde en mémoire, et comment elle y retrouve l'atelier et les sources.
+use regie_langues::dit;
 use crate::annonces::Annonces;
 use crate::atelier::{self, Atelier};
 use crate::autorisations::Autorisations;
@@ -24,7 +25,7 @@ pub(crate) struct Etat {
 pub(crate) fn ouvrir(etat: &Mutex<Etat>) -> Result<MutexGuard<'_, Etat>, Erreur> {
     let etat = etat.lock().unwrap_or_else(|e| e.into_inner());
     if etat.ferme {
-        return Err(refus(CodeErreur::Arrete, "Régie est en train de se fermer. Relance-la."));
+        return Err(refus(CodeErreur::Arrete, dit!("Régie est en train de se fermer. Relance-la.")));
     }
     Ok(etat)
 }
@@ -41,7 +42,7 @@ pub(crate) struct Sources(BTreeMap<Id, String>);
 impl Sources {
     pub(crate) fn racine(&self, source: &Id) -> Result<PathBuf, Erreur> {
         let lieu = self.0.get(source).and_then(|l| dunce::canonicalize(Path::new(l)).ok()).filter(|l| l.is_dir());
-        lieu.ok_or_else(|| refus(CodeErreur::SourceAbsente, "Le dossier de cette vidéo n'est pas là. Branche le disque, ou désigne à nouveau le dossier."))
+        lieu.ok_or_else(|| refus(CodeErreur::SourceAbsente, dit!("Le dossier de cette vidéo n'est pas là. Branche le disque, ou désigne à nouveau le dossier.")))
     }
 
     pub(crate) fn fichier(&self, fiche: &Fiche, relatif: &str) -> Result<PathBuf, Erreur> {
@@ -95,5 +96,5 @@ impl Etat {
 }
 
 fn pas_d_atelier() -> Erreur {
-    refus(CodeErreur::PasDAtelier, "Régie n'a pas encore de dossier. Choisis-en un d'abord.")
+    refus(CodeErreur::PasDAtelier, dit!("Régie n'a pas encore de dossier. Choisis-en un d'abord."))
 }

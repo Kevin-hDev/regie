@@ -1,4 +1,5 @@
 // La bibliothèque dans le volet Musique : un clic fait entendre un morceau, « + » ou un double-clic le prend.
+import { lieu } from '../../../langue/dire.ts';
 import { Check, Music, Pause, Play, Plus } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { BoutonIcone } from '../../../composants/Bouton.tsx';
@@ -31,7 +32,7 @@ export function ListeMorceaux({ lecteur, prendre, nomDePrise, sauf, coches }: Pr
 	const zone = useRef<HTMLUListElement>(null);
 	const { etat, jouer, arreter, branchements } = useEcoute();
 	const sons = (donnees ?? []).filter(({ rayon }) => rayon !== 'image');
-	const visibles = sons.filter(({ titre, auteur }) => contient(`${titre} ${auteur ?? ''}`, mots)).sort((a, b) => a.titre.localeCompare(b.titre, 'fr'));
+	const visibles = sons.filter(({ titre, auteur }) => contient(`${titre} ${auteur ?? ''}`, mots)).sort((a, b) => a.titre.localeCompare(b.titre, lieu()));
 	const { total, lignes } = useLignes(zone, visibles.length, enVue);
 
 	// Un seul son à la fois : la vidéo qui part arrête le morceau, et l'inverse.

@@ -2824,7 +2824,7 @@ checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
 name = "regie-appli"
-version = "1.0.0"
+version = "0.9.0"
 dependencies = [
  "dirs",
  "dunce",
@@ -2834,6 +2834,7 @@ dependencies = [
  "regie-commandes",
  "regie-formats",
  "regie-ia",
+ "regie-langues",
  "regie-medias",
  "rustix",
  "serde_json",
@@ -2849,7 +2850,7 @@ dependencies = [
 
 [[package]]
 name = "regie-banc"
-version = "1.0.0"
+version = "0.9.0"
 dependencies = [
  "dunce",
  "http-body-util",
@@ -2866,7 +2867,7 @@ dependencies = [
 
 [[package]]
 name = "regie-commandes"
-version = "1.0.0"
+version = "0.9.0"
 dependencies = [
  "base64 0.22.1",
  "crc32fast",
@@ -2874,6 +2875,7 @@ dependencies = [
  "form_urlencoded",
  "minisign-verify",
  "regie-formats",
+ "regie-langues",
  "regie-telephone",
  "rustix",
  "serde",
@@ -2888,9 +2890,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "regie-formats"
-version = "1.0.0"
+name = "regie-dit"
+version = "0.9.0"
 dependencies = [
+ "serde_json",
+]
+
+[[package]]
+name = "regie-formats"
+version = "0.9.0"
+dependencies = [
+ "regie-langues",
  "serde",
  "serde_json",
  "ts-rs",
@@ -2898,7 +2908,7 @@ dependencies = [
 
 [[package]]
 name = "regie-ia"
-version = "1.0.0"
+version = "0.9.0"
 dependencies = [
  "regie-formats",
  "serde_json",
@@ -2906,8 +2916,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "regie-langues"
+version = "0.9.0"
+dependencies = [
+ "regie-dit",
+ "serde",
+ "ts-rs",
+]
+
+[[package]]
 name = "regie-medias"
-version = "1.0.0"
+version = "0.9.0"
 dependencies = [
  "percent-encoding",
  "tempfile",
@@ -2915,12 +2934,13 @@ dependencies = [
 
 [[package]]
 name = "regie-telephone"
-version = "1.0.0"
+version = "0.9.0"
 dependencies = [
  "base64 0.22.1",
  "hyper",
  "hyper-util",
  "percent-encoding",
+ "regie-langues",
  "regie-medias",
  "sha2",
  "tempfile",

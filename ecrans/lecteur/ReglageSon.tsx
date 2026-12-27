@@ -4,12 +4,13 @@ import { BoutonIcone } from '../composants/Bouton.tsx';
 import { Menu } from '../composants/Menu.tsx';
 import * as T from '../textes/video.ts';
 import { VITESSES, type Lecteur } from './useLecteur.ts';
+import { decimale } from '../langue/ponctuation.ts';
 
 export function ReglageSon({ lecteur }: { lecteur: Lecteur }) {
 	const { vitesse, muet } = lecteur;
 	return (
 		<>
-			<Menu nom={T.vitesse(vitesse)} icone={Gauge} actif={vitesse !== 1} sections={[{ titre: T.VITESSE_TITRE, unSeul: true, entrees: VITESSES.map((valeur) => ({ cle: String(valeur), texte: `× ${String(valeur).replace('.', ',')}`, coche: valeur === vitesse, faire: () => lecteur.changerVitesse(valeur) })) }]} />
+			<Menu nom={T.vitesse(vitesse)} icone={Gauge} actif={vitesse !== 1} sections={[{ titre: T.VITESSE_TITRE, unSeul: true, entrees: VITESSES.map((valeur) => ({ cle: String(valeur), texte: `× ${decimale(valeur)}`, coche: valeur === vitesse, faire: () => lecteur.changerVitesse(valeur) })) }]} />
 			<BoutonIcone icone={muet ? VolumeX : Volume2} nom={muet ? T.REMETTRE_SON : T.COUPER_SON} aria-pressed={muet} onClick={lecteur.changerMuet} />
 		</>
 	);

@@ -83,6 +83,9 @@ export function relire(client: QueryClient, evenement: Evenement): void {
 		case 'version':
 			invalider('version');
 			return;
+		// La page se relit tout entière (langue/choisir.ts).
+		case 'langue':
+			return;
 		// L'avis s'affiche ailleurs ; ce qui a changé s'annonce à part.
 		case 'par_ia':
 			return;

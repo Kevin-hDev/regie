@@ -1,4 +1,5 @@
 //! Où les vidéos sortent : les comptes de l'atelier, et celui de chaque vidéo.
+use regie_langues::dit;
 use crate::atelier::Atelier;
 use crate::erreurs::refus;
 use crate::historique::Changement;
@@ -12,12 +13,12 @@ pub(crate) fn changer(atelier: &mut Atelier, comptes: Vec<Compte>) -> Result<Fai
         return Ok(Fait { action: None });
     }
     let voulu = FicheAtelier { comptes, ..atelier.fiche.clone() };
-    fait(atelier, "Comptes modifiés".into(), None, vec![Changement::Atelier(Box::new(voulu))])
+    fait(atelier, dit!("Comptes modifiés").into(), None, vec![Changement::Atelier(Box::new(voulu))])
 }
 
 pub(crate) fn destiner(atelier: &mut Atelier, videos: Vec<Id>, compte: Option<Id>, sans: BTreeSet<Reseau>) -> Result<Fait, Erreur> {
     if compte.as_ref().is_some_and(|id| atelier.fiche.comptes.iter().all(|c| c.id != *id)) {
-        return Err(refus(CodeErreur::Introuvable, "Ce compte n'est plus là. Choisis-en un autre."));
+        return Err(refus(CodeErreur::Introuvable, dit!("Ce compte n'est plus là. Choisis-en un autre.")));
     }
     let mut changements = Vec::new();
     for id in videos.into_iter().collect::<BTreeSet<_>>() {
@@ -29,8 +30,8 @@ pub(crate) fn destiner(atelier: &mut Atelier, videos: Vec<Id>, compte: Option<Id
         }
     }
     let (quoi, seule) = match changements.as_slice() {
-        [Changement::Fiche(id, _)] => ("Destination changée".into(), Some(id.clone())),
-        plusieurs => (format!("Destination changée pour {} vidéos", plusieurs.len()), None),
+        [Changement::Fiche(id, _)] => (dit!("Destination changée").into(), Some(id.clone())),
+        plusieurs => (dit!("Destination changée pour {} vidéos", plusieurs.len()), None),
     };
     fait(atelier, quoi, seule, changements)
 }

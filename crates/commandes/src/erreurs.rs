@@ -1,4 +1,5 @@
 //! Les refus que plusieurs domaines prononcent, et le détail technique gardé pour le journal.
+use regie_langues::dit;
 use regie_formats::{CodeErreur, Erreur};
 use std::cell::Cell;
 use std::io::ErrorKind;
@@ -16,11 +17,11 @@ pub(crate) fn refus(code: CodeErreur, message: &str) -> Erreur {
 pub(crate) fn disque(panne: std::io::Error) -> Erreur {
     DETAIL.set(Some(panne.kind()));
     let message = match panne.kind() {
-        ErrorKind::PermissionDenied if cfg!(target_os = "macos") => "Le Mac refuse l'accès à ce dossier. Autorise Régie dans Réglages Système, Confidentialité et sécurité, Fichiers et dossiers, puis recommence.",
-        ErrorKind::PermissionDenied => "L'ordinateur refuse l'accès à ce dossier. Vérifie que ton compte a les droits pour le lire et y écrire, puis recommence.",
-        ErrorKind::StorageFull => "Le disque est plein. Libère de la place, puis recommence.",
-        ErrorKind::ReadOnlyFilesystem => "Ce disque est en lecture seule. Choisis un autre emplacement.",
-        _ => "Le disque n'a pas répondu comme prévu. Vérifie qu'il est branché, puis recommence.",
+        ErrorKind::PermissionDenied if cfg!(target_os = "macos") => dit!("Le Mac refuse l'accès à ce dossier. Autorise Régie dans Réglages Système, Confidentialité et sécurité, Fichiers et dossiers, puis recommence."),
+        ErrorKind::PermissionDenied => dit!("L'ordinateur refuse l'accès à ce dossier. Vérifie que ton compte a les droits pour le lire et y écrire, puis recommence."),
+        ErrorKind::StorageFull => dit!("Le disque est plein. Libère de la place, puis recommence."),
+        ErrorKind::ReadOnlyFilesystem => dit!("Ce disque est en lecture seule. Choisis un autre emplacement."),
+        _ => dit!("Le disque n'a pas répondu comme prévu. Vérifie qu'il est branché, puis recommence."),
     };
     refus(CodeErreur::Disque, message)
 }
@@ -56,17 +57,17 @@ pub(crate) fn remis() -> Option<String> {
 }
 
 pub(crate) fn video_introuvable() -> Erreur {
-    refus(CodeErreur::Introuvable, "Cette vidéo n'est plus là. Reviens à la liste.")
+    refus(CodeErreur::Introuvable, dit!("Cette vidéo n'est plus là. Reviens à la liste."))
 }
 
 pub(crate) fn fichier_introuvable() -> Erreur {
-    refus(CodeErreur::Introuvable, "Ce fichier n'est plus là. Vérifie qu'il n'a pas été déplacé, puis recommence.")
+    refus(CodeErreur::Introuvable, dit!("Ce fichier n'est plus là. Vérifie qu'il n'a pas été déplacé, puis recommence."))
 }
 
 pub(crate) fn change_ailleurs() -> Erreur {
-    refus(CodeErreur::ChangeAilleurs, "Quelque chose a changé ailleurs entre-temps. Regarde la version actuelle, puis recommence.")
+    refus(CodeErreur::ChangeAilleurs, dit!("Quelque chose a changé ailleurs entre-temps. Regarde la version actuelle, puis recommence."))
 }
 
 pub(crate) fn trop_recent() -> Erreur {
-    refus(CodeErreur::FichierIllisible, "Ceci vient d'une version plus récente de Régie. Mets Régie à jour pour le modifier.")
+    refus(CodeErreur::FichierIllisible, dit!("Ceci vient d'une version plus récente de Régie. Mets Régie à jour pour le modifier."))
 }

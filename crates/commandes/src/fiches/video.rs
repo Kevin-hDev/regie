@@ -1,4 +1,5 @@
 //! `fiches/<id>.json` : la fiche d'une vidéo, et ce qui n'y est pas un geste de l'utilisateur.
+use regie_langues::dit;
 use super::{Rangee, Rangees};
 use crate::atelier::Atelier;
 use crate::historique::Defaire;
@@ -23,11 +24,15 @@ impl Rangee for Fiche {
     const OCTETS: u64 = FICHE_OCTETS;
     const OCTETS_EN_TOUT: u64 = FICHES_OCTETS;
     const NOMBRE: usize = VIDEOS_MAX;
-    const ILLISIBLE: &'static str = "La fiche de cette vidéo est illisible. Récupère une copie de sauvegarde du dossier de Régie.";
-    const TROP_LOURDES: &'static str = "Tes vidéos ont trop de retours en tout. Supprime ceux qui sont clos, puis recommence.";
+    fn illisible() -> &'static str {
+        dit!("La fiche de cette vidéo est illisible. Récupère une copie de sauvegarde du dossier de Régie.")
+    }
+    fn trop_lourdes() -> &'static str {
+        dit!("Tes vidéos ont trop de retours en tout. Retire ceux qui sont clos, puis recommence.")
+    }
 
     fn trop_nombreuses() -> String {
-        format!("Régie suit {VIDEOS_MAX} vidéos au plus, et il y en aurait davantage. Annule d'abord ce qui en a ajouté depuis, puis recommence.")
+        dit!("Régie suit {VIDEOS_MAX} vidéos au plus, et il y en aurait davantage. Annule d'abord ce qui en a ajouté depuis, puis recommence.")
     }
 
     fn id(&self) -> &Id {

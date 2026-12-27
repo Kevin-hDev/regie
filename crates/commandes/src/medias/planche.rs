@@ -1,5 +1,5 @@
 //! Des images réparties sur toute la vidéo, à regarder sous les boutons des réseaux.
-use super::lecture::{verifier, ILLISIBLE};
+use super::lecture::{verifier, illisible};
 use super::{a_une_image, mesurer::mesurer, patience, Medias, COULEURS_JPEG};
 use crate::cache::cle;
 use crate::programmes::{executer, Echec};
@@ -18,7 +18,7 @@ impl Medias {
         self.programmes.ffmpeg().and(self.programmes.ffprobe())?;
         // Quelqu'un attend devant l'écran. Le contrat n'a pas de genre pour la planche.
         self.travaux.sans_attendre(GenreTravail::Planche, |suivi| {
-            let mesures = mesurer(&self.programmes, chemin, suivi.arret).map_err(|e| e.dire(ILLISIBLE))?;
+            let mesures = mesurer(&self.programmes, chemin, suivi.arret).map_err(|e| e.dire(illisible()))?;
             let nombre = if a_une_image(&mesures) { PLANCHE_IMAGES } else { 0 };
             let mut planche = Vec::with_capacity(nombre);
             for rang in 0..nombre {
@@ -27,7 +27,7 @@ impl Medias {
                 let image = match self.cache.trouver(&cle, "jpg") {
                     Some(gardee) => gardee,
                     None => {
-                        let tiree = self.tirer(&cle, chemin, instant_s, mesures.duree_s, suivi.arret).map_err(|e| e.dire(ILLISIBLE))?;
+                        let tiree = self.tirer(&cle, chemin, instant_s, mesures.duree_s, suivi.arret).map_err(|e| e.dire(illisible()))?;
                         verifier(chemin, trace).inspect_err(|_| crate::ecriture::retirer_temporaire(&tiree))?;
                         tiree
                     }

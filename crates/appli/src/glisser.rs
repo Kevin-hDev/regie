@@ -1,4 +1,5 @@
 //! Glisser de vrais fichiers hors de la fenêtre, avec le mécanisme du Mac. Le seul endroit en `unsafe`.
+use regie_langues::dit;
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2::{define_class, msg_send, AllocAnyThread, MainThreadMarker, MainThreadOnly};
@@ -41,7 +42,7 @@ define_class!(
 thread_local! { static SOURCE: OnceCell<Retained<Source>> = const { OnceCell::new() }; }
 
 fn refus() -> Erreur {
-    Erreur::new(CodeErreur::Interne, "Le glisser n'a pas démarré. Montre le fichier dans son dossier, puis glisse-le de là.")
+    Erreur::new(CodeErreur::Interne, dit!("Le glisser n'a pas démarré. Montre le fichier dans son dossier, puis glisse-le de là."))
 }
 
 pub(crate) fn commencer(fenetre: &WebviewWindow, fichiers: Vec<PathBuf>) -> Result<(), Erreur> {
@@ -82,7 +83,7 @@ fn partir(fenetre: &WebviewWindow, fichiers: &[PathBuf]) -> Result<(), Erreur> {
         })
         .collect();
     if EN_COURS.swap(true, Ordering::SeqCst) {
-        return Err(Erreur::new(CodeErreur::Occupe, "Un glisser est déjà en cours. Termine-le, puis recommence."));
+        return Err(Erreur::new(CodeErreur::Occupe, dit!("Un glisser est déjà en cours. Termine-le, puis recommence.")));
     }
     let elements = NSArray::from_retained_slice(&elements);
     // La séance ne garde pas sa source : on en tient une, la même pour tous les glissers.

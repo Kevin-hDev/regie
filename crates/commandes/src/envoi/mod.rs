@@ -4,6 +4,7 @@ mod ouvrir;
 
 pub(crate) use ouvrir::ouvrir;
 
+use regie_langues::dit;
 use crate::annonces::Annonces;
 use crate::erreurs::refus;
 use regie_formats::{CodeErreur, EnvoiVu, Erreur, Evenement, Fait};
@@ -59,7 +60,7 @@ impl Envois {
         });
         let (place, _) = attente.unwrap_or_else(|e| e.into_inner());
         if place.is_some() {
-            return Err(refus(CodeErreur::Occupe, "La page du téléphone met du temps à se fermer. Attends un instant, puis recommence."));
+            return Err(refus(CodeErreur::Occupe, dit!("La page du téléphone met du temps à se fermer. Attends un instant, puis recommence.")));
         }
         Ok(place)
     }

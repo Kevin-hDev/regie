@@ -1,6 +1,7 @@
 // Le logo d'un service, devant son nom : jamais seul, le nom reste ce qui se lit.
 import { Globe } from 'lucide-react';
 import { Fragment } from 'react';
+import { dit } from '../langue/dire.ts';
 import type { Compte } from '../plateforme/contrat/Compte.ts';
 import type { Reseau } from '../plateforme/contrat/Reseau.ts';
 import { nomReseau } from '../textes/controle.ts';
@@ -17,4 +18,7 @@ export function Logo({ de }: { de: Service }) {
 
 export const NomReseau = ({ reseau, compte = null }: { reseau: Reseau; compte?: Compte | null }) => <><Logo de={reseau} />{fr(nomReseau(reseau, compte))}</>;
 
-export const NomsReseaux = ({ reseaux, compte }: { reseaux: Reseau[]; compte?: Compte }) => reseaux.map((reseau, rang) => <Fragment key={reseau}>{rang > 0 && ' '}<span className="nom-reseau"><NomReseau reseau={reseau} compte={compte} />{rang < reseaux.length - 1 && ','}</span></Fragment>);
+export const NomsReseaux = ({ reseaux, compte }: { reseaux: Reseau[]; compte?: Compte }) => {
+	const virgule = dit(', ');
+	return reseaux.map((reseau, rang) => <Fragment key={reseau}>{rang > 0 && virgule.endsWith(' ') && ' '}<span className="nom-reseau"><NomReseau reseau={reseau} compte={compte} />{rang < reseaux.length - 1 && virgule.trimEnd()}</span></Fragment>);
+};

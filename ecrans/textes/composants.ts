@@ -1,10 +1,12 @@
 // Les mots des composants que tous les écrans partagent.
-export const ANNULER = 'Annuler';
+import { dit } from '../langue/dire.ts';
+
+export const ANNULER = dit('Annuler');
 /** Fermer une feuille sans rien faire. « Annuler » défait ce qui est fait. */
-export const RENONCER = 'Renoncer';
-export const FERMER = 'Fermer';
-export const RECHERCHER = 'Rechercher';
-export const EFFACER_RECHERCHE = 'Effacer la recherche';
-export const COPIER = 'Copier';
-export const COPIE = 'Copié';
-export const COPIE_BLOQUEE = 'La copie est bloquée ici. Sélectionne le texte à la main.';
+export const RENONCER = dit('Renoncer');
+export const FERMER = dit('Fermer');
+export const RECHERCHER = dit('Rechercher');
+export const EFFACER_RECHERCHE = dit('Effacer la recherche');
+export const COPIER = dit('Copier');
+export const COPIE = dit('Copié');
+export const COPIE_BLOQUEE = dit('La copie est bloquée ici. Sélectionne le texte à la main.');

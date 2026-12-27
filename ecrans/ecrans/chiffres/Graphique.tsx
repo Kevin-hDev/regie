@@ -1,7 +1,9 @@
 // Une mesure, un réseau, une période : un point par sortie. Le tableau au-dessous dit tout ce que montre le graphique.
+import { lieu } from '../../langue/dire.ts';
 import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { aller, lienVideo } from '../../coquille/route.ts';
 import { useZoom } from '../../coquille/zoom.ts';
+import { virgules } from '../../langue/ponctuation.ts';
 import type { Reseau } from '../../plateforme/contrat/Reseau.ts';
 import * as T from '../../textes/chiffres.ts';
 import { fr, RESEAUX } from '../../textes/francais.ts';
@@ -31,7 +33,7 @@ export function Graphique({ reseau, mesure, lignes, depuis, jusque }: Props) {
 	const [HAUTEUR, HAUT, BAS, COLONNE, DATE, PIED] = Object.values(DESSIN).map((taille) => taille * zoom);
 	const points = lignes.filter((ligne) => ligne[mesure] !== null).sort((a, b) => Date.parse(a.le) - Date.parse(b.le));
 	const echelle = echelleDe(points.map((ligne) => ligne[mesure]!), { entier: mesure !== 'temps_moyen_s' && mesure !== 'partis_avant_3_s', permisParDix: mesure === 'vues' });
-	const libelles = echelle.graduations.map((valeur) => valeur.toLocaleString('fr-FR'));
+	const libelles = echelle.graduations.map((valeur) => valeur.toLocaleString(lieu()));
 	const gauche = Math.max(...libelles.map(({ length }) => length)) * COLONNE + COLONNE;
 	const [dedans, bas] = [Math.max(1, largeur - gauche - COLONNE), HAUTEUR - BAS];
 	const x = (le: string | number) => gauche + ((new Date(le).getTime() - depuis) / (jusque - depuis)) * dedans;
@@ -78,7 +80,7 @@ export function Graphique({ reseau, mesure, lignes, depuis, jusque }: Props) {
 					)}
 				</div>
 			)}
-			<p className="lu-seulement" aria-live="polite">{choisi && `${dit}, ${fr(choisi.titre)}, ${jourHeure(choisi.le)}`}</p>
+			<p className="lu-seulement" aria-live="polite">{choisi && virgules([dit, fr(choisi.titre), jourHeure(choisi.le)])}</p>
 		</figure>
 	);
 }

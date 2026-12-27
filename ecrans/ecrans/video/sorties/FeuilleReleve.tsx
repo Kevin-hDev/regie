@@ -7,6 +7,7 @@ import { ChampDate } from '../../../composants/ChampDate.tsx';
 import { useAction } from '../../../donnees/useAction.ts';
 import { useAnnulation } from '../../../donnees/useAnnulation.ts';
 import { MINUTE_MS } from '../../../donnees/useMaintenant.ts';
+import { decimale, deuxPoints } from '../../../langue/ponctuation.ts';
 import type { Chiffres } from '../../../plateforme/contrat/Chiffres.ts';
 import type { Releve } from '../../../plateforme/contrat/Releve.ts';
 import type { Reseau } from '../../../plateforme/contrat/Reseau.ts';
@@ -26,7 +27,7 @@ export function FeuilleReleve({ video, reseau, nom, releve, quandFerme }: Props)
 	const { direAvecAnnuler } = useAnnulation();
 	const dire = useAvis();
 	const [ecrit, setEcrit] = useState<Moment>(() => ecrireMoment(releve?.le ?? new Date().toISOString()));
-	const [saisies, setSaisies] = useState(() => Object.fromEntries(MESURES.map((mesure) => [mesure, String(releve?.chiffres[mesure] ?? '').replace('.', ',')])) as Record<T.Mesure, string>);
+	const [saisies, setSaisies] = useState(() => Object.fromEntries(MESURES.map((mesure) => [mesure, decimale(releve?.chiffres[mesure])])) as Record<T.Mesure, string>);
 	const [faux, setFaux] = useState<Faux>({});
 	const parti = useRef(false);
 
@@ -55,7 +56,7 @@ export function FeuilleReleve({ video, reseau, nom, releve, quandFerme }: Props)
 	const retirer = () => void envoi(async () => direAvecAnnuler(T.RETIRE, await agir({ type: 'retirer_chiffres', video: video.id, reseau, releve: releve!.id })));
 
 	return (
-		<FeuilleSortie titre={fr(`${releve ? T.CORRIGER_LE_RELEVE : T.NOTER_LES_CHIFFRES} : ${nom}`)} video={video} bouton={releve ? T.ENREGISTRER : T.NOTER} enCours={enCours} envoyer={envoyer} quandFerme={quandFerme}
+		<FeuilleSortie titre={fr(deuxPoints(releve ? T.CORRIGER_LE_RELEVE : T.NOTER_LES_CHIFFRES, nom))} video={video} bouton={releve ? T.ENREGISTRER : T.NOTER} enCours={enCours} envoyer={envoyer} quandFerme={quandFerme}
 			geste={releve && <Bouton className="a-gauche" enCours={enCours} onClick={retirer}>{T.RETIRER_LE_RELEVE}</Bouton>}>
 			<ChampDate nom={T.RELEVE_DU} sens="passe" valeur={ecrit} quand={(suite) => { setEcrit((avant) => ({ ...avant, ...suite })); setFaux({}); }} faux={faux} fige={enCours} />
 			<p className="discret petit">{fr(T.LAISSE_VIDE)}</p>

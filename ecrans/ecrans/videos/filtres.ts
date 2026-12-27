@@ -1,4 +1,5 @@
 // Ce que chaque vue garde, et l'ordre des vidéos. Les filtres vivent dans l'adresse, le tri aussi.
+import { lieu } from '../../langue/dire.ts';
 import { estADater, estAFinir, estSortie } from '../../donnees/etapes.ts';
 import { estProgrammee, prochaine } from '../../donnees/sorties.ts';
 import { RECHERCHE_CARACTERES } from '../../plateforme/contrat/bornes.ts';
@@ -54,7 +55,7 @@ export function lireFiltres(parametres: URLSearchParams, vue: Vue = 'toutes'): F
 export const nombreDeFiltres = ({ etapes, manque, retours, dossier }: Filtres): number => etapes.length + manque.length + Number(retours) + Number(dossier !== null);
 
 const quand = (video: VideoVue): number => Date.parse(prochaine(video)?.le ?? '') || Infinity;
-const { compare } = new Intl.Collator('fr', { numeric: true });
+const { compare } = new Intl.Collator(lieu(), { numeric: true });
 // La tabulation se range avant l'espace et le tiret : un dossier reste d'un seul tenant, sans « Été bis » au milieu de « Été ».
 const place = (video: VideoVue): string => lieuDe(video).replaceAll('/', '\t');
 const ORDRES: Record<Tri, (a: VideoVue, b: VideoVue) => number> = {

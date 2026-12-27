@@ -1,6 +1,7 @@
 //! Où en est chaque vidéo quand on arrive dans l'exemple. Les instants et le point montrent ce qu'on voit vraiment dans ces vidéos.
+use regie_langues::dit;
 use super::{calendrier, collection};
-use super::contenu::{ARROSAGE, BASILIC, MENTHE, RADIS, SCRIPT, SEMIS, TOMATES, VACANCES};
+use super::contenu::{titres, ARROSAGE, BASILIC, MENTHE, RADIS, SCRIPT, SEMIS, TOMATES, VACANCES};
 use crate::atelier::Atelier;
 use crate::controle::regarde_d_avance;
 use crate::erreurs::{disque, video_introuvable};
@@ -27,7 +28,7 @@ fn idee(atelier: &mut Atelier, videos: &Path) -> Result<(), Erreur> {
         version: VERSION_FICHE, id: nouvel_id(), revision: 0, titre: SEMIS.into(), source, dossier: SEMIS.into(), pieces: BTreeMap::from([(Role::Script, script)]),
         ecartes: Default::default(), etape, retours: Vec::new(), musique: Default::default(), legendes: Default::default(), controle: Default::default(), fabriques: Default::default(), lecons_vues: Default::default(), sorties: Default::default(), idee: None, accroche: None, creee_le: le.clone(), modifiee_le: le,
     };
-    inscrire(atelier, Entree::nouvelle("Idée ajoutée", None, Vec::new()), vec![Changement::Fiche(fiche.id.clone(), Some(Box::new(fiche)))]).map(drop)
+    inscrire(atelier, Entree::nouvelle(dit!("Idée ajoutée"), None, Vec::new()), vec![Changement::Fiche(fiche.id.clone(), Some(Box::new(fiche)))]).map(drop)
 }
 
 /// Un retour, puis ce qui lui est arrivé.
@@ -49,18 +50,18 @@ const RESEAUX: [Reseau; 2] = [Reseau::Tiktok, Reseau::Instagram];
 fn compte() -> Compte {
     let limites = |reseau: Reseau| (reseau, Limites { taille: Some(Taille { largeur: 540, hauteur: 960 }), ..reseau.limites(Modele::VideoCourte) });
     let modele = CompteType::de(Modele::VideoCourte);
-    Compte { id: nouvel_id(), nom: "Potager au balcon".into(), reseaux: RESEAUX.map(limites).into(), autre: String::new(), son: modele.son, fige_s: modele.fige_s }
+    Compte { id: nouvel_id(), nom: dit!("Potager au balcon").into(), reseaux: RESEAUX.map(limites).into(), autre: String::new(), son: modele.son, fige_s: modele.fige_s }
 }
 
 /// Prête à publier : ce qui se regarde l'a été. Le titre des radis est là dès la première image ; leurs phrases du bas, elles, passent bien sous les boutons.
 fn regardee(atelier: &mut Atelier, video: &Id) -> Result<(), Erreur> {
     let mut fiche = atelier.video(video)?.clone();
     let repere = fiche.pieces.get(&Role::Regarder).map(|p| p.repere.clone()).ok_or_else(video_introuvable)?;
-    let raison = "Les phrases du bas seront en partie cachées. Le dessin se comprend sans elles.";
+    let raison = dit!("Les phrases du bas seront en partie cachées. Le dessin se comprend sans elles.");
     let zones = regarde_d_avance(Sujet::Zones, Verdict::Ecarte, Some(raison), &repere, &RESEAUX, &[]);
     let lecons = atelier.fiche.lecons.iter().filter_map(|l| regarde_d_avance(Sujet::Lecon { lecon: l.id.clone() }, Verdict::Bon, None, &repere, &[], &[&l.consigne.phrase]));
     fiche.controle.decisions = zones.into_iter().chain(lecons).collect();
-    inscrire(atelier, Entree::nouvelle("Vidéo regardée", Some(video.clone()), Vec::new()), vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))]).map(drop)
+    inscrire(atelier, Entree::nouvelle(dit!("Vidéo regardée"), Some(video.clone()), Vec::new()), vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))]).map(drop)
 }
 
 pub(super) fn remplir(regie: &Regie, videos: &Path) -> Result<(), Erreur> {
@@ -79,20 +80,22 @@ pub(super) fn remplir(regie: &Regie, videos: &Path) -> Result<(), Erreur> {
     for (videos, etape) in [(vec![tomates.clone(), arrosage.clone(), id(MENTHE)?], finition), (vec![id(VACANCES)?], tournage), (vec![radis.clone()], prete), (vec![id(BASILIC)?], Etape::Publiee)] {
         regie.agir(Action::Classer { videos, etape })?;
     }
-    regie.agir(Action::Renommer { video: id(VACANCES)?, titre: "Partir une semaine sans arroser".into() })?;
+    for (dossier, titre) in titres().into_iter().filter(|(dossier, titre)| dossier != titre) {
+        regie.agir(Action::Renommer { video: id(dossier)?, titre: titre.into() })?;
+    }
 
     // Leur mélodie est déjà dedans. « Arroser au bon moment » reste à décider : on y voit que la musique se réclame. Des autres, on ne connaît que celle des radis.
     for (video, connue) in [(tomates.clone(), None), (id(MENTHE)?, None), (radis.clone(), melodie), (id(BASILIC)?, None)] {
         regie.agir(Action::ChoisirMusique { video, choix: ChoixMusique::DejaDedans, deja: connue.into_iter().collect() })?;
     }
 
-    retour(regie, &tomates, 0.6, "Le titre arrive trop tard. Montre-le dès la première image.", None, Some((EtatRetour::Fait, None)))?;
-    retour(regie, &tomates, 5.8, "Cette grappe rougit après les autres. Décale-la un peu plus tôt.", Some(Point { x: 0.6, y: 0.36 }), None)?;
-    retour(regie, &arrosage, 1.6, "Le doigt cache la terre. On voit bien qu'il s'enfonce ?", None, Some((EtatRetour::Clos, Some("Oui, l'ongle disparaît dans le pot. Je garde."))))?;
-    retour(regie, &arrosage, 6.6, "La fin est un peu vide. Rapproche la caméra de la plante.", None, None)?;
+    retour(regie, &tomates, 0.6, dit!("Le titre arrive trop tard. Montre-le dès la première image."), None, Some((EtatRetour::Fait, None)))?;
+    retour(regie, &tomates, 5.8, dit!("Cette grappe rougit après les autres. Décale-la un peu plus tôt."), Some(Point { x: 0.6, y: 0.36 }), None)?;
+    retour(regie, &arrosage, 1.6, dit!("Le doigt cache la terre. On voit bien qu'il s'enfonce ?"), None, Some((EtatRetour::Clos, Some(dit!("Oui, l'ongle disparaît dans le pot. Je garde.")))))?;
+    retour(regie, &arrosage, 6.6, dit!("La fin est un peu vide. Rapproche la caméra de la plante."), None, None)?;
 
     regie.agir(Action::ChangerComptes { comptes: vec![compte()] })?;
-    let consigne = Consigne { phrase: "Le titre arrive après la première image.".into(), exemple: Some(Exemple { video: tomates, instant_s: 0.6 }), verification: Verification::ARegarder {}, compte: None, au_repos: false };
+    let consigne = Consigne { phrase: dit!("Le titre arrive après la première image.").into(), exemple: Some(Exemple { video: tomates, instant_s: 0.6 }), verification: Verification::ARegarder {}, compte: None, au_repos: false };
     regie.agir(Action::EcrireLecon { lecon: None, consigne })?;
     calendrier::remplir(regie, &radis, &id(BASILIC)?)?;
 

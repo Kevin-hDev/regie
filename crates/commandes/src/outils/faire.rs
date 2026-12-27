@@ -1,5 +1,6 @@
 //! Le travail d'un fichier : le mesurer, choisir la recette, écrire, dire ce qui a été fait.
-use super::conduire::{conduire, ILLISIBLE};
+use regie_langues::dit;
+use super::conduire::{conduire, illisible};
 use super::fabriquer::fabriquer;
 use super::{alleger, convertir, noms, registre::Outils, taille, vertical};
 use crate::cibles::Choisi;
@@ -46,8 +47,8 @@ pub(super) fn faire(contexte: &Contexte, mut choisi: Choisi, outil: Outil, suivi
     let (chemin, rangement) = if choisi.genre == Genre::Image {
         convertir::image(contexte, &choisi, outil, &noms::nom(&souche, outil, choisi.genre), suivi)?
     } else {
-        let mesures = mesurer(programmes, &choisi.chemin, suivi.arret).map_err(|e| e.dire(ILLISIBLE))?;
-        let vue = mesures.codec_video.as_ref().map(|_| taille_vue(programmes, &choisi.chemin, suivi.arret)).transpose().map_err(|e| e.dire(ILLISIBLE))?;
+        let mesures = mesurer(programmes, &choisi.chemin, suivi.arret).map_err(|e| e.dire(illisible()))?;
+        let vue = mesures.codec_video.as_ref().map(|_| taille_vue(programmes, &choisi.chemin, suivi.arret)).transpose().map_err(|e| e.dire(illisible()))?;
         let genre = super::genre_reel(choisi.genre, &mesures);
         if genre != choisi.genre {
             choisi.genre = genre;
@@ -60,7 +61,7 @@ pub(super) fn faire(contexte: &Contexte, mut choisi: Choisi, outil: Outil, suivi
             Outil::Alleger { comment: Allegement::Taille { octets } } => taille::alleger(contexte, choisi, &source, &nom, octets, suivi)?,
             Outil::Alleger { comment } => ecrire(contexte, choisi, &source, &nom, alleger::recette(choisi, &source, comment)?, Some(choisi.trace.octets), suivi)?,
             Outil::Convertir { vers } => {
-                let ordinaires = couleurs_ordinaires(programmes, &choisi.chemin, suivi.arret).map_err(|e| e.dire(ILLISIBLE))?;
+                let ordinaires = couleurs_ordinaires(programmes, &choisi.chemin, suivi.arret).map_err(|e| e.dire(illisible()))?;
                 ecrire(contexte, choisi, &source, &nom, convertir::recette(choisi, &source, vers, ordinaires)?, None, suivi)?
             }
             Outil::Vertical { cadrage } => ecrire(contexte, choisi, &source, &nom, vertical::recette(choisi, &source, cadrage)?, None, suivi)?,
@@ -81,7 +82,7 @@ fn ecrire(contexte: &Contexte, choisi: &Choisi, source: &Source, nom: &str, rece
         conduire(&contexte.medias.programmes, &ouvrage, suivi)?;
         let pese = sortie.metadata().map_err(disque)?.len();
         if sous.is_some_and(|sous| pese >= sous) {
-            return Err(refus(CodeErreur::DemandeInvalide, "Ce fichier est déjà aussi léger que possible à cette qualité. Rien n'a été fabriqué."));
+            return Err(refus(CodeErreur::DemandeInvalide, dit!("Ce fichier est déjà aussi léger que possible à cette qualité. Rien n'a été fabriqué.")));
         }
         Ok(())
     })

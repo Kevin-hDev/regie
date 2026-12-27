@@ -1,28 +1,36 @@
 //! Les quatre listes toutes faites, et ce qui manque à une vidéo.
+use regie_langues::dit;
 use regie_formats::{ChoixMusique, Etape, EtapeListe, EtatPose, EtatRetour, Exigence, Fiche, Id, ListeEtapes, Manquant, Modele, Role};
 
 use Exigence::{AucunRetour, Controle, Couverture, Legende, Musique, Script, Video};
 
-type Brouillon = &'static [(&'static str, &'static str, &'static [Exigence])];
+type Brouillon = Vec<(&'static str, &'static str, &'static [Exigence])>;
 
 const FINITION: &[Exigence] = &[Musique, Couverture, Legende, AucunRetour];
-const COURTE: Brouillon = &[("idee", "Idée", &[]), ("script", "Script", &[Script]), ("tournage-montage", "Tournage et montage", &[Video]), ("finition", "Finition", FINITION), ("prete", "Prête", &[])];
-const LONGUE: Brouillon = &[("idee", "Idée", &[]), ("script", "Script", &[Script]), ("tournage", "Tournage", &[Video]), ("montage", "Montage", &[Video]), ("finition", "Finition", FINITION), ("prete", "Prête", &[])];
-const PODCAST: Brouillon = &[("idee", "Idée", &[]), ("preparation", "Préparation", &[Script]), ("enregistrement", "Enregistrement", &[Video]), ("finition", "Finition", FINITION), ("prete", "Prête", &[])];
-const VIDE: Brouillon = &[("a-faire", "À finir", &[]), ("prete", "Prête", &[])];
+
+fn brouillon(modele: Modele) -> Brouillon {
+    let (idee, script) = (("idee", dit!("Idée"), &[][..]), ("script", dit!("Script"), &[Script][..]));
+    let (finition, prete) = (("finition", dit!("Finition"), FINITION), ("prete", dit!("Prête"), &[][..]));
+    match modele {
+        Modele::VideoCourte => vec![idee, script, ("tournage-montage", dit!("Tournage et montage"), &[Video]), finition, prete],
+        Modele::VideoLongue => vec![idee, script, ("tournage", dit!("Tournage"), &[Video]), ("montage", dit!("Montage"), &[Video]), finition, prete],
+        Modele::Podcast => vec![idee, ("preparation", dit!("Préparation"), &[Script]), ("enregistrement", dit!("Enregistrement"), &[Video]), finition, prete],
+        Modele::Vide => vec![("a-faire", dit!("À finir"), &[]), prete],
+    }
+}
 
 fn id(texte: &str) -> Option<Id> {
     Id::try_from(texte.to_owned()).ok()
 }
 
 pub(crate) fn listes(modele: Modele) -> Vec<ListeEtapes> {
-    let (cle, nom, brouillon) = match modele {
-        Modele::VideoCourte => ("video-courte", "Vidéo courte", COURTE),
-        Modele::VideoLongue => ("video-longue", "Vidéo longue", LONGUE),
-        Modele::Podcast => ("podcast", "Podcast", PODCAST),
-        Modele::Vide => ("vide", "Vide", VIDE),
+    let (cle, nom) = match modele {
+        Modele::VideoCourte => ("video-courte", dit!("Vidéo courte")),
+        Modele::VideoLongue => ("video-longue", dit!("Vidéo longue")),
+        Modele::Podcast => ("podcast", dit!("Podcast")),
+        Modele::Vide => ("vide", dit!("Vide")),
     };
-    let etapes = brouillon.iter().filter_map(|&(cle, nom, exigences)| Some(EtapeListe { id: id(cle)?, nom: nom.into(), exigences: exigences.to_vec() })).collect();
+    let etapes = brouillon(modele).into_iter().filter_map(|(cle, nom, exigences)| Some(EtapeListe { id: id(cle)?, nom: nom.into(), exigences: exigences.to_vec() })).collect();
     id(cle).map(|id| ListeEtapes { id, nom: nom.into(), etapes }).into_iter().collect()
 }
 

@@ -1,5 +1,5 @@
 //! Le dessin d'un son : la plus forte valeur de chaque millième de sa durée. Lu au fil de l'eau, gardé dans le cache.
-use super::lecture::{ouvrir, verifier, ILLISIBLE};
+use super::lecture::{ouvrir, verifier, illisible};
 use super::{mesurer::mesurer, patience, Medias};
 use crate::cache::cle;
 use crate::chemins::lire_borne;
@@ -33,7 +33,7 @@ pub(crate) fn onde(regie: &Regie, video: &Id, relatif: &str) -> Result<Vec<u8>, 
         if let Some(gardee) = medias.onde_gardee(&cle) {
             return Ok(gardee);
         }
-        let barres = medias.dessiner(&chemin, suivi.arret).map_err(|e| e.dire(ILLISIBLE))?;
+        let barres = medias.dessiner(&chemin, suivi.arret).map_err(|e| e.dire(illisible()))?;
         verifier(&chemin, trace)?;
         // L'onde est là : un cache qu'on ne peut pas écrire n'empêche pas de la montrer.
         if let Err(panne) = medias.cache.fabriquer(&cle, EXTENSION, |sortie| std::fs::write(sortie, &barres)) {

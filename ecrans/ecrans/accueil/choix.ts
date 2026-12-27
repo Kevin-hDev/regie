@@ -4,8 +4,8 @@ import type { ActionPassee } from '../../plateforme/contrat/ActionPassee.ts';
 import type { Exigence } from '../../plateforme/contrat/Exigence.ts';
 import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
-import { SANS, majuscule } from '../../textes/accueil.ts';
-import { combien } from '../../textes/francais.ts';
+import { virgules } from '../../langue/ponctuation.ts';
+import { SANS, majuscule, nombreSans } from '../../textes/accueil.ts';
 import { ajouterJours } from '../../textes/jours.ts';
 import { QUESTION_POSEE } from '../../textes/questions.ts';
 import { cleJour } from '../../textes/temps.ts';
@@ -43,11 +43,10 @@ export function faitParLIa(actions: ActionPassee[], maintenant: number): ActionP
 /** « 3 sans couverture, 1 avec des retours » */
 export function resumeManques(videos: VideoVue[]): string {
 	const tous = videos.flatMap(manquants);
-	return (Object.keys(SANS) as Exigence[])
+	return virgules((Object.keys(SANS) as Exigence[])
 		.map((quoi) => ({ quoi, nombre: tous.filter((un) => un === quoi).length }))
 		.filter(({ nombre }) => nombre > 0)
-		.map(({ quoi, nombre }) => combien(nombre, SANS[quoi], SANS[quoi]))
-		.join(', ');
+		.map(({ quoi, nombre }) => nombreSans(nombre, quoi)));
 }
 
 /** Sous une affiche. « Pas encore de vidéo » n'est dit que si l'étape en réclame une. */

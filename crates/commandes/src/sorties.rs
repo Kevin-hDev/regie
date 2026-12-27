@@ -1,4 +1,5 @@
 //! Quand une vidéo sort, et ce qu'elle y fait. Tout vient de l'utilisateur, et tout est dans la fiche de la vidéo.
+use regie_langues::dit;
 use crate::atelier::Atelier;
 use crate::auteur::auteur;
 use crate::erreurs::refus;
@@ -21,7 +22,7 @@ fn invalide(message: &str) -> Erreur {
 }
 
 fn releve_introuvable() -> Erreur {
-    refus(CodeErreur::Introuvable, "Ce relevé n'est plus là.")
+    refus(CodeErreur::Introuvable, dit!("Ce relevé n'est plus là."))
 }
 
 /// Les relevés du plus ancien au plus récent, et aucune sortie vide.
@@ -53,10 +54,10 @@ fn changer_les_sorties(atelier: &mut Atelier, video: &Id, quoi: &str, changement
 }
 
 pub(crate) fn planifier(atelier: &mut Atelier, video: &Id, reseaux: BTreeSet<Reseau>, le: Option<String>) -> Result<Fait, Erreur> {
-    let quoi = if le.is_some() { "Sortie prévue" } else { "Sortie retirée du calendrier" };
+    let quoi = if le.is_some() { dit!("Sortie prévue") } else { dit!("Sortie retirée du calendrier") };
     changer_les_sorties(atelier, video, quoi, |fiche| {
         if reseaux.iter().filter_map(|r| fiche.sorties.get(r)).any(|s| s.sortie_le.is_some()) {
-            return Err(invalide("Cette vidéo est déjà en ligne sur l'un de ces réseaux. Corrige plutôt sa date de sortie."));
+            return Err(invalide(dit!("Cette vidéo est déjà en ligne sur l'un de ces réseaux. Corrige plutôt sa date de sortie.")));
         }
         for reseau in reseaux {
             fiche.sorties.entry(reseau).or_default().prevue_le.clone_from(&le);
@@ -66,15 +67,15 @@ pub(crate) fn planifier(atelier: &mut Atelier, video: &Id, reseaux: BTreeSet<Res
 }
 
 pub(crate) fn constater(atelier: &mut Atelier, video: &Id, le: Option<String>, liens: BTreeMap<Reseau, String>) -> Result<Fait, Erreur> {
-    let quoi = if le.is_some() { "Mise en ligne notée" } else { "Mise en ligne retirée" };
+    let quoi = if le.is_some() { dit!("Mise en ligne notée") } else { dit!("Mise en ligne retirée") };
     changer_les_sorties(atelier, video, quoi, |fiche| {
         if le.as_deref().is_some_and(futur) {
-            return Err(invalide("Cette date n'est pas encore passée. Note-la comme une sortie prévue."));
+            return Err(invalide(dit!("Cette date n'est pas encore passée. Note-la comme une sortie prévue.")));
         }
         for (reseau, lien) in liens {
             let sortie = fiche.sorties.entry(reseau).or_default();
             if le.is_none() && !sortie.releves.is_empty() {
-                return Err(invalide("Des chiffres sont notés pour cette sortie. Retire-les d'abord."));
+                return Err(invalide(dit!("Des chiffres sont notés pour cette sortie. Retire-les d'abord.")));
             }
             (sortie.sortie_le, sortie.lien) = (le.clone(), lien);
         }
@@ -83,19 +84,19 @@ pub(crate) fn constater(atelier: &mut Atelier, video: &Id, le: Option<String>, l
 }
 
 pub(crate) fn noter_chiffres(atelier: &mut Atelier, video: &Id, reseau: Reseau, releve: Option<Id>, le: String, chiffres: Chiffres) -> Result<Fait, Erreur> {
-    let quoi = if releve.is_some() { "Chiffres corrigés" } else { "Chiffres notés" };
+    let quoi = if releve.is_some() { dit!("Chiffres corrigés") } else { dit!("Chiffres notés") };
     changer_les_sorties(atelier, video, quoi, |fiche| {
         let en_ligne = fiche.sorties.get_mut(&reseau).filter(|s| s.sortie_le.is_some());
-        let releves = &mut en_ligne.ok_or_else(|| invalide("Dis d'abord que la vidéo est en ligne sur ce réseau."))?.releves;
+        let releves = &mut en_ligne.ok_or_else(|| invalide(dit!("Dis d'abord que la vidéo est en ligne sur ce réseau.")))?.releves;
         if futur(&le) {
-            return Err(invalide("Ce relevé est daté dans le futur. Vérifie sa date."));
+            return Err(invalide(dit!("Ce relevé est daté dans le futur. Vérifie sa date.")));
         }
         match releve {
             Some(id) => {
                 let corrige = releves.iter_mut().find(|r| r.id == id).ok_or_else(releve_introuvable)?;
                 (corrige.le, corrige.chiffres, corrige.par) = (le, chiffres, auteur());
             }
-            None if releves.len() >= RELEVES_MAX => return Err(refus(CodeErreur::Plein, &format!("Cette sortie a déjà {RELEVES_MAX} relevés. Retires-en, puis recommence."))),
+            None if releves.len() >= RELEVES_MAX => return Err(refus(CodeErreur::Plein, &dit!("Cette sortie a déjà {RELEVES_MAX} relevés. Retires-en, puis recommence."))),
             None => releves.push(Releve { id: nouvel_id(), le, chiffres, par: auteur() }),
         }
         Ok(())
@@ -103,7 +104,7 @@ pub(crate) fn noter_chiffres(atelier: &mut Atelier, video: &Id, reseau: Reseau, 
 }
 
 pub(crate) fn retirer_chiffres(atelier: &mut Atelier, video: &Id, reseau: Reseau, releve: &Id) -> Result<Fait, Erreur> {
-    changer_les_sorties(atelier, video, "Chiffres retirés", |fiche| {
+    changer_les_sorties(atelier, video, dit!("Chiffres retirés"), |fiche| {
         let releves = &mut fiche.sorties.get_mut(&reseau).ok_or_else(releve_introuvable)?.releves;
         let rang = releves.iter().position(|r| r.id == *releve).ok_or_else(releve_introuvable)?;
         releves.remove(rang);

@@ -165,6 +165,9 @@
 	--sortie: cubic-bezier(.23, 1, .32, 1);
 }
 
+/* Inter n'a pas les caractères chinois. Sans police nommée, le système peut prendre des formes japonaises ou simplifiées. */
+:root:lang(zh-Hant) { --police: 'Inter Regie', Inter, 'PingFang TC', 'Microsoft JhengHei UI', 'Microsoft JhengHei', system-ui, sans-serif; }
+
 /* Au doigt : texte de 17, zones de 44 */
 @media (pointer: coarse), (max-width: 600px) {
 	:root {

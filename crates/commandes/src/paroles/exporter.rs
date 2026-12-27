@@ -1,4 +1,5 @@
 //! Les sous-titres d'une vidéo, dans un fichier que les réseaux et les lecteurs acceptent.
+use regie_langues::dit;
 use super::garder::lire;
 use super::sous_titres::ecrire;
 use crate::ecriture::remettre_au_disque;
@@ -17,10 +18,10 @@ pub(crate) fn exporter(regie: &Regie, video: &Id, format: FormatSousTitres, lieu
         (dossier, atelier.racine.clone(), atelier.video(video)?.titre.clone())
     };
     if !dossier.is_dir() {
-        return Err(refus(CodeErreur::DemandeInvalide, "Choisis un dossier où ranger les sous-titres."));
+        return Err(refus(CodeErreur::DemandeInvalide, dit!("Choisis un dossier où ranger les sous-titres.")));
     }
     let phrases = lire(&atelier, video)?.map(|p| p.phrases).filter(|p| !p.is_empty());
-    let phrases = phrases.ok_or_else(|| refus(CodeErreur::DemandeInvalide, "Cette vidéo n'a pas encore de paroles. Écoute-la d'abord."))?;
+    let phrases = phrases.ok_or_else(|| refus(CodeErreur::DemandeInvalide, dit!("Cette vidéo n'a pas encore de paroles. Écoute-la d'abord.")))?;
     let extension = match format {
         FormatSousTitres::Srt => "srt",
         FormatSousTitres::Vtt => "vtt",

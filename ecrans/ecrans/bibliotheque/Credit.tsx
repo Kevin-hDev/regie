@@ -3,7 +3,7 @@ import { useId, useState } from 'react';
 import { Bouton } from '../../composants/Bouton.tsx';
 import { Copier } from '../../composants/Copier.tsx';
 import type { ElementDetail } from '../../plateforme/contrat/ElementDetail.ts';
-import { LICENCES } from '../../plateforme/contrat/licences.ts';
+import { LICENCES } from './licence.ts';
 import * as T from '../../textes/bibliotheque.ts';
 import { fr } from '../../textes/francais.ts';
 import { ChampSurPlace } from './ChampSurPlace.tsx';

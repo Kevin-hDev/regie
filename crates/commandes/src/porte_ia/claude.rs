@@ -4,6 +4,7 @@ use crate::erreurs::refus;
 use crate::guide;
 use crate::programmes::{arrete, executer, Echec};
 use crate::Regie;
+use regie_langues::dit;
 use regie_formats::{ClaudeCode, CodeErreur, Erreur, GenreTravail};
 use serde_json::{json, Value};
 use std::ffi::OsStr;
@@ -22,9 +23,15 @@ const PATIENCE: Duration = Duration::from_secs(60);
 /// `plugin list` nomme tous les plugins : quelques centaines tiennent largement.
 const LISTE_OCTETS: usize = 2_000_000;
 
-const ABSENT: &str = "Régie ne trouve pas Claude Code sur cet ordinateur. Copie les lignes dans un terminal, ou installe Claude Code puis relance Régie.";
-const REFUSE: &str = "Claude Code n'a pas voulu. Copie les lignes dans un terminal : il y dira pourquoi.";
-const PORTE_FERMEE: &str = "Ouvre d'abord la porte des IA : Claude Code n'aurait rien à qui parler.";
+fn absent() -> &'static str {
+    dit!("Régie ne trouve pas Claude Code sur cet ordinateur. Copie les lignes dans un terminal, ou installe Claude Code puis relance Régie.")
+}
+fn refuse() -> &'static str {
+    dit!("Claude Code n'a pas voulu. Copie les lignes dans un terminal : il y dira pourquoi.")
+}
+fn porte_fermee() -> &'static str {
+    dit!("Ouvre d'abord la porte des IA : Claude Code n'aurait rien à qui parler.")
+}
 
 pub(super) fn dossier(donnees: &Path) -> PathBuf {
     donnees.join(DOSSIER)
@@ -51,7 +58,7 @@ pub(crate) fn voir(regie: &Regie) -> Result<ClaudeCode, Erreur> {
 
 pub(crate) fn brancher(regie: &Regie, branche: bool) -> Result<ClaudeCode, Erreur> {
     if branche && super::prendre(&regie.porte_ia.place).ouverte.is_none() {
-        return Err(refus(CodeErreur::DemandeInvalide, PORTE_FERMEE));
+        return Err(refus(CodeErreur::DemandeInvalide, porte_fermee()));
     }
     let ici = dossier(&regie.lieux.donnees);
     regie.travaux.sans_attendre(GenreTravail::ClaudeCode, |suivi| {
@@ -74,13 +81,13 @@ fn etat(regie: &Regie, arret: &AtomicBool) -> Result<ClaudeCode, Erreur> {
         return Ok(ClaudeCode::Absent);
     }
     let dit = lancer(regie, &["list", "--json"].map(OsStr::new), arret)?;
-    let plugins: Vec<Value> = serde_json::from_slice(&dit).map_err(|_| refus(CodeErreur::Interne, REFUSE))?;
+    let plugins: Vec<Value> = serde_json::from_slice(&dit).map_err(|_| refus(CodeErreur::Interne, refuse()))?;
     let branche = plugins.iter().any(|p| p["id"] == PLUGIN && p["enabled"] == true);
     Ok(if branche { ClaudeCode::Branche } else { ClaudeCode::ABrancher })
 }
 
 fn lancer(regie: &Regie, mots: &[&OsStr], arret: &AtomicBool) -> Result<Vec<u8>, Erreur> {
-    let absent = || refus(CodeErreur::ProgrammeAbsent, ABSENT);
+    let absent = || refus(CodeErreur::ProgrammeAbsent, absent());
     let programme = regie.medias.programmes.claude.as_deref().ok_or_else(absent)?;
     let mut commande = Command::new(programme);
     // Lancée par le Finder, une appli n'a presque pas de `PATH` : installé par npm, Claude Code n'y trouverait pas `node`, son voisin.
@@ -95,7 +102,7 @@ fn lancer(regie: &Regie, mots: &[&OsStr], arret: &AtomicBool) -> Result<Vec<u8>,
     executer(commande, PATIENCE, arret, |morceau| dit.extend_from_slice(&morceau[..morceau.len().min(LISTE_OCTETS.saturating_sub(dit.len()))])).map_err(|echec| match echec {
         Echec::Arrete => arrete(),
         Echec::Absent => absent(),
-        Echec::Refuse | Echec::TropLong | Echec::Disque(_) => refus(CodeErreur::Interne, REFUSE),
+        Echec::Refuse | Echec::TropLong | Echec::Disque(_) => refus(CodeErreur::Interne, refuse()),
     })?;
     Ok(dit)
 }

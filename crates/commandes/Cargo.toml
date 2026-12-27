@@ -6,6 +6,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+regie-langues.workspace = true
 regie-formats.workspace = true
 regie-telephone.workspace = true
 serde.workspace = true

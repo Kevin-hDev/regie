@@ -90,8 +90,8 @@ pub(super) fn chemin_de(fiche: &Fiche, role: Role) -> Option<&str> {
 }
 
 /// Les machines Windows de GitHub ont quatre cœurs pour tous les essais à la fois : mesurer une vidéo y a pris
-/// 52 secondes une fois, plus de 60 la suivante. Rien n'attend pour rien : on sort dès que la chose arrive.
-const PATIENCE: Duration = Duration::from_secs(if cfg!(windows) { 240 } else { 10 });
+/// 52 secondes une fois, plus de 60 la suivante. Sur le Mac, 10 ne suffisaient pas avec les essais des écrans à côté. Rien n'attend pour rien : on sort dès que la chose arrive.
+const PATIENCE: Duration = Duration::from_secs(if cfg!(windows) { 240 } else { 60 });
 
 /// Attend qu'une chose arrive.
 pub(super) fn attendre<T>(quoi: &str, mut essai: impl FnMut() -> Option<T>) -> T {

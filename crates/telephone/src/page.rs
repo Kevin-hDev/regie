@@ -1,4 +1,5 @@
 //! La page de l'envoi. Noms et légendes viennent de fichiers : rien n'y entre sans être échappé.
+use regie_langues::dit;
 use crate::serveur::Envoi;
 use regie_medias::genre;
 
@@ -6,7 +7,7 @@ const MODELE: &str = include_str!("page.html");
 
 /// Rien d'extérieur ne se charge, et seuls le style et le script de `page.html` s'appliquent, par leur empreinte.
 /// Un essai les recalcule : changer l'un ou l'autre le fait échouer avec la nouvelle.
-pub(crate) const REGLES: &str = "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'sha256-LG4hKVsrIuMMhFMlu5gz8ZQgCd0bb7UCyocZhQ7bCDU='; script-src 'sha256-oJMZZUL5wpzNvgNgwQJj6KXEElkeJVJxAydTO5++lbI='; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+pub(crate) const REGLES: &str = "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'sha256-LG4hKVsrIuMMhFMlu5gz8ZQgCd0bb7UCyocZhQ7bCDU='; script-src 'sha256-TFsYuiSfrCrqDrdkOSJrANjciu5dLgGjLDtwnsZm19Y='; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 pub struct Legende {
     pub titre: String,
@@ -22,16 +23,27 @@ pub(crate) fn ecrire(envoi: &Envoi) -> String {
             Some("audio") => format!("<audio controls preload=\"metadata\" src=\"f/{rang}\"></audio>\n"),
             _ => String::new(),
         };
-        let (nom, poids) = (echapper(&fichier.nom), poids(fichier.octets));
-        format!("<section>\n{apercu}<h2>{nom}</h2>\n<p class=\"poids\">{poids}</p>\n<a href=\"f/{rang}\" download aria-label=\"Télécharger {nom}\">Télécharger</a>\n</section>\n")
+        let (nom, poids, telecharger) = (echapper(&fichier.nom), poids(fichier.octets), echapper(dit!("Télécharger")));
+        format!("<section>\n{apercu}<h2>{nom}</h2>\n<p class=\"poids\">{poids}</p>\n<a href=\"f/{rang}\" download aria-label=\"{telecharger} {nom}\">{telecharger}</a>\n</section>\n")
     });
     let legendes = envoi.legendes.iter().map(|legende| {
         let (titre, texte) = (echapper(&legende.titre), echapper(&legende.texte));
-        format!("<section>\n<h2>{titre}</h2>\n<p class=\"texte\">{texte}</p>\n<button type=\"button\">Copier la légende</button>\n<p role=\"status\"></p>\n</section>\n")
+        let [copier, fait, rate] = [dit!("Copier la légende"), dit!("Légende copiée."), dit!("Sélectionne le texte, puis copie-le.")].map(echapper);
+        format!("<section>\n<h2>{titre}</h2>\n<p class=\"texte\">{texte}</p>\n<button type=\"button\" data-fait=\"{fait}\" data-rate=\"{rate}\">{copier}</button>\n<p role=\"status\"></p>\n</section>\n")
     });
     let corps: String = fichiers.chain(legendes).collect();
-    // L'heure en dernier : sa place est avant tout texte venu d'un fichier, où la même marque pourrait se trouver.
-    MODELE.replacen("<!--corps-->", &corps, 1).replacen("<!--ferme_le-->", &echapper(&envoi.ferme_le), 1)
+    let phrases = [
+        ("langue", regie_langues::courante().code().to_owned()),
+        ("titre", dit!("Envoyé par Régie").to_owned()),
+        ("ferme_le", envoi.ferme_le.clone()),
+        // La page met elle-même l'heure du téléphone à la place du mot.
+        ("ferme_a", dit!("Cette page se ferme à {heure}.", heure = "HEURE")),
+        ("ferme_seule", dit!("Cette page se ferme toute seule au bout de quelques minutes.").to_owned()),
+        ("iphone", dit!("Sur iPhone, ouvre le fichier téléchargé, puis touche Partager pour l'enregistrer dans tes photos.").to_owned()),
+    ];
+    let page = phrases.iter().fold(MODELE.to_owned(), |page, (marque, phrase)| page.replace(&format!("<!--{marque}-->"), &echapper(phrase)));
+    // Le corps en dernier : un texte venu d'un fichier peut contenir une de ces marques.
+    page.replacen("<!--corps-->", &corps, 1)
 }
 
 fn echapper(texte: &str) -> String {
@@ -41,13 +53,13 @@ fn echapper(texte: &str) -> String {
 /// « 4,2 Go », « 12 Mo », « 340 Ko », écrits comme dans les écrans de Régie.
 fn poids(octets: u64) -> String {
     let (valeur, unite) = match octets {
-        1_000_000_000.. => (octets as f64 / 1e9, "Go"),
-        1_000_000.. => (octets as f64 / 1e6, "Mo"),
-        0 => (0.0, "Ko"),
-        _ => ((octets / 1000).max(1) as f64, "Ko"),
+        1_000_000_000.. => (octets as f64 / 1e9, dit!("Go")),
+        1_000_000.. => (octets as f64 / 1e6, dit!("Mo")),
+        0 => (0.0, dit!("Ko")),
+        _ => ((octets / 1000).max(1) as f64, dit!("Ko")),
     };
     let nombre = if valeur < 10.0 { format!("{valeur:.1}") } else { format!("{valeur:.0}") };
-    format!("{}\u{a0}{unite}", nombre.trim_end_matches(".0").replace('.', ","))
+    format!("{}\u{a0}{unite}", nombre.trim_end_matches(".0").replace('.', regie_langues::virgule()))
 }
 
 #[cfg(test)]

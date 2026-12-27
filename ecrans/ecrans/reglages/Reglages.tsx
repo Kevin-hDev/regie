@@ -12,6 +12,7 @@ import { Ecoute } from './Ecoute.tsx';
 import { Etapes } from './Etapes.tsx';
 import { Historique } from './Historique.tsx';
 import { Journal } from './Journal.tsx';
+import { Langue } from './Langue.tsx';
 import { ZonesReseaux } from './ZonesReseaux.tsx';
 import './reglages.css';
 
@@ -28,6 +29,7 @@ export function Reglages() {
 						<ZonesReseaux />
 						<Ecoute />
 						<ConnecterIa />
+						<Langue />
 						<DossierRegie demarrage={donnees} />
 						<Historique />
 						<Journal />

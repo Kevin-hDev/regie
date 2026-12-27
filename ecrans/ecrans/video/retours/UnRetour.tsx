@@ -5,6 +5,7 @@ import { BoutonIcone } from '../../../composants/Bouton.tsx';
 import { chezLesVoisines, garderClavier } from '../../../composants/clavier.ts';
 import { Etat } from '../../../composants/Etat.tsx';
 import { Menu } from '../../../composants/Menu.tsx';
+import { deuxPoints } from '../../../langue/ponctuation.ts';
 import { NePlusRefaire } from '../../erreurs/NePlusRefaire.tsx';
 import type { Retour } from '../../../plateforme/contrat/Retour.ts';
 import { NE_PLUS_REFAIRE } from '../../../textes/erreurs.ts';
@@ -38,7 +39,7 @@ export function UnRetour({ retour, retours }: { retour: Retour; retours: Retours
 					geste(T.RETIRER, () => void retours.retirer(retour, garderClavier(ligne.current!, [...chezLesVoisines(ligne.current!, '.bouton-menu'), document.querySelector<HTMLElement>('.volet-retours .ecrire')]))),
 				] }]} />
 			</div>
-			{retour.reponse !== null && <p className="reponse texte-libre"><span className="discret">{fr(`${T.REPONSE} : `)}</span>{retour.reponse}{retour.reponse_par === 'ia' && <span className="par-ia">{T.PAR_IA}</span>}</p>}
+			{retour.reponse !== null && <p className="reponse texte-libre"><span className="discret">{fr(deuxPoints(T.REPONSE, ''))}</span>{retour.reponse}{retour.reponse_par === 'ia' && <span className="par-ia">{T.PAR_IA}</span>}</p>}
 			{repondre && <Reponse enCours={retours.enCours} fermer={() => setRepondre(false)} valider={(reponse) => retours.repondre(retour, reponse)} />}
 			{refaire && <NePlusRefaire depart={{ phrase: retour.texte, exemple: { video: retours.video, instant_s: retour.instant_s }, verification: { type: 'a_regarder' } }} fermer={() => setRefaire(false)} />}
 		</li>

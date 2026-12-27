@@ -10,6 +10,7 @@ import { Message, Zone } from '../../composants/Zone.tsx';
 import { cleDe } from '../../donnees/cles.ts';
 import { useAction } from '../../donnees/useAction.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
+import { deuxPoints } from '../../langue/ponctuation.ts';
 import { usePlateforme } from '../../plateforme/contexte.tsx';
 import { SUR_MAC } from '../../plateforme/surMac.ts';
 import type { Transformation } from '../../plateforme/contrat/Transformation.ts';
@@ -56,8 +57,8 @@ function Ligne({ faite }: { faite: Transformation }) {
 				{etat.type === 'arrete' && <p className="discret petit">{T.ARRETE}</p>}
 			</div>
 			<div className="gestes">
-				{(etat.type === 'en_attente' || etat.type === 'en_cours') && <Bouton aria-label={fr(`${ARRETER} : ${nom}`)} enCours={enCours} onClick={() => agir({ type: 'arreter_travail', travail: id }).catch(signaler)}>{ARRETER}</Bouton>}
-				{(etat.type === 'echec' || etat.type === 'arrete') && <Bouton aria-label={fr(`${T.RECOMMENCER} : ${nom}`)} enCours={enCours} onClick={recommencer}>{T.RECOMMENCER}</Bouton>}
+				{(etat.type === 'en_attente' || etat.type === 'en_cours') && <Bouton aria-label={fr(deuxPoints(ARRETER, nom))} enCours={enCours} onClick={() => agir({ type: 'arreter_travail', travail: id }).catch(signaler)}>{ARRETER}</Bouton>}
+				{(etat.type === 'echec' || etat.type === 'arrete') && <Bouton aria-label={fr(deuxPoints(T.RECOMMENCER, nom))} enCours={enCours} onClick={recommencer}>{T.RECOMMENCER}</Bouton>}
 				{fini && (
 					<>
 						<Bouton onClick={() => plateforme.montrer(cible).catch(signaler)}>{montrerDans(SUR_MAC)}</Bouton>

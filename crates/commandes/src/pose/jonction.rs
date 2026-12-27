@@ -1,4 +1,5 @@
 //! Le nouveau son posé sous l'image, sans y toucher, puis le contrôle de ce qui a été écrit.
+use regie_langues::dit;
 use super::brouillon::Brouillon;
 use super::image::{regarder, Image, Regard};
 use super::niveau::{lire, limiteur, verser, Niveau, ENTREE, MESURE};
@@ -52,24 +53,24 @@ impl Controle<'_> {
         let mut fautes = Vec::new();
         if self.image.is_some_and(|avant| !self.meme_image(programmes, avant, etape)) {
             etape.suivi.continuer()?;
-            fautes.push("l'image n'est plus celle de départ".to_owned());
+            fautes.push(dit!("l'image n'est plus celle de départ").to_owned());
         }
         // « Pas dans la fourchette » plutôt que « en dehors » : une mesure illisible n'est dans aucune des deux.
         let pres = |mesure: f64, voulu: f64, ecart: f64| (mesure - voulu).abs() <= ecart;
         if !pres(*son_s, self.duree_s, DUREE_PRES_S) {
-            fautes.push(format!("le son dure {son_s:.2} s au lieu de {:.2} s", self.duree_s));
+            fautes.push(dit!("le son dure {son_s:.2} s au lieu de {:.2} s", self.duree_s));
         }
         if !pres(niveau.lufs, self.lufs, NIVEAU_PRES) {
-            fautes.push(format!("le son est à {:.1} LUFS au lieu de {}", niveau.lufs, self.lufs));
+            fautes.push(dit!("le son est à {:.1} LUFS au lieu de {}", niveau.lufs, self.lufs));
         }
         let sans_gresiller = niveau.crete_db < CRETE_MAX_DB;
         if !sans_gresiller {
-            fautes.push(format!("le son monte à {:.1} dB, il risque de grésiller", niveau.crete_db));
+            fautes.push(dit!("le son monte à {:.1} dB, il risque de grésiller", niveau.crete_db));
         }
         if fautes.is_empty() {
             return Ok(());
         }
-        Err(refus(CodeErreur::FichierIllisible, &format!("Le fichier fabriqué n'est pas bon, Régie ne l'a pas gardé : {}.", fautes.join(" ; "))))
+        Err(refus(CodeErreur::FichierIllisible, &dit!("Le fichier fabriqué n'est pas bon, Régie ne l'a pas gardé : {}.", fautes.join(" ; "))))
     }
 
     /// Un relevé raté compte pour une image différente : rien n'est gardé sans preuve.

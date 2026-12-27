@@ -1,4 +1,5 @@
 //! La mesure d'une vidéo : un travail visible et arrêtable. À la fin, les erreurs qui y sont revenues sont notées.
+use regie_langues::dit;
 use super::analyses::{Place, Sort};
 use super::faits::{Faits, Vu};
 use super::fichier::{absent, trouver};
@@ -100,7 +101,7 @@ impl Mesure {
             place.conclure(sort);
         }
         let faite = mesuree?;
-        let son = faite.son.map_or_else(|| "sans son".into(), |s| format!("{:.1} LUFS, {:.1} dB", s.lufs, s.crete_db));
+        let son = faite.son.map_or_else(|| dit!("sans son").into(), |s| format!("{:.1} LUFS, {:.1} dB", s.lufs, s.crete_db));
         suivi.noter("video_mesuree", format!("{:.1} s, {son}, {} passages figés", faite.mesures.duree_s, faite.figes.len()));
         self.relever(faite)
     }

@@ -4,6 +4,7 @@ mod dossiers;
 
 pub(crate) use dossiers::*;
 
+use regie_langues::dit;
 use crate::chemins::{lire_morceau, morceau, Sorte};
 use crate::ecriture::{ecrire, est_temporaire};
 use crate::erreurs::{disque, refus, trop_recent, video_introuvable};
@@ -34,7 +35,7 @@ pub(crate) struct Atelier {
 pub(crate) const SANS_IMPORTANCE: [&str; 4] = [".DS_Store", "desktop.ini", "Thumbs.db", verrou::NOM];
 
 pub(crate) fn lire_fiche_atelier(racine: &Path) -> Result<FicheAtelier, Erreur> {
-    let illisible = || refus(CodeErreur::FichierIllisible, "Le fichier principal du dossier de Régie est illisible. Récupère une copie de sauvegarde, ou choisis un autre dossier.");
+    let illisible = || refus(CodeErreur::FichierIllisible, dit!("Le fichier principal du dossier de Régie est illisible. Récupère une copie de sauvegarde, ou choisis un autre dossier."));
     let octets = lire_morceau(racine, PRINCIPAL, ATELIER_OCTETS)?.ok_or_else(|| disque(ErrorKind::NotFound.into()))?;
     let valeur: serde_json::Value = serde_json::from_slice(&octets).map_err(|_| illisible())?;
     let recent = valeur.get("version").and_then(|v| v.as_u64()).is_some_and(|v| v > u64::from(VERSION_ATELIER));
@@ -49,7 +50,7 @@ pub(crate) fn en_texte(fiche: &FicheAtelier) -> Result<String, Erreur> {
     fiche.verifier()?;
     let texte = serde_json::to_string_pretty(fiche).map_err(|e| disque(e.into()))?;
     if texte.len() as u64 > ATELIER_OCTETS {
-        return Err(refus(CodeErreur::Plein, "Régie retient trop de vidéos retirées. Retire un dossier de vidéos dont tu ne te sers plus, puis recommence."));
+        return Err(refus(CodeErreur::Plein, dit!("Régie retient trop de vidéos retirées. Retire un dossier de vidéos dont tu ne te sers plus, puis recommence.")));
     }
     Ok(texte)
 }
@@ -79,7 +80,7 @@ pub(crate) fn choisir(lieu: &Path, donnees: &Path, modele: Modele) -> Result<Ate
         return ouvrir(lieu, donnees);
     }
     if !vide(lieu)? {
-        return Err(refus(CodeErreur::DemandeInvalide, "Ce dossier contient déjà autre chose. Choisis un dossier vide, ou un nouveau dossier."));
+        return Err(refus(CodeErreur::DemandeInvalide, dit!("Ce dossier contient déjà autre chose. Choisis un dossier vide, ou un nouveau dossier.")));
     }
     let racine = creer(lieu, DONNEES)?;
     let verrou = verrou::prendre(&racine)?;

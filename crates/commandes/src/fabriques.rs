@@ -2,6 +2,7 @@
 pub(crate) mod fraicheur;
 pub(crate) mod origine;
 
+use regie_langues::dit;
 use crate::cache::Cache;
 use crate::chemins::resoudre_dans;
 use crate::ecriture::{effacer_les_restes, nom_a_cote, pas, remettre_au_disque, retirer_temporaire};
@@ -115,7 +116,7 @@ impl Fabrication<'_> {
                 return Ok(fabrique);
             }
         }
-        Err(refus(CodeErreur::DemandeInvalide, "Cent fichiers portent déjà ce nom à côté de la vidéo. Range-en quelques-uns ailleurs, puis recommence."))
+        Err(refus(CodeErreur::DemandeInvalide, dit!("Cent fichiers portent déjà ce nom à côté de la vidéo. Range-en quelques-uns ailleurs, puis recommence.")))
     }
 
     fn nom(&self, rang: u32) -> String {

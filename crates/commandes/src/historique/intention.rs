@@ -1,5 +1,6 @@
 //! Ce qu'on va écrire, noté avant de l'écrire : une coupure au milieu se termine à la réouverture.
 //! L'intention reste sur cet ordinateur, pour qu'un autre ne la rejoue pas pendant qu'elle s'exécute.
+use regie_langues::dit;
 use super::dehors::Dehors;
 use super::dossiers::{borner, Lieu, RACINE};
 use super::json;
@@ -115,7 +116,7 @@ fn retirer(intention: &Intention, atelier: &Atelier) -> std::io::Result<()> {
 fn noter(fichier: &Path, intention: &Intention, max: u64) -> Result<(), Erreur> {
     let texte = json(intention)?;
     if texte.len() as u64 > max {
-        return Err(refus(CodeErreur::DemandeInvalide, "Il y a trop de choses à changer d'un seul coup. Choisis moins de vidéos à la fois."));
+        return Err(refus(CodeErreur::DemandeInvalide, dit!("Il y a trop de choses à changer d'un seul coup. Choisis moins de vidéos à la fois.")));
     }
     ecrire(fichier, texte.as_bytes()).map_err(disque)
 }

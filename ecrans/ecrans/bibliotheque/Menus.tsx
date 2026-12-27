@@ -1,6 +1,7 @@
 import { ArrowUpDown, ListFilter } from 'lucide-react';
 import { Menu, type Section } from '../../composants/Menu.tsx';
 import { noterParametres } from '../../coquille/route.ts';
+import { deuxPoints } from '../../langue/ponctuation.ts';
 import type { ElementVu } from '../../plateforme/contrat/ElementVu.ts';
 import type { Rayon } from '../../plateforme/contrat/Rayon.ts';
 import { A_REGLER, A_RENOUVELER, FILTRE_ETIQUETTES, TRIER_PAR, TRIS } from '../../textes/bibliotheque.ts';
@@ -27,5 +28,5 @@ export function MenuFiltres({ filtres, elements, rayon }: { filtres: Filtres; el
 export function MenuTri({ tri, rayon }: { tri: Tri; rayon: Rayon }) {
 	// Une image n'a pas de durée.
 	const cles = (Object.keys(TRIS) as Tri[]).filter((cle) => rayon !== 'image' || cle !== 'duree');
-	return <Menu nom={`${TRIER_PAR} : ${TRIS[tri].toLowerCase()}`} icone={ArrowUpDown} sections={[{ titre: TRIER_PAR, unSeul: true, entrees: cles.map((cle) => ({ cle, texte: TRIS[cle], coche: tri === cle, faire: () => noterParametres({ tri: cle === 'titre' ? null : cle }) })) }]} />;
+	return <Menu nom={deuxPoints(TRIER_PAR, TRIS[tri].toLowerCase())} icone={ArrowUpDown} sections={[{ titre: TRIER_PAR, unSeul: true, entrees: cles.map((cle) => ({ cle, texte: TRIS[cle], coche: tri === cle, faire: () => noterParametres({ tri: cle === 'titre' ? null : cle }) })) }]} />;
 }

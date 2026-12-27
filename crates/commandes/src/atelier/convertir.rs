@@ -3,6 +3,7 @@
 //! est en haut, il reste à faire : une coupure se finit à l'ouverture suivante.
 //!
 //! « Videos » et « Projets » restent où ils sont : ce sont des sources, et leurs vidéos y gardent leur place.
+use regie_langues::dit;
 use super::dossiers::{creer_les_visibles, DONNEES, PRINCIPAL};
 use super::lire_fiche_atelier;
 use crate::chemins::{morceau, Sorte};
@@ -61,7 +62,7 @@ fn deplacer(lieu: &Path, racine: &Path, nom: &str) -> Result<(), Erreur> {
 /// Un renommage passerait par-dessus un fichier, et un dossier vide.
 fn libre(racine: &Path, nom: &str) -> Result<(), Erreur> {
     if racine.join(nom).symlink_metadata().is_ok() {
-        return Err(refus(CodeErreur::ChangeAilleurs, &format!("Régie range maintenant ses notes dans « {DONNEES} », et « {nom} » y est déjà en double. Mets de côté le plus ancien des deux, puis recommence.")));
+        return Err(refus(CodeErreur::ChangeAilleurs, &dit!("Régie range maintenant ses notes dans « {DONNEES} », et « {nom} » y est déjà en double. Mets de côté le plus ancien des deux, puis recommence.")));
     }
     Ok(())
 }

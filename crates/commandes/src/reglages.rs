@@ -3,7 +3,9 @@ use crate::chemins::lire_borne;
 use crate::ecriture::ecrire;
 use crate::erreurs::{disque, trop_recent};
 use regie_formats::bornes::FICHE_OCTETS;
-use regie_formats::{Erreur, ReglagesOrdinateur, VERSION_REGLAGES};
+use crate::Regie;
+use regie_formats::{Erreur, Evenement, ReglagesOrdinateur, VERSION_REGLAGES};
+use regie_langues::LangueAppli;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
@@ -34,4 +36,17 @@ pub(crate) fn ecrire_reglages(donnees: &Path, reglages: &ReglagesOrdinateur) -> 
     }
     let octets = serde_json::to_vec_pretty(reglages).map_err(|e| disque(e.into()))?;
     ecrire(&donnees.join(NOM), &octets).map_err(disque)
+}
+
+/// Notée avant d'être parlée : si le disque refuse, l'utilisateur ne la perd pas au lancement suivant sans l'avoir su.
+pub(crate) fn changer_langue(regie: &Regie, langue: LangueAppli) -> Result<LangueAppli, Erreur> {
+    {
+        let mut etat = regie.etat()?;
+        let voulus = ReglagesOrdinateur { langue: Some(langue), ..etat.reglages.clone() };
+        ecrire_reglages(&regie.lieux.donnees, &voulus)?;
+        etat.reglages = voulus;
+    }
+    regie_langues::parler(langue);
+    regie.annonces.dire(Evenement::Langue);
+    Ok(langue)
 }

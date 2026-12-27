@@ -1,4 +1,5 @@
 //! Ce que disent les pages de Fewchat. Ce sont des données étrangères : tout est borné, et ce qui manque reste vide.
+use regie_langues::dit;
 use super::messages::{liste as suite, messages, texte};
 use crate::automations::FEWCHAT;
 use regie_formats::bornes::*;
@@ -66,7 +67,7 @@ pub(super) fn automation(html: &str) -> Option<Lue> {
     let compte = |quoi: &str| if page["ro"] == true { None } else { chiffre(&page["metrics"][quoi]) };
     let nom = nom(page["name"].as_str().unwrap_or_default());
     let contenu = ContenuAutomation {
-        nom: if nom.is_empty() { "Sans nom".into() } else { nom },
+        nom: if nom.is_empty() { dit!("Sans nom").into() } else { nom },
         outil: FEWCHAT.into(),
         etat: match page["status"].as_str() {
             Some("live") => EtatAutomation::EnService,
@@ -118,8 +119,8 @@ fn publication(sources: &[&Value], media: &Value) -> String {
     let mut lieux: Vec<String> = Vec::new();
     for source in sources.iter().filter(|s| s["source"] == "comment") {
         let lieu = match source["media_id"].as_str().unwrap_or_default() {
-            "" => "Toutes les publications".to_owned(),
-            "next" => "La prochaine publication".to_owned(),
+            "" => dit!("Toutes les publications").to_owned(),
+            "next" => dit!("La prochaine publication").to_owned(),
             id => suite(media).find(|m| m["id"] == id).map(|m| nom(m["label"].as_str().unwrap_or_default())).unwrap_or_default(),
         };
         if !lieu.is_empty() && !lieux.contains(&lieu) {

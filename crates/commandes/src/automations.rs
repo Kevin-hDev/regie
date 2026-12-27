@@ -1,4 +1,5 @@
 //! `automations/<id>.json` : celles que l'utilisateur ou son IA a notées. Elles s'écrivent par `historique`, comme les fiches.
+use regie_langues::dit;
 use crate::atelier::Atelier;
 use crate::erreurs::refus;
 use crate::fiches::{self, Rangee, Rangees};
@@ -15,7 +16,7 @@ pub(crate) fn chemin(id: &Id) -> String {
 }
 
 fn introuvable() -> Erreur {
-    refus(CodeErreur::Introuvable, "Cette automation n'est plus là.")
+    refus(CodeErreur::Introuvable, dit!("Cette automation n'est plus là."))
 }
 
 /// Les mêmes mots, à la casse et aux espaces du bord près.
@@ -66,29 +67,32 @@ fn completer(lue: &mut ContenuAutomation, notee: &ContenuAutomation) {
 
 pub(crate) fn noter(atelier: &mut Atelier, automation: Option<Id>, contenu: ContenuAutomation) -> Result<Fait, Erreur> {
     if contenu.video.as_ref().is_some_and(|v| !atelier.fiches.par_id.contains_key(v)) {
-        return Err(refus(CodeErreur::Introuvable, "Cette vidéo n'est plus dans Régie."));
+        return Err(refus(CodeErreur::Introuvable, dit!("Cette vidéo n'est plus dans Régie.")));
     }
     let avant = match &automation {
         Some(id) => Some(atelier.automations.par_id.get(id).ok_or_else(introuvable)?),
         None => atelier.automations.par_id.values().find(|a| est_la_meme(&a.contenu, &contenu)),
     };
-    let (voulue, participe) = match avant {
+    let (voulue, quoi) = match avant {
         // Relue sans changement, elle a quand même été vérifiée aujourd'hui.
         Some(avant) if avant.contenu == contenu && avant.modifiee_le.get(..10) == maintenant().get(..10) => return Ok(Fait { action: None }),
-        Some(avant) => (Automation { contenu, ..avant.clone() }, "vérifiée"),
+        Some(avant) => {
+            let quoi = dit!("Automation « {} » vérifiée", contenu.nom);
+            (Automation { contenu, ..avant.clone() }, quoi)
+        }
         None => {
-            let le = maintenant();
-            (Automation { version: VERSION_AUTOMATION, id: id_date(), revision: 0, contenu, notee_le: le.clone(), modifiee_le: le }, "notée")
+            let (le, quoi) = (maintenant(), dit!("Automation « {} » notée", contenu.nom));
+            (Automation { version: VERSION_AUTOMATION, id: id_date(), revision: 0, contenu, notee_le: le.clone(), modifiee_le: le }, quoi)
         }
     };
-    fait(atelier, format!("Automation « {} » {participe}", voulue.contenu.nom), None, vec![Changement::Automation(voulue.id.clone(), Some(Box::new(voulue)))])
+    fait(atelier, quoi, None, vec![Changement::Automation(voulue.id.clone(), Some(Box::new(voulue)))])
 }
 
 pub(crate) fn retirer(atelier: &mut Atelier, automations: Vec<Id>) -> Result<Fait, Erreur> {
     let connues = automations.iter().map(|id| atelier.automations.par_id.get(id).ok_or_else(introuvable)).collect::<Result<Vec<_>, _>>()?;
     let quoi = match connues[..] {
-        [seule] => format!("Automation « {} » retirée de Régie", seule.contenu.nom),
-        _ => format!("{} automations retirées de Régie", automations.len()),
+        [seule] => dit!("Automation « {} » retirée de Régie", seule.contenu.nom),
+        _ => dit!("{} automations retirées de Régie", automations.len()),
     };
     fait(atelier, quoi, None, automations.into_iter().map(|id| Changement::Automation(id, None)).collect())
 }
@@ -99,11 +103,15 @@ impl Rangee for Automation {
     const OCTETS: u64 = AUTOMATION_OCTETS;
     const OCTETS_EN_TOUT: u64 = AUTOMATIONS_OCTETS;
     const NOMBRE: usize = AUTOMATIONS_MAX;
-    const ILLISIBLE: &'static str = "Cette automation est illisible. Récupère une copie de sauvegarde du dossier de Régie.";
-    const TROP_LOURDES: &'static str = "Tes automations contiennent trop de texte en tout. Retires-en de Régie, puis recommence.";
+    fn illisible() -> &'static str {
+        dit!("Cette automation est illisible. Récupère une copie de sauvegarde du dossier de Régie.")
+    }
+    fn trop_lourdes() -> &'static str {
+        dit!("Tes automations contiennent trop de texte en tout. Retires-en de Régie, puis recommence.")
+    }
 
     fn trop_nombreuses() -> String {
-        format!("Régie garde {AUTOMATIONS_MAX} automations au plus. Retires-en, puis recommence.")
+        dit!("Régie garde {AUTOMATIONS_MAX} automations au plus. Retires-en, puis recommence.")
     }
 
     fn id(&self) -> &Id {

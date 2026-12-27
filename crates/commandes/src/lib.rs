@@ -68,6 +68,7 @@ mod vues;
 #[cfg(test)]
 mod essais;
 
+use regie_langues::dit;
 use annonces::Annonces;
 use controle::Analyses;
 pub use envoi::AdresseLocale;
@@ -143,6 +144,10 @@ impl Regie {
     pub fn ouvrir(lieux: Lieux, programmes: Programmes, version_appli: &str) -> Result<Self, Erreur> {
         std::fs::create_dir_all(&lieux.donnees).map_err(erreurs::disque)?;
         let (mut reglages, mis_de_cote) = reglages::lire(&lieux.donnees)?;
+        // Avant tout message. Sans choix, celle que l'appli a lue de l'ordinateur.
+        if let Some(langue) = reglages.langue {
+            regie_langues::parler(langue);
+        }
         let journal = Arc::new(Journal::new(&lieux.donnees));
         // Une ouverture sans fermeture avant elle : Régie ou l'ordinateur s'est arrêté d'un coup.
         journal.noter(Ligne { op: &horloge::nouvel_id(), evenement: "ouverture", action: None, detail: Some(format!("{version_appli} {}", std::env::consts::OS)) });
@@ -250,7 +255,7 @@ impl Regie {
 
     /// Le fichier derrière une adresse de média, ou un refus.
     pub fn media(&self, adresse: &str) -> Result<PathBuf, Erreur> {
-        self.medias.fichier(adresse).ok_or_else(|| erreurs::refus(CodeErreur::Introuvable, "Ce média n'est plus disponible. Rouvre la vidéo."))
+        self.medias.fichier(adresse).ok_or_else(|| erreurs::refus(CodeErreur::Introuvable, dit!("Ce média n'est plus disponible. Rouvre la vidéo.")))
     }
 
     /// Le chemin réel de ce que l'utilisateur veut montrer ou glisser dehors.

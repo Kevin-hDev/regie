@@ -1,8 +1,9 @@
 // Ce que l'écran montre de la bibliothèque, et dans quel ordre. Les réglages vivent dans l'adresse.
+import { lieu } from '../../langue/dire.ts';
 import { RECHERCHE_CARACTERES } from '../../plateforme/contrat/bornes.ts';
 import type { ElementVu } from '../../plateforme/contrat/ElementVu.ts';
 import type { Licence } from '../../plateforme/contrat/Licence.ts';
-import { LICENCES } from '../../plateforme/contrat/licences.ts';
+import { LICENCES } from './licence.ts';
 import type { Rayon } from '../../plateforme/contrat/Rayon.ts';
 import { TRIS } from '../../textes/bibliotheque.ts';
 import { contient } from '../../textes/francais.ts';
@@ -36,7 +37,7 @@ const NOMS = new Map<Licence, string>(LICENCES.map(({ licence, nom }) => [licenc
 export const nomLicence = (licence: Licence): string => NOMS.get(licence) ?? licence;
 const cherche = ({ titre, auteur, etiquettes, licence }: ElementVu): string => [titre, auteur, ...etiquettes, licence === null ? '' : nomLicence(licence)].join(' ');
 
-const { compare } = new Intl.Collator('fr', { numeric: true });
+const { compare } = new Intl.Collator(lieu(), { numeric: true });
 const parTitre = (a: ElementVu, b: ElementVu) => compare(a.titre, b.titre);
 const ORDRES: Record<Tri, (a: ElementVu, b: ElementVu) => number> = {
 	titre: parTitre,

@@ -1,4 +1,5 @@
 //! Annuler et rétablir : une action, ou toutes celles d'un lot d'un seul geste.
+use regie_langues::dit;
 use super::basculer::basculer;
 use super::dossiers::{annulee, lieux, tete, Lieu};
 use super::liste::{en_une_ligne, entree, entrees, passee};
@@ -11,8 +12,12 @@ use crate::horloge::maintenant;
 use regie_formats::bornes::HISTORIQUE_OCTETS;
 use regie_formats::{ActionPassee, CodeErreur, Erreur, Id};
 
-const RIEN_A_ANNULER: &str = "Il n'y a plus rien à annuler.";
-const RIEN_A_RETABLIR: &str = "Il n'y a plus rien à rétablir.";
+fn rien_a_annuler() -> &'static str {
+    dit!("Il n'y a plus rien à annuler.")
+}
+fn rien_a_retablir() -> &'static str {
+    dit!("Il n'y a plus rien à rétablir.")
+}
 
 fn introuvable(phrase: &str) -> Erreur {
     refus(CodeErreur::Introuvable, phrase)
@@ -35,7 +40,7 @@ pub(crate) fn annuler(atelier: &mut Atelier, sources: &Sources, action: Option<I
         None => {
             let faites = lieux(&atelier.racine, None)?.into_iter().filter(|lieu| annulee(&atelier.racine, lieu).is_none());
             let derniere = entrees(&atelier.racine, faites, HISTORIQUE_OCTETS).find(|(_, e)| e.annulee.is_none());
-            let (lieu, entree) = derniere.ok_or_else(|| introuvable(RIEN_A_ANNULER))?;
+            let (lieu, entree) = derniere.ok_or_else(|| introuvable(rien_a_annuler()))?;
             if let Some(lot) = &entree.lot {
                 return annuler_le_lot(atelier, sources, &lot.id, arreter);
             }
@@ -43,14 +48,14 @@ pub(crate) fn annuler(atelier: &mut Atelier, sources: &Sources, action: Option<I
         }
     };
     if entree.annulee.is_some() {
-        return Err(introuvable("Cette action est déjà annulée."));
+        return Err(introuvable(dit!("Cette action est déjà annulée.")));
     }
     basculer(atelier, sources, lieu, entree)
 }
 
 /// `None` : la dernière annulée, avec tout son lot.
 pub(crate) fn retablir(atelier: &mut Atelier, sources: &Sources, action: Option<Id>) -> Result<ActionPassee, Erreur> {
-    let rien = || introuvable(RIEN_A_RETABLIR);
+    let rien = || introuvable(rien_a_retablir());
     let (lieu, entree) = match action {
         Some(action) => match designee(atelier, &action)? {
             Some(trouvee) => trouvee,
@@ -67,7 +72,7 @@ pub(crate) fn retablir(atelier: &mut Atelier, sources: &Sources, action: Option<
         }
     };
     if entree.annulee.is_none() {
-        return Err(introuvable("Cette action n'est pas annulée : il n'y a rien à rétablir."));
+        return Err(introuvable(dit!("Cette action n'est pas annulée : il n'y a rien à rétablir.")));
     }
     basculer(atelier, sources, lieu, entree)
 }
@@ -100,8 +105,8 @@ fn basculer_le_lot(atelier: &mut Atelier, sources: &Sources, lot: &Id, annulees:
     let mut visees: Vec<(Lieu, Entree)> = du_lot(atelier, lot)?.into_iter().filter(|(_, tete)| tete.annulee.is_some() == annulees).collect();
     // Rétablir remonte le temps dans l'autre sens : la dernière annulée d'abord. Sinon, elles gardent l'ordre de l'historique.
     visees.sort_by(|a, b| b.1.annulee.cmp(&a.1.annulee));
-    let nom = visees.first().and_then(|(_, tete)| tete.lot.clone()).ok_or_else(|| introuvable("Cette action n'est plus dans l'historique."))?;
-    let (total, mut faites, mut echec, mut raison) = (visees.len(), Vec::new(), None, "le reste a changé depuis");
+    let nom = visees.first().and_then(|(_, tete)| tete.lot.clone()).ok_or_else(|| introuvable(dit!("Cette action n'est plus dans l'historique.")))?;
+    let (total, mut faites, mut echec, mut raison) = (visees.len(), Vec::new(), None, dit!("le reste a changé depuis"));
     for (lieu, _) in visees {
         let Some(entree) = entree(&atelier.racine, &lieu) else { continue };
         match basculer(atelier, sources, lieu, entree) {
@@ -110,16 +115,16 @@ fn basculer_le_lot(atelier: &mut Atelier, sources: &Sources, lot: &Id, annulees:
             // Le disque a lâché : les suivantes échoueraient aussi.
             Err(panne) => {
                 echec = Some(panne);
-                raison = "la suite a échoué, recommence";
+                raison = dit!("la suite a échoué, recommence");
                 break;
             }
         }
     }
     let Some(mut ligne) = en_une_ligne(&nom, &faites) else {
-        return Err(echec.unwrap_or_else(|| introuvable(if annulees { RIEN_A_RETABLIR } else { RIEN_A_ANNULER })));
+        return Err(echec.unwrap_or_else(|| introuvable(if annulees { rien_a_retablir() } else { rien_a_annuler() })));
     };
     if faites.len() < total {
-        ligne.quoi = format!("{} ({} sur {total}, {raison})", nom.nom, faites.len());
+        ligne.quoi = dit!("{} ({} sur {total}, {raison})", nom.nom, faites.len());
     }
     Ok(ligne)
 }

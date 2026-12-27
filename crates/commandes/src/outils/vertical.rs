@@ -1,4 +1,5 @@
 //! Mettre une vidéo en 9:16 : des bandes, un fond flou, ou un recadrage.
+use regie_langues::dit;
 use super::alleger::{en_mp4, CARRE};
 use super::faire::{Recette, Source};
 use crate::cibles::Choisi;
@@ -22,10 +23,10 @@ fn cadre(cadrage: Cadrage) -> String {
 }
 
 pub(super) fn recette(choisi: &Choisi, source: &Source, cadrage: Cadrage) -> Result<Recette, Erreur> {
-    let Some((large, haut)) = source.vue else { return Err(refus(CodeErreur::FichierIllisible, "Cette vidéo n'a pas d'image.")) };
+    let Some((large, haut)) = source.vue else { return Err(refus(CodeErreur::FichierIllisible, dit!("Cette vidéo n'a pas d'image."))) };
     let voulu = f64::from(VERTICAL_LARGEUR) / f64::from(VERTICAL_HAUTEUR);
     if (f64::from(large) / f64::from(haut) - voulu).abs() <= voulu * PRES_DU_VERTICAL {
-        return Err(refus(CodeErreur::DemandeInvalide, "Cette vidéo est déjà en vertical."));
+        return Err(refus(CodeErreur::DemandeInvalide, dit!("Cette vidéo est déjà en vertical.")));
     }
     let son: &[&str] = if source.mesures.codec_son.as_deref() == Some("aac") { &["-c:a", "copy"] } else { &["-c:a", "aac", "-b:a", "192k"] };
     let vf = format!("{CARRE},{}", cadre(cadrage));

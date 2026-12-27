@@ -21,6 +21,8 @@ pub enum Evenement {
     Envoi,
     /// La porte des IA s'est ouverte, fermée, ou vient de servir.
     PorteIa,
+    /// Tout ce qui est à l'écran est à redire dans l'autre langue.
+    Langue,
     /// Un numéro plus récent vient d'être lu.
     Version,
     /// Une IA vient d'écrire : de quoi le dire, et l'annuler.

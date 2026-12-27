@@ -1,4 +1,5 @@
 use crate::*;
+use regie_langues::LangueAppli;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -134,6 +135,8 @@ pub enum Reponse {
     OuvrirPorteIa(PorteIaVue),
     ClaudeCode(ClaudeCode),
     BrancherClaude(ClaudeCode),
+    Langue(LangueAppli),
+    ChangerLangue(LangueAppli),
     Version(VersionVue),
     ChercherVersions(VersionVue),
     MettreAJour(Travail),

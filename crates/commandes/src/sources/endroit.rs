@@ -1,5 +1,6 @@
 //! Où naît une vidéo quand on désigne un dossier précis : dans quelle source il est, et où dedans. Celui qu'elle ne
 //! connaît pas rend une source neuve, à suivre une fois la vidéo posée dedans.
+use regie_langues::dit;
 use super::creer::par_dossier;
 use super::lieux::{neuve, verifier};
 use super::releve::{jamais_releve, lignee, relatif};
@@ -36,11 +37,11 @@ pub(super) fn trouver(etat: &mut Etat, donnees: &Path, lieu: &str) -> Result<(So
     }
     let prise = atelier.fiches.par_id.values().filter(|f| f.source == source.id).find(|f| lignee(&dans).any(|d| compose(d) == compose(&f.dossier)));
     if let Some(fiche) = prise {
-        return Err(refus(CodeErreur::DemandeInvalide, &format!("Ce dossier est celui de la vidéo « {} ». Choisis celui qui la contient.", fiche.titre)));
+        return Err(refus(CodeErreur::DemandeInvalide, &dit!("Ce dossier est celui de la vidéo « {} ». Choisis celui qui la contient.", fiche.titre)));
     }
     Ok((source.clone(), racine, dans))
 }
 
 fn sans_suivi() -> Erreur {
-    refus(CodeErreur::DemandeInvalide, "Régie ne lit pas ce dossier : une vidéo créée là n'y serait pas suivie. Choisis-en un autre.")
+    refus(CodeErreur::DemandeInvalide, dit!("Régie ne lit pas ce dossier : une vidéo créée là n'y serait pas suivie. Choisis-en un autre."))
 }

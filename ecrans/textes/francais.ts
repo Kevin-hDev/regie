@@ -1,25 +1,20 @@
 // La typographie française, posée sur tout texte affiché : ceux de Régie comme les titres venus des fiches.
+import { dit, langue } from '../langue/dire.ts';
 import type { Reseau } from '../plateforme/contrat/Reseau.ts';
 
 const INSECABLE = '\u00a0';
-const UNITES = '%|°|s|min|h|ms|Ko|Mo|Go|dB|px|vues?|janv\\.|févr\\.|mars|avr\\.|mai|juin|juil\\.|août|sept\\.|oct\\.|nov\\.|déc\\.';
+const UNITES = '%|°|s|min|h|ms|Ko|Mo|Go|KB|MB|GB|с|мин|ч|мс|КБ|МБ|ГБ|dB|px|vues?|janv\\.|févr\\.|mars|avr\\.|mai|juin|juil\\.|août|sept\\.|oct\\.|nov\\.|déc\\.';
 const APRES_NOMBRE = new RegExp(`(\\d) (?=(?:${UNITES})(?![\\p{L}]))`, 'gu');
 const HEURE = /(\d\u00a0h) (?=\d)/g;
 const MINUTE = /(\d\u00a0min) (?=\d)/g;
 
+/** Ses espaces devant « : » et « ? » sont propres au français ; un nombre reste avec son unité dans toutes les langues. */
 export function fr(texte: string): string {
-	return texte
-		.replace(/ (?=[:;?!»])/g, INSECABLE)
-		.replace(/« /g, `«${INSECABLE}`)
+	const ponctue = langue() === 'fr' ? texte.replace(/ (?=[:;?!»])/g, INSECABLE).replace(/« /g, `«${INSECABLE}`) : texte;
+	return ponctue
 		.replace(APRES_NOMBRE, `$1${INSECABLE}`)
 		.replace(HEURE, `$1${INSECABLE}`)
 		.replace(MINUTE, `$1${INSECABLE}`);
-}
-
-/** « 1 vidéo », « 3 vidéos », « aucune vidéo ». */
-export function combien(nombre: number, un: string, plusieurs = `${un}s`, aucun = `0 ${un}`): string {
-	if (nombre === 0) return aucun;
-	return fr(`${nombre.toLocaleString('fr-FR')} ${nombre > 1 ? plusieurs : un}`);
 }
 
 /** Pour chercher sans accents, ni majuscules, ni lettres liées. */
@@ -30,4 +25,4 @@ export function contient(texte: string, recherche: string): boolean {
 	return pourChercher(recherche).split(' ').every((mot) => foin.includes(mot));
 }
 
-export const RESEAUX: Record<Reseau, string> = { tiktok: 'TikTok', instagram: 'Instagram', youtube: 'YouTube', facebook: 'Facebook', linkedin: 'LinkedIn', x: 'X', autre: 'Autre réseau' };
+export const RESEAUX: Record<Reseau, string> = { tiktok: 'TikTok', instagram: 'Instagram', youtube: 'YouTube', facebook: 'Facebook', linkedin: 'LinkedIn', x: 'X', autre: dit('Autre réseau') };

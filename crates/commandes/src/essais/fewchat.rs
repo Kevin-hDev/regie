@@ -9,7 +9,8 @@ use std::sync::{Arc, Mutex};
 const SECRET: &str = r#"mot "de" passe\ secret"#;
 
 /// Rend le fichier au nom de la page demandée. `code` : il répond toujours cela. `muet` : il échoue comme sans réseau.
-const CURL: &str = r#"for adresse; do :; done
+const CURL: &str = r#"[ "$1" = --disable ] || exit 2
+for adresse; do :; done
 printf '%s\n' "$*" >> '{faux}/appels'
 cat > '{faux}/entree'
 [ -e '{faux}/muet' ] && exit 6

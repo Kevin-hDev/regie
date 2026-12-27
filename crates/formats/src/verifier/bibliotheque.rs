@@ -1,3 +1,4 @@
+use regie_langues::dit;
 use super::{message, nom, noms_courts, refus};
 use crate::{bornes::*, ChampElement, Element, Erreur, Id, Licence, LicenceNotee};
 use std::collections::{BTreeSet, HashSet};
@@ -13,7 +14,7 @@ pub(super) fn lien(texte: &str) -> Result<(), Erreur> {
     if texte.is_empty() || texte.strip_prefix("https://").is_some_and(entier) {
         Ok(())
     } else {
-        Err(refus(&format!("Ce lien doit commencer par https://, sans espace, et tenir en {LIEN_CARACTERES} caractères.")))
+        Err(refus(&dit!("Ce lien doit commencer par https://, sans espace, et tenir en {LIEN_CARACTERES} caractères.")))
     }
 }
 
@@ -34,12 +35,12 @@ pub(super) fn jour(texte: &str) -> bool {
 
 fn licence(notee: &LicenceNotee) -> Result<(), Erreur> {
     if notee.licence == Licence::Autre {
-        nom(&notee.precision, "Le nom de cette licence")?;
+        nom(&notee.precision, dit!("Le nom de cette licence"))?;
     } else {
-        facultatif(&notee.precision, "La précision")?;
+        facultatif(&notee.precision, dit!("La précision"))?;
     }
     match &notee.fin {
-        Some(fin) if !jour(fin) => Err(refus("La date de fin de la licence n'existe pas.")),
+        Some(fin) if !jour(fin) => Err(refus(dit!("La date de fin de la licence n'existe pas."))),
         _ => Ok(()),
     }
 }
@@ -49,15 +50,15 @@ pub(super) fn etiquettes(etiquettes: &BTreeSet<String>) -> Result<(), Erreur> {
     if etiquettes.len() <= ETIQUETTES_MAX && etiquettes.iter().all(saine) {
         Ok(())
     } else {
-        Err(refus(&format!("{ETIQUETTES_MAX} étiquettes au plus, de {ETIQUETTE_CARACTERES} caractères chacune.")))
+        Err(refus(&dit!("{ETIQUETTES_MAX} étiquettes au plus, de {ETIQUETTE_CARACTERES} caractères chacune.")))
     }
 }
 
 impl ChampElement {
     pub(super) fn verifier(&self) -> Result<(), Erreur> {
         match self {
-            Self::Titre { texte } => nom(texte, "Le titre"),
-            Self::Auteur { texte } => facultatif(texte, "Le nom de l'auteur"),
+            Self::Titre { texte } => nom(texte, dit!("Le titre")),
+            Self::Auteur { texte } => facultatif(texte, dit!("Le nom de l'auteur")),
             Self::Lien { texte } => lien(texte),
             Self::Credit { texte } if texte.is_empty() => Ok(()),
             Self::Credit { texte } => message(texte),
@@ -72,7 +73,7 @@ impl Element {
     /// Des plafonds seulement, comme pour une fiche.
     pub fn verifier(&self) -> Result<(), Erreur> {
         if self.preuves.len() > PREUVES_MAX || self.reclamations.len() > RECLAMATIONS_MAX || self.etiquettes.len() > ETIQUETTES_MAX {
-            return Err(refus(&format!("Un élément a {PREUVES_MAX} preuves, {RECLAMATIONS_MAX} réclamations et {ETIQUETTES_MAX} étiquettes au plus. Retires-en, puis recommence.")));
+            return Err(refus(&dit!("Un élément a {PREUVES_MAX} preuves, {RECLAMATIONS_MAX} réclamations et {ETIQUETTES_MAX} étiquettes au plus. Retires-en, puis recommence.")));
         }
         let propres = [&self.titre, &self.auteur, &self.fichier, &self.empreinte, &self.cree_le, &self.modifie_le].into_iter().chain(&self.etiquettes);
         let des_preuves = self.preuves.iter().flat_map(|p| [&p.nom, &p.fichier, &p.empreinte, &p.ajoutee_le]);
@@ -83,7 +84,7 @@ impl Element {
         if noms_courts(noms) && textes.all(|t| t.chars().count() <= RETOUR_CARACTERES) && self.lien.chars().count() <= LIEN_CARACTERES {
             Ok(())
         } else {
-            Err(refus("Un texte de cet élément est trop long. Raccourcis-le, puis recommence."))
+            Err(refus(dit!("Un texte de cet élément est trop long. Raccourcis-le, puis recommence.")))
         }
     }
 }
@@ -93,6 +94,6 @@ pub(super) fn elements(elements: &[Id]) -> Result<(), Erreur> {
     if (1..=ELEMENTS_MAX).contains(&uniques) && uniques == elements.len() {
         Ok(())
     } else {
-        Err(refus("Choisis au moins un élément de la bibliothèque."))
+        Err(refus(dit!("Choisis au moins un élément de la bibliothèque.")))
     }
 }

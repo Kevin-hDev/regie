@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="fr">
+<html lang="<!--langue-->">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Envoyé par Régie</title>
+<title><!--titre--></title>
 <style>
 :root {
 	color-scheme: dark;
@@ -37,17 +37,21 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--anneau); outlin
 [role=status]:empty { display: none; }
 </style>
 <header>
-	<h1>Envoyé par Régie</h1>
-	<p id="ferme" data-le="<!--ferme_le-->">Cette page se ferme toute seule au bout de quelques minutes.</p>
+	<h1><!--titre--></h1>
+	<p id="ferme" data-le="<!--ferme_le-->" data-phrase="<!--ferme_a-->"><!--ferme_seule--></p>
 </header>
 <main>
 <!--corps-->
 </main>
-<footer><p>Sur iPhone, ouvre le fichier téléchargé, puis touche Partager pour l'enregistrer dans tes photos.</p></footer>
+<footer><p><!--iphone--></p></footer>
 <script>
 const ferme = document.getElementById('ferme');
 const le = new Date(ferme.dataset.le);
-if (!Number.isNaN(le.getTime())) ferme.textContent = `Cette page se ferme à ${le.getHours()}\u00a0h\u00a0${String(le.getMinutes()).padStart(2, '0')}.`;
+const langue = document.documentElement.lang;
+const heure = () => langue === 'fr'
+	? `${le.getHours()}\u00a0h\u00a0${String(le.getMinutes()).padStart(2, '0')}`
+	: le.toLocaleTimeString(langue, { hour: 'numeric', minute: '2-digit' });
+if (!Number.isNaN(le.getTime())) ferme.textContent = ferme.dataset.phrase.replace('HEURE', heure);
 
 for (const bouton of document.querySelectorAll('button')) {
 	bouton.addEventListener('click', () => {
@@ -59,7 +63,7 @@ for (const bouton of document.querySelectorAll('button')) {
 		// Le presse-papiers moderne exige une page en https.
 		const copie = document.execCommand('copy');
 		document.removeEventListener('copy', seul);
-		bouton.nextElementSibling.textContent = copie ? 'Légende copiée.' : 'Sélectionne le texte, puis copie-le.';
+		bouton.nextElementSibling.textContent = copie ? bouton.dataset.fait : bouton.dataset.rate;
 	});
 }
 </script>

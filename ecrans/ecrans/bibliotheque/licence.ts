@@ -1,13 +1,16 @@
 // La licence telle qu'elle s'écrit dans sa fenêtre, et ce qui en part.
 import type { Licence } from '../../plateforme/contrat/Licence.ts';
 import type { LicenceNotee } from '../../plateforme/contrat/LicenceNotee.ts';
-import { LICENCES } from '../../plateforme/contrat/licences.ts';
+import { ditDuMoteur } from '../../langue/dire.ts';
+import { LICENCES as CONNUES } from '../../plateforme/contrat/licences.ts';
 import type { VersionCc } from '../../plateforme/contrat/VersionCc.ts';
 import { PRECISION_VIDE } from '../../textes/bibliotheque.ts';
 import { JOUR_FAUX, ecrireJour, lireJour } from '../../textes/saisieDate.ts';
 
 export type Saisie = { licence: Licence | null; version: VersionCc; precision: string; fin: string };
 export type Erreurs = { precision?: string; fin?: string };
+
+export const LICENCES = CONNUES.map((une) => ({ ...une, nom: ditDuMoteur(une.nom), resume: ditDuMoteur(une.resume) }));
 
 /** Celle que Régie a lue. */
 export const VERSION_LUE: VersionCc = '4.0';

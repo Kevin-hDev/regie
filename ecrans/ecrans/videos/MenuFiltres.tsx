@@ -1,6 +1,7 @@
 import { ArrowUpDown, ListFilter } from 'lucide-react';
 import { Menu, type Section } from '../../composants/Menu.tsx';
 import { noterParametres } from '../../coquille/route.ts';
+import { deuxPoints } from '../../langue/ponctuation.ts';
 import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
 import type { SourceVue } from '../../plateforme/contrat/SourceVue.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
@@ -34,7 +35,7 @@ export function MenuFiltres({ vue, filtres, listes, dossiers }: { vue: Vue; filt
 	const nombre = nombreDeFiltres(filtres);
 	const etape = (cle: string, texte: string) => ({ cle, texte, coche: filtres.etapes.includes(cle), faire: () => basculer('etape', filtres.etapes, cle) });
 	const sections: Section[] = [
-		...(vue === 'finir' || vue === 'toutes' ? listes.map((liste) => ({ titre: listes.length > 1 ? `${FILTRE_ETAPE} : ${liste.nom}` : FILTRE_ETAPE, entrees: (vue === 'finir' ? liste.etapes.slice(0, -1) : liste.etapes).map(({ id, nom }) => etape(`${liste.id}:${id}`, nom)) })) : []),
+		...(vue === 'finir' || vue === 'toutes' ? listes.map((liste) => ({ titre: listes.length > 1 ? deuxPoints(FILTRE_ETAPE, liste.nom) : FILTRE_ETAPE, entrees: (vue === 'finir' ? liste.etapes.slice(0, -1) : liste.etapes).map(({ id, nom }) => etape(`${liste.id}:${id}`, nom)) })) : []),
 		...(vue === 'toutes' ? [{ entrees: (['a_trier', 'publiee', 'abandonnee'] as const).map((type) => etape(type, ETAPES_FIXES[type])) }] : []),
 		...(vue === 'finir' || vue === 'toutes' ? [{ titre: FILTRE_MANQUE, entrees: (['video', 'script', 'couverture', 'legende', 'controle'] as const).map((quoi) => ({ cle: quoi, texte: MANQUES[quoi], coche: filtres.manque.includes(quoi), faire: () => basculer('manque', filtres.manque, quoi) })) }] : []),
 		{ entrees: [{ cle: 'retours', texte: RETOURS_OUVERTS, coche: filtres.retours, faire: () => noterParametres({ retours: filtres.retours ? null : 'oui' }) }] },
@@ -46,5 +47,5 @@ export function MenuFiltres({ vue, filtres, listes, dossiers }: { vue: Vue; filt
 
 export function MenuTri({ vue, tri }: { vue: Vue; tri: Tri }) {
 	const entrees = trisDe(vue).map((cle, rang) => ({ cle, texte: TRIS[cle], coche: tri === cle, faire: () => noterParametres({ tri: rang === 0 ? null : cle }) }));
-	return <Menu nom={`${TRIER_PAR} : ${TRIS[tri].toLowerCase()}`} icone={ArrowUpDown} sections={[{ titre: TRIER_PAR, unSeul: true, entrees }]} />;
+	return <Menu nom={deuxPoints(TRIER_PAR, TRIS[tri].toLowerCase())} icone={ArrowUpDown} sections={[{ titre: TRIER_PAR, unSeul: true, entrees }]} />;
 }

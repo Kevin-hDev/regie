@@ -4,6 +4,7 @@ import { useAvis } from '../../../composants/Avis.tsx';
 import { Bouton } from '../../../composants/Bouton.tsx';
 import { Bandeau } from '../../../composants/Zone.tsx';
 import { aSonTour } from '../../../donnees/envois.ts';
+import { langue } from '../../../langue/dire.ts';
 import { usePlateforme } from '../../../plateforme/contexte.tsx';
 import type { Fiche } from '../../../plateforme/contrat/Fiche.ts';
 import type { Reseau } from '../../../plateforme/contrat/Reseau.ts';
@@ -42,7 +43,7 @@ export function LegendeReseau({ fiche, reseau, credits, sansCommune }: { fiche: 
 			</div>
 			{statut === 'erreur' && <Bandeau texte={erreur ?? PAS_ENCORE} action={<Bouton onClick={() => void enregistreur.vider()}>{REESSAYER_ENREGISTRER}</Bouton>} />}
 			{contenu.trim() === '' && <p className="discret">{fr(sansCommune ? `${T.reprendLaCommune(nom)} ${T.SANS_COMMUNE}` : T.reprendLaCommune(nom))}</p>}
-			<textarea ref={saisie} className="defile" aria-label={fr(T.contenuDe(nom))} value={contenu} spellCheck lang="fr" onChange={({ target }) => enregistreur.taper(target.value)} />
+			<textarea ref={saisie} className="defile" aria-label={fr(T.contenuDe(nom))} value={contenu} spellCheck lang={langue()} onChange={({ target }) => enregistreur.taper(target.value)} />
 			<PiedLegende contenu={contenu} taper={enregistreur.taper} credits={credits} bornee />
 		</div>
 	);

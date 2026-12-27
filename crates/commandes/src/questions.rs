@@ -1,4 +1,5 @@
 //! `questions/<id>.json` : ce que les IA demandent à l'utilisateur. Elles s'écrivent par `historique`, comme les fiches.
+use regie_langues::dit;
 use crate::atelier::Atelier;
 use crate::erreurs::refus;
 use crate::fiches::{self, Rangee, Rangees};
@@ -13,7 +14,7 @@ pub(crate) fn chemin(id: &Id) -> String {
 }
 
 fn trouver(atelier: &Atelier, id: &Id) -> Result<Question, Erreur> {
-    atelier.questions.par_id.get(id).cloned().ok_or_else(|| refus(CodeErreur::Introuvable, "Cette question n'est plus là."))
+    atelier.questions.par_id.get(id).cloned().ok_or_else(|| refus(CodeErreur::Introuvable, dit!("Cette question n'est plus là.")))
 }
 
 /// La plus ancienne d'abord : elle attend depuis plus longtemps.
@@ -33,7 +34,7 @@ pub(crate) fn poser(atelier: &mut Atelier, texte: String, video: Option<Id>, cho
     }
     let (id, le) = (id_date(), maintenant());
     let question = Question { version: VERSION_QUESTION, id: id.clone(), revision: 0, texte, video, choix, reponse: String::new(), creee_le: le.clone(), modifiee_le: le };
-    fait(atelier, "Question posée".into(), None, vec![Changement::Question(id, Some(Box::new(question)))])
+    fait(atelier, dit!("Question posée").into(), None, vec![Changement::Question(id, Some(Box::new(question)))])
 }
 
 pub(crate) fn repondre(atelier: &mut Atelier, id: Id, reponse: String) -> Result<Fait, Erreur> {
@@ -41,14 +42,14 @@ pub(crate) fn repondre(atelier: &mut Atelier, id: Id, reponse: String) -> Result
     if question.reponse == reponse {
         return Ok(Fait { action: None });
     }
-    fait(atelier, "Réponse donnée à une IA".into(), None, vec![Changement::Question(id, Some(Box::new(Question { reponse, ..question })))])
+    fait(atelier, dit!("Réponse donnée à une IA").into(), None, vec![Changement::Question(id, Some(Box::new(Question { reponse, ..question })))])
 }
 
 pub(crate) fn retirer(atelier: &mut Atelier, questions: Vec<Id>) -> Result<Fait, Erreur> {
     for id in &questions {
         trouver(atelier, id)?;
     }
-    let phrase = if questions.len() == 1 { "Question retirée".to_owned() } else { format!("{} questions retirées", questions.len()) };
+    let phrase = if questions.len() == 1 { dit!("Question retirée").to_owned() } else { dit!("{} questions retirées", questions.len()) };
     fait(atelier, phrase, None, questions.into_iter().map(|id| Changement::Question(id, None)).collect())
 }
 
@@ -58,11 +59,15 @@ impl Rangee for Question {
     const OCTETS: u64 = QUESTION_OCTETS;
     const OCTETS_EN_TOUT: u64 = QUESTIONS_OCTETS;
     const NOMBRE: usize = QUESTIONS_MAX;
-    const ILLISIBLE: &'static str = "Cette question est illisible. Récupère une copie de sauvegarde du dossier de Régie.";
-    const TROP_LOURDES: &'static str = "Les questions contiennent trop de texte en tout. Retires-en, puis recommence.";
+    fn illisible() -> &'static str {
+        dit!("Cette question est illisible. Récupère une copie de sauvegarde du dossier de Régie.")
+    }
+    fn trop_lourdes() -> &'static str {
+        dit!("Les questions contiennent trop de texte en tout. Retires-en, puis recommence.")
+    }
 
     fn trop_nombreuses() -> String {
-        format!("Régie garde {QUESTIONS_MAX} questions au plus. Retire celles qui ont leur réponse, puis recommence.")
+        dit!("Régie garde {QUESTIONS_MAX} questions au plus. Retire celles qui ont leur réponse, puis recommence.")
     }
 
     fn id(&self) -> &Id {

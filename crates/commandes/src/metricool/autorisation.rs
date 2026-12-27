@@ -1,4 +1,5 @@
 //! L'accès donné par l'utilisateur dans son navigateur (OAuth) : Régie ne voit jamais son mot de passe, et ne demande que de lire.
+use regie_langues::dit;
 use super::cles::Cles;
 use super::{muet, sans_curl};
 use crate::demande_web::{DemandeWeb, ReponseWeb};
@@ -25,11 +26,11 @@ const REPONSE_MAX: usize = 256 * 1024;
 const CLE_CARACTERES: usize = 8_000;
 
 pub(super) fn terminee() -> Erreur {
-    refus(CodeErreur::DemandeInvalide, "Ta connexion à Metricool est terminée. Connecte Metricool à nouveau.")
+    refus(CodeErreur::DemandeInvalide, dit!("Ta connexion à Metricool est terminée. Connecte Metricool à nouveau."))
 }
 
 fn inattendu() -> Erreur {
-    refus(CodeErreur::Occupe, "Metricool a répondu autrement que prévu. Recommence plus tard.")
+    refus(CodeErreur::Occupe, dit!("Metricool a répondu autrement que prévu. Recommence plus tard."))
 }
 
 /// Une clé tient en caractères simples : rien d'autre ne va dans une demande ni dans le trousseau.
@@ -64,7 +65,7 @@ impl Demande {
             let client = lire("client_id").ok_or_else(inattendu)?;
             return Ok(Self { client, secret_client: lire("client_secret"), retour, preuve: format!("{}{}", hasard(), hasard()), etat: hasard() });
         }
-        Err(refus(CodeErreur::Occupe, "Metricool n'accepte pas que Régie se connecte. Demande plutôt à ton IA de le lire et de tout noter ici."))
+        Err(refus(CodeErreur::Occupe, dit!("Metricool n'accepte pas que Régie se connecte. Demande plutôt à ton IA de le lire et de tout noter ici.")))
     }
 
     /// La page de Metricool à ouvrir dans le navigateur.
@@ -78,7 +79,7 @@ impl Demande {
     pub(super) fn echanger(self, regie: &Regie, arret: &AtomicBool, code: &str) -> Result<Cles, Erreur> {
         let champs = [("grant_type", "authorization_code"), ("code", code), ("redirect_uri", &self.retour), ("code_verifier", &self.preuve)];
         let cles = Cles { client: self.client, secret_client: self.secret_client, ..Cles::default() };
-        obtenir(regie, arret, cles, &champs)?.ok_or_else(|| refus(CodeErreur::DemandeInvalide, "Metricool n'a pas gardé ta réponse. Recommence la connexion."))
+        obtenir(regie, arret, cles, &champs)?.ok_or_else(|| refus(CodeErreur::DemandeInvalide, dit!("Metricool n'a pas gardé ta réponse. Recommence la connexion.")))
     }
 }
 
@@ -121,7 +122,7 @@ fn obtenir(regie: &Regie, arret: &AtomicBool, cles: Cles, champs: &[(&str, &str)
     }
     let recues: Donnees = serde_json::from_str(&reponse.texte).map_err(|_| inattendu())?;
     if recues.scope.is_some_and(|portee| portee.contains("write")) {
-        return Err(refus(CodeErreur::DemandeInvalide, "Metricool a donné le droit de changer ton compte, que Régie n'a pas demandé. Elle ne s'est pas connectée."));
+        return Err(refus(CodeErreur::DemandeInvalide, dit!("Metricool a donné le droit de changer ton compte, que Régie n'a pas demandé. Elle ne s'est pas connectée.")));
     }
     let fin = recues.expires_in.filter(|s| s.is_finite() && *s >= 0.0).map(|secondes| date(millis().saturating_add((secondes.min(1e9) * 1000.0) as u64)));
     let acces = cle(&recues.access_token).ok_or_else(inattendu)?;

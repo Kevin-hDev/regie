@@ -1,4 +1,5 @@
 //! Un vrai verrou du système : libéré tout seul si l'appli meurt.
+use regie_langues::dit;
 use crate::chemins::{morceau, Sorte};
 use crate::erreurs::{disque, pas_sur_ce_disque, refus};
 use regie_formats::{CodeErreur, Erreur};
@@ -29,7 +30,7 @@ pub(crate) fn prendre(dossier: &Path) -> Result<Verrou, Erreur> {
 fn tenu(essai: Result<(), TryLockError>) -> Result<bool, Erreur> {
     match essai {
         Ok(()) => Ok(true),
-        Err(TryLockError::WouldBlock) => Err(refus(CodeErreur::Occupe, "Ce dossier est déjà ouvert dans une autre fenêtre de Régie. Ferme-la, puis réessaie.")),
+        Err(TryLockError::WouldBlock) => Err(refus(CodeErreur::Occupe, dit!("Ce dossier est déjà ouvert dans une autre fenêtre de Régie. Ferme-la, puis réessaie."))),
         Err(TryLockError::Error(panne)) if pas_sur_ce_disque(&panne) => {
             eprintln!("atelier ouvert sans verrou : son disque n'en connaît pas");
             Ok(false)

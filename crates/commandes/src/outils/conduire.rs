@@ -4,11 +4,16 @@ use crate::medias::{duree_des_pistes, lecteur, mesurer, patience, taille_vue, Av
 use crate::programmes::{executer, Echec};
 use crate::travaux::Suivi;
 use crate::Programmes;
+use regie_langues::dit;
 use regie_formats::{CodeErreur, Erreur};
 use std::path::Path;
 
-pub(super) const ILLISIBLE: &str = "Ce fichier ne se lit pas : il est abîmé, ou pas fini d'écrire.";
-const NE_SE_RELIT_PAS: &str = "Le fichier fabriqué ne se relit pas. Recommence.";
+pub(super) fn illisible() -> &'static str {
+    dit!("Ce fichier ne se lit pas : il est abîmé, ou pas fini d'écrire.")
+}
+fn ne_se_relit_pas() -> &'static str {
+    dit!("Le fichier fabriqué ne se relit pas. Recommence.")
+}
 /// Une seconde : l'AAC et le MP3 ajoutent quelques millièmes de silence aux bords.
 const DUREE_PRES_S: f64 = 1.0;
 
@@ -30,7 +35,7 @@ pub(super) fn conduire(programmes: &Programmes, ouvrage: &Ouvrage<'_>, suivi: &S
             suivi.avancer(fait / total);
         }
     })
-    .map_err(|e| e.dire(ILLISIBLE))?;
+    .map_err(|e| e.dire(illisible()))?;
     // Un fichier à moitié écrit réussit parfois sans se plaindre.
     let relu = match duree_s {
         Some(voulue) => mesurer(programmes, sortie, suivi.arret).and_then(|m| {
@@ -45,7 +50,7 @@ pub(super) fn conduire(programmes: &Programmes, ouvrage: &Ouvrage<'_>, suivi: &S
         None => taille_vue(programmes, sortie, suivi.arret).map(drop),
     };
     relu.map_err(|e| match e {
-        Echec::Refuse => refus(CodeErreur::FichierIllisible, NE_SE_RELIT_PAS),
-        autre => autre.dire(NE_SE_RELIT_PAS),
+        Echec::Refuse => refus(CodeErreur::FichierIllisible, ne_se_relit_pas()),
+        autre => autre.dire(ne_se_relit_pas()),
     })
 }

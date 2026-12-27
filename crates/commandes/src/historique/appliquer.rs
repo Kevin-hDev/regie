@@ -75,7 +75,7 @@ impl<T: Rangee> Suite<T> {
 
     fn verifier(&self, atelier: &mut Atelier) -> Result<(), Erreur> {
         if self.octets > T::OCTETS_EN_TOUT {
-            return Err(refus(CodeErreur::Plein, T::TROP_LOURDES));
+            return Err(refus(CodeErreur::Plein, T::trop_lourdes()));
         }
         // Seulement si l'action en ajoute : un atelier déjà trop plein doit pouvoir se vider.
         if self.nombre > T::NOMBRE && self.nombre > T::rangees(atelier).par_id.len() {

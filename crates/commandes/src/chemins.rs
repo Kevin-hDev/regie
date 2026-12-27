@@ -1,5 +1,6 @@
 //! Résoudre et comparer : rien venu d'un écran ne touche le disque sans passer par `resoudre`,
 //! et rien de l'atelier, qui peut venir de quelqu'un d'autre, sans passer par `morceau`.
+use regie_langues::dit;
 use crate::erreurs::{disque, fichier_introuvable, refus};
 use crate::textes::nom_reserve;
 use regie_formats::{CodeErreur, Erreur};
@@ -8,7 +9,7 @@ use std::io::{self, ErrorKind, Read};
 use std::path::{Component, Path, PathBuf};
 
 fn hors_limites() -> Erreur {
-    refus(CodeErreur::HorsLimites, "Ce fichier est hors des dossiers que tu as choisis. Régie n'y touche pas.")
+    refus(CodeErreur::HorsLimites, dit!("Ce fichier est hors des dossiers que tu as choisis. Régie n'y touche pas."))
 }
 
 fn simple(relatif: &str) -> bool {
@@ -68,7 +69,7 @@ pub(crate) fn morceau(racine: &Path, relatif: &str, sorte: Sorte) -> Result<Path
         let attendue = if etages.peek().is_some() { Sorte::Dossier } else { sorte };
         match chemin.symlink_metadata() {
             Ok(infos) if attendue == Sorte::Dossier && infos.is_dir() || attendue == Sorte::Fichier && infos.is_file() => {}
-            Ok(_) => return Err(refus(CodeErreur::HorsLimites, &format!("Un raccourci, ou autre chose, a pris la place de « {} » dans le dossier de Régie. Régie n'y touche pas : il pourrait mener à tes autres fichiers. Mets-le de côté ou récupère une copie de sauvegarde, puis recommence.", etage.as_os_str().to_string_lossy()))),
+            Ok(_) => return Err(refus(CodeErreur::HorsLimites, &dit!("Un raccourci, ou autre chose, a pris la place de « {} » dans le dossier de Régie. Régie n'y touche pas : il pourrait mener à tes autres fichiers. Mets-le de côté ou récupère une copie de sauvegarde, puis recommence.", etage.as_os_str().to_string_lossy()))),
             Err(panne) if matches!(panne.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {}
             Err(panne) => return Err(disque(panne)),
         }

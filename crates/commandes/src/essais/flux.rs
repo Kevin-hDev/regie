@@ -46,6 +46,11 @@ fn un_arret_se_voit_tout_de_suite_meme_quand_le_tube_est_plein() {
     let arret = AtomicBool::new(false);
     let demande = std::thread::scope(|fils| {
         let demande = fils.spawn(|| {
+            // Sur une machine chargée, le programme met parfois plus longtemps que le délai à démarrer.
+            for _ in 0..1000 {
+                if std::fs::metadata(&numero).is_ok_and(|infos| infos.len() > 0) { break; }
+                std::thread::sleep(Duration::from_millis(10));
+            }
             std::thread::sleep(Duration::from_millis(400));
             arret.store(true, Ordering::Relaxed);
             Instant::now()

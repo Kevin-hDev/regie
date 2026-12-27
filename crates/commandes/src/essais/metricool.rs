@@ -11,7 +11,8 @@ use std::thread;
 
 /// Rend le fichier au nom de la page demandée, dans une réponse au bon numéro. `code_<page>` : ce code, une seule fois.
 /// `refus_<page>` : autant de refus d'abord. `<page>_suite` : ce qui se lit après la première réponse donnée.
-const CURL: &str = r#"for adresse; do :; done
+const CURL: &str = r#"[ "$1" = --disable ] || exit 2
+for adresse; do :; done
 corps=$(cat)
 printf '%s\n' "$*" >> '{faux}/appels'
 printf '%s\n' "$corps" >> '{faux}/entrees'
@@ -20,7 +21,8 @@ printf '%s\n' "$corps" >> '{faux}/entrees'
 case "$adresse" in
 */register) page=inscription ;;
 */token) page=cles ;;
-*) case "$corps" in
+*) case "$*" in *'%{http_code} %header{mcp-session-id} http'*) ;; *) exit 2 ;; esac
+  case "$corps" in
   *initialize*) page=bonjour ;;
   *notifications/*) printf '\n202 '; exit 0 ;;
   *getBrandSettings*) page=marques ;;

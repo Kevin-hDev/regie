@@ -4,6 +4,7 @@ use crate::horloge::instant;
 use crate::Regie;
 use regie_formats::bornes::METRICOOL_RELU_S;
 use regie_formats::{Action, Auteur, Erreur, Etape, EtatFichier, Exigence, GuideIa, Id, LigneChiffres, OrigineAutomation, Question, Reponse, VideoVue};
+use regie_langues::LangueAppli;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashSet};
 use std::time::{Duration, SystemTime};
@@ -80,6 +81,18 @@ fn question(q: &Question) -> Value {
     json!({ "question": q.id, "texte": q.texte, "video": q.video, "reponse": (!q.attend()).then_some(&q.reponse) })
 }
 
+/// Rien pour le français, celui des guides.
+fn autre_langue(langue: LangueAppli) -> Option<&'static str> {
+    match langue {
+        LangueAppli::Fr => None,
+        LangueAppli::En => Some("anglais"),
+        LangueAppli::Es => Some("espagnol"),
+        LangueAppli::It => Some("italien"),
+        LangueAppli::Ru => Some("russe"),
+        LangueAppli::ZhHant => Some("chinois traditionnel"),
+    }
+}
+
 pub(super) fn lire(regie: &Regie) -> Result<Value, Erreur> {
     // Ce qu'une IA vient de déposer dans un dossier y est déjà.
     regie.relire_seule();
@@ -118,7 +131,11 @@ pub(super) fn lire(regie: &Regie) -> Result<Value, Erreur> {
 
     let (attendent, repondues): (Vec<&Question>, Vec<&Question>) = questions.iter().partition(|q| q.attend());
     let montrer = |questions: &[&Question]| questions.iter().take(QUESTIONS_MONTREES).map(|q| question(q)).collect::<Vec<_>>();
-    Ok(json!({ "reponses_de_l_utilisateur": montrer(&repondues), "questions_en_attente": montrer(&attendent), "a_faire": liste.lignes }))
+    let mut lu = json!({ "reponses_de_l_utilisateur": montrer(&repondues), "questions_en_attente": montrer(&attendent), "a_faire": liste.lignes });
+    if let Some(langue) = autre_langue(regie_langues::courante()) {
+        lu["langue_de_l_utilisateur"] = json!(format!("L'utilisateur lit Régie en {langue} : écris-lui dans cette langue. Les guides nomment les pages et les boutons en français ; il les voit traduits."));
+    }
+    Ok(lu)
 }
 
 #[cfg(test)]

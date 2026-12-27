@@ -1,4 +1,5 @@
 //! Revenir à un moment d'une vidéo : ses actions basculées une à une, dans l'ordre où elles se sont faites.
+use regie_langues::dit;
 use super::basculer::basculer;
 use super::dossiers::{annulee, lieux, Lieu};
 use super::liste::entree;
@@ -12,7 +13,7 @@ use regie_formats::{CodeErreur, Erreur, Id};
 pub(crate) fn revenir_a(atelier: &mut Atelier, sources: &Sources, video: &Id, action: Option<&Id>) -> Result<(), Erreur> {
     let lieux = lieux(&atelier.racine, Some(video))?;
     if action.is_some_and(|action| !lieux.iter().any(|lieu| lieu.id == *action)) {
-        return Err(refus(CodeErreur::Introuvable, "Ce moment n'est plus dans l'historique de cette vidéo."));
+        return Err(refus(CodeErreur::Introuvable, dit!("Ce moment n'est plus dans l'historique de cette vidéo.")));
     }
     let gardee = |lieu: &&Lieu| action.is_some_and(|action| lieu.id <= *action);
     let est_annulee = |lieu: &&Lieu| annulee(&atelier.racine, lieu).is_some();

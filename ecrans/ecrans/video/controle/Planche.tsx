@@ -1,10 +1,12 @@
 // Des images de la vidéo sous les boutons d'un réseau, pour dire si quelque chose y est caché.
 import { useState, type CSSProperties } from 'react';
+import { ditDuMoteur, enSuite } from '../../../langue/dire.ts';
 import { Bouton } from '../../../composants/Bouton.tsx';
 import { Capsule } from '../../../composants/Capsule.tsx';
 import { Feuille } from '../../../composants/Feuille.tsx';
 import { Zone } from '../../../composants/Zone.tsx';
 import { useLecture } from '../../../donnees/useLecture.ts';
+import { virgules } from '../../../langue/ponctuation.ts';
 import { usePlateforme } from '../../../plateforme/contexte.tsx';
 import { PLANCHE_IMAGES } from '../../../plateforme/contrat/bornes.ts';
 import type { Compte } from '../../../plateforme/contrat/Compte.ts';
@@ -56,8 +58,8 @@ export function Planche({ detail, compte, vises, notable, enCours, fermer, juger
 					{Array.from({ length: images?.length ?? PLANCHE_IMAGES }, (_, rang) => <Vignette key={rang} image={images?.[rang]} reseau={reseau} />)}
 				</div>
 			</Zone>
-			<p className="discret petit">{fr(`${reserve} ${T.luLe(lu_le)}`)}</p>
-			{inconnus.length > 0 && <p className="discret petit">{fr(T.sansZones(inconnus.map((vise) => nomReseau(vise, compte)).join(', ')))}</p>}
+			<p className="discret petit">{fr(enSuite(ditDuMoteur(reserve), T.luLe(lu_le)))}</p>
+			{inconnus.length > 0 && <p className="discret petit">{fr(T.sansZones(virgules(inconnus.map((vise) => nomReseau(vise, compte)))))}</p>}
 		</Feuille>
 	);
 }

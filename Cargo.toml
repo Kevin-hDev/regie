@@ -1,14 +1,16 @@
 [workspace]
 resolver = "2"
-members = ["crates/formats", "crates/commandes", "crates/medias", "crates/telephone", "crates/ia", "crates/appli", "crates/banc"]
+members = ["crates/dit", "crates/langues", "crates/formats", "crates/commandes", "crates/medias", "crates/telephone", "crates/ia", "crates/appli", "crates/banc"]
 
 [workspace.package]
-version = "1.0.0"
+version = "0.9.0"
 edition = "2021"
 license = "MIT"
 publish = false
 
 [workspace.dependencies]
+regie-dit = { path = "crates/dit" }
+regie-langues = { path = "crates/langues" }
 regie-formats = { path = "crates/formats" }
 regie-commandes = { path = "crates/commandes" }
 regie-medias = { path = "crates/medias" }
@@ -38,10 +40,10 @@ tauri-plugin-dialog = "=2.7.3"
 tauri-plugin-opener = "=2.5.4"
 tauri-plugin-single-instance = "=2.4.4"
 objc2 = { version = "=0.6.4", features = ["exception"] }
-objc2-foundation = { version = "=0.3.2", features = ["NSArray", "NSError", "NSFileManager", "NSGeometry", "NSString", "NSURL"] }
+objc2-foundation = { version = "=0.3.2", features = ["NSArray", "NSError", "NSFileManager", "NSGeometry", "NSLocale", "NSString", "NSURL"] }
 objc2-app-kit = { version = "=0.3.2", features = ["NSApplication", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSEvent", "NSImage", "NSPasteboard", "NSResponder", "NSView", "NSWindow", "NSWorkspace"] }
 # Les versions que Tauri emploie déjà.
-windows = { version = "=0.61.3", features = ["Win32_Foundation", "Win32_Security_Credentials", "Win32_System_Com", "Win32_System_Ole", "Win32_UI_Shell", "Win32_UI_Shell_Common"] }
+windows = { version = "=0.61.3", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Security_Credentials", "Win32_System_Com", "Win32_System_Ole", "Win32_UI_Shell", "Win32_UI_Shell_Common"] }
 windows-core = "=0.61.2"
 
 [workspace.lints.clippy]
