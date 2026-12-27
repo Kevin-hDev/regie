@@ -1,3 +1,4 @@
+.outils:has(+ .lancement) { justify-content: flex-end; }
 .lancement { display: flex; }
 .lancement > .pas { margin: auto; width: min(100%, 40rem); }
 .pas { display: flex; flex-direction: column; gap: var(--e6); padding: var(--e8); }
