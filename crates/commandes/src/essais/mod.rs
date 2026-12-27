@@ -80,6 +80,7 @@ mod pose_heure;
 mod pose_refus;
 mod poser;
 mod poser_pendant;
+mod preferences;
 mod recherche;
 mod relecture;
 mod relecture_seule;

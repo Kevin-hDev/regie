@@ -1,6 +1,7 @@
 //! `regie-banc --donnees <dossier> --personnel <dossier> [--port n] [--choix <dossier>] [--ecrans <dossier>] [--origine <adresse>] [--ecoute <dossier>] [--corbeille <dossier>] [--telephone 127.0.0.1] [--programme-ia <fichier>] [--claude <programme>]`
 mod corbeille;
 mod ecoute;
+mod ordinateur;
 
 use regie_banc::{ecouter_sur, servir, Banc};
 use regie_commandes::{Lieux, Programmes, Regie};
@@ -31,7 +32,7 @@ fn lancer() -> Result<(), String> {
     if let Some(faux) = &faux {
         (programmes.whisper, programmes.curl) = (faux.whisper.clone(), faux.curl.clone());
     }
-    let mut regie = Regie::ouvrir(lieux, programmes, env!("CARGO_PKG_VERSION")).map_err(|e| e.to_string())?;
+    let mut regie = Regie::ouvrir(lieux, programmes, env!("CARGO_PKG_VERSION")).map_err(|e| e.to_string())?.avec_ordinateur(Arc::new(ordinateur::EnMemoire::default()));
     if let Some(faux) = faux {
         regie = regie.avec_modele(faux.modele);
     }

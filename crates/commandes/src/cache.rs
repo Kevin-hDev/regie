@@ -16,7 +16,7 @@ const ENTRE_DEUX_MENAGES: u64 = 100 * 1024 * 1024;
 
 pub(crate) struct Cache {
     pub dossier: PathBuf,
-    borne: u64,
+    borne: AtomicU64,
     depuis_le_menage: AtomicU64,
 }
 
@@ -32,7 +32,13 @@ fn age(date: io::Result<SystemTime>) -> Duration {
 
 impl Cache {
     pub(crate) fn new(dossier: PathBuf, borne: u64) -> Self {
-        Self { dossier, borne, depuis_le_menage: AtomicU64::new(0) }
+        Self { dossier, borne: AtomicU64::new(borne), depuis_le_menage: AtomicU64::new(0) }
+    }
+
+    /// Une autre place, tenue tout de suite.
+    pub(crate) fn borner(&self, octets: u64) {
+        self.borne.store(octets, Ordering::Relaxed);
+        self.menage();
     }
 
     fn place(&self, cle: &str, extension: &str) -> PathBuf {
@@ -79,7 +85,7 @@ impl Cache {
     /// Ramène le cache sous sa borne, en commençant par ce qui n'a pas servi depuis le plus longtemps.
     pub(crate) fn menage(&self) {
         self.depuis_le_menage.store(0, Ordering::Relaxed);
-        if let Err(panne) = self.ranger(self.borne) {
+        if let Err(panne) = self.ranger(self.borne.load(Ordering::Relaxed)) {
             if panne.kind() != io::ErrorKind::NotFound {
                 eprintln!("cache non rangé : {:?}", panne.kind());
             }

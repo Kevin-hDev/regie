@@ -54,7 +54,7 @@ fn film(nom: &str) -> Vec<u8> {
 fn compte(id: &str, reseaux: &[Reseau]) -> Compte {
     let modele = CompteType::de(Modele::VideoCourte);
     let gardes = modele.reseaux.into_iter().filter(|(r, _)| reseaux.contains(r)).collect();
-    Compte { id: Id::try_from(id.to_owned()).unwrap(), nom: format!("Compte {id}"), reseaux: gardes, autre: String::new(), son: modele.son, fige_s: modele.fige_s }
+    Compte { id: Id::try_from(id.to_owned()).unwrap(), nom: format!("Compte {id}"), reseaux: gardes, autre: String::new(), son: modele.son, fige_s: modele.fige_s, heure: None }
 }
 
 /// La vidéo « lac », en cours, à qui il ne manque que d'être mesurée et regardée.

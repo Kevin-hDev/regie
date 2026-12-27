@@ -116,7 +116,7 @@ fn les_ecrans_recoivent_la_meme_table_des_reseaux() {
 fn les_comptes_types_passent_leurs_propres_limites() {
     for modele in Modele::TOUS {
         let CompteType { reseaux, son, fige_s, .. } = CompteType::de(modele);
-        let compte = Compte { id: Id::try_from("a".to_owned()).unwrap(), nom: "Mon compte".into(), reseaux, autre: String::new(), son, fige_s };
+        let compte = Compte { id: Id::try_from("a".to_owned()).unwrap(), nom: "Mon compte".into(), reseaux, autre: String::new(), son, fige_s, heure: None };
         Action::ChangerComptes { comptes: vec![compte] }.verifier().unwrap();
     }
 }
@@ -141,6 +141,9 @@ fn le_controle_refuse_ce_qui_n_a_pas_de_sens() {
     assert!(refusee(compte(json!({ "legende_max": 0 }))));
     assert!(refusee(json!({ "type": "changer_comptes", "comptes": [{ "id": "a", "nom": "A", "reseaux": {} }, { "id": "a", "nom": "B", "reseaux": {} }] })));
     assert!(refusee(json!({ "type": "changer_comptes", "comptes": [{ "id": "a", "nom": "A", "reseaux": {}, "fige_s": 0.4 }] })));
+    let a_l_heure = |heure: &str| json!({ "type": "changer_comptes", "comptes": [{ "id": "a", "nom": "A", "reseaux": {}, "heure": heure }] });
+    assert!(["00:00", "18:30", "23:59"].iter().all(|h| !refusee(a_l_heure(h))));
+    assert!(["24:00", "18:60", "8:30", "18h30", "18:3", "", "+1:30", "18:30:00"].iter().all(|h| refusee(a_l_heure(h))));
 
     let juger = |sujet: &str, verdict: &str, raison: Option<&str>| json!({ "type": "juger", "video": "a", "sujet": { "type": sujet }, "verdict": verdict, "raison": raison });
     assert!(!refusee(juger("zones", "bon", None)));

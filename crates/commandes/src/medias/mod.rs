@@ -33,7 +33,6 @@ use connues::Connues;
 use file::File;
 use jetons::Jetons;
 use regards::Regards;
-use regie_formats::bornes::CACHE_OCTETS;
 use regie_formats::{Evenement, Id, Mesures};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
@@ -86,10 +85,10 @@ pub(crate) struct Connu {
 
 impl Medias {
     /// `donnees` : le dossier de l'appli, déjà créé.
-    pub(crate) fn new(donnees: &Path, programmes: Programmes, travaux: Arc<Travaux>, annonces: Arc<Annonces>) -> Self {
+    pub(crate) fn new(donnees: &Path, programmes: Programmes, travaux: Arc<Travaux>, annonces: Arc<Annonces>, cache_octets: u64) -> Self {
         // Une adresse ne vaut que pour un chemin réel : celui du cache doit l'être aussi.
         let donnees = dunce::canonicalize(donnees).unwrap_or_else(|_| donnees.to_owned());
-        let cache = Cache::new(donnees.join("cache"), CACHE_OCTETS);
+        let cache = Cache::new(donnees.join("cache"), cache_octets);
         cache.menage();
         let memoire = Memoire { connues: Connues::lire(donnees.join("mesures.json")), file: File::default(), regards: Regards::default(), veille: Veille::default() };
         Self { jetons: Jetons::default(), cache, programmes, travaux, annonces, memoire: Mutex::new(memoire), vignettes: Mutex::default(), reveil: Condvar::new(), onde: Mutex::default() }

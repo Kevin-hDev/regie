@@ -6,6 +6,7 @@ mod auteur;
 mod automations;
 mod autorisations;
 mod bibliotheque;
+mod branchements;
 mod cache;
 mod chemins;
 mod cibles;
@@ -45,10 +46,12 @@ mod mise_a_jour;
 mod modele_ecoute;
 mod musique;
 mod noms;
+mod ordinateur;
 mod outils;
 mod paroles;
 mod porte_ia;
 mod pose;
+mod preferences;
 mod programmes;
 mod recherche;
 mod reconnaitre;
@@ -83,6 +86,7 @@ pub use menage::{Corbeille, PanneCorbeille};
 use modele_ecoute::Modele;
 pub use mise_a_jour::Installateur;
 pub use modele_ecoute::ModeleAttendu;
+pub use ordinateur::Ordinateur;
 pub use reconnaitre::extensions;
 use regie_formats::bornes::ENVOI_S;
 use regie_formats::{Action, Cible, CodeErreur, Erreur, Evenement, Id, Reponse};
@@ -129,6 +133,7 @@ pub struct Regie {
     corbeille: Option<Corbeille>,
     coffre: Option<Box<dyn Coffre>>,
     navigateur: Option<Navigateur>,
+    ordinateur: Option<Arc<dyn Ordinateur>>,
     /// La copie de Metricool, une écriture à la fois. Pris avant `etat`.
     metricool: Mutex<()>,
     envois: Arc<Envois>,
@@ -156,55 +161,14 @@ impl Regie {
         }
         mise_a_jour::ranger(&lieux.donnees);
         exemple::reprendre(&lieux.donnees, &mut reglages, &journal);
+        let cache_octets = reglages.preferences.cache_octets();
         let etat = Etat { ferme: false, autorisations: Default::default(), reglages, atelier: None, annonces: Vec::new() };
         let annonces = Arc::new(Annonces::default());
         let travaux = Arc::new(Travaux::new(Arc::clone(&annonces), Arc::clone(&journal)));
-        let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces)));
+        let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces), cache_octets));
         let modele = Arc::new(Modele::new(ModeleAttendu::default(), &lieux.donnees, Arc::clone(&medias), Arc::clone(&annonces)));
         let envois = Arc::new(Envois::new(Arc::clone(&annonces), Duration::from_secs(ENVOI_S)));
-        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), relecture: Default::default(), menage: Arc::default(), corbeille: None, coffre: None, navigateur: None, metricool: Mutex::default(), envois, reseau: None, porte_ia: Default::default(), versions: Default::default(), installateur: None })
-    }
-
-    /// Un autre modèle que celui de Régie : minuscule, pour les essais et le banc. Aucune action ne le permet.
-    pub fn avec_modele(mut self, attendu: ModeleAttendu) -> Self {
-        self.modele = Arc::new(Modele::new(attendu, &self.lieux.donnees, Arc::clone(&self.medias), Arc::clone(&self.annonces)));
-        self
-    }
-
-    /// Sans elle, Régie refuse de jeter : elle n'efface jamais à la place.
-    pub fn avec_corbeille(mut self, corbeille: Corbeille) -> Self {
-        self.corbeille = Some(corbeille);
-        self
-    }
-
-    /// Sans lui, Régie ne se connecte ni à Fewchat ni à Metricool : elle n'écrit jamais une clé dans un fichier.
-    pub fn avec_coffre(mut self, coffre: Box<dyn Coffre>) -> Self {
-        self.coffre = Some(coffre);
-        self
-    }
-
-    /// Celui de l'utilisateur. Sans lui, Régie ne se connecte pas à Metricool.
-    pub fn avec_navigateur(mut self, navigateur: Navigateur) -> Self {
-        self.navigateur = Some(navigateur);
-        self
-    }
-
-    /// Sans lui, Régie refuse d'ouvrir la page du téléphone.
-    pub fn avec_reseau(mut self, reseau: AdresseLocale) -> Self {
-        self.reseau = Some(Arc::new(reseau));
-        self
-    }
-
-    /// Le programme de Régie, que l'IA lance avec `--ia`. Sans lui, la porte ne s'ouvre pas.
-    pub fn avec_programme_ia(mut self, programme: PathBuf) -> Self {
-        self.porte_ia.programme = Some(programme);
-        self
-    }
-
-    /// Sans lui, Régie renvoie à la page de la nouvelle version.
-    pub fn avec_installateur(mut self, installateur: Installateur) -> Self {
-        self.installateur = Some(Arc::new(installateur));
-        self
+        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), relecture: Default::default(), menage: Arc::default(), corbeille: None, coffre: None, navigateur: None, ordinateur: None, metricool: Mutex::default(), envois, reseau: None, porte_ia: Default::default(), versions: Default::default(), installateur: None })
     }
 
     /// Une fois l'oreille posée : rouvre la porte des IA si l'utilisateur l'a laissée ouverte.

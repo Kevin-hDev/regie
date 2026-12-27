@@ -1,4 +1,4 @@
-use crate::{Id, Versions};
+use crate::{Id, Preferences, Versions};
 use regie_langues::LangueAppli;
 use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::BTreeMap;
@@ -20,6 +20,7 @@ pub struct ReglagesOrdinateur {
     #[serde(deserialize_with = "langue_connue", skip_serializing_if = "Option::is_none")]
     pub langue: Option<LangueAppli>,
     pub versions: Versions,
+    pub preferences: Preferences,
 }
 
 /// Une langue qu'une version plus récente a ajoutée ne rend pas tout le fichier illisible.
@@ -40,6 +41,6 @@ impl ReglagesOrdinateur {
 
 impl Default for ReglagesOrdinateur {
     fn default() -> Self {
-        Self { version: VERSION_REGLAGES, atelier: None, sources: BTreeMap::new(), exemple: None, porte_ia: false, langue: None, versions: Versions::default() }
+        Self { version: VERSION_REGLAGES, atelier: None, sources: BTreeMap::new(), exemple: None, porte_ia: false, langue: None, versions: Versions::default(), preferences: Preferences::default() }
     }
 }

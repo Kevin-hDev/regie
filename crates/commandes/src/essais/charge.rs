@@ -175,7 +175,7 @@ fn cinq_mille_videos_dont_deux_cents_a_controler() {
     let mut fiche = crate::atelier::lire_fiche_atelier(&banc.chemin("Regie/Données de Régie")).unwrap();
     fiche.listes[0].etapes.iter_mut().find(|e| e.id.as_str() == "prete").unwrap().exigences.push(regie_formats::Exigence::Controle);
     let modele = regie_formats::CompteType::de(regie_formats::Modele::VideoCourte);
-    let compte = regie_formats::Compte { id: fiche.listes[0].id.clone(), nom: "Un compte".into(), reseaux: modele.reseaux, autre: String::new(), son: modele.son, fige_s: modele.fige_s };
+    let compte = regie_formats::Compte { id: fiche.listes[0].id.clone(), nom: "Un compte".into(), reseaux: modele.reseaux, autre: String::new(), son: modele.son, fige_s: modele.fige_s, heure: None };
     banc.ok(json!({ "type": "changer_listes", "listes": fiche.listes }));
     banc.ok(json!({ "type": "changer_comptes", "comptes": [compte] }));
     let fiches = banc.fiches();

@@ -91,7 +91,7 @@ fn un_retour_a_la_ligne_dans_un_mot_ne_fait_pas_un_sous_titre() {
     paroles.phrases[0].mots[1].texte = " \u{85}\n".into();
     fs::write(scene.fichier(), serde_json::to_vec(&paroles).unwrap()).unwrap();
     assert_eq!(scene.textes()[0], "Bonjour 9 00:00:00,000 --> tous.");
-    let srt = crate::paroles::en_sous_titres(&scene.ecoute().phrases, regie_formats::FormatSousTitres::Srt);
+    let srt = crate::paroles::en_sous_titres(&scene.ecoute().phrases, regie_formats::FormatSousTitres::Srt, regie_formats::bornes::SOUS_TITRE_LIGNE_CARACTERES);
     assert_eq!(srt.matches("\n\n").count(), 2, "{srt}");
 }
 

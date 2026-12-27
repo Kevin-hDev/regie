@@ -83,6 +83,9 @@ export function relire(client: QueryClient, evenement: Evenement): void {
 		case 'version':
 			invalider('version');
 			return;
+		case 'preferences':
+			invalider('preferences');
+			return;
 		// La page se relit tout entière (langue/choisir.ts).
 		case 'langue':
 			return;

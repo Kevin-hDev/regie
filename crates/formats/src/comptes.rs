@@ -58,6 +58,9 @@ pub struct Compte {
     /// À partir de combien de secondes un passage figé se marque sur la règle du temps. null : jamais.
     #[serde(default = "fige_de_depart")]
     pub fige_s: Option<f64>,
+    /// L'heure à laquelle ses vidéos sortent d'habitude, `HH:MM` sur 24 heures. null : aucune.
+    #[serde(default)]
+    pub heure: Option<String>,
 }
 
 /// Aussi celui d'une vidéo sans compte.

@@ -1,4 +1,4 @@
-use crate::{ChampElement, Chiffres, ChoixMusique, Cible, CleFewchat, Compte, Consigne, ContenuAutomation, Decoupe, DepartCouverture, EtatRetour, Etape, FormatSousTitres, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Outil, Passage, Piste, Point, Rayon, Reseau, Reste, Role, Sujet, Verdict};
+use crate::{ChampElement, Chiffres, ChoixMusique, Cible, CleFewchat, Compte, Consigne, ContenuAutomation, Decoupe, DepartCouverture, Etape, EtatRetour, FormatSousTitres, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Outil, Passage, Piste, Point, Preference, Rayon, Reseau, Reste, Role, Sujet, Verdict};
 use regie_langues::LangueAppli;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -245,6 +245,15 @@ pub enum Action {
     Langue {},
     /// « fr », « en », « es », « it », « ru » ou « zh-Hant ». La fenêtre se recharge aussitôt : à la demande de l'utilisateur seulement.
     ChangerLangue { langue: LangueAppli },
+
+    // Les habitudes de l'utilisateur sur cet ordinateur
+    /// À lire avant d'écouter une vidéo ou de lui donner une date : elles disent la langue parlée et les réglages choisis.
+    Preferences {},
+    ChangerPreference { preference: Preference },
+    /// L'ordinateur ouvrira Régie quand il s'allume, ou plus.
+    OuvrirAuDemarrage { oui: bool },
+    /// Fait apparaître la question de l'ordinateur, s'il ne l'a pas encore posée.
+    DemanderNotifications {},
 
     // Les versions de Régie
     Version {},
