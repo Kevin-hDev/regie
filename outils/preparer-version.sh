@@ -31,6 +31,9 @@ pour_windows="Regie_${numero}_windows_x64-setup.exe"
 ici=$PWD/target/publication/$numero
 [[ ! -e $ici ]] || refuser "$ici existe déjà : mets-le de côté d'abord."
 mkdir -p "$ici"
+# Un mot de passe mal tapé, et le dossier à moitié fait bloquerait l'essai suivant.
+fini=
+trap '[[ -n $fini ]] || rm -r "$ici"' EXIT
 cp "target/release/bundle/dmg/Régie_${numero}_aarch64.dmg" "$ici/Regie_${numero}_macos_aarch64.dmg"
 # Sans le nom de la personne qui fabrique, ni les fichiers « ._ » de macOS.
 COPYFILE_DISABLE=1 tar --uid 0 --gid 0 --uname '' --gname '' -czf "$ici/$pour_mac" -C "$(dirname "$appli")" "$(basename "$appli")"
@@ -53,5 +56,6 @@ unset TAURI_SIGNING_PRIVATE_KEY_PASSWORD
 # Le même code que chez l'utilisateur dit s'il acceptera ces fichiers.
 dit=$(REGIE_VERSION_PREPAREE=$(printf '%s\n' "${a_signer[@]}") cargo test --locked -p regie-commandes --lib -- --ignored --exact mise_a_jour::signature::essais::la_version_preparee_sera_acceptee 2>&1) || refuser "$dit"
 [[ $dit = *"1 passed"* ]] || refuser "Le contrôle des signatures n'a pas tourné."
+fini=oui
 [[ -n $windows ]] || echo "Sans installateur Windows : sous Windows, Régie renverra une erreur au lieu de se mettre à jour."
 ls -lh "$ici"
