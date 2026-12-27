@@ -13,4 +13,11 @@ fn main() {
         println!("cargo:warning={cause}");
         std::process::exit(1);
     }
+    // Tauri ne joint ce manifeste qu'à l'appli. Sans lui, un essai qui ouvre une fenêtre ne démarre pas sous Windows
+    // (STATUS_ENTRYPOINT_NOT_FOUND) : il reçoit l'ancienne bibliothèque de fenêtres. Même remède que le build.rs de Tauri.
+    if std::env::var("TARGET").is_ok_and(|cible| cible.ends_with("windows-msvc")) {
+        println!("cargo:rerun-if-changed=tests/connexion.manifest");
+        println!("cargo:rustc-link-arg-tests=/MANIFEST:EMBED");
+        println!("cargo:rustc-link-arg-tests=/MANIFESTINPUT:{}\\tests\\connexion.manifest", env!("CARGO_MANIFEST_DIR"));
+    }
 }
