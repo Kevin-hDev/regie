@@ -8,6 +8,7 @@ import { TITRES } from '../../textes/ecrans.ts';
 import { APropos } from './APropos.tsx';
 import type { Categorie } from './categories.ts';
 import { ChoixCategorie } from './ChoixCategorie.tsx';
+import { ChoixTheme } from './ChoixTheme.tsx';
 import { Comptes } from './Comptes.tsx';
 import { ConnecterIa } from './ConnecterIa.tsx';
 import { DemarrageFermeture } from './DemarrageFermeture.tsx';
@@ -33,7 +34,7 @@ type Atelier = NonNullable<Demarrage['atelier']>;
 function Contenu({ categorie, demarrage, atelier }: { categorie: Categorie; demarrage: Demarrage; atelier: Atelier }) {
 	switch (categorie) {
 		case 'general': return <><Langue /><DemarrageFermeture /><Notifications /><SemaineHeure /></>;
-		case 'apparence': return <TailleTexte />;
+		case 'apparence': return <><ChoixTheme /><TailleTexte /></>;
 		case 'dossiers': return <><Dossiers sources={atelier.sources} /><DossierRegie demarrage={demarrage} /><Sauvegardes exemple={atelier.exemple} /><PlaceDisque /></>;
 		case 'comptes': return <><Comptes comptes={atelier.fiche.comptes} /><ZonesReseaux /></>;
 		case 'videos': return <><Etapes listes={atelier.fiche.listes} vide={demarrage.modeles.find(({ modele }) => modele === 'vide')?.liste} /><Ecoute /></>;

@@ -30,6 +30,8 @@ export default defineConfig({
 		baseURL: `http://127.0.0.1:${PORT}`,
 		viewport: { width: 1280, height: 800 },
 		locale: 'fr-FR',
+		// Le thème d'une Régie neuve. REGIE_THEME=light rejoue tout en clair, contrastes compris.
+		colorScheme: process.env.REGIE_THEME === 'light' ? 'light' : 'dark',
 		storageState: { cookies: [], origins: [{ origin: `http://127.0.0.1:${PORT}`, localStorage: [DEJA_LUES] }] },
 		// Sans écran, le navigateur cache les barres de défilement : les essais jugeraient une autre mise en page que la vraie.
 		launchOptions: { executablePath: navigateurPresent(), ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--mute-audio'] },

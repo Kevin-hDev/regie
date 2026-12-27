@@ -2,8 +2,9 @@
 import type { FormatHeure } from "./FormatHeure.ts";
 import type { Langue } from "./Langue.ts";
 import type { PremierJour } from "./PremierJour.ts";
+import type { Theme } from "./Theme.ts";
 
 /**
  * Une à la fois : l'utilisateur et une IA ne s'écrasent pas.
  */
-export type Preference = { "nom": "notifier_questions", "valeur": boolean } | { "nom": "notifier_travaux", "valeur": boolean } | { "nom": "notifier_sorties", "valeur": boolean } | { "nom": "notifier_version", "valeur": boolean } | { "nom": "rester_ouverte", "valeur": boolean } | { "nom": "premier_jour", "valeur": PremierJour } | { "nom": "format_heure", "valeur": FormatHeure } | { "nom": "langue_parlee", "valeur": Langue | null } | { "nom": "sous_titres_caracteres", "valeur": number } | { "nom": "cache_go", "valeur": number } | { "nom": "sauvegardes_gardees", "valeur": number };
+export type Preference = { "nom": "notifier_questions", "valeur": boolean } | { "nom": "notifier_travaux", "valeur": boolean } | { "nom": "notifier_sorties", "valeur": boolean } | { "nom": "notifier_version", "valeur": boolean } | { "nom": "rester_ouverte", "valeur": boolean } | { "nom": "theme", "valeur": Theme } | { "nom": "premier_jour", "valeur": PremierJour } | { "nom": "format_heure", "valeur": FormatHeure } | { "nom": "langue_parlee", "valeur": Langue | null } | { "nom": "sous_titres_caracteres", "valeur": number } | { "nom": "cache_go", "valeur": number } | { "nom": "sauvegardes_gardees", "valeur": number };

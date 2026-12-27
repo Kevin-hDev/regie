@@ -45,6 +45,8 @@ mod remplacer;
 mod remplacer;
 mod reseau;
 mod sommeil;
+/// Public pour l'essai de la vraie fenêtre (tests/theme.rs).
+pub mod theme;
 mod veilleur;
 mod xml;
 

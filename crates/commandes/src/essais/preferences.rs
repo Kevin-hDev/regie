@@ -57,7 +57,7 @@ fn chaque_habitude_se_garde_d_une_ouverture_a_l_autre() {
     let regie = ouvrir(dossier.path());
     let voulues = [
         ("notifier_questions", json!(false)), ("notifier_travaux", json!(false)), ("notifier_sorties", json!(false)), ("notifier_version", json!(false)),
-        ("rester_ouverte", json!(true)), ("premier_jour", json!("dimanche")), ("format_heure", json!("h12")), ("langue_parlee", json!("es")),
+        ("rester_ouverte", json!(true)), ("theme", json!("clair")), ("premier_jour", json!("dimanche")), ("format_heure", json!("h12")), ("langue_parlee", json!("es")),
         ("sous_titres_caracteres", json!(20)), ("cache_go", json!(12)), ("sauvegardes_gardees", json!(30)),
     ];
     let depart = serde_json::to_value(agir(&regie, json!({ "type": "preferences" })).unwrap().preferences).unwrap();

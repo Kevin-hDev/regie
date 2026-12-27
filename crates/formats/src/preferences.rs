@@ -27,6 +27,17 @@ pub enum FormatHeure {
     H12,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum Theme {
+    #[default]
+    Sombre,
+    Clair,
+    /// Clair ou sombre, d'après les réglages de l'ordinateur.
+    CommeLOrdinateur,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 #[ts(export)]
 pub struct Preferences {
@@ -40,6 +51,7 @@ pub struct Preferences {
     pub notifier_version: bool,
     /// Fermer la fenêtre laisse Régie tourner.
     pub rester_ouverte: bool,
+    pub theme: Theme,
     pub premier_jour: PremierJour,
     pub format_heure: FormatHeure,
     /// Proposée quand on écoute une vidéo. null : Régie la reconnaît.
@@ -62,6 +74,7 @@ pub enum Preference {
     NotifierSorties(bool),
     NotifierVersion(bool),
     ResterOuverte(bool),
+    Theme(Theme),
     PremierJour(PremierJour),
     FormatHeure(FormatHeure),
     LangueParlee(Option<Langue>),
@@ -104,6 +117,7 @@ impl Default for Preferences {
             notifier_sorties: true,
             notifier_version: true,
             rester_ouverte: false,
+            theme: Theme::default(),
             premier_jour: PremierJour::default(),
             format_heure: FormatHeure::default(),
             langue_parlee: None,
@@ -123,6 +137,7 @@ impl Preferences {
             Preference::NotifierSorties(oui) => self.notifier_sorties = oui,
             Preference::NotifierVersion(oui) => self.notifier_version = oui,
             Preference::ResterOuverte(oui) => self.rester_ouverte = oui,
+            Preference::Theme(theme) => self.theme = theme,
             Preference::PremierJour(jour) => self.premier_jour = jour,
             Preference::FormatHeure(format) => self.format_heure = format,
             Preference::LangueParlee(langue) => self.langue_parlee = langue,

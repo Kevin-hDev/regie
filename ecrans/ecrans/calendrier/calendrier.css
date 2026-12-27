@@ -6,7 +6,7 @@
 .grille-jours > section { position: relative; scroll-margin-top: 3em; display: flex; flex-direction: column; gap: var(--e1); min-width: 0; min-height: 6em; padding: var(--e2); border-bottom: var(--trait) solid var(--filet); }
 .grille-jours > section:not(:nth-child(7n + 1 of section)) { border-inline-start: var(--trait) solid var(--filet); }
 .grille-jours > section[data-vise] { background: var(--choisi); }
-.grille-jours > section[data-ailleurs] > :not([popover]) { opacity: .6; }
+.grille-jours > section[data-ailleurs] > :not([popover]) { opacity: var(--ailleurs); }
 .numero { display: flex; align-items: center; width: 100%; min-height: var(--prise); border-radius: var(--rayon); padding-inline-start: var(--e2); }
 .numero:hover { background: var(--survol); }
 /* Le « + » se montre au survol de toute la case : toute la case répond donc au clic, sauf ses sorties. */
@@ -16,7 +16,7 @@
 section:hover > .numero .icone, .numero:focus-visible .icone { opacity: 1; }
 .numero .long { display: none; }
 .numero b { display: grid; place-items: center; min-width: var(--prise); height: var(--prise); margin-inline-start: auto; font-weight: 400; }
-[aria-current='date'] > .numero b { background: var(--accent-fort); color: var(--encre-forte); border-radius: var(--rond); font-weight: 600; }
+[aria-current='date'] > .numero b { background: var(--accent-fort); color: var(--blanc); border-radius: var(--rond); font-weight: 600; }
 .sortie { display: flex; align-items: center; gap: var(--e3); padding: var(--e2); border-radius: var(--rayon); color: inherit; text-decoration: none; touch-action: pan-y; }
 .sortie:hover { background: var(--survol); }
 .sortie:not([data-fige]) { cursor: grab; }
@@ -50,7 +50,7 @@ section:hover > .numero .icone, .numero:focus-visible .icone { opacity: 1; }
 	.numero .icone { order: 1; opacity: 1; margin-inline-start: auto; }
 	.numero .long { display: inline; font-weight: 600; }
 	.numero b { display: none; }
-	[aria-current='date'] > .numero .long { padding: 0 var(--e4); background: var(--accent-fort); color: var(--encre-forte); border-radius: var(--rond); }
+	[aria-current='date'] > .numero .long { padding: 0 var(--e4); background: var(--accent-fort); color: var(--blanc); border-radius: var(--rond); }
 	.grille-jours > section > ul .affiche { display: grid; }
 	.sortie .reseaux { display: block; }
 }

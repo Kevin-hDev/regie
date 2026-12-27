@@ -2,6 +2,7 @@
 import type { FormatHeure } from "./FormatHeure.ts";
 import type { Langue } from "./Langue.ts";
 import type { PremierJour } from "./PremierJour.ts";
+import type { Theme } from "./Theme.ts";
 
 export type Preferences = { 
 /**
@@ -23,7 +24,7 @@ notifier_version: boolean,
 /**
  * Fermer la fenêtre laisse Régie tourner.
  */
-rester_ouverte: boolean, premier_jour: PremierJour, format_heure: FormatHeure, 
+rester_ouverte: boolean, theme: Theme, premier_jour: PremierJour, format_heure: FormatHeure, 
 /**
  * Proposée quand on écoute une vidéo. null : Régie la reconnaît.
  */

@@ -21,6 +21,12 @@
 	--opaque: #2a2a2c;
 	--vide-image: #1b1b1d;
 	--voile: rgba(0, 0, 0, .5);
+	/* Les jours du mois d'avant et du mois d'après. */
+	--ailleurs: .6;
+	/* Posé sur une image, ou sur une couleur : pareil dans les deux thèmes. */
+	--voile-image: rgba(0, 0, 0, .5);
+	--blanc: #fff;
+	--noir: #000;
 
 	/* Couleurs des marques, pour leurs logos seulement */
 	--marque-youtube: #f00;
@@ -156,6 +162,7 @@
 	/* Ombres */
 	--ombre-verre: inset 0 0 0 var(--demi-trait) rgba(255, 255, 255, .14), inset 0 1px 0 rgba(255, 255, 255, .09);
 	--ombre-bouton: inset 0 .5px 0 rgba(255, 255, 255, .12);
+	--ombre-choisie: none;
 	--ombre-flottante: inset 0 0 0 var(--demi-trait) rgba(255, 255, 255, .18), 0 10px 34px rgba(0, 0, 0, .5);
 	--ombre-poignee: 0 1px 3px rgba(0, 0, 0, .45);
 	--flou: blur(24px) saturate(1.6);

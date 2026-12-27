@@ -9,4 +9,4 @@
 .menu button { display: flex; align-items: center; gap: var(--e3); width: 100%; height: var(--commande); padding: 0 var(--e5) 0 var(--e3); border-radius: var(--rayon); }
 .menu button > .icone { opacity: 0; }
 .menu button > .icone[data-visible='true'] { opacity: 1; }
-.menu button:hover, .menu button:focus-visible { background: var(--ligne); color: var(--encre-forte); outline: none; }
+.menu button:hover, .menu button:focus-visible { background: var(--ligne); color: var(--blanc); outline: none; }

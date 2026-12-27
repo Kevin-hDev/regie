@@ -66,6 +66,22 @@ test('général : démarrage, notifications, semaine et heure s’envoient un pa
 	expect(erreurs).toEqual([]);
 });
 
+test('apparence : le thème part au moteur, et se relit dans son bouton', async ({ page }) => {
+	const erreurs = suivreErreurs(page);
+	const demandes = await ouvrir(page, 'apparence');
+	const theme = region(page, 'Thème');
+	await expect(theme.getByRole('button')).toHaveText('Sombre');
+	await choisir(page, theme, 'Thème', 'Sombre');
+	await choisir(page, theme, 'Thème', 'Clair');
+	await expect(theme.getByRole('button')).toHaveText('Clair');
+	await choisir(page, theme, 'Thème', "Comme l'ordinateur");
+	await expect(theme.getByRole('button')).toHaveText("Comme l'ordinateur");
+	expect(demandes.filter(({ type }) => type === 'changer_preference').map((une) => (une as unknown as { preference: unknown }).preference)).toEqual([{ nom: 'theme', valeur: 'clair' }, { nom: 'theme', valeur: 'comme_l_ordinateur' }]);
+	await sansFauteGrave(page);
+	await largeurs(page, 'apparence');
+	expect(erreurs).toEqual([]);
+});
+
 test('notifications à demander, puis bloquées ; sans ordinateur, ni section ni ouverture', async ({ page }) => {
 	const demandes = await ouvrir(page, 'general', { vues: { ...VUES, ordinateur: { au_demarrage: false, notifications: 'a_demander' } } });
 	const notes = region(page, 'Notifications');

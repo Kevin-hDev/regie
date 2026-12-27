@@ -6,6 +6,6 @@
 .nom-reseau:has(+ .nom-reseau) { margin-inline-end: var(--e3); }
 svg.logo[data-de] { color: var(--encre-forte); fill: currentColor; }
 /* Le triangle de YouTube et le f de Facebook sont des trous dans le dessin : du blanc passe derrière, comme sur leurs logos. */
-svg.logo[data-de='youtube'] { color: var(--marque-youtube); background: linear-gradient(var(--encre-forte), var(--encre-forte)) 53% 50% / 34% 34% no-repeat; }
-svg.logo[data-de='facebook'] { color: var(--marque-facebook); background: radial-gradient(circle closest-side, var(--encre-forte) 94%, transparent 96%); }
+svg.logo[data-de='youtube'] { color: var(--marque-youtube); background: linear-gradient(var(--blanc), var(--blanc)) 53% 50% / 34% 34% no-repeat; }
+svg.logo[data-de='facebook'] { color: var(--marque-facebook); background: radial-gradient(circle closest-side, var(--blanc) 94%, transparent 96%); }
 svg.logo[data-de='claude'] { color: var(--marque-claude); }

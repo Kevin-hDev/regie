@@ -252,6 +252,11 @@ impl Regie {
         self.etat().is_ok_and(|etat| etat.reglages.preferences.rester_ouverte)
     }
 
+    /// Sombre aussi une fois Régie fermée.
+    pub fn theme(&self) -> regie_formats::Theme {
+        self.etat().map(|etat| etat.reglages.preferences.theme).unwrap_or_default()
+    }
+
     /// Une seule oreille : la dernière posée.
     pub fn ecouter(&self, oreille: Box<dyn Fn(Evenement) + Send + Sync>) {
         self.annonces.ecouter(oreille);

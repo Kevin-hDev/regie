@@ -6,7 +6,7 @@ use crate::notifications::Notifications;
 use crate::ordinateur::CetOrdinateur;
 use crate::presence::{self, Presence};
 use crate::sommeil::{self, SansFenetre};
-use crate::{veilleur, Depart};
+use crate::{theme, veilleur, Depart};
 use regie_commandes::{Lieux, Nouvelles, Programmes, Regie};
 use regie_formats::{CodeErreur, Erreur, Evenement};
 use std::sync::Arc;
@@ -105,6 +105,7 @@ fn ouvrir(appli: &AppHandle, depart: Depart) -> Result<(), Erreur> {
         ici.state::<Nouvelles>().entendre(&evenement);
         if evenement == Evenement::Preferences {
             presence::suivre(&ici);
+            theme::suivre(&ici);
         }
         annoncer(&ici, evenement);
     }));
@@ -127,6 +128,7 @@ fn ouvrir(appli: &AppHandle, depart: Depart) -> Result<(), Erreur> {
     appli.manage(SansFenetre::new(depart == Depart::Ia));
     appli.manage(Presence::default());
     presence::suivre(appli);
+    theme::suivre(appli);
     veilleur::veiller(appli, regie, notifications).map_err(a_l_etroit)?;
     match depart {
         Depart::Ia => Ok(()),
