@@ -45,6 +45,17 @@ function resteDeFrancais(langue: string): (texte: string) => boolean {
 	return (texte) => { const lu = lisse(texte); return !nomDeDossier(texte) && !traduites.has(lu) && (entieres.has(lu) || morceaux.some((morceau) => lu.includes(morceau))); };
 }
 
+/** Une page qui charge encore ne montre pas tous ses textes : on attend qu'elle ne tourne plus et ne change plus. */
+async function posee(page: Page): Promise<void> {
+	let avant = '';
+	await expect.poll(async () => {
+		const [vu, charge] = await page.evaluate(() => [document.body.innerText, document.querySelector('main .tourne') !== null] as const);
+		const pareil = vu === avant && !charge;
+		avant = vu;
+		return pareil;
+	}, { intervals: [150], timeout: 20_000 }).toBe(true);
+}
+
 async function parcourir(page: Page, adresse: string, videos: string[], attendre: () => Promise<void>, voir: (nom: string, vus: Vu[]) => Promise<void>): Promise<void> {
 	const adresses = [...PAGES.map((nom) => [nom, nom]), ...videos.flatMap((id, rang) => VOLETS.map((volet) => [`video-${rang}-${volet}`, `video/${id}?onglet=${volet}`]))] as [string, string][];
 	// Les mesures finies : leur ligne « travaux en cours » n'est pas la même à chaque passage.
@@ -55,6 +66,7 @@ async function parcourir(page: Page, adresse: string, videos: string[], attendre
 		await page.goto(`${adresse}/#/${ou}`);
 		await expect(page.locator('main')).toBeVisible();
 		await page.waitForLoadState('networkidle');
+		await posee(page);
 		await voir(nom, await regarder(page));
 	}
 }
