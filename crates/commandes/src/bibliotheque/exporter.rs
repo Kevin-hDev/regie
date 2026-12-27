@@ -1,4 +1,5 @@
 //! Le dossier de preuve d'un élément, en un fichier `.zip` à envoyer : un texte, et les preuves sous leur vrai nom.
+use regie_langues::dit;
 use super::dossier::{Dossier, Piece};
 use super::fichiers::{present, preuve};
 use crate::noms::nettoyer;
@@ -40,7 +41,7 @@ pub(crate) fn exporter(regie: &Regie, id: &Id, lieu: &str) -> Result<Exporte, Er
         (dossier, Matiere { racine: atelier.racine.clone(), element, videos, reclamations })
     };
     if !dossier.is_dir() {
-        return Err(refus(CodeErreur::DemandeInvalide, "Choisis un dossier où ranger les preuves."));
+        return Err(refus(CodeErreur::DemandeInvalide, dit!("Choisis un dossier où ranger les preuves.")));
     }
     emporter(&regie.travaux, &dossier, &format!("Preuves - {}.zip", matiere.element.titre), |a_cote, suivi| matiere.ecrire(a_cote, suivi))
 }
@@ -53,7 +54,7 @@ impl Matiere {
             suivi.continuer()?;
             let place = preuve(&self.racine, &self.element.id, connue);
             if present(place.clone(), connue.octets).is_some_and(|p| p.en_ligne) {
-                return Err(refus(CodeErreur::FichierIllisible, "Une de ses preuves est restée en ligne. Télécharge-la sur cet ordinateur, puis recommence."));
+                return Err(refus(CodeErreur::FichierIllisible, dit!("Une de ses preuves est restée en ligne. Télécharge-la sur cet ordinateur, puis recommence.")));
             }
             // Une à la fois : elles font un gigaoctet au plus, et 50 Mo chacune.
             let contenu = place.ok().and_then(|p| lire_borne(&p, PREUVE_OCTETS).ok());
@@ -67,7 +68,7 @@ impl Matiere {
         }
         let le = maintenant();
         let texte = Dossier { element: &self.element, pieces: &pieces, videos: &self.videos, reclamations: &self.reclamations, le: &le }.ecrire();
-        zip.ajouter("Dossier de preuve.txt", &le, format!("{EN_UTF8}{texte}").as_bytes()).map_err(disque)?;
+        zip.ajouter(dit!("Dossier de preuve.txt"), &le, format!("{EN_UTF8}{texte}").as_bytes()).map_err(disque)?;
         zip.finir().and_then(|fichier| remettre_au_disque(&fichier)).map_err(disque)
     }
 }

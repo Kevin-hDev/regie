@@ -1,4 +1,5 @@
 use crate::{ChampElement, Chiffres, ChoixMusique, Cible, CleFewchat, Compte, Consigne, ContenuAutomation, Decoupe, DepartCouverture, EtatRetour, Etape, FormatSousTitres, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Outil, Passage, Piste, Point, Rayon, Reseau, Reste, Role, Sujet, Verdict};
+use regie_langues::LangueAppli;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use ts_rs::TS;
@@ -239,6 +240,11 @@ pub enum Action {
     ClaudeCode {},
     /// Lui donne le skill de Régie et ses outils, ou les lui retire.
     BrancherClaude { branche: bool },
+
+    // La langue des menus et des messages, pas celle des vidéos
+    Langue {},
+    /// « fr », « en », « es », « it », « ru » ou « zh-Hant ». La fenêtre se recharge aussitôt : à la demande de l'utilisateur seulement.
+    ChangerLangue { langue: LangueAppli },
 
     // Les versions de Régie
     Version {},

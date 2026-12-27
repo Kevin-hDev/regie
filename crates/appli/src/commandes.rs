@@ -1,4 +1,5 @@
 //! La liste fermée de ce que les écrans peuvent appeler. Chaque travail part sur un fil à part.
+use regie_langues::dit;
 use crate::connexion;
 use regie_commandes::Regie;
 use regie_formats::{Action, Cible, CleFewchat, CodeErreur, Erreur, Genre, Reponse};
@@ -17,7 +18,7 @@ fn refus(code: CodeErreur, message: &str) -> Erreur {
 }
 
 async fn a_part<T: Send + 'static>(travail: impl FnOnce() -> Result<T, Erreur> + Send + 'static) -> Result<T, Erreur> {
-    let interrompu = || refus(CodeErreur::Interne, "Régie n'a pas pu finir. Ferme l'appli et rouvre-la.");
+    let interrompu = || refus(CodeErreur::Interne, dit!("Régie n'a pas pu finir. Ferme l'appli et rouvre-la."));
     tauri::async_runtime::spawn_blocking(travail).await.unwrap_or_else(|_| Err(interrompu()))
 }
 
@@ -33,7 +34,7 @@ pub(crate) async fn choisir_dossier(appli: AppHandle, fenetre: WebviewWindow, re
     let regie = regie.inner().clone();
     a_part(move || {
         let Some(choix) = appli.dialog().file().set_parent(&fenetre).blocking_pick_folder() else { return Ok(None) };
-        let chemin = choix.into_path().map_err(|_| refus(CodeErreur::HorsLimites, "Cet emplacement ne peut pas être lu. Choisis-en un autre."))?;
+        let chemin = choix.into_path().map_err(|_| refus(CodeErreur::HorsLimites, dit!("Cet emplacement ne peut pas être lu. Choisis-en un autre.")))?;
         Ok(regie.autoriser(&[chemin])?.pop())
     })
     .await
@@ -46,11 +47,11 @@ pub(crate) async fn choisir_fichiers(genre: Genre, appli: AppHandle, fenetre: We
     a_part(move || {
         let (mut fenetre, extensions) = (appli.dialog().file().set_parent(&fenetre), regie_commandes::extensions(genre));
         if !extensions.is_empty() {
-            fenetre = fenetre.add_filter("Fichiers", extensions);
+            fenetre = fenetre.add_filter(dit!("Fichiers"), extensions);
         }
         let choix = fenetre.blocking_pick_files().unwrap_or_default();
         let chemins = choix.into_iter().map(|c| c.into_path()).collect::<Result<Vec<_>, _>>();
-        regie.autoriser(&chemins.map_err(|_| refus(CodeErreur::HorsLimites, "Ces fichiers ne peuvent pas être lus. Choisis-en d'autres."))?)
+        regie.autoriser(&chemins.map_err(|_| refus(CodeErreur::HorsLimites, dit!("Ces fichiers ne peuvent pas être lus. Choisis-en d'autres.")))?)
     })
     .await
 }
@@ -60,7 +61,7 @@ pub(crate) async fn montrer(cible: Cible, regie: Porte<'_>) -> Result<(), Erreur
     let regie = regie.inner().clone();
     a_part(move || {
         let fichier = regie.montrable(&cible)?;
-        tauri_plugin_opener::reveal_item_in_dir(fichier).map_err(|_| refus(CodeErreur::Interne, "Le dossier n'a pas pu être ouvert. Ouvre-le à la main."))
+        tauri_plugin_opener::reveal_item_in_dir(fichier).map_err(|_| refus(CodeErreur::Interne, dit!("Le dossier n'a pas pu être ouvert. Ouvre-le à la main.")))
     })
     .await
 }
@@ -70,7 +71,7 @@ pub(crate) async fn glisser(cibles: Vec<Cible>, fenetre: WebviewWindow, regie: P
     let regie = regie.inner().clone();
     a_part(move || {
         if cibles.is_empty() || cibles.len() > DEPOT_FICHIERS {
-            return Err(refus(CodeErreur::DemandeInvalide, "Glisse moins de fichiers à la fois."));
+            return Err(refus(CodeErreur::DemandeInvalide, dit!("Glisse moins de fichiers à la fois.")));
         }
         let fichiers = cibles.iter().map(|cible| regie.montrable(cible)).collect::<Result<Vec<_>, _>>()?;
         crate::glisser::commencer(&fenetre, fichiers)
@@ -80,7 +81,7 @@ pub(crate) async fn glisser(cibles: Vec<Cible>, fenetre: WebviewWindow, regie: P
 
 /// Seulement `https://` : une autre adresse ouvrirait un fichier ou un programme de l'ordinateur.
 fn lien(adresse: &str) -> Result<Url, Erreur> {
-    let refuse = || refus(CodeErreur::DemandeInvalide, "Ce lien ne peut pas être ouvert. Seules les adresses en https le sont.");
+    let refuse = || refus(CodeErreur::DemandeInvalide, dit!("Ce lien ne peut pas être ouvert. Seules les adresses en https le sont."));
     if adresse.len() > LIEN_CARACTERES || !adresse.starts_with("https://") || adresse.chars().any(|c| c.is_control() || c.is_whitespace()) {
         return Err(refuse());
     }
@@ -91,7 +92,7 @@ fn lien(adresse: &str) -> Result<Url, Erreur> {
 pub(crate) async fn ouvrir_lien(adresse: String) -> Result<(), Erreur> {
     a_part(move || {
         let url = lien(&adresse)?;
-        tauri_plugin_opener::open_url(url.as_str(), None::<&str>).map_err(|_| refus(CodeErreur::Interne, "Le navigateur n'a pas pu être ouvert. Copie l'adresse à la main."))
+        tauri_plugin_opener::open_url(url.as_str(), None::<&str>).map_err(|_| refus(CodeErreur::Interne, dit!("Le navigateur n'a pas pu être ouvert. Copie l'adresse à la main.")))
     })
     .await
 }
@@ -103,7 +104,7 @@ pub(crate) async fn connecter_instagram(adresse: String, fenetre: WebviewWindow,
     let regie = regie.inner().clone();
     let moteur = regie.clone();
     let adresse = a_part(move || moteur.fewchat_repond(&adresse)).await?;
-    let origine = Url::parse(&adresse).map_err(|_| refus(CodeErreur::DemandeInvalide, "Cette adresse ne peut pas être ouverte. Vérifie-la."))?;
+    let origine = Url::parse(&adresse).map_err(|_| refus(CodeErreur::DemandeInvalide, dit!("Cette adresse ne peut pas être ouverte. Vérifie-la.")))?;
     // Renoncé pendant la vérification : la fenêtre ne s'ouvre plus.
     if tour != connexion::tour() {
         return Ok(None);

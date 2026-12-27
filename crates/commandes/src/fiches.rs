@@ -27,8 +27,8 @@ pub(crate) trait Rangee: Clone + PartialEq + Serialize + DeserializeOwned {
     /// Toutes ensemble : au-delà, elles ne se rechargeraient plus toutes.
     const OCTETS_EN_TOUT: u64;
     const NOMBRE: usize;
-    const ILLISIBLE: &'static str;
-    const TROP_LOURDES: &'static str;
+    fn illisible() -> &'static str;
+    fn trop_lourdes() -> &'static str;
 
     fn trop_nombreuses() -> String;
     fn id(&self) -> &Id;
@@ -86,7 +86,7 @@ pub(crate) fn lire<T: Rangee>(atelier: &Path, id: &Id) -> Result<Option<T>, Erre
 pub(crate) fn lire_encore<T: Rangee>(atelier: &Path, id: &Id, reste: &mut u64) -> Result<Option<T>, Erreur> {
     let Some(octets) = lire_morceau(atelier, &chemin_de::<T>(id), T::OCTETS.min(*reste))? else { return Ok(None) };
     *reste -= octets.len() as u64;
-    let illisible = || Erreur::new(CodeErreur::FichierIllisible, T::ILLISIBLE);
+    let illisible = || Erreur::new(CodeErreur::FichierIllisible, T::illisible());
     let mut lue: T = serde_json::from_slice(&octets).map_err(|_| illisible())?;
     lue.verifier().map_err(|_| illisible())?;
     lue.reparer();

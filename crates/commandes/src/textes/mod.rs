@@ -5,6 +5,7 @@ pub(crate) mod versions;
 
 pub(crate) use creation::{creer, nom_permis, nom_reserve, SIGNES_REFUSES};
 
+use regie_langues::dit;
 use crate::atelier::Atelier;
 use crate::auteur::auteur;
 use crate::chemins::{lire_borne, lire_morceau};
@@ -27,7 +28,7 @@ pub(crate) fn est_texte(chemin: &Path) -> bool {
 }
 
 fn trop_gros() -> Erreur {
-    refus(CodeErreur::FichierIllisible, "Ce texte est trop gros pour Régie : 20 Mo au plus. Ouvre-le dans un autre programme.")
+    refus(CodeErreur::FichierIllisible, dit!("Ce texte est trop gros pour Régie : 20 Mo au plus. Ouvre-le dans un autre programme."))
 }
 
 /// Le seul accès aux textes de l'utilisateur, pour les montrer comme pour les remettre dans un état d'avant.
@@ -35,7 +36,7 @@ pub(crate) fn ouvrir(atelier: &Atelier, sources: &Sources, video: &Id, chemin: &
     let fichier = sources.fichier(atelier.video(video)?, chemin)?;
     // Le nom demandé et le fichier réel derrière un lien doivent tous deux être des textes.
     if !est_texte(Path::new(chemin)) || !est_texte(&fichier) {
-        return Err(refus(CodeErreur::DemandeInvalide, "Régie ne lit que les textes en .txt ou .md."));
+        return Err(refus(CodeErreur::DemandeInvalide, dit!("Régie ne lit que les textes en .txt ou .md.")));
     }
     let octets = lire_borne(&fichier, TEXTE_OCTETS as u64).map_err(|panne| match panne.kind() {
         ErrorKind::FileTooLarge => trop_gros(),
@@ -54,7 +55,7 @@ pub(crate) fn lire(atelier: &Atelier, sources: &Sources, video: &Id, chemin: &st
 pub(crate) fn lire_version(atelier: &Atelier, video: &Id, chemin: &str, version: &Id) -> Result<String, Erreur> {
     atelier.video(video)?;
     let octets = lire_morceau(&atelier.racine, &versions::fichier(video, chemin, version), TEXTE_OCTETS as u64)?;
-    let octets = octets.ok_or_else(|| refus(CodeErreur::Introuvable, "Cette ancienne version n'est plus gardée. Choisis-en une autre."))?;
+    let octets = octets.ok_or_else(|| refus(CodeErreur::Introuvable, dit!("Cette ancienne version n'est plus gardée. Choisis-en une autre.")))?;
     Ok(decoder(&octets).contenu)
 }
 
@@ -69,7 +70,7 @@ pub(crate) fn ecrire_texte(atelier: &mut Atelier, sources: &Sources, video: &Id,
         return Err(trop_recent());
     }
     let nouveau = encoder(contenu, lu.codage, lu.fin);
-    let nouveau = nouveau.ok_or_else(|| refus(CodeErreur::FichierIllisible, "Ce fichier a un codage ancien que Régie ne réécrit pas, pour ne pas l'abîmer. Enregistre-le en UTF-8 dans un autre programme."))?;
+    let nouveau = nouveau.ok_or_else(|| refus(CodeErreur::FichierIllisible, dit!("Ce fichier a un codage ancien que Régie ne réécrit pas, pour ne pas l'abîmer. Enregistre-le en UTF-8 dans un autre programme.")))?;
     if nouveau.len() > TEXTE_OCTETS {
         return Err(trop_gros());
     }
@@ -149,6 +150,6 @@ fn noter(atelier: &mut Atelier, video: &Id, chemin: &str, ancien: &[u8], apres: 
     let version = versions::garder(atelier, video, chemin, ancien)?;
     versions::borner(atelier, video, chemin, None)?;
     let defaire = Defaire::Texte { video: video.clone(), chemin: chemin.into(), version, apres: apres.into(), avant: vec![actuelle] };
-    historique::inscrire(atelier, Entree::nouvelle("Texte modifié", Some(video.clone()), vec![defaire]), Vec::new())?;
+    historique::inscrire(atelier, Entree::nouvelle(dit!("Texte modifié"), Some(video.clone()), vec![defaire]), Vec::new())?;
     Ok(None)
 }

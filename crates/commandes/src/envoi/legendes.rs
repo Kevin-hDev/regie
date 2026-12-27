@@ -1,4 +1,5 @@
 //! Les légendes qui partent avec une vidéo : un bloc par texte différent, titré par les réseaux qui s'en servent.
+use regie_langues::dit;
 use crate::controle::{commune, Commune};
 use crate::erreurs::refus;
 use crate::legendes::nom;
@@ -16,7 +17,7 @@ pub(super) fn de(regie: &Regie, video: &Id) -> Result<Vec<Legende>, Erreur> {
         Commune::Absente => None,
         Commune::Texte(texte) => Some(texte),
         // Partie sans elle, la vidéo serait publiée sans légende avant que quelqu'un s'en aperçoive.
-        Commune::Illisible => return Err(refus(CodeErreur::FichierIllisible, "La légende de cette vidéo ne se lit pas. Si elle est restée en ligne, télécharge-la sur cet ordinateur, puis recommence.")),
+        Commune::Illisible => return Err(refus(CodeErreur::FichierIllisible, dit!("La légende de cette vidéo ne se lit pas. Si elle est restée en ligne, télécharge-la sur cet ordinateur, puis recommence."))),
     };
     // La commune n'a pas de réseau à elle.
     let mut blocs: Vec<(Vec<&str>, String)> = commune.into_iter().map(|texte| (Vec::new(), texte)).collect();
@@ -32,8 +33,8 @@ pub(super) fn de(regie: &Regie, video: &Id) -> Result<Vec<Legende>, Erreur> {
 
 fn titre(reseaux: &[&str]) -> String {
     match reseaux {
-        [] => "Légende commune".into(),
-        [seul] => format!("Légende {seul}"),
-        [debut @ .., dernier] => format!("Légende {} et {dernier}", debut.join(", ")),
+        [] => dit!("Légende commune").into(),
+        [seul] => dit!("Légende {seul}"),
+        [debut @ .., dernier] => dit!("Légende {} et {dernier}", debut.join(", ")),
     }
 }

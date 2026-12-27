@@ -1,4 +1,5 @@
 //! Le fichier `metricool.json` : la dernière lecture et les réponses de l'utilisateur. Tant qu'il est là, Metricool est connecté.
+use regie_langues::dit;
 use crate::chemins::lire_borne;
 use crate::ecriture::{ecrire, effacer};
 use crate::erreurs::{disque, refus};
@@ -34,7 +35,7 @@ pub(super) fn lire(regie: &Regie) -> Result<Option<CopieMetricool>, Erreur> {
 pub(super) fn garder(regie: &Regie, copie: &CopieMetricool) -> Result<(), Erreur> {
     let octets = serde_json::to_vec(copie).map_err(|e| disque(e.into()))?;
     if octets.len() as u64 > METRICOOL_OCTETS {
-        return Err(refus(CodeErreur::Plein, "Tes publications contiennent trop de texte en tout pour Régie."));
+        return Err(refus(CodeErreur::Plein, dit!("Tes publications contiennent trop de texte en tout pour Régie.")));
     }
     ecrire(&chemin(regie), &octets).map_err(disque)
 }

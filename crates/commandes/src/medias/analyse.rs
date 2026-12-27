@@ -1,6 +1,6 @@
 //! Ce que FFmpeg voit et entend dans une vidéo, en une seule lecture : son volume, sa crête, ses passages figés. Gardé dans le cache.
 use super::figes::{self, Figes};
-use super::lecture::{verifier, ILLISIBLE};
+use super::lecture::{verifier, illisible};
 use super::{mesurer::mesurer, patience, Medias};
 use crate::cache::cle;
 use crate::chemins::lire_borne;
@@ -73,7 +73,7 @@ impl Medias {
 
     /// `trace` : celle du fichier quand la mesure a été demandée. Il doit être resté le même jusqu'au bout.
     pub(crate) fn analyser(&self, chemin: &Path, trace: Trace, suivi: &Suivi<'_>) -> Result<Arc<Analyse>, Erreur> {
-        let (mesures, son, figes) = self.regarder_et_ecouter(chemin, suivi).map_err(|e| e.dire(ILLISIBLE))?;
+        let (mesures, son, figes) = self.regarder_et_ecouter(chemin, suivi).map_err(|e| e.dire(illisible()))?;
         let analyse = Analyse { mesures, repere: repere(chemin).map_err(disque)?, son, figes };
         verifier(chemin, trace)?;
         // La mesure est là : un cache qu'on ne peut pas écrire n'empêche pas de s'en servir.

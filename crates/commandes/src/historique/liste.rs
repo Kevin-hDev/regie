@@ -1,4 +1,5 @@
 //! Lire les actions passées et les montrer, sans qu'une entrée forgée fasse lire l'atelier sans fin.
+use regie_langues::dit;
 use super::dossiers::{gardees, lieux, Lieu};
 use super::verifier::{annulable, Relu};
 use super::{Entree, VERSION_ENTREE};
@@ -51,7 +52,7 @@ pub(super) fn en_une_ligne(lot: &Lot, actions: &[ActionPassee]) -> Option<Action
     let premiere = actions.first()?;
     let reste = |annulee: bool| actions.iter().any(|a| a.annulable && a.annulee == annulee);
     let annulee = !reste(false) && actions.iter().any(|a| a.annulee);
-    let quoi = if actions.len() == 1 { lot.nom.clone() } else { format!("{} ({} actions)", lot.nom, actions.len()) };
+    let quoi = if actions.len() == 1 { lot.nom.clone() } else { dit!("{} ({} actions)", lot.nom, actions.len()) };
     let video = premiere.video.clone().filter(|video| actions.iter().all(|a| a.video.as_ref() == Some(video)));
     Some(ActionPassee { id: lot.id.clone(), quoi, video, annulable: reste(annulee), annulee, ..premiere.clone() })
 }

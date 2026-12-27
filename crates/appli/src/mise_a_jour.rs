@@ -1,4 +1,5 @@
 //! La mise à jour, côté appli : Régie remplacée, elle se ferme comme d'habitude, puis se rouvre.
+use regie_langues::dit;
 use crate::demarrage::congedier;
 use crate::remplacer;
 use crate::sommeil::SansFenetre;
@@ -40,7 +41,7 @@ pub(crate) fn installateur(appli: &AppHandle) -> Option<Installateur> {
         let rouvrir = !appli.state::<SansFenetre>().encore();
         let suite = remplacer::installer(fichier, numero, rouvrir).map_err(|cause| {
             eprintln!("mise à jour non installée : {cause}");
-            Erreur::new(CodeErreur::Disque, "La mise à jour n'a pas pu s'installer, et Régie n'a pas changé. Prends-la sur sa page, dans les réglages, à la ligne À propos.")
+            Erreur::new(CodeErreur::Disque, dit!("La mise à jour n'a pas pu s'installer, et Régie n'a pas changé. Prends-la sur sa page, dans les réglages, à la ligne À propos."))
         })?;
         appli.state::<Suite>().prevoir(suite);
         congedier(&appli);

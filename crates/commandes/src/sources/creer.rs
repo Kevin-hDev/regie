@@ -1,5 +1,6 @@
 //! Une vidéo qui n'a encore aucune image : son dossier, son script, puis sa fiche. Coupé avant la fiche, il ne reste qu'un dossier
 //! dont Régie ne sait rien.
+use regie_langues::dit;
 use super::ajouter::trop_de_videos;
 use super::dossier_video::DossierVideo;
 use super::endroit;
@@ -40,7 +41,7 @@ pub(crate) fn creer(etat: &mut Etat, donnees: &Path, projet: Projet) -> Result<V
     let Projet { titre, liste, idee, accroche, source, lieu, places } = projet;
     let atelier = etat.atelier(donnees)?;
     let premiere = atelier.fiche.listes.iter().find(|l| l.id == liste).and_then(|l| l.etapes.first());
-    let etape = premiere.map(|e| Etape::EnCours { liste, etape: e.id.clone() }).ok_or_else(|| refus(CodeErreur::Introuvable, "Cette liste d'étapes n'existe plus."))?;
+    let etape = premiere.map(|e| Etape::EnCours { liste, etape: e.id.clone() }).ok_or_else(|| refus(CodeErreur::Introuvable, dit!("Cette liste d'étapes n'existe plus.")))?;
     idee.as_ref().map(|id| idees::exiger(atelier, id, GenreIdee::Idee)).transpose()?;
     let ouverture = accroche.as_ref().map(|id| idees::exiger(atelier, id, GenreIdee::Accroche)).transpose()?.map_or_else(String::new, |a| a.note.phrase.clone());
     if atelier.fiches.par_id.len() >= VIDEOS_MAX {
@@ -69,7 +70,7 @@ pub(crate) fn creer(etat: &mut Etat, donnees: &Path, projet: Projet) -> Result<V
         let pieces = BTreeMap::from([(Role::Script, Piece { chemin, repere, choisi: true })]);
         let fiche = Fiche { etape, idee, accroche, pieces, ..nouvelle(&source.id, &unite, &mut Reperes::new(racine)) };
         let video = fiche.id.clone();
-        let action = inscrire(atelier, Entree::nouvelle("Vidéo créée", None, Vec::new()), vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))])?;
+        let action = inscrire(atelier, Entree::nouvelle(dit!("Vidéo créée"), None, Vec::new()), vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))])?;
         // Une fiche de plus est toujours une action.
         action.map(|action| VideoCreee { video, action }).ok_or_else(|| disque(ErrorKind::Other.into()))
     });
@@ -87,7 +88,7 @@ fn ou(etat: &mut Etat, donnees: &Path, voulue: Option<Id>) -> Result<(Source, Pa
     let trouvee = match voulue {
         Some(id) => {
             let source = etat.atelier(donnees)?.fiche.sources.iter().find(|s| s.id == id).cloned();
-            let source = source.ok_or_else(|| refus(CodeErreur::Introuvable, "Ce dossier de vidéos n'est plus dans la liste."))?;
+            let source = source.ok_or_else(|| refus(CodeErreur::Introuvable, dit!("Ce dossier de vidéos n'est plus dans la liste.")))?;
             let racine = etat.sources().racine(&id)?;
             (source, racine)
         }
@@ -102,7 +103,7 @@ fn ou(etat: &mut Etat, donnees: &Path, voulue: Option<Id>) -> Result<(Source, Pa
 
 pub(super) fn par_dossier(source: &Source) -> Result<(), Erreur> {
     if source.decoupe != Decoupe::Dossier {
-        return Err(refus(CodeErreur::DemandeInvalide, "Choisis un dossier où chaque sous-dossier est une vidéo."));
+        return Err(refus(CodeErreur::DemandeInvalide, dit!("Choisis un dossier où chaque sous-dossier est une vidéo.")));
     }
     Ok(())
 }

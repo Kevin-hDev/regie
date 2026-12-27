@@ -1,4 +1,5 @@
 //! Quel fichier se contrôle : celui qui partira.
+use regie_langues::dit;
 use super::Examen;
 use crate::chemins::resoudre_dans;
 use crate::erreurs::{fichier_introuvable, refus};
@@ -34,9 +35,9 @@ pub(crate) fn ouvrir(racine: Option<&Path>, relatif: Option<&str>) -> Result<(Pa
 /// Pour une action qui a besoin de lui tout de suite.
 pub(crate) fn absent(etat: EtatFichier) -> Erreur {
     match etat {
-        EtatFichier::Aucun => refus(CodeErreur::Introuvable, "Cette vidéo n'a pas encore de fichier. Ajoute-le, puis recommence."),
-        EtatFichier::SourceAbsente => refus(CodeErreur::SourceAbsente, "Le dossier de cette vidéo n'est pas là. Branche le disque, ou désigne à nouveau le dossier."),
-        EtatFichier::DansLeNuage => refus(CodeErreur::FichierIllisible, "Ce fichier est resté en ligne. Télécharge-le sur cet ordinateur, puis recommence."),
+        EtatFichier::Aucun => refus(CodeErreur::Introuvable, dit!("Cette vidéo n'a pas encore de fichier. Ajoute-le, puis recommence.")),
+        EtatFichier::SourceAbsente => refus(CodeErreur::SourceAbsente, dit!("Le dossier de cette vidéo n'est pas là. Branche le disque, ou désigne à nouveau le dossier.")),
+        EtatFichier::DansLeNuage => refus(CodeErreur::FichierIllisible, dit!("Ce fichier est resté en ligne. Télécharge-le sur cet ordinateur, puis recommence.")),
         EtatFichier::Present | EtatFichier::Introuvable | EtatFichier::EnEcriture => fichier_introuvable(),
     }
 }

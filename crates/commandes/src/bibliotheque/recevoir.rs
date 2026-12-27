@@ -1,4 +1,5 @@
 //! Recevoir un fichier dans la bibliothèque, hors du verrou : reconnu s'il y était, copié à côté sinon.
+use regie_langues::dit;
 use super::chantier::Chantier;
 use super::examiner::{verifier_le_contenu, Refus};
 use super::fichiers::{dans, fichier, identifiant, present, Pris};
@@ -71,7 +72,7 @@ impl<'r> Reception<'r> {
         let octets = depart.trace.octets;
         // De la taille d'un fichier qu'on a : le lire suffit peut-être, sans remplir le disque pour rien.
         if self.taille_connue(octets) {
-            let empreinte = empreinte(&depart.chemin, self.suivi.arret).map_err(|e| e.dire("Ce fichier ne se lit pas."))?;
+            let empreinte = empreinte(&depart.chemin, self.suivi.arret).map_err(|e| e.dire(dit!("Ce fichier ne se lit pas.")))?;
             if let Some((id, true)) = self.reconnaitre(&empreinte)? {
                 self.avancer(octets)?;
                 return Ok((id, Recu::DejaLa));
@@ -144,7 +145,7 @@ impl<'r> Reception<'r> {
     /// Le nom ne dit rien du contenu : un fichier du rayon n'est repris que si c'est vraiment lui.
     fn reste(&self, attendue: &str, octets: u64) -> Result<Option<String>, Refus> {
         for (nom, _) in self.restes.iter().filter(|(_, taille)| *taille == octets) {
-            let lue = empreinte(&dans(lieu(self.racine), &self.dossier, nom)?, self.suivi.arret).map_err(|e| e.dire("Ce fichier ne se lit pas."))?;
+            let lue = empreinte(&dans(lieu(self.racine), &self.dossier, nom)?, self.suivi.arret).map_err(|e| e.dire(dit!("Ce fichier ne se lit pas.")))?;
             if lue == attendue {
                 return Ok(Some(nom.clone()));
             }

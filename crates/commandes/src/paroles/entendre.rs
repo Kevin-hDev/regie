@@ -1,4 +1,5 @@
 //! D'une vidéo à ses phrases : FFmpeg en tire le son, whisper l'écoute. Les deux fichiers de passage ne restent jamais.
+use regie_langues::dit;
 use super::lire::{lire, Entendu};
 use super::son::{extraire, OCTETS_PAR_S};
 use crate::chemins::lire_borne;
@@ -18,7 +19,9 @@ const SON: &str = "ecoute.wav";
 const RESULTAT: &str = "ecoute";
 /// Trois cents octets par bout de mot : douze heures de paroles en font cinquante millions.
 const RESULTAT_OCTETS: u64 = 128 * 1024 * 1024;
-const RATEE: &str = "L'écoute n'a pas abouti. Recommence. Si elle échoue encore, efface le modèle dans Réglages, puis télécharge-le à nouveau.";
+fn ratee() -> &'static str {
+    dit!("L'écoute n'a pas abouti. Recommence. Si elle échoue encore, efface le modèle dans Réglages, puis télécharge-le à nouveau.")
+}
 
 /// Trente fois la durée de la vidéo : un ordinateur sans carte graphique écoute plus lentement qu'on ne parle.
 fn duree_max(duree_s: f64) -> Duration {
@@ -49,11 +52,11 @@ impl Drop for Passage {
 
 pub(super) fn entendre(medias: &Medias, modele: &Modele, video: &Path, duree_s: f64, langue: Option<Langue>, suivi: &Suivi<'_>) -> Result<Entendu, Erreur> {
     let place = modele.pret()?;
-    let (Some(dossier), Some(nom)) = (place.parent(), place.file_name()) else { return Err(refus(CodeErreur::Interne, RATEE)) };
+    let (Some(dossier), Some(nom)) = (place.parent(), place.file_name()) else { return Err(refus(CodeErreur::Interne, ratee())) };
     // D'abord : ce qu'une écoute coupée a laissé s'efface là, et rend sa place.
     let passage = Passage::ouvrir(dossier)?;
     place::verifier(&[(dossier, (duree_s * OCTETS_PAR_S) as u64)])?;
-    let silences = extraire(&medias.programmes, video, duree_s, &passage.son, suivi.arret).map_err(|e| e.dire("Le son de cette vidéo ne se lit pas : il est abîmé, ou pas fini d'écrire. Vérifie-la dans un autre lecteur."))?;
+    let silences = extraire(&medias.programmes, video, duree_s, &passage.son, suivi.arret).map_err(|e| e.dire(dit!("Le son de cette vidéo ne se lit pas : il est abîmé, ou pas fini d'écrire. Vérifie-la dans un autre lecteur.")))?;
     let mut commande = medias.programmes.whisper()?;
     // Des noms seuls, depuis leur dossier : sous Windows, un accent dans le nom du compte se perdrait en route.
     commande.current_dir(dossier).arg("-m").arg(nom).args(["-l", langue.map_or("auto", Langue::code), "-f", SON, "-ojf", "-of", RESULTAT, "-np", "-pp"]);
@@ -66,12 +69,12 @@ pub(super) fn entendre(medias: &Medias, modele: &Modele, video: &Path, duree_s: 
     ecoutee.map_err(|echec| match echec {
         Echec::Arrete => arrete(),
         Echec::Absent => whisper_absent(),
-        Echec::TropLong => refus(CodeErreur::Interne, "Cet ordinateur met trop de temps à écouter cette vidéo. Ferme les autres programmes, puis recommence, ou essaie une vidéo plus courte."),
+        Echec::TropLong => refus(CodeErreur::Interne, dit!("Cet ordinateur met trop de temps à écouter cette vidéo. Ferme les autres programmes, puis recommence, ou essaie une vidéo plus courte.")),
         Echec::Disque(panne) => disque(panne),
-        Echec::Refuse => refus(CodeErreur::FichierIllisible, RATEE),
+        Echec::Refuse => refus(CodeErreur::FichierIllisible, ratee()),
     })?;
-    let octets = lire_borne(&passage.resultat, RESULTAT_OCTETS).map_err(|_| refus(CodeErreur::FichierIllisible, RATEE))?;
-    lire(&octets, &silences, duree_s).ok_or_else(|| refus(CodeErreur::FichierIllisible, RATEE))
+    let octets = lire_borne(&passage.resultat, RESULTAT_OCTETS).map_err(|_| refus(CodeErreur::FichierIllisible, ratee()))?;
+    lire(&octets, &silences, duree_s).ok_or_else(|| refus(CodeErreur::FichierIllisible, ratee()))
 }
 
 /// La dernière ligne `progress =  15%`.

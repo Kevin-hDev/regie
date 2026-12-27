@@ -1,4 +1,5 @@
 //! Ouvrir la page : tout est choisi et vérifié avant, le port est ouvert avant de répondre, et l'envoi d'avant est fermé.
+use regie_langues::dit;
 use super::{legendes, AdresseLocale, EnCours, Tenue};
 use crate::cibles;
 use crate::erreurs::refus;
@@ -18,12 +19,14 @@ use std::time::{Duration, Instant};
 
 /// Entre deux regards sur l'adresse de l'ordinateur.
 const REGARD: Duration = Duration::from_secs(1);
-const SANS_RESEAU: &str = "Cet ordinateur n'est sur aucun réseau. Connecte-le au même Wi-Fi que ton téléphone, puis recommence.";
+fn sans_reseau() -> &'static str {
+    dit!("Cet ordinateur n'est sur aucun réseau. Connecte-le au même Wi-Fi que ton téléphone, puis recommence.")
+}
 
 pub(crate) fn ouvrir(regie: &Regie, choisis: &[Cible], legende_de: Option<Id>) -> Result<EnvoiVu, Erreur> {
     let fichiers = choisis.iter().map(|cible| fichier(regie, cible)).collect::<Result<Vec<_>, _>>()?;
     let legendes = legende_de.as_ref().map_or(Ok(Vec::new()), |video| legendes::de(regie, video))?;
-    let reseau = regie.reseau.clone().ok_or_else(|| refus(CodeErreur::Introuvable, SANS_RESEAU))?;
+    let reseau = regie.reseau.clone().ok_or_else(|| refus(CodeErreur::Introuvable, sans_reseau()))?;
     let ecoute = ecouter(&reseau)?;
     let jeton = hasard();
     let adresse = adresse(&ecoute, &jeton).map_err(sans_page)?;
@@ -83,11 +86,11 @@ fn fichier(regie: &Regie, cible: &Cible) -> Result<Fichier, Erreur> {
 
 /// Seulement sur l'adresse privée de cet ordinateur : jamais sur une adresse qu'on joindrait depuis Internet, ni sur toutes à la fois.
 fn ecouter(reseau: &AdresseLocale) -> Result<TcpListener, Erreur> {
-    let locale = reseau().filter(|ip| ip.is_private() || ip.is_loopback()).ok_or_else(|| refus(CodeErreur::Introuvable, SANS_RESEAU))?;
+    let locale = reseau().filter(|ip| ip.is_private() || ip.is_loopback()).ok_or_else(|| refus(CodeErreur::Introuvable, sans_reseau()))?;
     TcpListener::bind((locale, 0)).map_err(sans_page)
 }
 
 fn sans_page(panne: io::Error) -> Erreur {
     eprintln!("page du téléphone non ouverte : {:?}", panne.kind());
-    refus(CodeErreur::Interne, "L'ordinateur n'a pas laissé Régie ouvrir la page du téléphone. Vérifie que le Wi-Fi est bien connecté, puis recommence.")
+    refus(CodeErreur::Interne, dit!("L'ordinateur n'a pas laissé Régie ouvrir la page du téléphone. Vérifie que le Wi-Fi est bien connecté, puis recommence."))
 }

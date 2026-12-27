@@ -1,4 +1,5 @@
 //! Qui joue quoi et jusqu'où : les parties entendues, réunies par façon de lire leur morceau, avec leur fin.
+use regie_langues::dit;
 use super::mixage::{fin_de, Bornee, BORD_S};
 use super::son::Source;
 use super::{echantillon, Avancee, Demande, Morceau, F};
@@ -67,7 +68,7 @@ pub(super) fn faire<'p>(programmes: &'p Programmes, demande: &Demande<'p>, video
             let Partie { debut_s, duree_s, ref volume, fondu_debut_s, fondu_fin_s, .. } = *placee.partie;
             let reste_s = longueur_s - placee.depart_s();
             if reste_s <= 0.0 {
-                return Err(refus(CodeErreur::DemandeInvalide, &format!("« {} » : le départ choisi est après la fin du morceau.", groupe.morceau.titre)));
+                return Err(refus(CodeErreur::DemandeInvalide, &dit!("« {} » : le départ choisi est après la fin du morceau.", groupe.morceau.titre)));
             }
             pistes[placee.piste][placee.rang] = Some(Bornee { debut_s, fin_s: fin_de(debut_s, duree_s, reste_s, video_s), volume, fondu_debut_s, fondu_fin_s });
         }
@@ -77,7 +78,7 @@ pub(super) fn faire<'p>(programmes: &'p Programmes, demande: &Demande<'p>, video
 
 fn ouvrir<'p>(programmes: &'p Programmes, demande: &Demande<'p>, placee: Placee<'p>, etape: Avancee<'_>) -> Result<Groupe<'p>, Erreur> {
     let Some(morceau) = demande.morceaux.get(&placee.partie.morceau) else {
-        return Err(refus(CodeErreur::Introuvable, "Un morceau de cette musique n'est plus dans la bibliothèque. Remplace-le, puis recommence."));
+        return Err(refus(CodeErreur::Introuvable, dit!("Un morceau de cette musique n'est plus dans la bibliothèque. Remplace-le, puis recommence.")));
     };
     morceau.verifier()?;
     let vitesse = placee.partie.vitesse;

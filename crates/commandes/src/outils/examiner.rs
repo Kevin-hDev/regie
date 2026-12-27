@@ -1,6 +1,6 @@
 //! Ce qu'on peut dire d'un fichier avant de lui appliquer un outil.
 use super::alleger::{annonce, FORT, LEGER, MOYEN};
-use super::conduire::ILLISIBLE;
+use super::conduire::illisible;
 use super::faire::Source;
 use super::{genre_reel, pas_un_media, taille};
 use crate::cibles::{self, Choisi};
@@ -21,9 +21,9 @@ pub(crate) fn examiner(regie: &Regie, cible: &Cible) -> Result<FichierExamine, E
 fn regarder(regie: &Regie, choisi: &Choisi, suivi: &Suivi<'_>) -> Result<FichierExamine, Erreur> {
     let medias = &regie.medias;
     let programmes = &medias.programmes;
-    let mesures = if choisi.genre == Genre::Image { None } else { Some(mesurer(programmes, &choisi.chemin, suivi.arret).map_err(|e| e.dire(ILLISIBLE))?) };
+    let mesures = if choisi.genre == Genre::Image { None } else { Some(mesurer(programmes, &choisi.chemin, suivi.arret).map_err(|e| e.dire(illisible()))?) };
     let a_une_image = mesures.as_ref().is_none_or(|m| m.codec_video.is_some());
-    let vue = a_une_image.then(|| taille_vue(programmes, &choisi.chemin, suivi.arret)).transpose().map_err(|e| e.dire(ILLISIBLE))?;
+    let vue = a_une_image.then(|| taille_vue(programmes, &choisi.chemin, suivi.arret)).transpose().map_err(|e| e.dire(illisible()))?;
     let duree_s = mesures.as_ref().map(|m| m.duree_s);
     let genre = mesures.as_ref().map_or(choisi.genre, |m| genre_reel(choisi.genre, m));
     let affiche = vue.and_then(|_| {

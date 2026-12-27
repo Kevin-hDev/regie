@@ -19,14 +19,19 @@ use crate::reperes::empreinte;
 use crate::verrou::{self, Verrou};
 use crate::{Regie, FERMETURE_MAX};
 use ecoute::Ecoute;
+use regie_langues::dit;
 use regie_formats::{AdressePorte, Branchement, Erreur, Evenement, PorteIaVue, ReglagesOrdinateur, VERSION_PORTE_IA};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 use std::time::{Duration, Instant};
 
 const NOM: &str = "porte.json";
-const SANS_PROGRAMME: &str = "Régie ne retrouve pas son propre programme. Relance-la, puis rouvre la porte.";
-const IMPOSSIBLE: &str = "Régie n'a pas pu ouvrir sa porte sur cet ordinateur. Relance-la, puis recommence.";
+fn sans_programme() -> &'static str {
+    dit!("Régie ne retrouve pas son propre programme. Relance-la, puis rouvre la porte.")
+}
+fn impossible() -> &'static str {
+    dit!("Régie n'a pas pu ouvrir sa porte sur cet ordinateur. Relance-la, puis recommence.")
+}
 
 struct Ouverte {
     ecoute: Ecoute,
@@ -131,13 +136,13 @@ fn aligner(regie: &Regie) {
 /// Un jeton neuf à chaque fois : celui d'une porte fermée n'ouvre plus rien.
 fn installer(regie: &Regie) -> Result<Ouverte, String> {
     let _seule = verrou::prendre(&regie.lieux.donnees).map_err(|refus| refus.message)?;
-    let (programme, faible) = regie.porte_ia.programme.as_ref().zip(regie.porte_ia.regie.get()).ok_or(SANS_PROGRAMME)?;
+    let (programme, faible) = regie.porte_ia.programme.as_ref().zip(regie.porte_ia.regie.get()).ok_or(sans_programme())?;
     let chemin = regie.lieux.donnees.join(NOM);
     let (branchement, reglage) = branchement::pour(programme, &chemin, &claude::dossier(&regie.lieux.donnees))?;
     claude::ecrire_le_plugin(regie, &reglage).map_err(|panne| disque(panne).message)?;
     let jeton = hasard();
     let (faible, attendue) = (faible.clone(), empreinte(jeton.as_bytes()));
-    let ecoute = Ecoute::ouvrir(move |ligne| demandes::repondre(&*faible.upgrade()?, &attendue, ligne)).map_err(|_| IMPOSSIBLE)?;
+    let ecoute = Ecoute::ouvrir(move |ligne| demandes::repondre(&*faible.upgrade()?, &attendue, ligne)).map_err(|_| impossible())?;
     let adresse = AdressePorte { version: VERSION_PORTE_IA, port: ecoute.port(), jeton };
     if let Err(panne) = serde_json::to_vec(&adresse).map_err(Into::into).and_then(|octets| ecrire_secret(&chemin, &octets)) {
         ecoute.fermer(Instant::now() + FERMETURE_MAX);

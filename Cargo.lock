@@ -2834,6 +2834,7 @@ dependencies = [
  "regie-commandes",
  "regie-formats",
  "regie-ia",
+ "regie-langues",
  "regie-medias",
  "rustix",
  "serde_json",
@@ -2874,6 +2875,7 @@ dependencies = [
  "form_urlencoded",
  "minisign-verify",
  "regie-formats",
+ "regie-langues",
  "regie-telephone",
  "rustix",
  "serde",
@@ -2888,9 +2890,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "regie-dit"
+version = "1.0.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "regie-formats"
 version = "1.0.0"
 dependencies = [
+ "regie-langues",
  "serde",
  "serde_json",
  "ts-rs",
@@ -2903,6 +2913,15 @@ dependencies = [
  "regie-formats",
  "serde_json",
  "tempfile",
+]
+
+[[package]]
+name = "regie-langues"
+version = "1.0.0"
+dependencies = [
+ "regie-dit",
+ "serde",
+ "ts-rs",
 ]
 
 [[package]]
@@ -2921,6 +2940,7 @@ dependencies = [
  "hyper",
  "hyper-util",
  "percent-encoding",
+ "regie-langues",
  "regie-medias",
  "sha2",
  "tempfile",

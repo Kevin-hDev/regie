@@ -1,4 +1,5 @@
 //! Glisser de vrais fichiers hors de la fenêtre, avec le mécanisme de Windows.
+use regie_langues::dit;
 use regie_formats::{CodeErreur, Erreur};
 use std::path::PathBuf;
 use std::ptr::null_mut;
@@ -16,7 +17,7 @@ use windows::Win32::UI::Shell::{BHID_DataObject, ILFree, SHCreateShellItemArrayF
 static EN_COURS: AtomicBool = AtomicBool::new(false);
 
 fn refus() -> Erreur {
-    Erreur::new(CodeErreur::Interne, "Le glisser n'a pas démarré. Montre le fichier dans son dossier, puis glisse-le de là.")
+    Erreur::new(CodeErreur::Interne, dit!("Le glisser n'a pas démarré. Montre le fichier dans son dossier, puis glisse-le de là."))
 }
 
 pub(crate) fn commencer(fenetre: &WebviewWindow, fichiers: Vec<PathBuf>) -> Result<(), Erreur> {
@@ -27,7 +28,7 @@ pub(crate) fn commencer(fenetre: &WebviewWindow, fichiers: Vec<PathBuf>) -> Resu
             // Celui qui attendait a pu renoncer : l'envoi perdu est sans conséquence.
             let repondre = |reponse| drop(envoi.send(reponse));
             if EN_COURS.swap(true, Ordering::SeqCst) {
-                return repondre(Err(Erreur::new(CodeErreur::Occupe, "Un glisser est déjà en cours. Termine-le, puis recommence.")));
+                return repondre(Err(Erreur::new(CodeErreur::Occupe, dit!("Un glisser est déjà en cours. Termine-le, puis recommence."))));
             }
             match (cible.hwnd(), rassembler(&fichiers)) {
                 (Ok(fenetre), Ok(donnees)) => {

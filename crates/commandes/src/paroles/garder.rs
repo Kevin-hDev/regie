@@ -1,4 +1,5 @@
 //! `paroles/<vidéo>.json` : ce qu'on en lit, et ce qu'on a le droit d'y mettre. Il s'écrit par `historique`, comme une fiche.
+use regie_langues::dit;
 use super::instants::ranger;
 use crate::chemins::lire_morceau;
 use crate::erreurs::{disque, refus, trop_recent};
@@ -23,7 +24,7 @@ pub(crate) fn chemin(video: &Id) -> String {
 }
 
 pub(crate) fn phrase_changee() -> Erreur {
-    refus(CodeErreur::ChangeAilleurs, "Cette phrase a changé entre-temps. Relis-la, puis recommence.")
+    refus(CodeErreur::ChangeAilleurs, dit!("Cette phrase a changé entre-temps. Relis-la, puis recommence."))
 }
 
 #[derive(Deserialize)]
@@ -37,7 +38,7 @@ pub(crate) fn lire(atelier: &Path, video: &Id) -> Result<Option<Paroles>, Erreur
     let lues = serde_json::from_slice::<Paroles>(&octets).ok().filter(|p| p.video == *video && p.verifier().is_ok());
     let Some(paroles) = lues else {
         let recente = serde_json::from_slice::<Numero>(&octets).is_ok_and(|n| n.version > VERSION_PAROLES);
-        return Err(if recente { trop_recent() } else { refus(CodeErreur::FichierIllisible, "Les paroles de cette vidéo sont illisibles. Récupère une copie de sauvegarde du dossier de Régie, puis recommence.") });
+        return Err(if recente { trop_recent() } else { refus(CodeErreur::FichierIllisible, dit!("Les paroles de cette vidéo sont illisibles. Récupère une copie de sauvegarde du dossier de Régie, puis recommence.")) });
     };
     // Le fichier a pu être retouché à la main.
     Ok(Some(en_ordre(paroles)))
@@ -61,7 +62,7 @@ pub(crate) fn en_texte(paroles: &Paroles) -> Result<String, Erreur> {
     paroles.verifier()?;
     let texte = serde_json::to_string(paroles).map_err(|e| disque(e.into()))?;
     if texte.len() as u64 > PAROLES_OCTETS {
-        return Err(refus(CodeErreur::Plein, "Il y a trop de paroles dans cette vidéo pour les garder."));
+        return Err(refus(CodeErreur::Plein, dit!("Il y a trop de paroles dans cette vidéo pour les garder.")));
     }
     Ok(texte)
 }

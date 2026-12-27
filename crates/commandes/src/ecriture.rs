@@ -1,5 +1,6 @@
 //! La seule façon d'écrire : à côté, `sync_all`, renommage. À tout instant le fichier est entier.
 #[cfg(unix)]
+use regie_langues::dit;
 use crate::erreurs::{pas_sur_ce_disque, remettre};
 use crate::identite;
 use crate::reconnaitre::compose;
@@ -154,7 +155,7 @@ fn retirer(chemin: &Path, geste: impl Fn(&Path) -> io::Result<()>) -> io::Result
         return Ok(());
     }
     let nom = chemin.file_name().unwrap_or_default().to_string_lossy();
-    geste(&chemin.with_file_name(compose(&nom).as_ref())).map_err(|panne| if absent(&panne) { io::Error::other("toujours là") } else { panne })
+    geste(&chemin.with_file_name(compose(&nom).as_ref())).map_err(|panne| if absent(&panne) { io::Error::other(dit!("toujours là")) } else { panne })
 }
 
 #[cfg(all(test, target_os = "macos"))]

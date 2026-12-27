@@ -1,4 +1,5 @@
 //! Alléger à une qualité choisie, et dire d'avance ce que ça pèsera au plus.
+use regie_langues::dit;
 use super::faire::{Recette, Source};
 use crate::cibles::Choisi;
 use crate::erreurs::refus;
@@ -76,7 +77,7 @@ pub(super) fn recette(choisi: &Choisi, source: &Source, comment: Allegement) -> 
         Allegement::Moyen {} => &MOYEN,
         Allegement::Fort {} => &FORT,
         // La taille visée a sa propre recette.
-        Allegement::Taille { .. } => return Err(refus(CodeErreur::Interne, "Régie s'est trompée de réglage pour ce fichier. Recommence.")),
+        Allegement::Taille { .. } => return Err(refus(CodeErreur::Interne, dit!("Régie s'est trompée de réglage pour ce fichier. Recommence."))),
     };
     let son = force.son.to_string();
     let arguments = match (choisi.genre, debit_image(source, force)) {
@@ -85,7 +86,7 @@ pub(super) fn recette(choisi: &Choisi, source: &Source, comment: Allegement) -> 
             let (crf, max, tampon, vf) = (force.crf.to_string(), (debit as u64).to_string(), ((debit * TAMPON_S) as u64).to_string(), filtre_de(force.petit_cote));
             en_mp4(&["-crf", &crf, "-maxrate", &max, "-bufsize", &tampon, "-vf", &vf], &["-c:a", "aac", "-b:a", &son])
         }
-        (_, None) => return Err(refus(CodeErreur::FichierIllisible, "Cette vidéo n'a pas d'image.")),
+        (_, None) => return Err(refus(CodeErreur::FichierIllisible, dit!("Cette vidéo n'a pas d'image."))),
     };
     Ok(Recette { arguments, besoin: plafond(source, force) })
 }

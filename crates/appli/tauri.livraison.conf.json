@@ -7,7 +7,7 @@
 		},
 		"windows": {
 			"nsis": {
-				"languages": ["French"]
+				"languages": ["French", "English", "Spanish", "Italian", "Russian", "TradChinese"]
 			}
 		}
 	}

@@ -1,4 +1,5 @@
 //! Récrire une phrase à la main : les mots inchangés gardent leur instant, les nouveaux se partagent le temps qui reste entre eux.
+use regie_langues::dit;
 use super::garder::{modifiables, phrase_changee, Geste};
 use super::instants::{repartir, separe};
 use crate::atelier::Atelier;
@@ -16,8 +17,8 @@ pub(crate) fn corriger(atelier: &mut Atelier, video: Id, phrase: &Id, avant: &st
         return Ok(Fait { action: None });
     }
     let (quoi, apres) = match voulus[..] {
-        [] => ("Phrase retirée", None),
-        _ => ("Phrase corrigée", Some(Phrase { mots: aligner(&actuelle, &voulus), corrigee: true, ..actuelle.clone() })),
+        [] => (dit!("Phrase retirée"), None),
+        _ => (dit!("Phrase corrigée"), Some(Phrase { mots: aligner(&actuelle, &voulus), corrigee: true, ..actuelle.clone() })),
     };
     fait(atelier, quoi.into(), Some(video.clone()), vec![Changement::Paroles(video, Geste::Phrase { ecoutee_le, rang, avant: Some(actuelle), apres })])
 }

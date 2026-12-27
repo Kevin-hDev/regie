@@ -1,4 +1,5 @@
 //! Alléger jusqu'à une taille donnée : on calcule le débit, on essaie, on resserre.
+use regie_langues::dit;
 use super::alleger::{en_m4a, en_mp4, filtre_de};
 use super::conduire::{conduire, Ouvrage};
 use super::fabriquer::fabriquer;
@@ -42,8 +43,8 @@ pub(super) fn minimum(source: &Source) -> u64 {
 fn trop_petit(source: &Source) -> Erreur {
     // En dixièmes de Mo, arrondi au-dessus : la taille proposée doit marcher.
     let dixiemes = minimum(source).div_ceil(100_000);
-    let quoi = if source.vue.is_some() { "cette vidéo : il lui faut" } else { "ce son : il lui faut" };
-    refus(CodeErreur::DemandeInvalide, &format!("Trop petit pour {quoi} au moins {},{} Mo.", dixiemes / 10, dixiemes % 10))
+    let quoi = if source.vue.is_some() { dit!("cette vidéo : il lui faut") } else { dit!("ce son : il lui faut") };
+    refus(CodeErreur::DemandeInvalide, &dit!("Trop petit pour {quoi} au moins {},{} Mo.", dixiemes / 10, dixiemes % 10))
 }
 
 /// Le petit côté le plus grand qui laisse assez de bits à chaque point.
@@ -74,7 +75,7 @@ fn recette(choisi: &Choisi, source: &Source, total: f64) -> Vec<String> {
 
 pub(super) fn alleger(contexte: &Contexte, choisi: &Choisi, source: &Source, nom: &str, vise: u64, suivi: &Suivi<'_>) -> Result<(PathBuf, Rangement), Erreur> {
     if choisi.trace.octets <= vise {
-        return Err(refus(CodeErreur::DemandeInvalide, "Ce fichier fait déjà moins que ça."));
+        return Err(refus(CodeErreur::DemandeInvalide, dit!("Ce fichier fait déjà moins que ça.")));
     }
     if vise < minimum(source) {
         return Err(trop_petit(source));
@@ -90,6 +91,6 @@ pub(super) fn alleger(contexte: &Contexte, choisi: &Choisi, source: &Source, nom
             }
             total *= vise as f64 / pese as f64 * RESSERRER;
         }
-        Err(refus(CodeErreur::DemandeInvalide, "Régie n'est pas descendue à cette taille. Vise un peu plus haut."))
+        Err(refus(CodeErreur::DemandeInvalide, dit!("Régie n'est pas descendue à cette taille. Vise un peu plus haut.")))
     })
 }

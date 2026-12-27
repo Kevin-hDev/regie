@@ -1,4 +1,5 @@
 //! Créer un texte vide à côté d'une vidéo, sans jamais passer par-dessus un fichier.
+use regie_langues::dit;
 use crate::atelier::{self, Atelier};
 use crate::chemins::resoudre;
 use crate::erreurs::{disque, refus};
@@ -28,7 +29,7 @@ pub(crate) fn nom_permis(nom: &str) -> bool {
 
 fn nom_complet(nom: &str) -> Result<String, Erreur> {
     if !nom_permis(nom) {
-        return Err(refus(CodeErreur::DemandeInvalide, "Ce nom ne peut pas servir pour un fichier. Évite les signes comme / \\ : * ? \" < > |, et ne finis ni par un point ni par une espace."));
+        return Err(refus(CodeErreur::DemandeInvalide, dit!("Ce nom ne peut pas servir pour un fichier. Évite les signes comme / \\ : * ? \" < > |, et ne finis ni par un point ni par une espace.")));
     }
     Ok(if super::est_texte(Path::new(nom)) { nom.into() } else { format!("{nom}.txt") })
 }
@@ -54,7 +55,7 @@ pub(crate) fn creer(atelier: &mut Atelier, sources: &Sources, video: &Id, nom: &
     let relatif = format!("{depuis}{nom}");
     let fichier = dossier.join(&nom);
     File::create_new(&fichier).map_err(|panne| match panne.kind() {
-        ErrorKind::AlreadyExists => refus(CodeErreur::DemandeInvalide, "Un fichier porte déjà ce nom. Choisis-en un autre."),
+        ErrorKind::AlreadyExists => refus(CodeErreur::DemandeInvalide, dit!("Un fichier porte déjà ce nom. Choisis-en un autre.")),
         _ => disque(panne),
     })?;
     let mut changements = Vec::new();
@@ -64,7 +65,7 @@ pub(crate) fn creer(atelier: &mut Atelier, sources: &Sources, video: &Id, nom: &
         changements.push(Changement::Fiche(video.clone(), Some(Box::new(voulue))));
     }
     let defaire = Defaire::Cree { video: video.clone(), chemin: relatif.clone(), apres: empreinte(b"") };
-    if let Err(echec) = historique::inscrire(atelier, Entree::nouvelle("Texte créé", Some(video.clone()), vec![defaire]), changements) {
+    if let Err(echec) = historique::inscrire(atelier, Entree::nouvelle(dit!("Texte créé"), Some(video.clone()), vec![defaire]), changements) {
         // Déjà notée, l'action se finira, et la fiche désignera ce fichier. Sinon, il ne doit pas rester.
         if !historique::en_suspens(atelier) {
             crate::ecriture::effacer(&fichier).map_err(disque)?;

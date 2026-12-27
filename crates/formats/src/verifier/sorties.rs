@@ -1,3 +1,4 @@
+use regie_langues::dit;
 use super::bibliotheque::{jour, lien};
 use super::finition::entre;
 use super::{noms_courts, refus};
@@ -16,7 +17,7 @@ pub(super) fn instant(texte: &str) -> Result<(), Erreur> {
     };
     match (texte.get(..10), texte.get(10..)) {
         (Some(date), Some(reste)) if jour(date) && heure(reste) => Ok(()),
-        _ => Err(refus("Cette date n'existe pas.")),
+        _ => Err(refus(dit!("Cette date n'existe pas."))),
     }
 }
 
@@ -28,10 +29,10 @@ pub(super) fn planifier(reseaux: &BTreeSet<Reseau>, le: Option<&str>) -> Result<
 /// Des réponses de l'utilisateur, au plus une par publication.
 pub(super) fn relier(choix: &BTreeMap<String, Option<Id>>) -> Result<(), Erreur> {
     if choix.is_empty() {
-        return Err(refus("Choisis au moins une publication à relier."));
+        return Err(refus(dit!("Choisis au moins une publication à relier.")));
     }
     if choix.len() > PUBLICATIONS_MAX || choix.keys().any(|cle| cle.is_empty() || cle.len() > NUMERO_CARACTERES) {
-        return Err(refus("C'est trop de publications d'un coup."));
+        return Err(refus(dit!("C'est trop de publications d'un coup.")));
     }
     Ok(())
 }
@@ -43,15 +44,15 @@ pub(super) fn constater(le: Option<&str>, liens: &BTreeMap<Reseau, String>) -> R
 }
 
 fn au_moins_un(reseaux: usize) -> Result<(), Erreur> {
-    if reseaux == 0 { Err(refus("Choisis au moins un réseau.")) } else { Ok(()) }
+    if reseaux == 0 { Err(refus(dit!("Choisis au moins un réseau."))) } else { Ok(()) }
 }
 
 pub(super) fn chiffres(le: &str, chiffres: &Chiffres) -> Result<(), Erreur> {
     instant(le)?;
     if *chiffres == Chiffres::default() {
-        return Err(refus("Note au moins un chiffre."));
+        return Err(refus(dit!("Note au moins un chiffre.")));
     }
-    if tient(chiffres) { Ok(()) } else { Err(refus("L'un de ces chiffres est impossible. Vérifie-le, puis recommence.")) }
+    if tient(chiffres) { Ok(()) } else { Err(refus(dit!("L'un de ces chiffres est impossible. Vérifie-le, puis recommence."))) }
 }
 
 fn tient(m: &Chiffres) -> bool {

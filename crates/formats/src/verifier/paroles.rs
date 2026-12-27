@@ -1,3 +1,4 @@
+use regie_langues::dit;
 use super::finition::entre;
 use super::{noms_courts, refus};
 use crate::{bornes::*, Erreur, Paroles};
@@ -5,7 +6,7 @@ use crate::{bornes::*, Erreur, Paroles};
 /// Une phrase vidée s'en va : un texte vide est permis.
 pub(super) fn correction(avant: &str, texte: &str) -> Result<(), Erreur> {
     if [avant, texte].iter().any(|t| t.chars().count() > PHRASE_CARACTERES) {
-        return Err(refus(&format!("Cette phrase est trop longue : {PHRASE_CARACTERES} caractères au plus.")));
+        return Err(refus(&dit!("Cette phrase est trop longue : {PHRASE_CARACTERES} caractères au plus.")));
     }
     Ok(())
 }
@@ -18,7 +19,7 @@ impl Paroles {
         if self.phrases.len() <= PHRASES_MAX && phrases && noms_courts(noms) && instants.into_iter().all(|s| entre(s, 0.0, INSTANT_MAX_S)) {
             Ok(())
         } else {
-            Err(refus("Il y a trop de paroles dans cette vidéo pour les garder."))
+            Err(refus(dit!("Il y a trop de paroles dans cette vidéo pour les garder.")))
         }
     }
 }

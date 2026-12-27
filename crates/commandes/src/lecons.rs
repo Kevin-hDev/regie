@@ -1,4 +1,5 @@
 //! Les erreurs à ne plus refaire : la liste, et les vidéos où elles sont revenues.
+use regie_langues::dit;
 use crate::atelier::Atelier;
 use crate::erreurs::refus;
 use crate::historique::Changement;
@@ -30,7 +31,7 @@ pub(crate) fn lister(atelier: &Atelier) -> Vec<LeconVue> {
 }
 
 fn introuvable() -> Erreur {
-    refus(CodeErreur::Introuvable, "Cette erreur à ne plus refaire n'est plus dans la liste.")
+    refus(CodeErreur::Introuvable, dit!("Cette erreur à ne plus refaire n'est plus dans la liste."))
 }
 
 pub(crate) fn ecrire(atelier: &mut Atelier, lecon: Option<Id>, consigne: Consigne) -> Result<Fait, Erreur> {
@@ -42,20 +43,20 @@ pub(crate) fn ecrire(atelier: &mut Atelier, lecon: Option<Id>, consigne: Consign
     }
     // Ce qu'elle désignait déjà a pu être retiré depuis : cela n'empêche pas de changer le reste.
     if consigne.compte.as_ref().is_some_and(|id| avant.and_then(|a| a.compte.as_ref()) != Some(id) && atelier.fiche.comptes.iter().all(|c| c.id != *id)) {
-        return Err(refus(CodeErreur::Introuvable, "Ce compte n'est plus là. Choisis-en un autre."));
+        return Err(refus(CodeErreur::Introuvable, dit!("Ce compte n'est plus là. Choisis-en un autre.")));
     }
     if consigne.exemple.as_ref().is_some_and(|e| avant.and_then(|a| a.exemple.as_ref()).map(|a| &a.video) != Some(&e.video) && !atelier.fiches.par_id.contains_key(&e.video)) {
-        return Err(refus(CodeErreur::Introuvable, "La vidéo d'exemple n'est plus dans Régie. Choisis-en une autre."));
+        return Err(refus(CodeErreur::Introuvable, dit!("La vidéo d'exemple n'est plus dans Régie. Choisis-en une autre.")));
     }
     let quoi = match ancienne {
         Some(rang) => {
             lecons[rang].consigne = consigne;
-            "Erreur à ne plus refaire modifiée"
+            dit!("Erreur à ne plus refaire modifiée")
         }
-        None if lecons.len() >= LECONS_MAX => return Err(refus(CodeErreur::Plein, &format!("La liste a déjà {LECONS_MAX} erreurs à ne plus refaire. Retire celles qui ne servent plus."))),
+        None if lecons.len() >= LECONS_MAX => return Err(refus(CodeErreur::Plein, &dit!("La liste a déjà {LECONS_MAX} erreurs à ne plus refaire. Retire celles qui ne servent plus."))),
         None => {
             lecons.push(Lecon { id: nouvel_id(), consigne, creee_le: maintenant() });
-            "Erreur à ne plus refaire ajoutée"
+            dit!("Erreur à ne plus refaire ajoutée")
         }
     };
     enregistrer(atelier, quoi, lecons)
@@ -67,7 +68,7 @@ pub(crate) fn retirer(atelier: &mut Atelier, lecon: &Id) -> Result<Fait, Erreur>
     if lecons.len() == atelier.fiche.lecons.len() {
         return Err(introuvable());
     }
-    enregistrer(atelier, "Erreur à ne plus refaire retirée", lecons)
+    enregistrer(atelier, dit!("Erreur à ne plus refaire retirée"), lecons)
 }
 
 fn enregistrer(atelier: &mut Atelier, quoi: &str, lecons: Vec<Lecon>) -> Result<Fait, Erreur> {

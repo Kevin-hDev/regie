@@ -1,4 +1,5 @@
 //! D'où un fichier fabriqué est parti. Le travail dure : à la fin, Régie a pu ouvrir un autre atelier, ou un autre dossier de vidéos.
+use regie_langues::dit;
 use crate::atelier::Atelier;
 use crate::erreurs::refus;
 use crate::etat::{ouvrir, Etat};
@@ -20,7 +21,7 @@ impl Origine {
         let sources = etat.sources();
         let atelier = etat.atelier(donnees)?;
         if atelier.racine != self.atelier || sources.racine(&atelier.video(&self.video)?.source)? != self.racine {
-            return Err(refus(CodeErreur::ChangeAilleurs, "Un dossier de Régie a changé pendant ce travail. Reviens à cette vidéo, puis recommence."));
+            return Err(refus(CodeErreur::ChangeAilleurs, dit!("Un dossier de Régie a changé pendant ce travail. Reviens à cette vidéo, puis recommence.")));
         }
         faire(atelier)
     }

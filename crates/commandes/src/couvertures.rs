@@ -1,4 +1,5 @@
 //! `couvertures/<vidéo>/<empreinte>.jpg` : les dernières images fabriquées pour une vidéo, pour y revenir.
+use regie_langues::dit;
 use crate::atelier::Atelier;
 use crate::chemins::{lire_borne, lire_morceau, morceau, Sorte};
 use crate::ecriture::{ecrire, effacer};
@@ -52,7 +53,7 @@ pub(crate) fn lire(atelier: &Path, video: &Id, version: &str) -> Result<Option<V
 /// Garde cette image et rend son empreinte. Sans retirer les plus anciennes : l'une d'elles est peut-être celle qu'on s'apprête à rendre.
 pub(crate) fn garder(atelier: &Path, video: &Id, octets: &[u8]) -> Result<String, Erreur> {
     if octets.len() as u64 > OCTETS {
-        return Err(refus(CodeErreur::DemandeInvalide, "Cette image est trop lourde pour une couverture : 20 Mo au plus. Choisis-en une plus légère."));
+        return Err(refus(CodeErreur::DemandeInvalide, dit!("Cette image est trop lourde pour une couverture : 20 Mo au plus. Choisis-en une plus légère.")));
     }
     let version = empreinte(octets);
     if lire(atelier, video, &version).ok().flatten().is_none() {

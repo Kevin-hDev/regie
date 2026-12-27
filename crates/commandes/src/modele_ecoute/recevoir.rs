@@ -1,4 +1,5 @@
 //! Faire venir le modèle, du réseau ou d'un fichier de l'utilisateur. Un seul à la fois : ils partagent la même clé.
+use regie_langues::dit;
 use super::{ARelire, Modele};
 use crate::ecriture::{effacer, jusqu_au_disque, pas, retirer_temporaire};
 use crate::erreurs::{disque, fichier_introuvable, refus};
@@ -16,9 +17,15 @@ use std::path::Path;
 use std::sync::Arc;
 
 const CLE: &str = "modele";
-const INTERROMPU: &str = "Le téléchargement s'est arrêté. Vérifie ta connexion, puis relance-le.";
-const MAL_RECU: &str = "Le fichier reçu n'est pas le bon, Régie l'a effacé. Relance le téléchargement.";
-const PAS_LE_MODELE: &str = "Ce fichier n'est pas le modèle attendu. Choisis ggml-large-v3-turbo.bin, ou télécharge-le.";
+fn interrompu() -> &'static str {
+    dit!("Le téléchargement s'est arrêté. Vérifie ta connexion, puis relance-le.")
+}
+fn mal_recu() -> &'static str {
+    dit!("Le fichier reçu n'est pas le bon, Régie l'a effacé. Relance le téléchargement.")
+}
+fn pas_le_modele() -> &'static str {
+    dit!("Ce fichier n'est pas le modèle attendu. Choisis ggml-large-v3-turbo.bin, ou télécharge-le.")
+}
 
 pub(crate) fn telecharger(regie: &Regie) -> Result<Travail, Erreur> {
     let modele = &regie.modele;
@@ -36,11 +43,11 @@ pub(crate) fn choisir(regie: &Regie, lieu: &str) -> Result<Travail, Erreur> {
     let chemin = regie.etat()?.autorisations.exiger(lieu)?;
     let depart = Depart::lire(chemin).map_err(|ecart| match ecart {
         Ecart::Absent => fichier_introuvable(),
-        Ecart::PasUnFichier => refus(CodeErreur::DemandeInvalide, PAS_LE_MODELE),
-        Ecart::EnLigne => refus(CodeErreur::FichierIllisible, "Ce fichier est resté en ligne. Télécharge-le sur cet ordinateur, puis recommence."),
+        Ecart::PasUnFichier => refus(CodeErreur::DemandeInvalide, pas_le_modele()),
+        Ecart::EnLigne => refus(CodeErreur::FichierIllisible, dit!("Ce fichier est resté en ligne. Télécharge-le sur cet ordinateur, puis recommence.")),
     })?;
     if depart.trace.octets != regie.modele.attendu.octets {
-        return Err(refus(CodeErreur::DemandeInvalide, PAS_LE_MODELE));
+        return Err(refus(CodeErreur::DemandeInvalide, pas_le_modele()));
     }
     regie.modele.verifier_la_place(octets(&regie.modele.copie()))?;
     lancer(regie, move |modele, suivi| modele.copier(&depart, suivi))
@@ -76,7 +83,7 @@ impl Modele {
         if octets(&partiel) < self.attendu.octets {
             self.recevoir(&partiel, suivi)?;
         }
-        self.installer(&partiel, MAL_RECU, suivi)
+        self.installer(&partiel, mal_recu(), suivi)
     }
 
     fn recevoir(&self, partiel: &Path, suivi: &Suivi<'_>) -> Result<(), Erreur> {
@@ -95,7 +102,7 @@ impl Modele {
             Err(Echec::Disque(panne)) => Err(disque(panne)),
             Err(Echec::Refuse | Echec::TropLong) if octets(partiel) <= self.attendu.octets => {
                 self.verifier_la_place(octets(partiel))?;
-                Err(refus(CodeErreur::SourceAbsente, INTERROMPU))
+                Err(refus(CodeErreur::SourceAbsente, interrompu()))
             }
             _ => Ok(()),
         }
@@ -111,7 +118,7 @@ impl Modele {
             suivi.avancer(lus as f64 / self.attendu.octets as f64);
             suivi.continuer()
         });
-        let posee = posee.and_then(|()| self.installer(&copie, PAS_LE_MODELE, suivi));
+        let posee = posee.and_then(|()| self.installer(&copie, pas_le_modele(), suivi));
         if posee.is_err() {
             retirer_temporaire(&copie);
         }

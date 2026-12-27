@@ -1,4 +1,5 @@
 //! La fenêtre où l'utilisateur ouvre son Fewchat avec Instagram. Elle n'a aucun droit sur Régie, qui n'y lit que la connexion déposée par Fewchat.
+use regie_langues::dit;
 use regie_commandes::COOKIE_FEWCHAT;
 use regie_formats::{CodeErreur, Erreur};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -8,7 +9,9 @@ use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBui
 
 const FENETRE: &str = "fewchat";
 const TAILLE: (f64, f64) = (520.0, 760.0);
-const PAS_OUVERTE: &str = "La fenêtre de connexion n'a pas pu s'ouvrir. Connecte-toi avec le mot de passe.";
+fn pas_ouverte() -> &'static str {
+    dit!("La fenêtre de connexion n'a pas pu s'ouvrir. Connecte-toi avec le mot de passe.")
+}
 
 /// Change à chaque fois que l'utilisateur renonce : une demande partie avant n'ouvre plus rien et ne range rien.
 static TOUR: AtomicU64 = AtomicU64::new(0);
@@ -35,7 +38,7 @@ fn arrivee(origine: &Url, adresse: &Url) -> bool {
 
 /// Sans barre d'adresse, le titre est le seul endroit où l'utilisateur voit à quel site il parle.
 fn titre(adresse: &Url) -> String {
-    format!("Connexion à Fewchat · {}", adresse.host_str().unwrap_or_default())
+    dit!("Connexion à Fewchat · {}", adresse.host_str().unwrap_or_default())
 }
 
 fn lire(fenetre: &WebviewWindow, origine: &Url) -> Option<String> {
@@ -47,11 +50,11 @@ fn lire(fenetre: &WebviewWindow, origine: &Url) -> Option<String> {
 pub async fn demander(principale: &WebviewWindow, origine: Url, montree: bool) -> Result<Option<String>, Erreur> {
     if let Some(ouverte) = principale.get_webview_window(FENETRE) {
         ouverte.set_focus().unwrap_or_else(|cause| eprintln!("fenêtre de connexion restée derrière : {cause}"));
-        return Err(refus(CodeErreur::Occupe, "La fenêtre de connexion est déjà ouverte. Termine dedans, ou ferme-la."));
+        return Err(refus(CodeErreur::Occupe, dit!("La fenêtre de connexion est déjà ouverte. Termine dedans, ou ferme-la.")));
     }
     let pas_ouverte = |cause: String| {
         eprintln!("fenêtre de connexion non ouverte : {cause}");
-        refus(CodeErreur::Interne, PAS_OUVERTE)
+        refus(CodeErreur::Interne, pas_ouverte())
     };
     let depart = origine.join("/auth/login").map_err(|cause| pas_ouverte(cause.to_string()))?;
     // La première nouvelle décide ; les suivantes n'ont plus de place et se perdent.
@@ -91,7 +94,7 @@ pub async fn demander(principale: &WebviewWindow, origine: Url, montree: bool) -
     fermer(principale.app_handle());
     match suite {
         Some(Suite::Connecte(session)) => Ok(Some(session)),
-        Some(Suite::SansConnexion) => Err(refus(CodeErreur::DemandeInvalide, "Ton Fewchat s'est ouvert, mais Régie n'a pas pu reprendre la connexion. Connecte-toi avec le mot de passe.")),
+        Some(Suite::SansConnexion) => Err(refus(CodeErreur::DemandeInvalide, dit!("Ton Fewchat s'est ouvert, mais Régie n'a pas pu reprendre la connexion. Connecte-toi avec le mot de passe."))),
         Some(Suite::Fermee) | None => Ok(None),
     }
 }

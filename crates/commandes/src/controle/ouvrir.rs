@@ -1,4 +1,5 @@
 //! Le contrôle d'une vidéo en cours, pour les écrans. Une liste ne lance rien ; ouvrir une vidéo la fait mesurer.
+use regie_langues::dit;
 use super::analyses::Sort;
 use super::faits::{Faits, Regles, Vu};
 use super::fichier::{absent, trouver};
@@ -54,7 +55,7 @@ impl Releve {
     /// Ce qui est à trier, publié ou abandonné ne se contrôle pas.
     pub(super) fn en_cours(regie: &Regie, video: &Id) -> Result<Self, Erreur> {
         let releve = Self::lire(&regie.etat, &regie.lieux.donnees, &regie.medias.cache, video)?;
-        if en_cours(&releve.fiche) { Ok(releve) } else { Err(refus(CodeErreur::DemandeInvalide, "Seule une vidéo en cours se contrôle. Donne-lui une étape d'abord.")) }
+        if en_cours(&releve.fiche) { Ok(releve) } else { Err(refus(CodeErreur::DemandeInvalide, dit!("Seule une vidéo en cours se contrôle. Donne-lui une étape d'abord."))) }
     }
 }
 

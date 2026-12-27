@@ -1,4 +1,5 @@
 //! Les parties, puis la voix, ajoutées au brouillon. Rien n'est gardé en mémoire, quelle que soit la durée.
+use regie_langues::dit;
 use super::brouillon::Brouillon;
 use super::mixage::{gain_a, BORD_S};
 use super::plan::{Groupe, Plan};
@@ -82,7 +83,7 @@ pub(super) fn ajouter_la_voix(voix: &Source<'_>, avec_musique: bool, brouillon: 
     }
     // Sans groupe, on règle le seul son de départ : aucune musique n'est attendue.
     if avec_musique && f64::from(crete_musique) < 10_f64.powf(MUETTE_DB / 20.0) {
-        return Err(refus(CodeErreur::DemandeInvalide, "Aucune musique ne s'entend : tout est muet à cet endroit, ou placé après la fin de la vidéo."));
+        return Err(refus(CodeErreur::DemandeInvalide, dit!("Aucune musique ne s'entend : tout est muet à cet endroit, ou placé après la fin de la vidéo.")));
     }
     Ok(f64::from(crete))
 }

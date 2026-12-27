@@ -1,5 +1,6 @@
 //! L'écoute, travail du registre : une à la fois sur l'ordinateur, et une seule par vidéo. Le verrou n'est tenu que pour lire et
 //! écrire : pendant les minutes qu'elle dure, tout peut changer.
+use regie_langues::dit;
 use super::entendre::entendre;
 use super::garder::{chemin, modifiables, Geste};
 use super::lire::Entendu;
@@ -12,7 +13,7 @@ use crate::etat::{diffuser, ouvrir, Etat};
 use crate::fabriques::origine::Origine;
 use crate::historique::{inscrire, Changement, Entree};
 use crate::horloge::maintenant;
-use crate::medias::{mesurer, Demande, Medias, ILLISIBLE};
+use crate::medias::{mesurer, Demande, Medias, illisible};
 use crate::modele_ecoute::Modele;
 use crate::pose::fiche::depart;
 use crate::programmes::arrete;
@@ -46,7 +47,7 @@ pub(super) fn situer(etat: &Mutex<Etat>, donnees: &Path, video: &Id) -> Result<L
 }
 
 fn sans_son() -> Erreur {
-    refus(CodeErreur::DemandeInvalide, "Cette vidéo n'a pas de son : il n'y a rien à écouter.")
+    refus(CodeErreur::DemandeInvalide, dit!("Cette vidéo n'a pas de son : il n'y a rien à écouter."))
 }
 
 pub(super) fn muette(mesures: &Mesures) -> bool {
@@ -75,7 +76,7 @@ pub(crate) fn ecouter(regie: &Regie, video: Id, langue: Option<Langue>) -> Resul
     let prete = ecoute.preparer()?;
     let connu = regie.medias.connaitre(vec![Demande { chemin: prete.chemin, trace: prete.trace, video: video.clone(), affiche: false }]).pop().unwrap_or_default();
     if connu.en_ecriture {
-        return Err(refus(CodeErreur::ChangeAilleurs, "Cette vidéo est encore en train de s'écrire. Recommence quand son export est fini."));
+        return Err(refus(CodeErreur::ChangeAilleurs, dit!("Cette vidéo est encore en train de s'écrire. Recommence quand son export est fini.")));
     }
     if connu.mesures.as_ref().is_some_and(muette) {
         return Err(sans_son());
@@ -105,7 +106,7 @@ impl Ecoute {
     fn faire(&self, suivi: &Suivi<'_>) -> Result<(), Erreur> {
         // Les fichiers du moment où son tour arrive, pas ceux de la demande.
         let prete = self.preparer()?;
-        let mesures = mesurer(&self.medias.programmes, &prete.chemin, suivi.arret).map_err(|e| e.dire(ILLISIBLE))?;
+        let mesures = mesurer(&self.medias.programmes, &prete.chemin, suivi.arret).map_err(|e| e.dire(illisible()))?;
         if muette(&mesures) {
             return Err(sans_son());
         }
@@ -119,7 +120,7 @@ impl Ecoute {
         let repere = repere(&prete.chemin).map_err(disque)?;
         // Après l'avoir relu : c'est bien le fichier écouté.
         if prete.chemin.metadata().map(|m| Trace::new(&m)).ok() != Some(prete.trace) {
-            return Err(refus(CodeErreur::ChangeAilleurs, "Cette vidéo a changé pendant l'écoute. Recommence quand elle est finie."));
+            return Err(refus(CodeErreur::ChangeAilleurs, dit!("Cette vidéo a changé pendant l'écoute. Recommence quand elle est finie.")));
         }
         let Entendu { phrases, langue } = entendu;
         let paroles = Paroles { version: VERSION_PAROLES, revision: 0, video: self.video.clone(), repere, langue, modele: self.modele.attendu.nom.clone(), ecoutees_le: maintenant(), phrases };
@@ -135,7 +136,7 @@ impl Ecoute {
     }
 
     fn ecrire(&self, atelier: &mut Atelier, paroles: Paroles) -> Result<(), Erreur> {
-        let quoi = if poids(&atelier.racine, &chemin(&self.video)).is_some() { "Paroles réécoutées" } else { "Paroles écoutées" };
+        let quoi = if poids(&atelier.racine, &chemin(&self.video)).is_some() { dit!("Paroles réécoutées") } else { dit!("Paroles écoutées") };
         inscrire(atelier, Entree::nouvelle(quoi, Some(self.video.clone()), Vec::new()), vec![Changement::Paroles(self.video.clone(), Geste::Tout(Some(Box::new(paroles))))]).map(drop)
     }
 }

@@ -1,4 +1,5 @@
 //! Le niveau du mélange, ramené à celui qu'on vise (celui des réseaux, par défaut), sans crête qui sature.
+use regie_langues::dit;
 use super::brouillon::Brouillon;
 use super::{patience, Avancee};
 use crate::erreurs::refus;
@@ -61,9 +62,9 @@ pub(super) fn regler(programmes: &Programmes, brouillon: &mut Brouillon, crete: 
     let (mut gain_db, mut avant): (f64, Option<(f64, f64)>) = (0.0, None);
     for passe in 0..PASSES {
         let bout = etape.bout(f64::from(passe) / f64::from(PASSES), f64::from(passe + 1) / f64::from(PASSES));
-        let lufs = mesurer(programmes, brouillon, depart * 10_f64.powf(gain_db / 20.0), bout).map_err(|e| e.dire("Le niveau du son n'a pas pu être mesuré. Recommence."))?.lufs;
+        let lufs = mesurer(programmes, brouillon, depart * 10_f64.powf(gain_db / 20.0), bout).map_err(|e| e.dire(dit!("Le niveau du son n'a pas pu être mesuré. Recommence.")))?.lufs;
         if !lufs.is_finite() {
-            return Err(refus(CodeErreur::FichierIllisible, "Ce son est trop court ou trop faible pour être réglé."));
+            return Err(refus(CodeErreur::FichierIllisible, dit!("Ce son est trop court ou trop faible pour être réglé.")));
         }
         let ecart = voulu - lufs;
         if ecart.abs() < ASSEZ_PRES {

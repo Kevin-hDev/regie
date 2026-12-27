@@ -19,6 +19,7 @@ pub(crate) use place::essai::place_libre;
 pub(crate) use travail::Pose;
 pub(crate) use travail::lancer;
 
+use regie_langues::dit;
 use crate::ecriture::remettre_au_disque;
 use crate::erreurs::{disque, fichier_introuvable, refus};
 use crate::medias::{mesurer, patience};
@@ -41,7 +42,9 @@ pub(crate) const RECETTE: u32 = 1;
 const F: f64 = 48_000.0;
 /// Bits par seconde.
 const DEBIT_SON: u64 = 256_000;
-const ILLISIBLE: &str = "Cette vidéo ne se lit pas : elle est abîmée, ou pas finie d'écrire. Vérifie-la dans un autre lecteur.";
+fn illisible() -> &'static str {
+    dit!("Cette vidéo ne se lit pas : elle est abîmée, ou pas finie d'écrire. Vérifie-la dans un autre lecteur.")
+}
 
 /// À gauche, à droite.
 type Trame = [f32; 2];
@@ -56,14 +59,14 @@ impl Morceau {
     /// Là, et pas resté en ligne : de quoi refuser avant tout travail.
     fn verifier(&self) -> Result<(), Erreur> {
         match self.chemin.metadata().ok().filter(|m| m.is_file()) {
-            None => Err(refus(CodeErreur::Introuvable, &format!("« {} » : le fichier de ce morceau n'est plus là. Remplace-le, puis recommence.", self.titre))),
-            Some(infos) if dans_le_nuage(&infos) => Err(refus(CodeErreur::FichierIllisible, &format!("« {} » est resté en ligne. Télécharge le dossier de Régie sur cet ordinateur, puis recommence.", self.titre))),
+            None => Err(refus(CodeErreur::Introuvable, &dit!("« {} » : le fichier de ce morceau n'est plus là. Remplace-le, puis recommence.", self.titre))),
+            Some(infos) if dans_le_nuage(&infos) => Err(refus(CodeErreur::FichierIllisible, &dit!("« {} » est resté en ligne. Télécharge le dossier de Régie sur cet ordinateur, puis recommence.", self.titre))),
             Some(_) => Ok(()),
         }
     }
 
     fn illisible(&self) -> String {
-        format!("« {} » ne se lit pas : ce fichier est abîmé, ou n'est pas un son. Remplace-le, puis recommence.", self.titre)
+        dit!("« {} » ne se lit pas : ce fichier est abîmé, ou n'est pas un son. Remplace-le, puis recommence.", self.titre)
     }
 }
 
@@ -114,7 +117,7 @@ fn echantillon(secondes: f64) -> u64 {
 fn regarder_le_depart(depart: &Path) -> Result<Metadata, Erreur> {
     let infos = depart.metadata().ok().filter(|m| m.is_file()).ok_or_else(fichier_introuvable)?;
     if dans_le_nuage(&infos) {
-        return Err(refus(CodeErreur::FichierIllisible, "Cette vidéo est restée en ligne. Télécharge-la sur cet ordinateur, puis recommence."));
+        return Err(refus(CodeErreur::FichierIllisible, dit!("Cette vidéo est restée en ligne. Télécharge-la sur cet ordinateur, puis recommence.")));
     }
     Ok(infos)
 }
@@ -129,28 +132,28 @@ struct Voulu {
 
 pub(crate) fn poser(programmes: &Programmes, demande: &Demande<'_>, suivi: &Suivi<'_>) -> Result<Posee, Erreur> {
     plan::verifier(demande.pistes)?;
-    let ce = Voulu { musique: true, sans_son: "Cette vidéo n'a pas de son : la musique ne peut pas être réglée sous la voix.", change: "Cette vidéo a changé pendant la pose de la musique. Recommence quand elle est finie." };
+    let ce = Voulu { musique: true, sans_son: dit!("Cette vidéo n'a pas de son : la musique ne peut pas être réglée sous la voix."), change: dit!("Cette vidéo a changé pendant la pose de la musique. Recommence quand elle est finie.") };
     monter(programmes, demande, LUFS_DEPART, &ce, suivi)
 }
 
 /// La même chaîne sans musique : seul le niveau du son change.
 pub(crate) fn regler_le_volume(programmes: &Programmes, depart: &Path, lufs: f64, provisoires: &Path, sortie: &Path, suivi: &Suivi<'_>) -> Result<Posee, Erreur> {
     let demande = Demande { depart, pistes: &[], morceaux: &BTreeMap::new(), provisoires, sortie };
-    let ce = Voulu { musique: false, sans_son: "Cette vidéo n'a pas de son.", change: "Le fichier a changé pendant la préparation. Recommence quand il est fini." };
+    let ce = Voulu { musique: false, sans_son: dit!("Cette vidéo n'a pas de son."), change: dit!("Le fichier a changé pendant la préparation. Recommence quand il est fini.") };
     monter(programmes, &demande, lufs, &ce, suivi)
 }
 
 fn monter(programmes: &Programmes, demande: &Demande<'_>, voulu: f64, ce: &Voulu, suivi: &Suivi<'_>) -> Result<Posee, Erreur> {
     let etape = |de, a| Avancee { suivi, de, a };
     let infos = regarder_le_depart(demande.depart)?;
-    let mesures = mesurer(programmes, demande.depart, suivi.arret).map_err(|e| e.dire(ILLISIBLE))?;
+    let mesures = mesurer(programmes, demande.depart, suivi.arret).map_err(|e| e.dire(illisible()))?;
     if mesures.codec_son.is_none() {
         return Err(refus(CodeErreur::DemandeInvalide, ce.sans_son));
     }
     // Une voix qui commence après l'image garde son retard.
-    let voix = Source::ouvrir(programmes, demande.depart, "aresample=48000:async=1:first_pts=0", suivi.arret).map_err(|e| e.dire(ILLISIBLE))?;
-    let image = mesures.codec_video.as_ref().map(|_| regarder(programmes, demande.depart, Regard::Paquets, mesures.duree_s, suivi.arret)).transpose().map_err(|e| e.dire(ILLISIBLE))?;
-    let compter = || voix.lire(echantillon(INSTANT_MAX_S) + 1, suivi.arret, &mut |_, _| Ok(())).map_err(|e| e.dire(ILLISIBLE));
+    let voix = Source::ouvrir(programmes, demande.depart, "aresample=48000:async=1:first_pts=0", suivi.arret).map_err(|e| e.dire(illisible()))?;
+    let image = mesures.codec_video.as_ref().map(|_| regarder(programmes, demande.depart, Regard::Paquets, mesures.duree_s, suivi.arret)).transpose().map_err(|e| e.dire(illisible()))?;
+    let compter = || voix.lire(echantillon(INSTANT_MAX_S) + 1, suivi.arret, &mut |_, _| Ok(())).map_err(|e| e.dire(illisible()));
     let total = match &image {
         Some(image) if ce.musique => echantillon(image.duree_s),
         // Sans musique, rien n'est coupé : le son peut dépasser l'image.
@@ -159,7 +162,7 @@ fn monter(programmes: &Programmes, demande: &Demande<'_>, voulu: f64, ce: &Voulu
     };
     let duree_s = total as f64 / F;
     if total == 0 || duree_s > INSTANT_MAX_S {
-        return Err(refus(CodeErreur::DemandeInvalide, "Régie pose une musique sur une vidéo de douze heures au plus."));
+        return Err(refus(CodeErreur::DemandeInvalide, dit!("Régie pose une musique sur une vidéo de douze heures au plus.")));
     }
     suivi.avancer(0.03);
     let final_octets = infos.len() + (duree_s * DEBIT_SON as f64 / 8.0 * 1.1) as u64;
@@ -170,12 +173,12 @@ fn monter(programmes: &Programmes, demande: &Demande<'_>, voulu: f64, ce: &Voulu
     let plan = plan::faire(programmes, demande, duree_s, etape(0.03, 0.10))?;
     let mut brouillon = Brouillon::creer(demande.provisoires, total).map_err(disque)?;
     melange::ajouter_la_musique(&plan, &mut brouillon, etape(0.10, 0.22))?;
-    let crete = melange::ajouter_la_voix(&voix, ce.musique, &mut brouillon, ILLISIBLE, etape(0.22, 0.30))?;
+    let crete = melange::ajouter_la_voix(&voix, ce.musique, &mut brouillon, illisible(), etape(0.22, 0.30))?;
     let gain = niveau::regler(programmes, &mut brouillon, crete, voulu, etape(0.30, 0.75))?;
     let controle = Controle { depart: demande.depart, sortie: demande.sortie, image: image.as_ref(), duree_s, lufs: voulu };
     let mut ecrire = |gain, etape: Avancee<'_>| {
         joindre(programmes, demande, mesures.codec_video.as_deref(), &mut brouillon, gain, final_octets + 64 * 1024 * 1024, etape.bout(0.0, 0.5)).map_err(|e| e.dire(impossible(&mesures)))?;
-        controle.ecouter(programmes, etape.bout(0.5, 1.0)).map_err(|e| e.dire("Le fichier fabriqué ne se relit pas."))
+        controle.ecouter(programmes, etape.bout(0.5, 1.0)).map_err(|e| e.dire(dit!("Le fichier fabriqué ne se relit pas.")))
     };
     let mut entendu = ecrire(gain, etape(0.75, 0.88))?;
     if let Some(gain) = niveau::corriger(gain, &entendu.niveau, voulu) {
@@ -186,11 +189,11 @@ fn monter(programmes: &Programmes, demande: &Demande<'_>, voulu: f64, ce: &Voulu
     if demande.depart.metadata().map(|m| Trace::new(&m)).ok() != Some(Trace::new(&infos)) {
         return Err(refus(CodeErreur::ChangeAilleurs, ce.change));
     }
-    let empreinte = crate::fabriques::empreinte(demande.sortie, suivi.arret).map_err(|e| e.dire(ILLISIBLE))?;
+    let empreinte = crate::fabriques::empreinte(demande.sortie, suivi.arret).map_err(|e| e.dire(illisible()))?;
     File::options().write(true).open(demande.sortie).and_then(|f| remettre_au_disque(&f)).map_err(disque)?;
     Ok(Posee { empreinte, duree_s, lufs: entendu.niveau.lufs, crete_db: entendu.niveau.crete_db })
 }
 
 fn impossible(mesures: &Mesures) -> &'static str {
-    if mesures.codec_video.is_some() { "L'image de cette vidéo ne se range pas dans un fichier MP4 sans être recompressée. Exporte-la en H.264 ou en HEVC, puis recommence." } else { "Le nouveau son n'a pas pu être écrit. Recommence." }
+    if mesures.codec_video.is_some() { dit!("L'image de cette vidéo ne se range pas dans un fichier MP4 sans être recompressée. Exporte-la en H.264 ou en HEVC, puis recommence.") } else { dit!("Le nouveau son n'a pas pu être écrit. Recommence.") }
 }

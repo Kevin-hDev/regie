@@ -1,4 +1,5 @@
 //! Ouvrir Régie avant de montrer la fenêtre. Une panne montre un message, jamais une fenêtre blanche.
+use regie_langues::dit;
 use crate::fermeture::{Fermeture, DELAI};
 use crate::mise_a_jour::{self, Suite};
 use crate::sommeil::{self, SansFenetre};
@@ -53,7 +54,7 @@ fn panne(message: &str) -> Erreur {
 }
 
 fn ouvrir(appli: &AppHandle, sans_fenetre: bool) -> Result<(), Erreur> {
-    let sans_dossier = || panne("Régie ne trouve pas où ranger ses réglages. Vérifie ton compte d'utilisateur, puis relance l'appli.");
+    let sans_dossier = || panne(dit!("Régie ne trouve pas où ranger ses réglages. Vérifie ton compte d'utilisateur, puis relance l'appli."));
     let chemins = appli.path();
     let lieux = Lieux {
         donnees: chemins.app_data_dir().map_err(|_| sans_dossier())?,
@@ -89,14 +90,14 @@ fn ouvrir(appli: &AppHandle, sans_fenetre: bool) -> Result<(), Erreur> {
         std::process::exit(0);
     };
     let fermeture = Fermeture::preparer(DELAI, move || a_fermer.fermer(), quitter, forcer)
-        .map_err(|_| panne("L'ordinateur n'a plus de quoi lancer Régie. Ferme quelques applis, puis recommence."))?;
+        .map_err(|_| panne(dit!("L'ordinateur n'a plus de quoi lancer Régie. Ferme quelques applis, puis recommence.")))?;
     // Une fois la fermeture prête : elle seule referme cette porte.
     regie.reprendre_porte_ia();
     appli.manage(regie.clone());
     appli.manage(fermeture);
     appli.manage(SansFenetre::new(sans_fenetre));
     if sans_fenetre {
-        return sommeil::veiller(appli, regie).map_err(|_| panne("L'ordinateur n'a plus de quoi lancer Régie. Ferme quelques applis, puis recommence."));
+        return sommeil::veiller(appli, regie).map_err(|_| panne(dit!("L'ordinateur n'a plus de quoi lancer Régie. Ferme quelques applis, puis recommence.")));
     }
     montrer(appli)
 }
@@ -120,6 +121,6 @@ pub(crate) fn montrer(appli: &AppHandle) -> Result<(), Erreur> {
     });
     match montree {
         Some(Ok(())) => Ok(()),
-        _ => Err(panne("La fenêtre de Régie ne s'affiche pas. Redémarre l'ordinateur, puis relance l'appli.")),
+        _ => Err(panne(dit!("La fenêtre de Régie ne s'affiche pas. Redémarre l'ordinateur, puis relance l'appli."))),
     }
 }

@@ -1,5 +1,6 @@
 //! Résoudre et comparer : rien venu d'un écran ne touche le disque sans passer par `resoudre`,
 //! et rien de l'atelier, qui peut venir de quelqu'un d'autre, sans passer par `morceau`.
+use regie_langues::dit;
 use crate::erreurs::{disque, fichier_introuvable, refus};
 use crate::textes::nom_reserve;
 use regie_formats::{CodeErreur, Erreur};
@@ -8,7 +9,7 @@ use std::io::{self, ErrorKind, Read};
 use std::path::{Component, Path, PathBuf};
 
 fn hors_limites() -> Erreur {
-    refus(CodeErreur::HorsLimites, "Ce fichier est hors des dossiers que tu as choisis. Régie n'y touche pas.")
+    refus(CodeErreur::HorsLimites, dit!("Ce fichier est hors des dossiers que tu as choisis. Régie n'y touche pas."))
 }
 
 fn simple(relatif: &str) -> bool {

@@ -1,4 +1,5 @@
 //! Le service que Metricool ouvre aux assistants (MCP). Régie n'y appelle que les trois outils de lecture nommés ici.
+use regie_langues::dit;
 use super::autorisation::{renouveler, terminee, DUREE_MAX, SERVICE};
 use super::cles::Cles;
 use super::lecture::court;
@@ -52,7 +53,7 @@ pub(super) struct Serveur<'a> {
 }
 
 fn incomprise() -> Erreur {
-    refus(CodeErreur::Occupe, "Metricool a répondu autrement que prévu. Rien n'a changé dans Régie. Recommence plus tard.")
+    refus(CodeErreur::Occupe, dit!("Metricool a répondu autrement que prévu. Rien n'a changé dans Régie. Recommence plus tard."))
 }
 
 impl<'a> Serveur<'a> {
@@ -109,7 +110,7 @@ impl<'a> Serveur<'a> {
                     continue;
                 }
                 Ok("401") => return Err(terminee()),
-                Ok("403") => return Err(refus(CodeErreur::DemandeInvalide, "Metricool refuse que Régie lise ce compte. Vérifie que ton abonnement le permet, puis connecte Metricool à nouveau.")),
+                Ok("403") => return Err(refus(CodeErreur::DemandeInvalide, dit!("Metricool refuse que Régie lise ce compte. Vérifie que ton abonnement le permet, puis connecte Metricool à nouveau."))),
                 Ok(code) if !code.starts_with('5') && code != "429" => return Err(incomprise()),
                 Err(panne) if !panne.reessayable => return reponse,
                 _ if essai >= ESSAIS => return Err(muet()),

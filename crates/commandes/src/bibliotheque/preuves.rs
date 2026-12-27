@@ -1,4 +1,5 @@
 //! Les preuves d'un élément : copiées telles quelles, jamais ouvertes par Régie, rangées sous le nom de leur empreinte.
+use regie_langues::dit;
 use super::chantier::Chantier;
 use super::examiner::{lisible, Refus};
 use super::fichiers::{dans, dossier_des_preuves, identifiant, present, preuve};
@@ -62,7 +63,7 @@ pub(crate) fn ajouter(regie: &Regie, id: &Id, lieux: &[String]) -> Result<Fait, 
 fn dire(ecart: Refus, seul: bool) -> Erreur {
     match ecart {
         Refus::Lui(phrase) if seul => refus(CodeErreur::FichierIllisible, &phrase),
-        Refus::Lui(phrase) => refus(CodeErreur::FichierIllisible, &format!("Aucune preuve n'a été ajoutée, à cause d'un de ces fichiers. {phrase}")),
+        Refus::Lui(phrase) => refus(CodeErreur::FichierIllisible, &dit!("Aucune preuve n'a été ajoutée, à cause d'un de ces fichiers. {phrase}")),
         Refus::Tous(erreur) => erreur,
     }
 }
@@ -106,12 +107,12 @@ fn ranger(regie: &Regie, racine: &Path, id: &Id, mut chantier: Chantier, copies:
     let mut etat = regie.etat()?;
     let atelier = etat.atelier(&regie.lieux.donnees)?;
     if atelier.racine != *racine {
-        return Err(refus(CodeErreur::ChangeAilleurs, "Tu as changé de dossier de Régie pendant la copie. Ajoute à nouveau tes preuves."));
+        return Err(refus(CodeErreur::ChangeAilleurs, dit!("Tu as changé de dossier de Régie pendant la copie. Ajoute à nouveau tes preuves.")));
     }
     let connues = connu(atelier, id)?.preuves.clone();
     let nouvelles = copies.iter().filter(|c| connues.iter().all(|p| p.empreinte != c.empreinte)).count();
     if connues.len() + nouvelles > PREUVES_MAX {
-        return Err(refus(CodeErreur::Plein, &format!("Un élément garde {PREUVES_MAX} preuves au plus, et il en a déjà {}. Retires-en, puis recommence.", connues.len())));
+        return Err(refus(CodeErreur::Plein, &dit!("Un élément garde {PREUVES_MAX} preuves au plus, et il en a déjà {}. Retires-en, puis recommence.", connues.len())));
     }
     let mut reparees = false;
     for copie in &copies {
@@ -124,7 +125,7 @@ fn ranger(regie: &Regie, racine: &Path, id: &Id, mut chantier: Chantier, copies:
             reparees |= deja.is_some();
         }
     }
-    let quoi = if nouvelles > 1 { format!("{nouvelles} preuves ajoutées") } else { "Preuve ajoutée".into() };
+    let quoi = if nouvelles > 1 { dit!("{nouvelles} preuves ajoutées") } else { dit!("Preuve ajoutée").into() };
     let fait = changer(atelier, id, quoi, |element| {
         for copie in copies {
             match element.preuves.iter_mut().find(|p| p.empreinte == copie.empreinte) {
@@ -147,8 +148,8 @@ fn ranger(regie: &Regie, racine: &Path, id: &Id, mut chantier: Chantier, copies:
 
 /// Son fichier reste : annuler la ramène.
 pub(crate) fn retirer(atelier: &mut Atelier, element: &Id, preuve: &Id) -> Result<Fait, Erreur> {
-    changer(atelier, element, "Preuve retirée", |element| {
-        let rang = element.preuves.iter().position(|p| p.id == *preuve).ok_or_else(|| refus(CodeErreur::Introuvable, "Cette preuve n'est plus là."))?;
+    changer(atelier, element, dit!("Preuve retirée"), |element| {
+        let rang = element.preuves.iter().position(|p| p.id == *preuve).ok_or_else(|| refus(CodeErreur::Introuvable, dit!("Cette preuve n'est plus là.")))?;
         element.preuves.remove(rang);
         Ok(())
     })

@@ -1,5 +1,6 @@
 //! Où sont les fichiers d'un élément : le sien dans « Bibliothèque », que l'utilisateur ouvre ; ses preuves avec les notes de Régie.
 //! Sa fiche a pu être écrite par quelqu'un d'autre : rien n'en sort qui mène hors de ces dossiers, ni vers un fichier que son identifiant ne désigne pas.
+use regie_langues::dit;
 use crate::atelier::{creer, lieu, rayons};
 use crate::chemins::{morceau, Sorte};
 use crate::ecriture::{effacer_dossier, pas};
@@ -21,7 +22,7 @@ pub(crate) fn identifiant(empreinte: &str) -> Result<Id, Erreur> {
 }
 
 fn forgee() -> Erreur {
-    refus(CodeErreur::HorsLimites, "La fiche de cet élément ne désigne pas un fichier de la bibliothèque. Récupère une copie de sauvegarde du dossier de Régie, ou ajoute à nouveau l'original.")
+    refus(CodeErreur::HorsLimites, dit!("La fiche de cet élément ne désigne pas un fichier de la bibliothèque. Récupère une copie de sauvegarde du dossier de Régie, ou ajoute à nouveau l'original."))
 }
 
 pub(super) fn dossier(element: &Id) -> String {

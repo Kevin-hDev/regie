@@ -29,6 +29,7 @@ pub(crate) use reclamations::{ajouter as ajouter_reclamation, regler as regler_r
 pub(crate) use retirer::retirer;
 pub(crate) use voir::{detail, lister, Morceaux};
 
+use regie_langues::dit;
 use crate::atelier::Atelier;
 use crate::erreurs::refus;
 use crate::fiches::{self, Rangee, Rangees};
@@ -48,7 +49,7 @@ pub(crate) fn lire(atelier: &std::path::Path, id: &Id) -> Result<Option<Element>
 
 /// Comme il est dans la mémoire, donc sur le disque.
 fn connu<'a>(atelier: &'a Atelier, id: &Id) -> Result<&'a Element, Erreur> {
-    atelier.elements.par_id.get(id).ok_or_else(|| refus(CodeErreur::Introuvable, "Cet élément n'est plus dans la bibliothèque. Reviens à la liste."))
+    atelier.elements.par_id.get(id).ok_or_else(|| refus(CodeErreur::Introuvable, dit!("Cet élément n'est plus dans la bibliothèque. Reviens à la liste.")))
 }
 
 /// Une action annulable sur un élément ; rien ne s'écrit si `changement` n'a rien changé.
@@ -63,15 +64,31 @@ fn changer(atelier: &mut Atelier, id: &Id, quoi: impl Into<String>, changement: 
     Ok(Fait { action })
 }
 
-/// « Musique ajoutée », « 3 images retirées ». `None` : de plusieurs rayons.
-fn phrase(rayon: Option<Rayon>, nombre: usize, participe: &str) -> String {
-    let (un, plusieurs, accord) = match rayon {
-        Some(Rayon::Musique) => ("Musique", "musiques", "e"),
-        Some(Rayon::Bruitage) => ("Bruitage", "bruitages", ""),
-        Some(Rayon::Image) => ("Image", "images", "e"),
-        None => ("Élément", "éléments", ""),
-    };
-    if nombre == 1 { format!("{un} {participe}{accord}") } else { format!("{nombre} {plusieurs} {participe}{accord}s") }
+/// Le nom d'une action dans l'historique. `None` : de plusieurs rayons.
+pub(crate) fn ajoutes(rayon: Option<Rayon>, nombre: usize) -> String {
+    match (rayon, nombre) {
+        (Some(Rayon::Musique), 1) => dit!("Musique ajoutée").into(),
+        (Some(Rayon::Musique), _) => dit!("{nombre} musiques ajoutées"),
+        (Some(Rayon::Bruitage), 1) => dit!("Bruitage ajouté").into(),
+        (Some(Rayon::Bruitage), _) => dit!("{nombre} bruitages ajoutés"),
+        (Some(Rayon::Image), 1) => dit!("Image ajoutée").into(),
+        (Some(Rayon::Image), _) => dit!("{nombre} images ajoutées"),
+        (None, 1) => dit!("Élément ajouté").into(),
+        (None, _) => dit!("{nombre} éléments ajoutés"),
+    }
+}
+
+fn retires(rayon: Option<Rayon>, nombre: usize) -> String {
+    match (rayon, nombre) {
+        (Some(Rayon::Musique), 1) => dit!("Musique retirée").into(),
+        (Some(Rayon::Musique), _) => dit!("{nombre} musiques retirées"),
+        (Some(Rayon::Bruitage), 1) => dit!("Bruitage retiré").into(),
+        (Some(Rayon::Bruitage), _) => dit!("{nombre} bruitages retirés"),
+        (Some(Rayon::Image), 1) => dit!("Image retirée").into(),
+        (Some(Rayon::Image), _) => dit!("{nombre} images retirées"),
+        (None, 1) => dit!("Élément retiré").into(),
+        (None, _) => dit!("{nombre} éléments retirés"),
+    }
 }
 
 impl Rangee for Element {
@@ -80,11 +97,15 @@ impl Rangee for Element {
     const OCTETS: u64 = ELEMENT_OCTETS;
     const OCTETS_EN_TOUT: u64 = ELEMENTS_OCTETS;
     const NOMBRE: usize = ELEMENTS_MAX;
-    const ILLISIBLE: &'static str = "La fiche de cet élément de la bibliothèque est illisible. Récupère une copie de sauvegarde du dossier de Régie.";
-    const TROP_LOURDES: &'static str = "La bibliothèque contient trop de texte en tout. Supprime des réclamations déjà réglées, puis recommence.";
+    fn illisible() -> &'static str {
+        dit!("La fiche de cet élément de la bibliothèque est illisible. Récupère une copie de sauvegarde du dossier de Régie.")
+    }
+    fn trop_lourdes() -> &'static str {
+        dit!("La bibliothèque contient trop de texte en tout. Supprime des réclamations déjà réglées, puis recommence.")
+    }
 
     fn trop_nombreuses() -> String {
-        format!("La bibliothèque contient {ELEMENTS_MAX} éléments au plus, et il y en aurait davantage. Retires-en, puis recommence.")
+        dit!("La bibliothèque contient {ELEMENTS_MAX} éléments au plus, et il y en aurait davantage. Retires-en, puis recommence.")
     }
 
     fn id(&self) -> &Id {

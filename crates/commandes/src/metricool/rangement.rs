@@ -1,4 +1,5 @@
 //! Reporter dans les fiches une lecture de Metricool, ou les réponses de l'utilisateur.
+use regie_langues::dit;
 use super::lecture::Publications;
 use super::rapprochement::{a_pris_place, est_partie, notees, places, rapprocher, tient};
 use super::report::{classer, deprogrammer, detacher, reporter};
@@ -23,12 +24,12 @@ pub(super) fn ranger(regie: &Regie, lues: Option<Publications>, choix: BTreeMap<
             if copie.lu_le.replace(maintenant()).is_none() {
                 avant.retain(|cle, _| copie.publications.contains_key(cle));
             }
-            ("Lecture de Metricool", avant)
+            (dit!("Lecture de Metricool"), avant)
         }
-        None => ("Publications de Metricool reliées", copie.publications.clone()),
+        None => (dit!("Publications de Metricool reliées"), copie.publications.clone()),
     };
     if let Some(inconnue) = choix.keys().find(|cle| !copie.publications.contains_key(*cle)) {
-        return Err(refus(CodeErreur::Introuvable, &format!("La publication {inconnue} n'est plus chez Metricool. Relis-le, puis recommence.")));
+        return Err(refus(CodeErreur::Introuvable, &dit!("La publication {inconnue} n'est plus chez Metricool. Relis-le, puis recommence.")));
     }
     let demandees = !choix.is_empty();
     let nouvelles = if choix.is_empty() { rapprocher(&connues(regie)?, &copie).sures } else { BTreeMap::new() };
@@ -127,7 +128,7 @@ fn reporter_tout<L: Fn(&Id) -> Result<Fiche, Erreur>>(fiches: &mut Fiches<L>, av
             continue;
         };
         if !est_partie(lue) {
-            return Err(refus(CodeErreur::DemandeInvalide, &format!("« {} » n'est pas partie : il n'y a rien à relier.", abrege(lue))));
+            return Err(refus(CodeErreur::DemandeInvalide, &dit!("« {} » n'est pas partie : il n'y a rien à relier.", abrege(lue))));
         }
         let fiche = match fiches.prendre(video) {
             Err(_) if !demandees => continue,
@@ -142,7 +143,7 @@ fn reporter_tout<L: Fn(&Id) -> Result<Fiche, Erreur>>(fiches: &mut Fiches<L>, av
             if !demandees {
                 continue;
             }
-            return Err(refus(CodeErreur::DemandeInvalide, &format!("La vidéo choisie pour « {} » a déjà une autre publication sur ce réseau. Choisis-en une autre, ou mets celle-ci de côté.", abrege(lue))));
+            return Err(refus(CodeErreur::DemandeInvalide, &dit!("La vidéo choisie pour « {} » a déjà une autre publication sur ce réseau. Choisis-en une autre, ou mets celle-ci de côté.", abrege(lue))));
         }
         let apres = notees(fiche, lue);
         avant.retain(|reseau, sortie| apres.get(reseau) != Some(sortie));

@@ -1,4 +1,5 @@
 //! La phrase d'attribution d'un élément, à recopier dans une légende.
+use regie_langues::dit;
 use regie_formats::{Element, LicenceNotee};
 
 /// `modifie` : posée sous une voix, coupée ou recadrée, l'œuvre l'est, et Creative Commons demande de le dire.
@@ -13,8 +14,8 @@ pub(crate) fn credit(element: &Element, modifie: bool) -> Option<String> {
         return None;
     }
     let (titre, auteur, lien, numero) = (&element.titre, &element.auteur, &element.lien, notee.version_cc.numero());
-    let suite = if modifie { ", modifié" } else { "" };
-    Some(format!("« {titre} » de {auteur} ({lien}), licence CC {} {numero} ({}){suite}", code.to_uppercase(), texte_de_la_licence(notee)?))
+    let suite = if modifie { dit!(", modifié") } else { "" };
+    Some(dit!("« {titre} » de {auteur} ({lien}), licence CC {} {numero} ({}){suite}", code.to_uppercase(), texte_de_la_licence(notee)?))
 }
 
 /// La page de la licence notée, dans sa version à elle. `None` : elle n'a pas de page connue.

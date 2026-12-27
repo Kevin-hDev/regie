@@ -1,4 +1,5 @@
 //! Le retour de l'utilisateur : son navigateur revient sur une adresse que seul cet ordinateur entend, le temps de la connexion.
+use regie_langues::dit;
 use crate::erreurs::{disque, refus};
 use crate::travaux::Suivi;
 use regie_formats::{CodeErreur, Erreur};
@@ -48,7 +49,7 @@ impl Retour {
                 Err(_) => sleep(PAUSE),
             }
         }
-        Err(refus(CodeErreur::Occupe, "Régie n'a pas reçu ta réponse dans le navigateur. Recommence quand tu veux."))
+        Err(refus(CodeErreur::Occupe, dit!("Régie n'a pas reçu ta réponse dans le navigateur. Recommence quand tu veux.")))
     }
 }
 
@@ -58,23 +59,23 @@ fn recevoir(mut ligne: TcpStream, etat: &str) -> Option<Result<String, Erreur>> 
     let cible = demande.strip_prefix("GET ")?.split(' ').next()?;
     let (chemin, questions) = cible.split_once('?').unwrap_or((cible, ""));
     if chemin != CHEMIN {
-        repondre(&mut ligne, "404 Not Found", "Il n'y a rien ici.");
+        repondre(&mut ligne, "404 Not Found", dit!("Il n'y a rien ici."));
         return None;
     }
     let lue = |voulu: &str| form_urlencoded::parse(questions.as_bytes()).find(|(nom, _)| nom == voulu).map(|(_, valeur)| valeur.into_owned());
     if lue("state").as_deref() != Some(etat) {
-        repondre(&mut ligne, "400 Bad Request", "Cette page ne répond pas à la demande de Régie. Reprends la connexion depuis Régie.");
+        repondre(&mut ligne, "400 Bad Request", dit!("Cette page ne répond pas à la demande de Régie. Reprends la connexion depuis Régie."));
         return None;
     }
     let code = lue("code").filter(|c| !c.is_empty() && c.len() <= CODE_CARACTERES && c.bytes().all(|o| o.is_ascii_graphic()));
     match code {
         Some(code) => {
-            repondre(&mut ligne, "200 OK", "Reviens à Régie, qui finit la connexion. Tu peux fermer cette page.");
+            repondre(&mut ligne, "200 OK", dit!("Reviens à Régie, qui finit la connexion. Tu peux fermer cette page."));
             Some(Ok(code))
         }
         None => {
-            repondre(&mut ligne, "200 OK", "Régie n'est pas connectée à Metricool. Tu peux fermer cette page.");
-            Some(Err(refus(CodeErreur::DemandeInvalide, "Metricool n'a pas donné l'accès à Régie. Si tu as refusé par erreur, recommence.")))
+            repondre(&mut ligne, "200 OK", dit!("Régie n'est pas connectée à Metricool. Tu peux fermer cette page."));
+            Some(Err(refus(CodeErreur::DemandeInvalide, dit!("Metricool n'a pas donné l'accès à Régie. Si tu as refusé par erreur, recommence."))))
         }
     }
 }
@@ -100,7 +101,8 @@ fn lire(ligne: &mut TcpStream) -> Option<String> {
 
 /// La page ne reprend rien de ce qu'elle a reçu : personne n'y fait écrire autre chose.
 fn repondre(ligne: &mut TcpStream, code: &str, phrase: &str) {
-    let page = format!("<!doctype html><html lang=\"fr\"><meta charset=\"utf-8\"><title>Régie</title><style>body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#1c1c1e;color:#f2f2f7;font:17px/1.5 system-ui,sans-serif}}p{{max-width:32rem;padding:2rem;text-align:center}}</style><p>{phrase}</p></html>");
+    let langue = regie_langues::courante().code();
+    let page = format!("<!doctype html><html lang=\"{langue}\"><meta charset=\"utf-8\"><title>Régie</title><style>body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#1c1c1e;color:#f2f2f7;font:17px/1.5 system-ui,sans-serif}}p{{max-width:32rem;padding:2rem;text-align:center}}</style><p>{phrase}</p></html>");
     let entete = format!("HTTP/1.1 {code}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'\r\nConnection: close\r\n\r\n", page.len());
     if ligne.write_all(entete.as_bytes()).and_then(|()| ligne.write_all(page.as_bytes())).is_err() {
         // La connexion continue : seule cette page manque, et Régie dit elle-même où elle en est.

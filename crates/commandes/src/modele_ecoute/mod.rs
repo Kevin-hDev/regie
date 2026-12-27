@@ -3,6 +3,7 @@ mod recevoir;
 
 pub(crate) use recevoir::{choisir, telecharger};
 
+use regie_langues::dit;
 use crate::annonces::Annonces;
 use crate::ecriture;
 use crate::erreurs::{disque, refus};
@@ -77,7 +78,7 @@ impl Modele {
     /// Vérifié avant de prendre ce nom, il ne se relit plus : 1,6 Go à chaque ouverture. Sa taille dit s'il a été abîmé depuis.
     pub(crate) fn pret(&self) -> Result<PathBuf, Erreur> {
         let place = self.fichier("");
-        (octets(&place) == self.attendu.octets).then_some(place).ok_or_else(|| refus(CodeErreur::Introuvable, "Il manque le modèle qui écoute. Télécharge-le dans Réglages, puis recommence."))
+        (octets(&place) == self.attendu.octets).then_some(place).ok_or_else(|| refus(CodeErreur::Introuvable, dit!("Il manque le modèle qui écoute. Télécharge-le dans Réglages, puis recommence.")))
     }
 
     fn etat(&self) -> EtatModele {
@@ -99,7 +100,7 @@ impl Modele {
 pub(crate) fn effacer(regie: &Regie) -> Result<Fait, Erreur> {
     let s_en_sert = |t: &Travail| matches!(t.genre, GenreTravail::Ecoute | GenreTravail::Telechargement) && matches!(t.etat, EtatTravail::EnAttente | EtatTravail::EnCours { .. });
     if regie.travaux.liste().iter().any(s_en_sert) {
-        return Err(refus(CodeErreur::Occupe, "Une écoute ou un téléchargement est en cours. Arrête-le, puis efface le modèle."));
+        return Err(refus(CodeErreur::Occupe, dit!("Une écoute ou un téléchargement est en cours. Arrête-le, puis efface le modèle.")));
     }
     let modele = &regie.modele;
     let _fin = ARelire(Arc::clone(&modele.annonces));

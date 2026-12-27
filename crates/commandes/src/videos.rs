@@ -1,4 +1,5 @@
 //! Classer, renommer, désigner un fichier, retirer : ce qui touche aux fiches et aux listes.
+use regie_langues::dit;
 use crate::atelier::Atelier;
 use crate::erreurs::{change_ailleurs, disque, fichier_introuvable, refus};
 use crate::etapes::place;
@@ -29,7 +30,7 @@ pub(crate) fn changer(atelier: &mut Atelier, video: &Id, quoi: &str, changement:
 
 pub(crate) fn classer(atelier: &mut Atelier, videos: Vec<Id>, etape: Etape) -> Result<Fait, Erreur> {
     if matches!(etape, Etape::EnCours { .. }) && place(&etape, &atelier.fiche.listes).is_none() {
-        return Err(refus(CodeErreur::DemandeInvalide, "Cette étape n'existe pas. Choisis-en une dans la liste."));
+        return Err(refus(CodeErreur::DemandeInvalide, dit!("Cette étape n'existe pas. Choisis-en une dans la liste.")));
     }
     let mut changements = Vec::new();
     for id in videos.into_iter().collect::<BTreeSet<_>>() {
@@ -44,12 +45,12 @@ pub(crate) fn classer(atelier: &mut Atelier, videos: Vec<Id>, etape: Etape) -> R
         [Changement::Fiche(id, _)] => Some(id.clone()),
         _ => None,
     };
-    let quoi = if nombre == 1 { "Étape changée".into() } else { format!("Étape changée pour {nombre} vidéos") };
+    let quoi = if nombre == 1 { dit!("Étape changée").into() } else { dit!("Étape changée pour {nombre} vidéos") };
     fait(atelier, quoi, seule, changements)
 }
 
 pub(crate) fn renommer(atelier: &mut Atelier, video: Id, titre: String) -> Result<Fait, Erreur> {
-    changer(atelier, &video, "Titre changé", |fiche| {
+    changer(atelier, &video, dit!("Titre changé"), |fiche| {
         fiche.titre = titre;
         Ok(())
     })
@@ -99,7 +100,7 @@ pub(crate) fn designer(atelier: &mut Atelier, sources: &Sources, video: Id, role
         return Ok(Fait { action: None });
     }
     changements.push(Changement::Fiche(video.clone(), Some(Box::new(fiche))));
-    fait(atelier, "Fichier désigné".into(), Some(video), changements)
+    fait(atelier, dit!("Fichier désigné").into(), Some(video), changements)
 }
 
 /// L'utilisateur ne choisit plus ce qui se regarde : Régie relève le dossier maintenant, et le suivra aux relectures.
@@ -130,7 +131,7 @@ pub(crate) fn rendre_le_choix(regie: &Regie, video: Id) -> Result<Fait, Erreur> 
             fiche.ecartes.remove(&Role::Regarder);
             fiche.pieces.extend(piece.map(|piece| (Role::Regarder, piece)));
             let changements = if fiche == vue.0 { Vec::new() } else { vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))] };
-            fait(atelier, "Fichier désigné".into(), Some(video), changements)?
+            fait(atelier, dit!("Fichier désigné").into(), Some(video), changements)?
         }
     };
     // Une pièce que Régie choisit elle-même ne laisse rien à annuler, mais la vidéo n'est plus la même.
@@ -171,7 +172,7 @@ pub(crate) fn retirer(atelier: &mut Atelier, videos: Vec<Id>) -> Result<Fait, Er
     if voulu != atelier.fiche {
         changements.push(Changement::Atelier(Box::new(voulu)));
     }
-    let quoi = if videos.len() == 1 { "Vidéo retirée".into() } else { format!("{} vidéos retirées", videos.len()) };
+    let quoi = if videos.len() == 1 { dit!("Vidéo retirée").into() } else { dit!("{} vidéos retirées", videos.len()) };
     let seule = videos.iter().next().filter(|_| videos.len() == 1).cloned();
     fait(atelier, quoi, seule, changements)
 }
@@ -180,9 +181,9 @@ pub(crate) fn changer_listes(atelier: &mut Atelier, listes: Vec<ListeEtapes>) ->
     let orphelines = atelier.fiches.par_id.values().filter(|f| matches!(f.etape, Etape::EnCours { .. }) && place(&f.etape, &listes).is_none()).count();
     if orphelines > 0 {
         let message = if orphelines == 1 {
-            "Impossible : 1 vidéo est encore à une étape que tu retires. Classe-la à une autre étape, puis recommence.".into()
+            dit!("Impossible : 1 vidéo est encore à une étape que tu retires. Classe-la à une autre étape, puis recommence.").into()
         } else {
-            format!("Impossible : {orphelines} vidéos sont encore à une étape que tu retires. Classe-les à une autre étape, puis recommence.")
+            dit!("Impossible : {orphelines} vidéos sont encore à une étape que tu retires. Classe-les à une autre étape, puis recommence.")
         };
         return Err(refus(CodeErreur::DemandeInvalide, &message));
     }
@@ -190,7 +191,7 @@ pub(crate) fn changer_listes(atelier: &mut Atelier, listes: Vec<ListeEtapes>) ->
         return Ok(Fait { action: None });
     }
     let voulu = FicheAtelier { listes, ..atelier.fiche.clone() };
-    fait(atelier, "Étapes modifiées".into(), None, vec![Changement::Atelier(Box::new(voulu))])
+    fait(atelier, dit!("Étapes modifiées").into(), None, vec![Changement::Atelier(Box::new(voulu))])
 }
 
 /// La source et ses fiches ; aucun fichier de l'utilisateur. Son emplacement reste noté, pour l'annulation.
@@ -198,9 +199,9 @@ pub(crate) fn retirer_source(atelier: &mut Atelier, source: Id) -> Result<Fait, 
     let mut voulu = atelier.fiche.clone();
     voulu.sources.retain(|s| s.id != source);
     if voulu.sources.len() == atelier.fiche.sources.len() {
-        return Err(refus(CodeErreur::Introuvable, "Ce dossier de vidéos n'est plus dans la liste."));
+        return Err(refus(CodeErreur::Introuvable, dit!("Ce dossier de vidéos n'est plus dans la liste.")));
     }
     let mut changements = vec![Changement::Atelier(Box::new(voulu))];
     changements.extend(atelier.fiches.par_id.values().filter(|f| f.source == source).map(|f| Changement::Fiche(f.id.clone(), None)));
-    fait(atelier, "Dossier de vidéos retiré".into(), None, changements)
+    fait(atelier, dit!("Dossier de vidéos retiré").into(), None, changements)
 }

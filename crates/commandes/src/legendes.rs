@@ -1,4 +1,5 @@
 //! La légende propre à un réseau. Sans elle, il reprend la légende commune, le texte `legende` de la vidéo.
+use regie_langues::dit;
 use crate::atelier::Atelier;
 use crate::auteur::auteur;
 use crate::fiches;
@@ -15,7 +16,7 @@ pub(crate) fn nom(reseau: Reseau) -> &'static str {
         Reseau::Facebook => "Facebook",
         Reseau::Linkedin => "LinkedIn",
         Reseau::X => "X",
-        Reseau::Autre => "pour un autre réseau",
+        Reseau::Autre => dit!("pour un autre réseau"),
     }
 }
 
@@ -30,7 +31,7 @@ pub(crate) fn ecrire(atelier: &mut Atelier, video: &Id, reseau: Reseau, texte: S
     if fiche == *avant {
         return Ok(Fait { action: None });
     }
-    let quoi = format!("Légende {} changée", nom(reseau));
+    let quoi = dit!("Légende {} changée", nom(reseau));
     let voulues = fiche.legendes.clone();
     let changements = vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))];
     // Ce que fait une IA se dit et s'annule toujours : revenue au départ, son écriture est une action de plus.

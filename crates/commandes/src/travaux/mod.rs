@@ -4,6 +4,7 @@ mod suivi;
 
 pub(crate) use suivi::Suivi;
 
+use regie_langues::dit;
 use crate::annonces::Annonces;
 use crate::auteur::Lot;
 use crate::erreurs::refus;
@@ -23,7 +24,7 @@ pub(crate) struct Travaux {
 }
 
 fn ferme() -> Erreur {
-    refus(CodeErreur::Arrete, "Régie est en train de se fermer. Relance-la.")
+    refus(CodeErreur::Arrete, dit!("Régie est en train de se fermer. Relance-la."))
 }
 
 impl Travaux {
@@ -56,7 +57,7 @@ impl Travaux {
     /// Le travail s'arrête de lui-même dès qu'il voit la demande ; c'est lui qui annonce sa fin.
     pub(crate) fn arreter(&self, id: &Id) -> Result<(), Erreur> {
         let registre = self.registre();
-        let place = registre.places.iter().find(|p| p.travail.id == *id).ok_or_else(|| refus(CodeErreur::Introuvable, "Ce travail est déjà terminé."))?;
+        let place = registre.places.iter().find(|p| p.travail.id == *id).ok_or_else(|| refus(CodeErreur::Introuvable, dit!("Ce travail est déjà terminé.")))?;
         place.arret.store(true, Ordering::Relaxed);
         self.change.notify_all();
         Ok(())
@@ -93,7 +94,7 @@ impl Travaux {
             let _dit = moi.mener(&id, &arret, |suivi| tache(suivi).map(|adresse| ((), adresse)));
         });
         if let Err(panne) = fil {
-            self.finir(&travail.id, EtatTravail::Echec { message: "L'ordinateur n'a plus de place pour ce travail. Ferme d'autres programmes, puis recommence.".into() });
+            self.finir(&travail.id, EtatTravail::Echec { message: dit!("L'ordinateur n'a plus de place pour ce travail. Ferme d'autres programmes, puis recommence.").into() });
             return Err(crate::erreurs::disque(panne));
         }
         Ok(travail)
@@ -123,7 +124,7 @@ impl Travaux {
                 self.0.finir(self.1, self.2.clone());
             }
         }
-        let mut fin = Fin(self, id, EtatTravail::Echec { message: "Régie n'a pas pu finir ce travail. Recommence.".into() });
+        let mut fin = Fin(self, id, EtatTravail::Echec { message: dit!("Régie n'a pas pu finir ce travail. Recommence.").into() });
         let rendu = self.attendre_son_tour(id, arret).and_then(|()| tache(&Suivi::new(self, id, arret)));
         fin.2 = match &rendu {
             Ok((_, adresse)) => EtatTravail::Fini { adresse: adresse.clone() },

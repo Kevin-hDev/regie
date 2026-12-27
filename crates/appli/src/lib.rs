@@ -20,6 +20,7 @@ mod glisser;
 #[cfg(windows)]
 #[path = "glisser_windows.rs"]
 mod glisser;
+mod langue;
 mod medias_fenetre;
 mod mise_a_jour;
 #[cfg(target_os = "macos")]
@@ -59,6 +60,7 @@ pub fn donnees() -> Option<PathBuf> {
 
 /// `sans_fenetre` : c'est une IA qui la réveille.
 pub fn lancer(sans_fenetre: bool) -> tauri::Result<()> {
+    regie_langues::parler(langue::de_l_ordinateur());
     let appli = tauri::Builder::default()
         // En premier : une seconde ouverture ne doit rien démarrer d'autre.
         .plugin(tauri_plugin_single_instance::init(|appli, arguments, _| {

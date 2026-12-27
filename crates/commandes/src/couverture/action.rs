@@ -1,4 +1,5 @@
 //! `FabriquerCouverture` : l'image se fait hors du verrou ; la fiche, relue, s'écrit juste avant le fichier.
+use regie_langues::dit;
 use super::{fabriquer, Depart};
 use crate::atelier::Atelier;
 use crate::bibliotheque::fichier;
@@ -38,9 +39,9 @@ pub(crate) fn pour(regie: &Regie, video: Id, depart: DepartCouverture) -> Result
 
 /// L'image de la bibliothèque.
 fn dans_la_bibliotheque(atelier: &Atelier, id: &Id) -> Result<PathBuf, Erreur> {
-    let element = atelier.elements.par_id.get(id).ok_or_else(|| refus(CodeErreur::Introuvable, "Cette image n'est plus dans la bibliothèque. Choisis-en une autre."))?;
+    let element = atelier.elements.par_id.get(id).ok_or_else(|| refus(CodeErreur::Introuvable, dit!("Cette image n'est plus dans la bibliothèque. Choisis-en une autre.")))?;
     if element.rayon != Rayon::Image {
-        return Err(refus(CodeErreur::DemandeInvalide, "Seule une image de la bibliothèque peut devenir une couverture."));
+        return Err(refus(CodeErreur::DemandeInvalide, dit!("Seule une image de la bibliothèque peut devenir une couverture.")));
     }
     let racine = dunce::canonicalize(&atelier.racine).map_err(disque)?;
     reel(&fichier(&racine, element)?).ok_or_else(fichier_introuvable)
@@ -57,7 +58,7 @@ fn preparer(regie: &Regie, video: Id, depart: DepartCouverture) -> Result<Demand
     let atelier = etat.atelier(&regie.lieux.donnees)?;
     let fiche = atelier.video(&video)?;
     let racine = sources.racine(&fiche.source)?;
-    let regardee = fiche.pieces.get(&Role::Regarder).map(|p| p.chemin.as_str()).ok_or_else(|| refus(CodeErreur::DemandeInvalide, "Régie ne sait pas quelle vidéo prendre. Désigne d'abord la vidéo à regarder."))?;
+    let regardee = fiche.pieces.get(&Role::Regarder).map(|p| p.chemin.as_str()).ok_or_else(|| refus(CodeErreur::DemandeInvalide, dit!("Régie ne sait pas quelle vidéo prendre. Désigne d'abord la vidéo à regarder.")))?;
     // L'image est la même avec ou sans musique ; seul le nom du fichier en dépend. Sa vidéo de départ partie, il reste la version finale.
     let trouvee = [sans_la_musique(fiche), Some(regardee)].into_iter().flatten().find_map(|c| Some((c.to_owned(), resoudre_dans(&racine, c).ok()?)));
     let (relatif, chemin) = trouvee.ok_or_else(fichier_introuvable)?;
@@ -112,7 +113,7 @@ impl Demande {
         let devinee = montree.filter(|p| !p.choisi && compose(&p.chemin) != compose(&chemin));
         // La même image au même endroit : il n'y a rien à rendre.
         let defaire = if avant == apres { Vec::new() } else { vec![Defaire::Couverture { video: video.clone(), chemin, avant, apres: apres.clone(), devinee }] };
-        let action = inscrire(atelier, Entree::nouvelle("Couverture fabriquée", Some(video.clone()), defaire), vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))])?;
+        let action = inscrire(atelier, Entree::nouvelle(dit!("Couverture fabriquée"), Some(video.clone()), defaire), vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))])?;
         ranger_plus_tard(couvertures::borner(atelier, video, apres.as_ref().map(|v| v.empreinte.as_str())));
         Ok(action)
     }

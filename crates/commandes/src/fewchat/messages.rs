@@ -1,4 +1,5 @@
 //! Les messages d'une automation de Fewchat, dans l'ordre où une personne les reçoit.
+use regie_langues::dit;
 use regie_formats::bornes::*;
 use regie_formats::{BoutonMessage, MessageAutomation};
 use serde_json::Value;
@@ -75,18 +76,18 @@ fn si(piece: &Value, port: &str) -> Option<String> {
         "message" => {
             let boutons = liste(&donnees["bubbles"]).flat_map(|b| liste(&b["buttons"])).chain(liste(&donnees["quick_replies"]));
             let titre = boutons.take(PIECES_MAX).find(|b| b["id"] == port).map(|b| court(&b["title"]))?;
-            Some(texte(&format!("Après « {titre} »"), NOM_CARACTERES))
+            Some(texte(&dit!("Après « {titre} »"), NOM_CARACTERES))
         }
         "condition" => {
             let regles: Vec<&Value> = liste(&donnees["rules"]).take(2).collect();
             Some(match (&regles[..], port) {
-                ([seule], _) if seule["field"] == "follows" && (seule["op"] == "not") == (port == "no") => "Si la personne est abonnée",
-                ([seule], _) if seule["field"] == "follows" => "Si la personne n'est pas abonnée",
-                (_, "yes") => "Si la condition est remplie",
-                _ => "Si la condition n'est pas remplie",
+                ([seule], _) if seule["field"] == "follows" && (seule["op"] == "not") == (port == "no") => dit!("Si la personne est abonnée"),
+                ([seule], _) if seule["field"] == "follows" => dit!("Si la personne n'est pas abonnée"),
+                (_, "yes") => dit!("Si la condition est remplie"),
+                _ => dit!("Si la condition n'est pas remplie"),
             }.to_owned())
         }
-        "randomizer" => Some("Au hasard".to_owned()),
+        "randomizer" => Some(dit!("Au hasard").to_owned()),
         _ => None,
     }
 }

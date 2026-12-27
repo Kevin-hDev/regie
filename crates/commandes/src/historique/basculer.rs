@@ -16,10 +16,13 @@ use crate::paroles::Geste;
 use crate::reperes::{empreinte, repere};
 use crate::sources::dans_le_nuage;
 use crate::textes::versions;
+use regie_langues::dit;
 use regie_formats::bornes::TEXTE_OCTETS;
 use regie_formats::{ActionPassee, CodeErreur, Erreur, Fiche, Id, Piece, VERSION_ATELIER};
 
-const CHOISIE: &str = "Tu as choisi cette couverture depuis. Annule d'abord ce choix, puis recommence.";
+fn choisie() -> &'static str {
+    dit!("Tu as choisi cette couverture depuis. Annule d'abord ce choix, puis recommence.")
+}
 
 /// Ce qu'il faut ranger une fois l'action basculée : la version rendue est redevenue le fichier lui-même.
 enum Rendue {
@@ -32,7 +35,7 @@ pub(super) fn basculer(atelier: &mut Atelier, sources: &Sources, lieu: Lieu, mut
         return Err(trop_recent());
     }
     if !annulable(atelier, sources, &entree, &mut Relu::rien()) {
-        return Err(if entree.defaire.iter().any(|d| choisie_depuis(atelier, d)) { refus(CodeErreur::DemandeInvalide, CHOISIE) } else { change_ailleurs() });
+        return Err(if entree.defaire.iter().any(|d| choisie_depuis(atelier, d)) { refus(CodeErreur::DemandeInvalide, choisie()) } else { change_ailleurs() });
     }
     let relu = &mut Relu::rien();
     let (mut changements, mut couverture, mut dehors, mut inverse, mut rendue) = (Vec::new(), None, Vec::new(), Vec::new(), None);

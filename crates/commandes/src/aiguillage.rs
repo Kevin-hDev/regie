@@ -1,4 +1,5 @@
 //! Chaque action vers son domaine. Ce qui a changé est annoncé ensuite.
+use regie_langues::dit;
 use crate::etat::Etat;
 use crate::erreurs::refus;
 use crate::{automations, bibliotheque, comptes, controle, couverture, demarrage, emplacement, envoi, exemple, fewchat, historique, idees, lecons, legendes, medias, menage, metricool, mise_a_jour, modele_ecoute, musique, outils, paroles, questions, porte_ia, pose, recherche, retours, sorties, sources, textes, versions, videos, vues, Regie};
@@ -67,6 +68,8 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::OublierMetricool {} => Reponse::OublierMetricool(metricool::oublier(regie)?),
         Action::RelierPublications { choix } => Reponse::RelierPublications(metricool::relier(regie, choix)?),
         Action::RevoirPublications {} => Reponse::RevoirPublications(metricool::revoir(regie)?),
+        Action::Langue {} => Reponse::Langue(regie_langues::courante()),
+        Action::ChangerLangue { langue } => Reponse::ChangerLangue(crate::reglages::changer_langue(regie, langue)?),
         Action::Version {} => Reponse::Version(versions::voir(regie)?),
         Action::ChercherVersions { oui } => Reponse::ChercherVersions(versions::regler(regie, oui)?),
         Action::MettreAJour {} => Reponse::MettreAJour(mise_a_jour::lancer(regie)?),
@@ -85,7 +88,7 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::Demarrage {} => Reponse::Demarrage(demarrage::demarrage(etat, lieux, version)?),
         Action::ChoisirAtelier { lieu, modele } => Reponse::ChoisirAtelier(emplacement::choisir_atelier(etat, lieux, &lieu, modele)?),
         Action::RetrouverAtelier { lieu } => Reponse::RetrouverAtelier(emplacement::retrouver_atelier(etat, lieux, &lieu)?),
-        Action::DeplacerAtelier { .. } if regie.travaux.en_cours() => return Err(refus(CodeErreur::Occupe, "Un travail est en cours dans le dossier de Régie. Attends qu'il finisse, ou arrête-le, puis recommence.")),
+        Action::DeplacerAtelier { .. } if regie.travaux.en_cours() => return Err(refus(CodeErreur::Occupe, dit!("Un travail est en cours dans le dossier de Régie. Attends qu'il finisse, ou arrête-le, puis recommence."))),
         Action::DeplacerAtelier { lieu } => Reponse::DeplacerAtelier(emplacement::deplacer_atelier(etat, lieux, &lieu)?),
         Action::ChangerListes { listes } => Reponse::ChangerListes(videos::changer_listes(etat.atelier(donnees)?, listes)?),
         Action::RetirerSource { source } => Reponse::RetirerSource(videos::retirer_source(etat.atelier(donnees)?, source)?),
@@ -205,9 +208,11 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         | Action::OublierMetricool {}
         | Action::RelierPublications { .. }
         | Action::RevoirPublications {}
+        | Action::Langue {}
+        | Action::ChangerLangue { .. }
         | Action::Version {}
         | Action::MettreAJour {}
-        | Action::ChercherVersions { .. } => return Err(refus(CodeErreur::Interne, "Régie n'a pas pu faire cette action. Relance-la, puis recommence.")),
+        | Action::ChercherVersions { .. } => return Err(refus(CodeErreur::Interne, dit!("Régie n'a pas pu faire cette action. Relance-la, puis recommence."))),
     };
     annoncer(etat, &reponse);
     Ok(reponse)

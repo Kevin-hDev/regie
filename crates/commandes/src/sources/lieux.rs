@@ -1,4 +1,5 @@
 //! Où une source peut être, et où chacune est sur cet ordinateur.
+use regie_langues::dit;
 use crate::atelier::{creer, est, est_un_atelier, Atelier, MES_VIDEOS};
 use crate::erreurs::{disque, refus};
 use crate::etat::Etat;
@@ -26,14 +27,14 @@ fn separes(dehors: &Path, dedans: &Path) -> bool {
 /// `sauf` : la source qu'on déplace, qui ne se gêne pas elle-même.
 pub(super) fn verifier(etat: &mut Etat, donnees: &Path, lieu: &str, sauf: Option<&Id>) -> Result<PathBuf, Erreur> {
     let racine = dunce::canonicalize(etat.autorisations.exiger(lieu)?).map_err(|panne| match panne.kind() {
-        ErrorKind::NotFound => refus(CodeErreur::SourceAbsente, "Ce dossier n'est plus là. Branche le disque, ou choisis un autre dossier."),
+        ErrorKind::NotFound => refus(CodeErreur::SourceAbsente, dit!("Ce dossier n'est plus là. Branche le disque, ou choisis un autre dossier.")),
         _ => disque(panne),
     })?;
     if !racine.is_dir() {
-        return Err(invalide("Ce n'est pas un dossier. Choisis le dossier qui contient tes vidéos."));
+        return Err(invalide(dit!("Ce n'est pas un dossier. Choisis le dossier qui contient tes vidéos.")));
     }
     if est_un_atelier(&racine) {
-        return Err(invalide("C'est un dossier de Régie : tes vidéos n'y sont pas. Choisis le dossier qui les contient."));
+        return Err(invalide(dit!("C'est un dossier de Régie : tes vidéos n'y sont pas. Choisis le dossier qui les contient.")));
     }
     let emplacements = etat.reglages.emplacements().clone();
     let atelier = match etat.atelier(donnees) {
@@ -45,20 +46,20 @@ pub(super) fn verifier(etat: &mut Etat, donnees: &Path, lieu: &str, sauf: Option
     let dedans = racine.strip_prefix(atelier.lieu()).ok().and_then(|reste| reste.components().next()).map(|c| c.as_os_str().to_string_lossy());
     // Les deux derniers sont ceux d'un atelier d'avant « Mes vidéos ».
     if dedans.is_some_and(|nom| ![MES_VIDEOS, "Videos", "Projets"].iter().any(|sien| est(&nom, sien))) {
-        return Err(invalide("Ce dossier est à l'intérieur de celui de Régie. Choisis le dossier qui contient tes vidéos."));
+        return Err(invalide(dit!("Ce dossier est à l'intérieur de celui de Régie. Choisis le dossier qui contient tes vidéos.")));
     }
     for source in atelier.fiche.sources.iter().filter(|s| Some(&s.id) != sauf) {
         let Some(la) = emplacements.get(&source.id).map(PathBuf::from) else { continue };
         // Débranchée, elle garde sa place : on compare alors ce qui est noté.
         let la = dunce::canonicalize(&la).unwrap_or(la);
         if racine == la {
-            return Err(invalide(&format!("Ce dossier est déjà suivi, sous le nom « {} ».", source.nom)));
+            return Err(invalide(&dit!("Ce dossier est déjà suivi, sous le nom « {} ».", source.nom)));
         }
         if racine.starts_with(&la) && !separes(&la, &racine) {
-            return Err(invalide(&format!("Ce dossier est à l'intérieur de « {} », déjà suivi : ses vidéos y sont déjà.", source.nom)));
+            return Err(invalide(&dit!("Ce dossier est à l'intérieur de « {} », déjà suivi : ses vidéos y sont déjà.", source.nom)));
         }
         if la.starts_with(&racine) && !separes(&racine, &la) {
-            return Err(invalide(&format!("Ce dossier contient « {} », déjà suivi. Retire d'abord celui-ci, ou choisis un autre dossier.", source.nom)));
+            return Err(invalide(&dit!("Ce dossier contient « {} », déjà suivi. Retire d'abord celui-ci, ou choisis un autre dossier.", source.nom)));
         }
     }
     Ok(racine)
@@ -81,7 +82,7 @@ pub(super) fn noter(etat: &mut Etat, donnees: &Path, source: &Id, racine: &Path)
 
 pub(super) fn place_pour_une_source(atelier: &Atelier) -> Result<(), Erreur> {
     if atelier.fiche.sources.len() >= SOURCES_MAX {
-        return Err(refus(CodeErreur::Plein, &format!("Régie suit {SOURCES_MAX} dossiers au plus. Retires-en un, puis recommence.")));
+        return Err(refus(CodeErreur::Plein, &dit!("Régie suit {SOURCES_MAX} dossiers au plus. Retires-en un, puis recommence.")));
     }
     Ok(())
 }
@@ -132,5 +133,5 @@ pub(super) fn suivre(etat: &mut Etat, donnees: &Path, dossier: &Path, source: &S
     let atelier = etat.atelier(donnees)?;
     let mut voulu = atelier.fiche.clone();
     voulu.sources.push(source.clone());
-    inscrire(atelier, Entree::nouvelle(format!("Dossier « {} » ajouté", source.nom), None, Vec::new()), vec![Changement::Atelier(Box::new(voulu))]).map(drop)
+    inscrire(atelier, Entree::nouvelle(dit!("Dossier « {} » ajouté", source.nom), None, Vec::new()), vec![Changement::Atelier(Box::new(voulu))]).map(drop)
 }

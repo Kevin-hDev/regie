@@ -1,5 +1,6 @@
 use crate::{Id, Versions};
-use serde::{Deserialize, Serialize};
+use regie_langues::LangueAppli;
+use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::BTreeMap;
 
 pub const VERSION_REGLAGES: u32 = 1;
@@ -15,7 +16,15 @@ pub struct ReglagesOrdinateur {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub exemple: Option<BTreeMap<Id, String>>,
     pub porte_ia: bool,
+    /// Rien tant que l'utilisateur n'a pas choisi : Régie suit alors l'ordinateur.
+    #[serde(deserialize_with = "langue_connue", skip_serializing_if = "Option::is_none")]
+    pub langue: Option<LangueAppli>,
     pub versions: Versions,
+}
+
+/// Une langue qu'une version plus récente a ajoutée ne rend pas tout le fichier illisible.
+fn langue_connue<'de, D: Deserializer<'de>>(source: D) -> Result<Option<LangueAppli>, D::Error> {
+    Ok(Option::<String>::deserialize(source)?.and_then(|code| LangueAppli::du_code(&code)))
 }
 
 impl ReglagesOrdinateur {
@@ -31,6 +40,6 @@ impl ReglagesOrdinateur {
 
 impl Default for ReglagesOrdinateur {
     fn default() -> Self {
-        Self { version: VERSION_REGLAGES, atelier: None, sources: BTreeMap::new(), exemple: None, porte_ia: false, versions: Versions::default() }
+        Self { version: VERSION_REGLAGES, atelier: None, sources: BTreeMap::new(), exemple: None, porte_ia: false, langue: None, versions: Versions::default() }
     }
 }

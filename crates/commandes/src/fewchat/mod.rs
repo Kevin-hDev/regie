@@ -3,6 +3,7 @@ mod demande;
 mod messages;
 mod page;
 
+use regie_langues::dit;
 use crate::automations::lister;
 use crate::chemins::lire_borne;
 use crate::coffre::{Coffre, Secret};
@@ -27,7 +28,9 @@ const NOM: &str = "fewchat.json";
 const EN_TOUT: Duration = Duration::from_secs(10 * 60);
 /// Les dossiers à ouvrir pour trouver une première automation.
 const DOSSIERS_MAX: usize = 20;
-pub(crate) const TROUSSEAU: &str = "L'ordinateur n'a pas voulu ouvrir son trousseau de mots de passe. Recommence, et accepte s'il te le demande.";
+pub(crate) fn trousseau() -> &'static str {
+    dit!("L'ordinateur n'a pas voulu ouvrir son trousseau de mots de passe. Recommence, et accepte s'il te le demande.")
+}
 
 pub(crate) fn voir(regie: &Regie) -> Result<AutomationsVues, Erreur> {
     let mut etat = regie.etat()?;
@@ -84,22 +87,22 @@ fn ranger(regie: &Regie, coffre: &dyn Coffre, secret: &str, copie: &CopieFewchat
             let _etat = regie.etat()?;
             ecrire_copie(regie, &ancienne)?;
         }
-        return Err(refus(CodeErreur::Interne, TROUSSEAU));
+        return Err(refus(CodeErreur::Interne, trousseau()));
     }
     let ecrite = regie.etat().and_then(|_etat| ecrire_copie(regie, copie));
     if ecrite.is_err() && !chemin(regie).exists() {
         // Pas connectée : la clé ne reste pas derrière.
-        coffre.oublier(Secret::Fewchat).map_err(|_| refus(CodeErreur::Interne, TROUSSEAU))?;
+        coffre.oublier(Secret::Fewchat).map_err(|_| refus(CodeErreur::Interne, trousseau()))?;
     }
     ecrite
 }
 
 pub(crate) fn relire(regie: &Regie) -> Result<AutomationsVues, Erreur> {
     let coffre = coffre(regie)?;
-    let deconnecte = || refus(CodeErreur::Introuvable, "Fewchat n'est pas connecté.");
+    let deconnecte = || refus(CodeErreur::Introuvable, dit!("Fewchat n'est pas connecté."));
     let CopieFewchat { adresse, connexion, .. } = lire_copie(regie)?.ok_or_else(deconnecte)?;
-    let secret = coffre.lire(Secret::Fewchat).map_err(|_| refus(CodeErreur::Interne, TROUSSEAU))?;
-    let secret = secret.ok_or_else(|| refus(CodeErreur::Introuvable, "La connexion à Fewchat n'est plus dans ton ordinateur. Connecte Fewchat à nouveau."))?;
+    let secret = coffre.lire(Secret::Fewchat).map_err(|_| refus(CodeErreur::Interne, trousseau()))?;
+    let secret = secret.ok_or_else(|| refus(CodeErreur::Introuvable, dit!("La connexion à Fewchat n'est plus dans ton ordinateur. Connecte Fewchat à nouveau.")))?;
     let copie = regie.travaux.sur_place(GenreTravail::Automations, |suivi| lire(regie, adresse, connexion, &secret, suivi))?;
     {
         let _etat = regie.etat()?;
@@ -117,7 +120,7 @@ pub(crate) fn oublier(regie: &Regie) -> Result<AutomationsVues, Erreur> {
     // Une lecture en route se servirait encore de la clé oubliée.
     regie.travaux.arreter_genre(GenreTravail::Automations);
     // La clé d'abord : coupée ici, Régie se dit encore connectée et l'utilisateur recommence.
-    coffre.oublier(Secret::Fewchat).map_err(|_| refus(CodeErreur::Interne, TROUSSEAU))?;
+    coffre.oublier(Secret::Fewchat).map_err(|_| refus(CodeErreur::Interne, trousseau()))?;
     {
         let _etat = regie.etat()?;
         effacer(&chemin(regie)).map_err(disque)?;
@@ -128,9 +131,9 @@ pub(crate) fn oublier(regie: &Regie) -> Result<AutomationsVues, Erreur> {
 
 fn coffre(regie: &Regie) -> Result<&dyn Coffre, Erreur> {
     if regie.etat()?.reglages.exemple.is_some() {
-        return Err(refus(CodeErreur::DemandeInvalide, "Quitte l'exemple pour connecter ton Fewchat."));
+        return Err(refus(CodeErreur::DemandeInvalide, dit!("Quitte l'exemple pour connecter ton Fewchat.")));
     }
-    regie.coffre.as_deref().ok_or_else(|| refus(CodeErreur::ProgrammeAbsent, "Régie ne sait pas garder un mot de passe sur cet ordinateur. Demande à ton IA de noter tes automations."))
+    regie.coffre.as_deref().ok_or_else(|| refus(CodeErreur::ProgrammeAbsent, dit!("Régie ne sait pas garder un mot de passe sur cet ordinateur. Demande à ton IA de noter tes automations.")))
 }
 
 /// Fewchat écrit la fin de la connexion devant sa signature, en secondes.
@@ -150,7 +153,7 @@ fn lire(regie: &Regie, adresse: String, connexion: ConnexionFewchat, secret: &st
     let (mut vues, mut automations) = (BTreeSet::new(), Vec::new());
     while let Some(numero) = restantes.pop_first() {
         if depart.elapsed() > EN_TOUT {
-            return Err(refus(CodeErreur::Occupe, "Fewchat répond trop lentement, Régie a arrêté. Recommence plus tard."));
+            return Err(refus(CodeErreur::Occupe, dit!("Fewchat répond trop lentement, Régie a arrêté. Recommence plus tard.")));
         }
         vues.insert(numero);
         // Partie depuis que la liste a été lue.
@@ -161,7 +164,7 @@ fn lire(regie: &Regie, adresse: String, connexion: ConnexionFewchat, secret: &st
         suivi.avancer(vues.len() as f64 / (vues.len() + restantes.len()) as f64);
     }
     if premiere.is_some() && automations.is_empty() {
-        return Err(refus(CodeErreur::Occupe, "Fewchat a changé pendant la lecture. Recommence."));
+        return Err(refus(CodeErreur::Occupe, dit!("Fewchat a changé pendant la lecture. Recommence.")));
     }
     Ok(CopieFewchat { version: VERSION_FEWCHAT, adresse, connexion, lu_le: maintenant(), automations })
 }
@@ -206,7 +209,7 @@ fn lire_copie(regie: &Regie) -> Result<Option<CopieFewchat>, Erreur> {
 fn ecrire_copie(regie: &Regie, copie: &CopieFewchat) -> Result<(), Erreur> {
     let octets = serde_json::to_vec_pretty(copie).map_err(|e| disque(e.into()))?;
     if octets.len() as u64 > AUTOMATIONS_OCTETS {
-        return Err(refus(CodeErreur::Plein, "Tes automations contiennent trop de texte en tout pour Régie."));
+        return Err(refus(CodeErreur::Plein, dit!("Tes automations contiennent trop de texte en tout pour Régie.")));
     }
     ecrire(&chemin(regie), &octets).map_err(disque)
 }

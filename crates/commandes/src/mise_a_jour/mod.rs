@@ -1,6 +1,7 @@
 //! Mettre Régie à jour : télécharger la version sortie, vérifier qu'elle vient bien de Régie, puis laisser l'appli se remplacer.
 mod signature;
 
+use regie_langues::dit;
 use crate::ecriture::retirer_temporaire;
 use crate::erreurs::{disque, refus};
 use crate::medias::Medias;
@@ -21,9 +22,15 @@ const CLE: &str = "mise-a-jour";
 const OCTETS_MAX: u64 = 200 * 1024 * 1024;
 const SIGNATURE_OCTETS_MAX: u64 = 8 * 1024;
 const REGARD: Duration = Duration::from_millis(250);
-const PAS_ICI: &str = "Régie ne peut pas se mettre à jour toute seule ici. Télécharge la nouvelle version sur sa page, dans les réglages, à la ligne À propos.";
-const PAS_RECUE: &str = "La mise à jour n'a pas pu se télécharger. Vérifie ta connexion, puis réessaie. Si ça recommence, prends-la sur sa page, dans les réglages, à la ligne À propos.";
-const PAS_LA_BONNE: &str = "Le fichier reçu n'est pas celui de Régie : il est effacé, et rien n'a été installé. Réessaie plus tard.";
+fn pas_ici() -> &'static str {
+    dit!("Régie ne peut pas se mettre à jour toute seule ici. Télécharge la nouvelle version sur sa page, dans les réglages, à la ligne À propos.")
+}
+fn pas_recue() -> &'static str {
+    dit!("La mise à jour n'a pas pu se télécharger. Vérifie ta connexion, puis réessaie. Si ça recommence, prends-la sur sa page, dans les réglages, à la ligne À propos.")
+}
+fn pas_la_bonne() -> &'static str {
+    dit!("Le fichier reçu n'est pas celui de Régie : il est effacé, et rien n'a été installé. Réessaie plus tard.")
+}
 
 /// Le fichier vérifié, puis le numéro de la version.
 pub type Installer = dyn Fn(&Path, &str) -> Result<(), Erreur> + Send + Sync;
@@ -51,8 +58,8 @@ pub(crate) fn ranger(donnees: &Path) {
 }
 
 pub(crate) fn lancer(regie: &Regie) -> Result<Travail, Erreur> {
-    let installateur = regie.installateur.clone().ok_or_else(|| refus(CodeErreur::DemandeInvalide, PAS_ICI))?;
-    let numero = versions::sortie(regie)?.ok_or_else(|| refus(CodeErreur::Introuvable, "Régie est déjà à jour."))?;
+    let installateur = regie.installateur.clone().ok_or_else(|| refus(CodeErreur::DemandeInvalide, pas_ici()))?;
+    let numero = versions::sortie(regie)?.ok_or_else(|| refus(CodeErreur::Introuvable, dit!("Régie est déjà à jour.")))?;
     let dossier = dossier(&regie.lieux.donnees);
     fs::create_dir_all(&dossier).map_err(disque)?;
     place::verifier(&[(&dossier, OCTETS_MAX)])?;
@@ -77,11 +84,11 @@ fn telecharger(medias: &Medias, installateur: &Installateur, numero: &str, fichi
     // Un reste d'hier ne se mélange pas à ce qui arrive.
     [fichier, &preuve, &entetes].into_iter().for_each(retirer_temporaire);
     let prendre = |adresse: &str, vers: &Path, max: u64, guet: &mut dyn FnMut(u64)| {
-        let curl = medias.programmes.curl().map_err(|_| refus(CodeErreur::ProgrammeAbsent, PAS_ICI))?;
+        let curl = medias.programmes.curl().map_err(|_| refus(CodeErreur::ProgrammeAbsent, pas_ici()))?;
         recevoir(curl, &["--dump-header", "entetes"], adresse, vers, max, suivi.arret, guet).map_err(|echec| match echec {
             Echec::Arrete => arrete(),
             Echec::Disque(panne) => disque(panne),
-            _ => refus(CodeErreur::SourceAbsente, PAS_RECUE),
+            _ => refus(CodeErreur::SourceAbsente, pas_recue()),
         })
     };
     prendre(&format!("{adresse}.sig"), &preuve, SIGNATURE_OCTETS_MAX, &mut |_| {})?;
@@ -94,7 +101,7 @@ fn telecharger(medias: &Medias, installateur: &Installateur, numero: &str, fichi
         }
     })?;
     let signature = fs::read_to_string(&preuve).unwrap_or_default();
-    if signature::vient_de_regie(fichier, &nom, &signature, &installateur.cle, suivi.arret)? { Ok(()) } else { Err(refus(CodeErreur::FichierIllisible, PAS_LA_BONNE)) }
+    if signature::vient_de_regie(fichier, &nom, &signature, &installateur.cle, suivi.arret)? { Ok(()) } else { Err(refus(CodeErreur::FichierIllisible, pas_la_bonne())) }
 }
 
 /// La taille du fichier, dans la dernière réponse du serveur. Les renvois, avant elle, annoncent zéro ; une ligne sans sa fin n'est pas encore toute écrite.

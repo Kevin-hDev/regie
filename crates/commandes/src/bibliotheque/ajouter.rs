@@ -1,9 +1,9 @@
 //! Ajouter des sons ou des images : copiés hors du verrou, inscrits ensuite en une seule action.
+use regie_langues::dit;
 use super::examiner::{recevable, Refus};
 use super::fichiers::{fichier, present, Pris};
 use crate::noms::nettoyer;
 use super::recevoir::{Neuf, Place, Reception, Recu};
-use super::phrase;
 use crate::ecriture::pas;
 use crate::erreurs::{disque, refus};
 use crate::historique::{en_suspens, inscrire, Changement, Entree};
@@ -65,7 +65,7 @@ fn ranger(regie: &Regie, mut reception: Reception<'_>, arrivees: Vec<Arrivee>, m
     let mut etat = regie.etat()?;
     let atelier = etat.atelier(&regie.lieux.donnees)?;
     if atelier.racine != reception.racine {
-        return Err(refus(CodeErreur::ChangeAilleurs, "Tu as changé de dossier de Régie pendant la copie. Ajoute à nouveau tes fichiers."));
+        return Err(refus(CodeErreur::ChangeAilleurs, dit!("Tu as changé de dossier de Régie pendant la copie. Ajoute à nouveau tes fichiers.")));
     }
     let pris = Pris::par(&atelier.elements.par_id);
     let (mut changements, mut ajoutes, mut deja_la, mut retrouves) = (Vec::new(), Vec::new(), Vec::new(), 0);
@@ -89,12 +89,12 @@ fn ranger(regie: &Regie, mut reception: Reception<'_>, arrivees: Vec<Arrivee>, m
             // Ajouté par une autre fenêtre pendant la copie, ou plus haut dans le même lot.
             (_, Some(_)) => deja_la.push(id),
             (Recu::DejaLa, None) if ajoutes.contains(&id) => deja_la.push(id),
-            (Recu::DejaLa | Recu::Retrouve(_), None) => refuses.push(Refuse { nom, message: "Il a été retiré de la bibliothèque pendant l'ajout. Ajoute-le à nouveau.".into() }),
+            (Recu::DejaLa | Recu::Retrouve(_), None) => refuses.push(Refuse { nom, message: dit!("Il a été retiré de la bibliothèque pendant l'ajout. Ajoute-le à nouveau.").into() }),
         }
     }
     let mut action = None;
     if !changements.is_empty() {
-        let quoi = if ajoutes.is_empty() { "Fichier retrouvé".into() } else { phrase(Some(reception.rayon), ajoutes.len(), "ajouté") };
+        let quoi = if ajoutes.is_empty() { dit!("Fichier retrouvé").into() } else { super::ajoutes(Some(reception.rayon), ajoutes.len()) };
         let inscrite = inscrire(atelier, Entree::nouvelle(quoi, None, Vec::new()), changements);
         // Même si l'écriture des fiches s'est arrêtée au milieu : elles se finiront, et leurs fichiers doivent être là.
         if inscrite.is_ok() || en_suspens(atelier) {

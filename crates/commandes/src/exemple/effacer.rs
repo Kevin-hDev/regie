@@ -1,4 +1,5 @@
 //! La seule fonction de Régie qui efface un dossier. Elle ne prend pas de chemin, ne suit aucun lien, et met à part ce que Régie n'a pas écrit.
+use regie_langues::dit;
 use super::place::{vrai_dossier, Marque, Place, Pose, Trouve, MARQUE};
 use crate::atelier::{DONNEES, MES_VIDEOS, PRINCIPAL, SANS_IMPORTANCE};
 use crate::chemins::lire_borne;
@@ -25,7 +26,7 @@ pub(super) enum Issue {
 }
 
 pub(super) fn place_prise() -> Erreur {
-    refus(CodeErreur::DemandeInvalide, "Régie range son exemple dans un dossier nommé « exemple », à côté de ses réglages. Il y en a déjà un qu'elle n'a pas créé, et elle n'y touche pas. Déplace-le ou renomme-le, puis recommence.")
+    refus(CodeErreur::DemandeInvalide, dit!("Régie range son exemple dans un dossier nommé « exemple », à côté de ses réglages. Il y en a déjà un qu'elle n'a pas créé, et elle n'y touche pas. Déplace-le ou renomme-le, puis recommence."))
 }
 
 /// Une fiche et une action portent leur propre identifiant, des paroles celui de leur vidéo : un fichier de l'utilisateur qui en

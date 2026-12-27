@@ -1,4 +1,5 @@
 //! Un fichier copié en entier sous un nom caché, puis posé sous le premier nom libre : jamais d'incomplet, jamais d'écrasé.
+use regie_langues::dit;
 use super::dans_le_nuage;
 use super::releve::Trace;
 use crate::ecriture::{pas, remettre_au_disque, retirer_temporaire};
@@ -61,11 +62,11 @@ pub(super) fn departs(mut chemins: Vec<PathBuf>) -> Result<Vec<Depart>, Erreur> 
             Ok(depart) => departs.push(depart),
             Err(Ecart::PasUnFichier) => {}
             Err(Ecart::Absent) => return Err(fichier_introuvable()),
-            Err(Ecart::EnLigne) => return Err(refus(CodeErreur::FichierIllisible, "Un de ces fichiers est resté en ligne. Télécharge-le sur cet ordinateur, puis recommence.")),
+            Err(Ecart::EnLigne) => return Err(refus(CodeErreur::FichierIllisible, dit!("Un de ces fichiers est resté en ligne. Télécharge-le sur cet ordinateur, puis recommence."))),
         }
     }
     if departs.is_empty() {
-        return Err(refus(CodeErreur::DemandeInvalide, "Il n'y a ni vidéo ni son à copier. Dépose des fichiers vidéo, ou ajoute leur dossier."));
+        return Err(refus(CodeErreur::DemandeInvalide, dit!("Il n'y a ni vidéo ni son à copier. Dépose des fichiers vidéo, ou ajoute leur dossier.")));
     }
     Ok(departs)
 }
@@ -87,7 +88,7 @@ pub(crate) fn dupliquer(depart: &Depart, a_cote: &Path, mut suivre: impl FnMut(&
     }
     let apres = Trace::new(&source.metadata().map_err(disque)?);
     if apres != depart.trace || octets != depart.trace.octets {
-        return Err(refus(CodeErreur::ChangeAilleurs, "Un de ces fichiers a changé pendant la copie. Recommence quand son export est fini."));
+        return Err(refus(CodeErreur::ChangeAilleurs, dit!("Un de ces fichiers a changé pendant la copie. Recommence quand son export est fini.")));
     }
     remettre_au_disque(&copie).map_err(disque)
 }

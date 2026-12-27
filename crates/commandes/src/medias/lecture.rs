@@ -1,4 +1,5 @@
 //! La copie qu'on fait d'une vidéo que le lecteur refuse : H.264 et AAC, dans le cache.
+use regie_langues::dit;
 use super::mesurer::mesurer;
 use super::{patience, Medias};
 use crate::cache::cle;
@@ -20,17 +21,19 @@ const RECETTE: &str = "lecture 1";
 pub(crate) fn filtre(petit_cote: u32) -> String {
     format!("scale=w='if(gt(iw,ih),-2,min({petit_cote},trunc(iw/2)*2))':h='if(gt(iw,ih),min({petit_cote},trunc(ih/2)*2),-2)'")
 }
-pub(crate) const ILLISIBLE: &str = "Ce fichier ne se lit pas : il est abîmé, ou pas fini d'écrire. Vérifie-le dans un autre lecteur.";
+pub(crate) fn illisible() -> &'static str {
+    dit!("Ce fichier ne se lit pas : il est abîmé, ou pas fini d'écrire. Vérifie-le dans un autre lecteur.")
+}
 
 /// Une vidéo ou un son qu'on peut lire en entier : là, et pas resté en ligne.
 pub(super) fn ouvrir(regie: &Regie, video: &Id, relatif: &str) -> Result<(PathBuf, Trace), Erreur> {
     let chemin = regie.fichier(video, relatif)?;
     let infos = chemin.metadata().ok().filter(|m| m.is_file()).ok_or_else(fichier_introuvable)?;
     if !matches!(genre(&chemin), Genre::Video | Genre::Son) {
-        return Err(refus(CodeErreur::DemandeInvalide, "Ce fichier n'est ni une vidéo ni un son. Choisis-en un autre."));
+        return Err(refus(CodeErreur::DemandeInvalide, dit!("Ce fichier n'est ni une vidéo ni un son. Choisis-en un autre.")));
     }
     if dans_le_nuage(&infos) {
-        return Err(refus(CodeErreur::FichierIllisible, "Ce fichier est resté en ligne. Télécharge-le sur cet ordinateur, puis recommence."));
+        return Err(refus(CodeErreur::FichierIllisible, dit!("Ce fichier est resté en ligne. Télécharge-le sur cet ordinateur, puis recommence.")));
     }
     let trace = Trace::new(&infos);
     Ok((chemin, trace))
@@ -39,7 +42,7 @@ pub(super) fn ouvrir(regie: &Regie, video: &Id, relatif: &str) -> Result<(PathBu
 /// Le fichier est resté le même pendant qu'on le lisait.
 pub(super) fn verifier(chemin: &Path, trace: Trace) -> Result<(), Erreur> {
     let encore = chemin.metadata().is_ok_and(|m| Trace::new(&m) == trace);
-    encore.then_some(()).ok_or_else(|| refus(CodeErreur::ChangeAilleurs, "Le fichier a changé pendant la préparation. Recommence quand il est fini."))
+    encore.then_some(()).ok_or_else(|| refus(CodeErreur::ChangeAilleurs, dit!("Le fichier a changé pendant la préparation. Recommence quand il est fini.")))
 }
 
 pub(crate) fn preparer(regie: &Regie, video: Id, relatif: &str) -> Result<Travail, Erreur> {
@@ -62,7 +65,7 @@ impl Medias {
         if let Some(prete) = self.cache.trouver(cle, "mp4") {
             return Ok(self.adresse(prete));
         }
-        let mesures = mesurer(&self.programmes, chemin, suivi.arret).map_err(|e| e.dire(ILLISIBLE))?;
+        let mesures = mesurer(&self.programmes, chemin, suivi.arret).map_err(|e| e.dire(illisible()))?;
         let copie: Result<PathBuf, Echec> = self.cache.fabriquer(cle, "mp4", |sortie| {
             let mut commande = self.programmes.ffmpeg().map_err(|_| Echec::Absent)?;
             commande.args(["-nostats", "-stats_period", "1", "-progress", "pipe:1", "-i"]).arg(chemin);
@@ -78,7 +81,7 @@ impl Medias {
                 }
             })
         });
-        let copie = copie.map_err(|e| e.dire(ILLISIBLE))?;
+        let copie = copie.map_err(|e| e.dire(illisible()))?;
         verifier(chemin, trace).inspect_err(|_| retirer_temporaire(&copie))?;
         Ok(self.adresse(copie))
     }

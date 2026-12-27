@@ -6,6 +6,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+regie-langues.workspace = true
 regie-medias.workspace = true
 percent-encoding.workspace = true
 hyper = { version = "=1.11.1", features = ["http1", "server"] }

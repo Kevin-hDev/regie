@@ -1,7 +1,8 @@
 //! La connexion à Metricool, dans le trousseau de l'ordinateur et nulle part ailleurs.
+use regie_langues::dit;
 use crate::coffre::{Coffre, Secret};
 use crate::erreurs::refus;
-use crate::fewchat::TROUSSEAU;
+use crate::fewchat::trousseau;
 use regie_formats::{CodeErreur, Erreur};
 use serde::{Deserialize, Serialize};
 
@@ -26,7 +27,7 @@ pub(super) struct Cles {
 }
 
 fn refuse() -> Erreur {
-    refus(CodeErreur::Interne, TROUSSEAU)
+    refus(CodeErreur::Interne, trousseau())
 }
 
 impl Cles {
@@ -35,7 +36,7 @@ impl Cles {
         // Les clés ne contiennent que des caractères simples : un morceau n'en coupe jamais un en deux.
         let morceaux: Vec<&str> = texte.as_bytes().chunks(MORCEAU).filter_map(|m| std::str::from_utf8(m).ok()).collect();
         if !texte.is_ascii() || morceaux.len() > usize::from(MORCEAUX) {
-            return Err(refus(CodeErreur::Interne, "Metricool a donné une connexion que ton ordinateur ne peut pas garder. Rien n'a été rangé."));
+            return Err(refus(CodeErreur::Interne, dit!("Metricool a donné une connexion que ton ordinateur ne peut pas garder. Rien n'a été rangé.")));
         }
         let range = (0..MORCEAUX).try_for_each(|rang| match morceaux.get(usize::from(rang)) {
             Some(morceau) => coffre.garder(Secret::Metricool(rang), morceau),

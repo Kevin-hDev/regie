@@ -12,6 +12,7 @@ mod retour;
 mod serveur;
 mod vue;
 
+use regie_langues::dit;
 use crate::coffre::Coffre;
 use crate::erreurs::refus;
 use crate::sources::relire_seule;
@@ -29,19 +30,19 @@ use std::sync::{MutexGuard, PoisonError};
 pub type Navigateur = Box<dyn Fn(&str) -> bool + Send + Sync>;
 
 pub(crate) fn sans_curl() -> Erreur {
-    refus(CodeErreur::ProgrammeAbsent, "Il manque curl, le programme qui va lire Metricool. Installe-le, puis relance Régie.")
+    refus(CodeErreur::ProgrammeAbsent, dit!("Il manque curl, le programme qui va lire Metricool. Installe-le, puis relance Régie."))
 }
 
 pub(crate) fn muet() -> Erreur {
-    refus(CodeErreur::Occupe, "Metricool ne répond pas. Vérifie ta connexion à internet, puis recommence.")
+    refus(CodeErreur::Occupe, dit!("Metricool ne répond pas. Vérifie ta connexion à internet, puis recommence."))
 }
 
 fn deconnecte() -> Erreur {
-    refus(CodeErreur::Introuvable, "Metricool n'est pas connecté.")
+    refus(CodeErreur::Introuvable, dit!("Metricool n'est pas connecté."))
 }
 
 fn dans_l_exemple() -> Erreur {
-    refus(CodeErreur::DemandeInvalide, "Quitte l'exemple pour connecter ton Metricool.")
+    refus(CodeErreur::DemandeInvalide, dit!("Quitte l'exemple pour connecter ton Metricool."))
 }
 
 fn coffre(regie: &Regie) -> Result<&dyn Coffre, Erreur> {
@@ -52,7 +53,7 @@ fn coffre(regie: &Regie) -> Result<&dyn Coffre, Erreur> {
 }
 
 fn sans_moyen() -> Erreur {
-    refus(CodeErreur::ProgrammeAbsent, "Régie ne sait pas se connecter à Metricool sur cet ordinateur. Demande à ton IA de le lire et de tout noter ici.")
+    refus(CodeErreur::ProgrammeAbsent, dit!("Régie ne sait pas se connecter à Metricool sur cet ordinateur. Demande à ton IA de le lire et de tout noter ici."))
 }
 
 /// Une seule écriture de la copie à la fois. Pris avant l'état, qui reste libre pendant que les légendes se lisent.
@@ -73,7 +74,7 @@ pub(crate) fn connecter(regie: &Regie) -> Result<MetricoolVu, Erreur> {
         let retour = Retour::ouvrir()?;
         let demande = Demande::preparer(regie, suivi.arret, retour.adresses())?;
         if !navigateur(&demande.adresse()) {
-            return Err(refus(CodeErreur::ProgrammeAbsent, "Ton navigateur ne s'est pas ouvert. Ouvre-le toi-même, puis recommence."));
+            return Err(refus(CodeErreur::ProgrammeAbsent, dit!("Ton navigateur ne s'est pas ouvert. Ouvre-le toi-même, puis recommence.")));
         }
         let code = retour.attendre(&demande.etat, suivi)?;
         demande.echanger(regie, suivi.arret, &code)

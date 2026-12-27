@@ -1,4 +1,5 @@
 //! Le seul endroit qui lance un programme : arguments en liste, sortie et durée bornées, jamais laissé derrière.
+use regie_langues::dit;
 use crate::erreurs::{disque, refus};
 use crate::Programmes;
 use regie_formats::{CodeErreur, Erreur};
@@ -45,7 +46,7 @@ impl Echec {
             Self::Arrete => arrete(),
             Self::Absent => absent(),
             Self::Refuse => refus(CodeErreur::FichierIllisible, phrase),
-            Self::TropLong => refus(CodeErreur::FichierIllisible, "C'était trop long, Régie a arrêté. Si le fichier est sur un disque lent ou en réseau, copie-le sur cet ordinateur, puis recommence."),
+            Self::TropLong => refus(CodeErreur::FichierIllisible, dit!("C'était trop long, Régie a arrêté. Si le fichier est sur un disque lent ou en réseau, copie-le sur cet ordinateur, puis recommence.")),
             Self::Disque(panne) => disque(panne),
         }
     }
@@ -58,7 +59,7 @@ impl From<io::Error> for Echec {
 }
 
 pub(crate) fn arrete() -> Erreur {
-    refus(CodeErreur::Arrete, "Arrêté. Relance-le quand tu veux.")
+    refus(CodeErreur::Arrete, dit!("Arrêté. Relance-le quand tu veux."))
 }
 
 impl Programmes {
@@ -83,15 +84,15 @@ impl Programmes {
 }
 
 pub(crate) fn whisper_absent() -> Erreur {
-    refus(CodeErreur::ProgrammeAbsent, "Il manque whisper.cpp, le programme qui écoute les paroles. Il vient avec Régie : réinstalle-la.")
+    refus(CodeErreur::ProgrammeAbsent, dit!("Il manque whisper.cpp, le programme qui écoute les paroles. Il vient avec Régie : réinstalle-la."))
 }
 
 pub(crate) fn curl_absent() -> Erreur {
-    refus(CodeErreur::ProgrammeAbsent, "Il manque curl, le programme qui télécharge. Choisis le modèle parmi tes fichiers, ou installe curl, puis relance Régie.")
+    refus(CodeErreur::ProgrammeAbsent, dit!("Il manque curl, le programme qui télécharge. Choisis le modèle parmi tes fichiers, ou installe curl, puis relance Régie."))
 }
 
 fn absent() -> Erreur {
-    refus(CodeErreur::ProgrammeAbsent, "Il manque FFmpeg, le programme qui lit et convertit les vidéos. Il vient avec Régie : réinstalle-la.")
+    refus(CodeErreur::ProgrammeAbsent, dit!("Il manque FFmpeg, le programme qui lit et convertit les vidéos. Il vient avec Régie : réinstalle-la."))
 }
 
 fn commande(programme: Option<&Path>) -> Option<Command> {

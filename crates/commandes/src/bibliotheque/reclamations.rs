@@ -1,4 +1,5 @@
 //! Les plaintes reçues d'un réseau à cause d'un élément.
+use regie_langues::dit;
 use super::changer;
 use crate::atelier::Atelier;
 use crate::erreurs::refus;
@@ -10,9 +11,9 @@ pub(crate) fn ajouter(atelier: &mut Atelier, element: &Id, texte: String, video:
     if let Some(video) = &video {
         atelier.video(video)?;
     }
-    changer(atelier, element, "Réclamation notée", |element| {
+    changer(atelier, element, dit!("Réclamation notée"), |element| {
         if element.reclamations.len() >= RECLAMATIONS_MAX {
-            return Err(refus(CodeErreur::Plein, &format!("Cet élément a déjà {RECLAMATIONS_MAX} réclamations. Supprime celles qui sont réglées.")));
+            return Err(refus(CodeErreur::Plein, &dit!("Cet élément a déjà {RECLAMATIONS_MAX} réclamations. Supprime celles qui sont réglées.")));
         }
         element.reclamations.push(Reclamation { id: nouvel_id(), texte, video, reseau, reglee: false, cree_le: maintenant() });
         Ok(())
@@ -20,11 +21,11 @@ pub(crate) fn ajouter(atelier: &mut Atelier, element: &Id, texte: String, video:
 }
 
 fn rang(element: &Element, reclamation: &Id) -> Result<usize, Erreur> {
-    element.reclamations.iter().position(|r| r.id == *reclamation).ok_or_else(|| refus(CodeErreur::Introuvable, "Cette réclamation n'est plus là."))
+    element.reclamations.iter().position(|r| r.id == *reclamation).ok_or_else(|| refus(CodeErreur::Introuvable, dit!("Cette réclamation n'est plus là.")))
 }
 
 pub(crate) fn regler(atelier: &mut Atelier, element: &Id, reclamation: &Id, reglee: bool) -> Result<Fait, Erreur> {
-    changer(atelier, element, if reglee { "Réclamation réglée" } else { "Réclamation rouverte" }, |element| {
+    changer(atelier, element, if reglee { dit!("Réclamation réglée") } else { dit!("Réclamation rouverte") }, |element| {
         let rang = rang(element, reclamation)?;
         element.reclamations[rang].reglee = reglee;
         Ok(())
@@ -32,7 +33,7 @@ pub(crate) fn regler(atelier: &mut Atelier, element: &Id, reclamation: &Id, regl
 }
 
 pub(crate) fn retirer(atelier: &mut Atelier, element: &Id, reclamation: &Id) -> Result<Fait, Erreur> {
-    changer(atelier, element, "Réclamation retirée", |element| {
+    changer(atelier, element, dit!("Réclamation retirée"), |element| {
         let rang = rang(element, reclamation)?;
         element.reclamations.remove(rang);
         Ok(())

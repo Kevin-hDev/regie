@@ -14,6 +14,7 @@ pub(crate) use examiner::examiner;
 pub(crate) use noms::origine;
 pub(crate) use registre::Outils;
 
+use regie_langues::dit;
 use crate::cibles::{self, Choisi};
 use crate::erreurs::refus;
 use crate::programmes::arrete;
@@ -24,7 +25,7 @@ use std::sync::mpsc;
 use std::sync::Arc;
 
 fn pas_un_media(nom: &str) -> Erreur {
-    refus(CodeErreur::DemandeInvalide, &format!("« {nom} » : la boîte à outils prend des vidéos, des sons et des images."))
+    refus(CodeErreur::DemandeInvalide, &dit!("« {nom} » : la boîte à outils prend des vidéos, des sons et des images."))
 }
 
 /// Un .mp4 sans image n'est qu'un son.
@@ -35,12 +36,12 @@ fn genre_reel(genre: Genre, mesures: &Mesures) -> Genre {
 fn verifier_le_genre(choisi: &Choisi, outil: Outil) -> Result<(), Erreur> {
     use FormatFichier::{Jpg, M4a, Mp3, Png, Wav};
     let (pris, sorte) = match choisi.genre {
-        Genre::Video => (!matches!(outil, Outil::Convertir { vers: Jpg | Png }), "les vidéos"),
-        Genre::Son => (matches!(outil, Outil::Alleger { .. } | Outil::Volume { .. } | Outil::Convertir { vers: Mp3 | Wav | M4a }), "les sons"),
-        Genre::Image => (matches!(outil, Outil::Convertir { vers: Jpg | Png }), "les images"),
+        Genre::Video => (!matches!(outil, Outil::Convertir { vers: Jpg | Png }), dit!("les vidéos")),
+        Genre::Son => (matches!(outil, Outil::Alleger { .. } | Outil::Volume { .. } | Outil::Convertir { vers: Mp3 | Wav | M4a }), dit!("les sons")),
+        Genre::Image => (matches!(outil, Outil::Convertir { vers: Jpg | Png }), dit!("les images")),
         _ => return Err(pas_un_media(&choisi.nom)),
     };
-    pris.then_some(()).ok_or_else(|| refus(CodeErreur::DemandeInvalide, &format!("« {} » : cet outil ne prend pas {sorte}.", choisi.nom)))
+    pris.then_some(()).ok_or_else(|| refus(CodeErreur::DemandeInvalide, &dit!("« {} » : cet outil ne prend pas {sorte}.", choisi.nom)))
 }
 
 /// Tout est vérifié avant le premier travail : un fichier refusé n'en laisse partir aucun.

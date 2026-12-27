@@ -1,4 +1,5 @@
 //! La file des travaux : qui attend, qui tourne, qui a fini. Un seul à la fois par genre.
+use regie_langues::dit;
 use super::ferme;
 use crate::auteur::{lot, Lot};
 use crate::erreurs::refus;
@@ -51,7 +52,7 @@ impl Registre {
             return Err(ferme());
         }
         if self.vivants + nombre > EN_ROUTE_MAX {
-            return Err(refus(CodeErreur::Plein, "Trop de travaux attendent déjà. Laisse-les finir, puis recommence."));
+            return Err(refus(CodeErreur::Plein, dit!("Trop de travaux attendent déjà. Laisse-les finir, puis recommence.")));
         }
         Ok(())
     }

@@ -1,4 +1,5 @@
 //! Montrer ce qu'un dossier contient, puis l'ajouter. Le relevé se fait hors du verrou de l'état.
+use regie_langues::dit;
 use super::proposition::proposer;
 use super::rapprocher::rapprocher;
 use super::releve::relever_source;
@@ -15,7 +16,7 @@ use regie_formats::{Bilan, CodeErreur, Decoupe, Erreur, Evenement, Proposition, 
 pub(super) const RIEN: Bilan = Bilan { ajoutees: 0, retrouvees: 0, introuvables: 0, sources_absentes: 0 };
 
 pub(super) fn trop_de_videos() -> Erreur {
-    refus(CodeErreur::Plein, &format!("Régie suit {VIDEOS_MAX} vidéos au plus, et il y en aurait davantage. Choisis un dossier plus petit."))
+    refus(CodeErreur::Plein, &dit!("Régie suit {VIDEOS_MAX} vidéos au plus, et il y en aurait davantage. Choisis un dossier plus petit."))
 }
 
 pub(crate) fn examiner(regie: &Regie, lieu: String, decoupe: Option<Decoupe>) -> Result<Proposition, Erreur> {
@@ -48,7 +49,7 @@ pub(crate) fn ajouter(regie: &Regie, lieu: &str, nom: String, decoupe: Decoupe, 
     lieux::verifier(&mut etat, donnees, lieu, None)?;
     let atelier = etat.atelier(donnees)?;
     if atelier.racine != vise {
-        return Err(refus(CodeErreur::ChangeAilleurs, "Tu as changé de dossier de Régie pendant la lecture de celui-ci. Ajoute-le à nouveau."));
+        return Err(refus(CodeErreur::ChangeAilleurs, dit!("Tu as changé de dossier de Régie pendant la lecture de celui-ci. Ajoute-le à nouveau.")));
     }
     lieux::place_pour_une_source(atelier)?;
     if trouve.en_trop > 0 || atelier.fiches.par_id.len() + ajoutees > VIDEOS_MAX {
@@ -60,7 +61,7 @@ pub(crate) fn ajouter(regie: &Regie, lieu: &str, nom: String, decoupe: Decoupe, 
     voulu.sources.push(source);
     let mut changements = vec![Changement::Atelier(Box::new(voulu))];
     changements.extend(trouve.nouvelles.into_iter().map(|f| Changement::Fiche(f.id.clone(), Some(Box::new(f)))));
-    inscrire(atelier, Entree::nouvelle("Dossier de vidéos ajouté", None, Vec::new()), changements)?;
+    inscrire(atelier, Entree::nouvelle(dit!("Dossier de vidéos ajouté"), None, Vec::new()), changements)?;
     etat.annonces.push(Evenement::Atelier);
     regie.medias.reprendre();
     Ok(Bilan { ajoutees: ajoutees as u32, ..RIEN })
