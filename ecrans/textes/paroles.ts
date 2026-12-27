@@ -26,7 +26,7 @@ export const sansEcoute = (empeche: SansEcoute): string => (empeche.type === 'sa
 // Le modèle
 export const ceQuEstLeModele = (taille: string): string => dit`Pour écouter, Régie se sert d'un « modèle » : un gros fichier (${taille}) qui a appris à reconnaître la parole. Il s'installe une seule fois, sur ton ordinateur. Tes vidéos n'en sortent pas.`;
 export const TELECHARGER = dit('Télécharger');
-export const REPRENDRE = dit('Reprendre');
+export const REPRENDRE = dit('Reprendre le téléchargement');
 export const CHOISIR_MODELE = dit('Choisir le fichier déjà là');
 export const EFFACER_MODELE = dit('Effacer le modèle');
 export const EFFACER_COMMENCE = dit('Effacer le téléchargement');

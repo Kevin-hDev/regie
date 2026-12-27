@@ -76,7 +76,9 @@ export function defauts(francais, traduite, langue) {
 		if (!nombres.has(nom)) dits.push(`${tout} : nombre inconnu`);
 		if (formes.split('|').length !== FORMES[langue]) dits.push(`${tout} : ${FORMES[langue]} forme(s) attendue(s)`);
 	}
-	if (/^\s/.test(francais) !== /^\s/.test(traduite) || /\s$/.test(francais) !== /\s$/.test(traduite)) dits.push('espace au bord');
+	// La ponctuation chinoise porte déjà son blanc : « 、 » suffit là où le français écrit « , » et une espace.
+	const fin = /\s$/.test(francais) && !(langue === 'zh-Hant' && /[、，。：；！？]$/u.test(traduite));
+	if (/^\s/.test(francais) !== /^\s/.test(traduite) || fin !== /\s$/.test(traduite)) dits.push('espace au bord');
 	if (/[«»]/.test(traduite) && !['es', 'it', 'ru'].includes(langue)) dits.push('guillemets français');
 	// Après un mot seulement : une liste de signes interdits (« / \\ : * ») garde ses espaces.
 	if (/[\p{L}\p{N}})”»」]\s[:;?!]/u.test(traduite)) dits.push('espace devant la ponctuation');

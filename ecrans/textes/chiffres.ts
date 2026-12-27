@@ -82,6 +82,7 @@ export const NOTER = dit('Noter');
 export const CORRIGER_LE_RELEVE = dit('Corriger le relevé');
 export const ENREGISTRER = dit('Enregistrer');
 export const RELEVE_DU = dit('Relevé le');
+export const releveDu = (quand: string): string => dit`Relevé le ${quand}`;
 export const TOUS_LES_RELEVES = dit('Tous les relevés');
 export const CHIFFRE_FAUX = dit("Écris un nombre, ou laisse vide si tu ne l'as pas.");
 export const POURCENTAGE_FAUX = dit('Écris un pourcentage entre 0 et 100, ou laisse vide.');

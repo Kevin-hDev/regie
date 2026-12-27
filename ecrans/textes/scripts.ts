@@ -3,13 +3,21 @@ import { dit } from '../langue/dire.ts';
 import { fr } from './francais.ts';
 import { duree } from './temps.ts';
 
-/** Le débit d'une voix posée. */
+/** Le débit d'une voix posée. Le chinois ne sépare pas ses mots : il se compte en caractères. */
 const MOTS_PAR_MINUTE = 150;
+const CARACTERES_PAR_MINUTE = 250;
+const CHINOIS = /\p{Script=Han}/gu;
 const MOT = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
-export const compterMots = (texte: string): number => texte.match(MOT)?.length ?? 0;
+const combien = (texte: string, motif: RegExp): number => texte.match(motif)?.length ?? 0;
+/** Les mots d'un texte, et le temps de les dire, en secondes. */
+export const compter = (texte: string): { mots: number; secondes: number } => {
+	const caracteres = combien(texte, CHINOIS);
+	const mots = combien(texte.replace(CHINOIS, ' '), MOT);
+	return { mots: mots + caracteres, secondes: (mots / MOTS_PAR_MINUTE + caracteres / CARACTERES_PAR_MINUTE) * 60 };
+};
 export const mesure = (texte: string): string => {
-	const mots = compterMots(texte);
-	return fr(dit`${mots} {0#mot|mots}, environ ${duree((mots / MOTS_PAR_MINUTE) * 60)} à voix haute`);
+	const { mots, secondes } = compter(texte);
+	return fr(dit`${mots} {0#mot|mots}, environ ${duree(secondes)} à voix haute`);
 };
 
 export const CHOIX_TEXTE = dit('Texte ouvert');

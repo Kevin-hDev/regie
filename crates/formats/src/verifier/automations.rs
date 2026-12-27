@@ -31,12 +31,12 @@ pub(super) fn contenu(c: &ContenuAutomation) -> Result<(), Erreur> {
     }
     au_plus(c.declencheurs.len(), DECLENCHEURS_MAX, dit!("déclencheurs"))?;
     for declencheur in &c.declencheurs {
-        au_plus(declencheur.mots.len(), MOTS_MAX, "mots")?;
+        au_plus(declencheur.mots.len(), MOTS_MAX, dit!("mots"))?;
         declencheur.mots.iter().try_for_each(|mot| nom(mot, dit!("Un mot")))?;
     }
     au_plus(c.reponses.len(), REPONSES_MAX, dit!("réponses sous le commentaire"))?;
     c.reponses.iter().try_for_each(|r| texte(r))?;
-    au_plus(c.messages.len(), MESSAGES_MAX, "messages")?;
+    au_plus(c.messages.len(), MESSAGES_MAX, dit!("messages"))?;
     for message in &c.messages {
         texte(&message.texte)?;
         mention(&message.quand, dit!("La condition d'un message"))?;

@@ -21,7 +21,7 @@ pub(crate) fn modifier(atelier: &mut Atelier, id: &Id, champ: ChampElement) -> R
         ChampElement::Licence { .. } => dit!("licence changée"),
         ChampElement::ContentId { .. } => dit!("Content ID changé"),
     };
-    changer(atelier, id, format!("{nom} : {change}"), |element| {
+    changer(atelier, id, dit!("{nom} : {change}"), |element| {
         match champ {
             ChampElement::Titre { texte } => element.titre = texte,
             ChampElement::Auteur { texte } => element.auteur = texte,

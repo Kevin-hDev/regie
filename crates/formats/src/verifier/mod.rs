@@ -24,7 +24,7 @@ fn nom(texte: &str, quoi: &str) -> Result<(), Erreur> {
         return Err(refus(&dit!("{quoi} ne peut pas être vide.")));
     }
     if texte.chars().count() > NOM_CARACTERES || texte.chars().any(char::is_control) {
-        return Err(refus(&dit!("{quoi} est trop long, ou contient un caractère interdit. {NOM_CARACTERES} caractères au plus.")));
+        return Err(refus(&dit!("{quoi} : {NOM_CARACTERES} caractères au plus, sans caractère interdit.")));
     }
     Ok(())
 }
@@ -95,7 +95,7 @@ pub(crate) fn listes(listes: &[ListeEtapes]) -> Result<(), Erreur> {
 impl Fiche {
     pub fn verifier(&self) -> Result<(), Erreur> {
         if self.retours.len() > RETOURS_MAX {
-            return Err(refus(&dit!("Une vidéo a {RETOURS_MAX} retours au plus. Supprime ceux qui sont clos.")));
+            return Err(refus(&dit!("Une vidéo a {RETOURS_MAX} retours au plus. Retire ceux qui sont clos.")));
         }
         let noms = [&self.titre, &self.creee_le, &self.modifiee_le].into_iter().chain(self.pieces.values().map(|p| &p.repere.bouts)).chain(self.retours.iter().map(|r| &r.cree_le));
         let mut textes = self.retours.iter().flat_map(|r| [Some(&r.texte), r.reponse.as_ref()]).flatten();

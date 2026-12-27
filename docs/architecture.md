@@ -319,6 +319,8 @@ Six langues : français, anglais, espagnol, italien, russe, chinois traditionnel
 
 - **Le français est la source, écrit là où il sert** : `dit('Aucune vidéo')` dans les écrans, `dit!("Aucune vidéo")` dans le moteur. La phrase est aussi la clé de sa traduction, dans `ecrans/langue/<langue>.json` et `langues/<langue>.json`. *Une phrase changée en français n'a plus de traduction, et l'essai le dit ; un numéro ou un nom de clé laisserait l'ancienne en place.*
 - **Le nombre choisit le mot** : `{0#vidéo|vidéos}` porte une forme en chinois, deux en français, en anglais, en espagnol et en italien, trois en russe. Même règle dans `ecrans/langue/dire.ts` et `langues/src/accord.rs`.
+- **Un mot français à deux sens** porte une précision après une barre : `dit('En ligne¦pages')` et `dit('En ligne')` se lisent pareil en français et se traduisent à part.
+- **La ponctuation se traduit aussi** : « nom : valeur », les énumérations et les nombres à virgule passent par `ecrans/langue/ponctuation.ts`.
 - **La langue appartient au moteur**, dans les réglages de l'ordinateur. Au premier lancement, il prend celle du système si Régie la parle, sinon l'anglais. La fenêtre la lui demande avant de charger un écran, et se recharge quand elle change. *Les textes se lisent au chargement ; les suivre un par un toucherait chaque écran.*
 - **Les dates et les nombres** viennent d'`Intl` dans les écrans, et de `chiffres.rs` dans le moteur.
 - **Restent en français** : les guides et les réponses faites aux IA, avec une ligne qui leur dit la langue de l'utilisateur ; les noms des dossiers créés sur le disque ; ce que l'utilisateur a écrit et ce qui est déjà dans l'historique.

@@ -7,6 +7,7 @@ import type { Reseau } from '../../plateforme/contrat/Reseau.ts';
 import type { Taille } from '../../plateforme/contrat/Taille.ts';
 import { COMPTES_TYPES } from '../../plateforme/contrat/reseaux.ts';
 import * as T from '../../textes/comptes.ts';
+import { decimale } from '../../langue/ponctuation.ts';
 
 export const changerCompte = (comptes: Compte[], id: string, change: (compte: Compte) => Compte): Compte[] => comptes.map((compte) => (compte.id === id ? change(compte) : compte));
 
@@ -30,8 +31,7 @@ export function basculerReseau(compte: Compte, reseau: Reseau, oui: boolean): Co
 }
 
 export type Saisies = Record<'largeur' | 'hauteur' | 'min' | 'max' | 'legende', string>;
-const ecrire = (valeur: number | null | undefined) => (valeur == null ? '' : String(valeur).replace('.', ','));
-export const saisiesDe = ({ taille, duree_min_s, duree_max_s, legende_max }: Limites): Saisies => ({ largeur: ecrire(taille?.largeur), hauteur: ecrire(taille?.hauteur), min: ecrire(duree_min_s), max: ecrire(duree_max_s), legende: ecrire(legende_max) });
+export const saisiesDe = ({ taille, duree_min_s, duree_max_s, legende_max }: Limites): Saisies => ({ largeur: decimale(taille?.largeur), hauteur: decimale(taille?.hauteur), min: decimale(duree_min_s), max: decimale(duree_max_s), legende: decimale(legende_max) });
 
 /** null : rien d'écrit. NaN : pas un nombre. */
 function lire(texte: string): number | null {

@@ -1,6 +1,7 @@
 // Les doublons et les gros fichiers oubliés : une ligne par fichier, avec sa case, ou la raison pour laquelle il n'en a pas.
 import { useId, type ReactNode } from 'react';
 import { Case } from '../../composants/Case.tsx';
+import { virgules } from '../../langue/ponctuation.ts';
 import type { BilanMenage } from '../../plateforme/contrat/BilanMenage.ts';
 import type { FichierTrouve } from '../../plateforme/contrat/FichierTrouve.ts';
 import { fr } from '../../textes/francais.ts';
@@ -21,7 +22,7 @@ function Ligne({ fichier, taille, coches, bloquees, cocher }: { fichier: Fichier
 				: <span className="sans-case" />}
 			<div>
 				<p className="coupe">{fichier.nom}</p>
-				<p className="discret petit">{fr([fichier.place, taille && poids(fichier.octets), T.modifieLe(jour(fichier.modifie_le))].filter(Boolean).join(', '))}</p>
+				<p className="discret petit">{fr(virgules([fichier.place, taille && poids(fichier.octets), T.modifieLe(jour(fichier.modifie_le))]))}</p>
 				{fichier.utilise_par !== null && <p className="discret petit">{T.gardeParVideo(fichier.utilise_par)}</p>}
 				{bloquee && <p id={raison} className="souci petit">{T.IL_EN_FAUT_UN}</p>}
 			</div>

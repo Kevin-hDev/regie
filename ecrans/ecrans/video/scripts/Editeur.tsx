@@ -6,6 +6,7 @@ import { Menu } from '../../../composants/Menu.tsx';
 import { Bandeau } from '../../../composants/Zone.tsx';
 import { useAvis } from '../../../composants/Avis.tsx';
 import { langue } from '../../../langue/dire.ts';
+import { virgules } from '../../../langue/ponctuation.ts';
 import type { TexteLu } from '../../../plateforme/contrat/TexteLu.ts';
 import type { VersionTexte } from '../../../plateforme/contrat/VersionTexte.ts';
 import * as T from '../../../textes/scripts.ts';
@@ -33,7 +34,7 @@ export function Editeur({ video, chemin, nom, lu, pied }: Props) {
 		// L'annulation est ici : Régie regroupe les écritures rapprochées, la version d'avant peut ne pas être gardée.
 		dire(T.VERSION_REPRISE, { annuler: () => { enregistreur.taper(avant); void enregistreur.vider(); } });
 	};
-	const versions = lu.versions.map((une) => ({ cle: une.id, texte: `${T.versionDu(jourHeure(une.le))}, ${poids(une.octets)}`, faire: () => setVersion(une) }));
+	const versions = lu.versions.map((une) => ({ cle: une.id, texte: virgules([T.versionDu(jourHeure(une.le)), poids(une.octets)]), faire: () => setVersion(une) }));
 	return (
 		<div className="editeur">
 			{!lu.modifiable && <Bandeau texte={T.LECTURE_SEULE} />}

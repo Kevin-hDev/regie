@@ -21,6 +21,7 @@ import * as T from '../../../textes/video.ts';
 import { ENVOYER } from '../../../textes/envoi.ts';
 import { OUVRIR_BOITE } from '../../../textes/outils.ts';
 import { aller, lien } from '../../../coquille/route.ts';
+import { virgules } from '../../../langue/ponctuation.ts';
 import { useEnvoyer } from '../../envoi/useEnvoyer.ts';
 import { ajouterAuxOutils } from '../../outils/liste.ts';
 import { seRegarde } from '../regarde.ts';
@@ -70,7 +71,7 @@ export function VoletFichiers({ detail: { fiche, fichiers, tronque }, regarde }:
 							<Icone className="icone" aria-hidden />
 							<div>
 								<p className="nom-fichier">{fichier.nom}</p>
-								<p className="discret petit">{fr([fichier.role && T.ROLES[fichier.role], poids(fichier.octets), jourHeure(fichier.modifie_le)].filter(Boolean).join(', '))}</p>
+								<p className="discret petit">{fr(virgules([fichier.role && T.ROLES[fichier.role], poids(fichier.octets), jourHeure(fichier.modifie_le)]))}</p>
 								{fichier.chemin === regarde
 									? <p className="discret petit regarde"><Check className="icone petite" aria-hidden />{T.FICHIER_REGARDE}</p>
 									: seRegarde(fichier) && <Bouton genre="lien" onClick={() => void designer('regarder', fichier.chemin)}>{T.REGARDER}</Bouton>}

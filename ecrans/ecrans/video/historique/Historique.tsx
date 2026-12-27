@@ -6,6 +6,7 @@ import { aSonTour } from '../../../donnees/envois.ts';
 import { useAction } from '../../../donnees/useAction.ts';
 import { useAvis } from '../../../composants/Avis.tsx';
 import { useLecture } from '../../../donnees/useLecture.ts';
+import { virgules } from '../../../langue/ponctuation.ts';
 import type { ActionPassee } from '../../../plateforme/contrat/ActionPassee.ts';
 import type { Id } from '../../../plateforme/contrat/Id.ts';
 import { enErreur } from '../../../plateforme/plateforme.ts';
@@ -38,7 +39,7 @@ export function Historique({ video, fermer }: { video: Id; fermer: () => void })
 		}, (cause: unknown) => setErreur(enErreur(cause).message));
 	};
 	const moment = (action: ActionPassee) => {
-		const dit = <><span>{fr(action.quoi)}</span><span className="discret petit">{jourHeure(action.le)}, {PAR[action.par]}</span>{bouche.includes(action) && <span className="discret petit">{fr(T.PLUS_ANNULABLE)}</span>}</>;
+		const dit = <><span>{fr(action.quoi)}</span><span className="discret petit">{virgules([jourHeure(action.le), PAR[action.par]])}</span>{bouche.includes(action) && <span className="discret petit">{fr(T.PLUS_ANNULABLE)}</span>}</>;
 		return (
 			<li key={action.id}>
 				{action.id === ici

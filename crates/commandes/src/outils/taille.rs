@@ -43,8 +43,13 @@ pub(super) fn minimum(source: &Source) -> u64 {
 fn trop_petit(source: &Source) -> Erreur {
     // En dixièmes de Mo, arrondi au-dessus : la taille proposée doit marcher.
     let dixiemes = minimum(source).div_ceil(100_000);
-    let quoi = if source.vue.is_some() { dit!("cette vidéo : il lui faut") } else { dit!("ce son : il lui faut") };
-    refus(CodeErreur::DemandeInvalide, &dit!("Trop petit pour {quoi} au moins {},{} Mo.", dixiemes / 10, dixiemes % 10))
+    let (entiers, reste) = (dixiemes / 10, dixiemes % 10);
+    let quoi = if source.vue.is_some() {
+        dit!("Trop petit pour cette vidéo : il lui faut au moins {},{} Mo.", entiers, reste)
+    } else {
+        dit!("Trop petit pour ce son : il lui faut au moins {},{} Mo.", entiers, reste)
+    };
+    refus(CodeErreur::DemandeInvalide, &quoi)
 }
 
 /// Le petit côté le plus grand qui laisse assez de bits à chaque point.

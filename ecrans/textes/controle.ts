@@ -84,7 +84,7 @@ const CONSTATS: { [T in Constat['type']]: Dire<Extract<Constat, { type: T }>> } 
 	forme_couverture: ({ largeur, hauteur, voulue }) => dit`Couverture de ${taille({ largeur, hauteur })}, attendu les proportions de ${taille(voulue)}`,
 	sans_legende: ({ reseau }, nom) => dit`${nom(reseau)} : aucune légende écrite`,
 	legende_longue: ({ reseau, longueur, max }, nom) => dit`${nom(reseau)} : légende de ${longueur} {1#caractère|caractères}, attendu ${max} {2#caractère|caractères} au plus`,
-	musique_a_choisir: () => dit('La musique reste à choisir, ou à dire « sans musique ».'),
+	musique_a_choisir: () => dit('La musique reste à choisir, ou à régler sur « Pas de musique ».'),
 	musique_a_poser: () => dit("La musique choisie n'est pas dans la version finale : pose-la."),
 	morceaux_inconnus: () => dit('Elle a déjà sa musique, mais Régie ne sait pas laquelle : ses droits ne se vérifient pas.'),
 	morceau_retire: () => dit("Un de ses morceaux n'est plus dans ta bibliothèque : ses droits ne se vérifient plus."),

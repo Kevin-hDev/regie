@@ -4,6 +4,7 @@ import { chezLesVoisines, garderClavier } from '../../composants/clavier.ts';
 import { Zone } from '../../composants/Zone.tsx';
 import { useAnnulation } from '../../donnees/useAnnulation.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
+import { virgules } from '../../langue/ponctuation.ts';
 import { ANNULER } from '../../textes/composants.ts';
 import { fr } from '../../textes/francais.ts';
 import { AUCUNE_ACTION, HISTORIQUE, PAR, annulerQuoi } from '../../textes/reglages.ts';
@@ -21,7 +22,7 @@ export function Historique() {
 						<li key={action.id}>
 							<div className="nom">
 								<span>{fr(action.quoi)}</span>
-								<span className="discret petit">{jourHeure(action.le)}, {PAR[action.par]}</span>
+								<span className="discret petit">{virgules([jourHeure(action.le), PAR[action.par]])}</span>
 							</div>
 							{action.annulable && <Bouton aria-label={fr(annulerQuoi(action.quoi))} onClick={({ currentTarget }) => annuler(action.id, garderClavier(currentTarget, chezLesVoisines(currentTarget.closest('li')!, 'button')))}>{ANNULER}</Bouton>}
 						</li>

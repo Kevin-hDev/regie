@@ -13,7 +13,7 @@ pub(crate) fn ajouter(atelier: &mut Atelier, element: &Id, texte: String, video:
     }
     changer(atelier, element, dit!("Réclamation notée"), |element| {
         if element.reclamations.len() >= RECLAMATIONS_MAX {
-            return Err(refus(CodeErreur::Plein, &dit!("Cet élément a déjà {RECLAMATIONS_MAX} réclamations. Supprime celles qui sont réglées.")));
+            return Err(refus(CodeErreur::Plein, &dit!("Cet élément a déjà {RECLAMATIONS_MAX} réclamations. Retire celles qui sont réglées.")));
         }
         element.reclamations.push(Reclamation { id: nouvel_id(), texte, video, reseau, reglee: false, cree_le: maintenant() });
         Ok(())

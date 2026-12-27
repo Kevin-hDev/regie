@@ -7,6 +7,7 @@ import { RechercheGlobale } from '../../coquille/RechercheGlobale.tsx';
 import { useAction } from '../../donnees/useAction.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
 import { useTravail } from '../../donnees/useTravail.ts';
+import { deuxPoints } from '../../langue/ponctuation.ts';
 import type { Jetes } from '../../plateforme/contrat/Jetes.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
 import { GENRES } from '../../textes/coquille.ts';
@@ -49,7 +50,7 @@ export function EcranMenage() {
 				{jetes !== null && (
 					<div className="jetes" role="status">
 						{jetes.nombre > 0 && <p>{T.partis(jetes.nombre, jetes.octets)}</p>}
-						{jetes.refus.map(({ nom, message }) => <p key={`${nom}${message}`} className="souci">{fr(`${nom} : ${message}`)}</p>)}
+						{jetes.refus.map(({ nom, message }) => <p key={`${nom}${message}`} className="souci">{fr(deuxPoints(nom, message))}</p>)}
 					</div>
 				)}
 				<Zone etat={etat} vide={!donnees} reessayer={reessayer} siVide={null}>

@@ -12,6 +12,7 @@ import { RechercheGlobale } from '../../coquille/RechercheGlobale.tsx';
 import { useEtroit } from '../../coquille/useEtroit.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
 import { useMaintenant } from '../../donnees/useMaintenant.ts';
+import { virgules } from '../../langue/ponctuation.ts';
 import type { AutomationVue } from '../../plateforme/contrat/AutomationVue.ts';
 import * as T from '../../textes/automations.ts';
 import { TITRES } from '../../textes/ecrans.ts';
@@ -30,7 +31,7 @@ const AUCUNE: AutomationVue[] = [];
 
 function Ligne(vue: AutomationVue) {
 	const { nom, declencheurs, creee_le: creee } = vue.contenu;
-	const mots = fr(declencheurs.map(T.depart).join(', '));
+	const mots = fr(virgules(declencheurs.map(T.depart)));
 	return (
 		<div className="ligne-automation" data-service={enService(vue)}>
 			<Send className="icone petite" aria-hidden />

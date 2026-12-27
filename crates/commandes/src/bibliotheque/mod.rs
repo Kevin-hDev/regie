@@ -101,7 +101,7 @@ impl Rangee for Element {
         dit!("La fiche de cet élément de la bibliothèque est illisible. Récupère une copie de sauvegarde du dossier de Régie.")
     }
     fn trop_lourdes() -> &'static str {
-        dit!("La bibliothèque contient trop de texte en tout. Supprime des réclamations déjà réglées, puis recommence.")
+        dit!("La bibliothèque contient trop de texte en tout. Retire des réclamations déjà réglées, puis recommence.")
     }
 
     fn trop_nombreuses() -> String {

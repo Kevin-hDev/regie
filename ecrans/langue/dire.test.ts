@@ -24,6 +24,14 @@ test('sans traduction, la phrase reste en français ; ce que l’utilisateur a �
 	assert.equal(dit`Dossier « ${'{0} $& {1#a|b}'} »`, 'Dossier « {0} $& {1#a|b} »');
 });
 
+test('ce qui suit la barre sépare deux traductions et ne se lit jamais', () => {
+	assert.equal(dit('En ligne¦pages'), 'En ligne');
+	parler('es', { 'En ligne': 'Publicado', 'En ligne¦pages': 'Publicados' });
+	assert.deepEqual([dit('En ligne'), dit('En ligne¦pages')], ['Publicado', 'Publicados']);
+	parler('es', {});
+	assert.equal(dit('En ligne¦pages'), 'En ligne');
+});
+
 test('les phrases se suivent, sans espace en chinois', () => {
 	assert.equal(enSuite('Un.', false, 'Deux.'), 'Un. Deux.');
 	parler('zh-Hant', {});

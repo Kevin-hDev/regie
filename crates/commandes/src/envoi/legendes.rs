@@ -35,6 +35,6 @@ fn titre(reseaux: &[&str]) -> String {
     match reseaux {
         [] => dit!("Légende commune").into(),
         [seul] => dit!("Légende {seul}"),
-        [debut @ .., dernier] => dit!("Légende {} et {dernier}", debut.join(", ")),
+        [debut @ .., dernier] => dit!("Légende {} et {dernier}", debut.join(dit!(", "))),
     }
 }

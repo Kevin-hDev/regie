@@ -78,6 +78,6 @@ const VERTICAL_MOTS: Record<Cadrage['type'], string> = { bandes: dit('avec des b
 export function outilEnMots(outil: Outil): string {
 	if (outil.type === 'alleger') return fr(outil.comment.type === 'taille' ? dit`Allégé à ${poids(outil.comment.octets)}` : dit`Allégement ${FORCE_MOTS[outil.comment.type]}`);
 	if (outil.type === 'convertir') return dit`Converti en ${nomFormat(outil.vers)}`;
-	if (outil.type === 'volume') return fr(dit`Volume à ${lufsEcrit(outil.lufs)}`);
+	if (outil.type === 'volume') return fr(dit`Volume à ${lufsEcrit(outil.lufs)}¦niveau`);
 	return dit`Passé en vertical, ${VERTICAL_MOTS[outil.cadrage.type]}`;
 }

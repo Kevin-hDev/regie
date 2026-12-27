@@ -1,6 +1,7 @@
 import { Image, Music, TriangleAlert, Volume2, type LucideIcon } from 'lucide-react';
 import { Affiche } from '../../composants/Affiche.tsx';
 import { Infobulle } from '../../composants/Infobulle.tsx';
+import { virgules } from '../../langue/ponctuation.ts';
 import { usePlateforme } from '../../plateforme/contexte.tsx';
 import type { Alerte } from '../../plateforme/contrat/Alerte.ts';
 import type { ElementVu } from '../../plateforme/contrat/ElementVu.ts';
@@ -16,7 +17,7 @@ export const ICONES: Record<Rayon, LucideIcon> = { musique: Music, bruitage: Vol
 function Risque({ alertes }: { alertes: Alerte[] }) {
 	const noms = parGravite(alertes).map((alerte) => motsDe(alerte).nom);
 	return (
-		<Infobulle texte={noms.join(', ')}>
+		<Infobulle texte={virgules(noms)}>
 			<span className="risque discret"><TriangleAlert className="icone petite" aria-hidden /><span className="coupe">{fr(noms[0])}</span>{noms.length > 1 && <span>{autresAlertes(noms.length - 1)}</span>}</span>
 		</Infobulle>
 	);

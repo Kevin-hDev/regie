@@ -51,7 +51,7 @@ export const VIDE = {
 	publiees: dit("Aucune vidéo en ligne. Classe une vidéo « En ligne » une fois qu'elle est sortie."),
 };
 export const VIDE_FILTRE = dit('Aucune vidéo ne correspond.');
-export const PUBLIEES = dit('En ligne');
+export const PUBLIEES = dit('En ligne¦pages');
 export const horsColonnes = (nombre: number): string => dit`${nombre} {0#vidéo|vidéos} hors des colonnes`;
 export const nombreVideos = (nombre: number): string => (nombre === 0 ? dit('aucune vidéo') : dit`${nombre} {0#vidéo|vidéos}`);
 export const retoursOuverts = (nombre: number): string => dit`${nombre} {0#retour ouvert|retours ouverts}`;

@@ -40,7 +40,7 @@ export function UneErreur({ vue: { lecon: { id, consigne }, exemple: titre, reve
 				{exemple && instant && (titre === null
 					? <p className="discret petit">{fr(T.EXEMPLE_PARTI)}</p>
 					: <a className="petit" href={lienInstant(exemple.video, exemple.instant_s)}>{fr(T.exemple(titre, instant))}</a>)}
-				<p className="discret petit">{fr(`${T.direVerification(verification)}. ${compte === null ? T.TOUTES : (comptes.find((un) => un.id === compte)?.nom ?? T.COMPTE_RETIRE)}.`)}</p>
+				<p className="discret petit">{fr(T.porteSur(T.direVerification(verification), compte === null ? T.TOUTES : (comptes.find((un) => un.id === compte)?.nom ?? T.COMPTE_RETIRE)))}</p>
 			</div>
 			{au_repos ? <Etat genre="neutre" texte={T.AU_REPOS} /> : <Etat genre={revenue_dans.length === 0 ? 'neutre' : 'manque'} texte={T.revenueDans(revenue_dans.length)} />}
 			<Menu nom={T.ACTIONS} icone={Ellipsis} sections={[{ entrees: [

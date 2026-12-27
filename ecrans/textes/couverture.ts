@@ -11,7 +11,7 @@ export const CHOISIR_FICHIER = dit('Choisir un fichier');
 export const DE_LA_BIBLIOTHEQUE = dit('Image de la bibliothèque');
 export const FERMER_BIBLIOTHEQUE = dit('Fermer la bibliothèque');
 export const IMAGES = dit('Images de la bibliothèque');
-export const AUCUNE_IMAGE = dit("La bibliothèque ne contient encore aucune image. Ajoute-en dans Bibliothèque.");
+export const AUCUNE_IMAGE = dit("La bibliothèque ne contient encore aucune image. Ajoute-en dans la page Images.");
 export const CHERCHER_IMAGE = dit('Rechercher une image');
 export const AUCUN_RESULTAT = dit('Aucune image ne correspond.');
 export const imageAbsente = (titre: string): string => dit`${titre} : son fichier manque`;

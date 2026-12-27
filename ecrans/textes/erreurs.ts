@@ -20,7 +20,7 @@ export const exemple = (titre: string, instant: string): string => dit`Exemple :
 export const exempleA = (instant: string): string => dit`Exemple noté à ${instant}`;
 
 export const VERIFICATION = dit('Comment la vérifier');
-export const VERIFICATIONS: Record<Verification['type'], string> = { a_regarder: dit('À regarder'), fige: dit('Image arrêtée'), volume: dit('Volume du son'), duree: dit('Durée'), format: dit("Taille de l'image") };
+export const VERIFICATIONS: Record<Verification['type'], string> = { a_regarder: dit('À regarder¦vérification'), fige: dit('Image arrêtée'), volume: dit('Volume du son'), duree: dit('Durée'), format: dit("Taille de l'image") };
 export const COMMENT: Record<Verification['type'], string> = {
 	a_regarder: dit('Régie te demandera de regarder, avant chaque publication.'),
 	fige: dit("Régie mesure les images arrêtées, sauf celles que tu dis voulues."),
@@ -48,3 +48,5 @@ export const RETIRER = dit('Retirer');
 export const AU_REPOS = dit('Au repos');
 export const revenueDans = (videos: number): string => (videos === 0 ? dit('Jamais revenue') : dit`Revenue dans ${videos} {0#vidéo|vidéos}`);
 export const EXEMPLE_PARTI = dit("La vidéo de l'exemple n'est plus dans Régie.");
+/** « Image arrêtée. Toutes tes vidéos. » */
+export const porteSur = (verification: string, compte: string): string => dit`${verification}. ${compte}.`;

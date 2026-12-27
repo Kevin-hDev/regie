@@ -1,5 +1,5 @@
 // Les mots de l'Accueil.
-import { dit, lieu } from '../langue/dire.ts';
+import { dit } from '../langue/dire.ts';
 import type { Exigence } from '../plateforme/contrat/Exigence.ts';
 import { nombreSorties } from './sorties.ts';
 import { jourLong, moment } from './temps.ts';
@@ -16,7 +16,7 @@ export const RECENTES = dit('Modifiées récemment');
 export const TOUT_VOIR = dit('Tout voir');
 export const SANS_VIDEO = dit("Aucune vidéo pour l'instant. Crée la première, ou ajoute le dossier où tu ranges celles que tu as déjà. Tu verras ici celles à finir, ce qu'il leur manque, et les dernières modifiées.");
 /** « 3 sans couverture » */
-export const nombreSans = (nombre: number, quoi: Exigence): string => `${nombre.toLocaleString(lieu())} ${SANS[quoi]}`;
+export const nombreSans = (nombre: number, quoi: Exigence): string => dit`${nombre} ${SANS[quoi]}¦vidéos`;
 
 export const aTrier = (nombre: number): string => dit`${nombre} {0#vidéo à trier|vidéos à trier}`;
 /** Un retour par vidéo : le nombre de vidéos n'apprendrait rien de plus. */

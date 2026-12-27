@@ -6,6 +6,7 @@ import { Bouton, BoutonIcone } from '../../../composants/Bouton.tsx';
 import { Copier } from '../../../composants/Copier.tsx';
 import { etatDe } from '../../../donnees/sorties.ts';
 import { MINUTE_MS } from '../../../donnees/useMaintenant.ts';
+import { deuxPoints } from '../../../langue/ponctuation.ts';
 import { usePlateforme } from '../../../plateforme/contexte.tsx';
 import type { Compte } from '../../../plateforme/contrat/Compte.ts';
 import type { Releve } from '../../../plateforme/contrat/Releve.ts';
@@ -26,7 +27,7 @@ export function SortieReseau({ reseau, compte, sortie, maintenant, occupe, plani
 	const nom = nomReseau(reseau, compte);
 	const { prevue_le = null, sortie_le = null, lien = '' } = sortie ?? {};
 	const le = sortie_le ?? prevue_le;
-	const pour = (geste: string) => fr(`${geste} : ${nom}`);
+	const pour = (geste: string) => fr(deuxPoints(geste, nom));
 	if (le === null) {
 		return (
 			<li data-reseau={reseau} tabIndex={-1} className="sans-sortie">

@@ -1,5 +1,6 @@
 // L'écran d'une vidéo : lecteur, en-tête, fichiers.
 import { dit } from '../langue/dire.ts';
+import { decimale } from '../langue/ponctuation.ts';
 import type { Exigence } from '../plateforme/contrat/Exigence.ts';
 import type { Role } from '../plateforme/contrat/Role.ts';
 import { PIECES } from './videos.ts';
@@ -28,7 +29,7 @@ export const REMETTRE_SON = dit('Remettre le son');
 export const PLEIN_ECRAN = dit('Plein écran');
 export const SANS_PLEIN_ECRAN = dit("Le plein écran n'est pas permis ici.");
 export const VITESSE_TITRE = dit('Vitesse de lecture');
-export const vitesse = (valeur: number): string => dit`Vitesse : ${String(valeur).replace('.', ',')}`;
+export const vitesse = (valeur: number): string => dit`Vitesse : ${decimale(valeur)}`;
 export const SON_SEUL = dit('Son seul');
 export const PISTES = dit('Pistes');
 export const PISTE_IMAGE = dit('Image');

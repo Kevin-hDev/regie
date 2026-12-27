@@ -2,6 +2,7 @@
 import { CircleAlert, CircleCheck, CircleDashed, CircleHelp, CircleMinus, type LucideIcon } from 'lucide-react';
 import { Bouton, BoutonIcone } from '../../../composants/Bouton.tsx';
 import { lienInstant } from '../../../coquille/route.ts';
+import { deuxPoints } from '../../../langue/ponctuation.ts';
 import type { Compte } from '../../../plateforme/contrat/Compte.ts';
 import type { EtatPoint } from '../../../plateforme/contrat/EtatPoint.ts';
 import type { Lecon } from '../../../plateforme/contrat/Lecon.ts';
@@ -43,7 +44,7 @@ export function Point({ point, compte, lecons, videos, gestes, mesurable }: Prop
 			</div>
 			{etat !== 'bon' && (
 				<div className="corps-point">
-					{etat === 'ecarte' && <p className="texte-libre">{fr(decision?.raison ? `${T.ETATS.ecarte} : ${decision.raison}` : T.ETATS.ecarte)}</p>}
+					{etat === 'ecarte' && <p className="texte-libre">{fr(decision?.raison ? deuxPoints(T.ETATS.ecarte, decision.raison) : T.ETATS.ecarte)}</p>}
 					<Constats point={point} compte={compte} montrer={gestes.montrer} />
 					{lecons.filter(({ id }) => point.lecons.includes(id)).map(({ id, consigne }) => <p key={id} className="discret">{fr(T.surveille(consigne.phrase))}</p>)}
 					{exemple && (exempleParti ? <p className="discret">{fr(EXEMPLE_PARTI)}</p> : <a className="discret" href={lienInstant(exemple.video, exemple.instant_s)}>{fr(T.VOIR_EXEMPLE)}</a>)}

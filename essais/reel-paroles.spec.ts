@@ -16,7 +16,7 @@ test('installer le modèle, la connexion coupée puis reprise, et écouter', asy
 	await volet(page).getByRole('button', { name: /^Télécharger/ }).click();
 	await expect(volet(page).getByRole('alert')).toHaveText(REFUS.coupe.message);
 	ecoute.reprendre();
-	await bouton(page, 'Reprendre').click();
+	await bouton(page, 'Reprendre le téléchargement').click();
 	await ecouter(page);
 	expect(erreurs).toEqual([]);
 });

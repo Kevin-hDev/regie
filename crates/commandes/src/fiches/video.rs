@@ -28,7 +28,7 @@ impl Rangee for Fiche {
         dit!("La fiche de cette vidéo est illisible. Récupère une copie de sauvegarde du dossier de Régie.")
     }
     fn trop_lourdes() -> &'static str {
-        dit!("Tes vidéos ont trop de retours en tout. Supprime ceux qui sont clos, puis recommence.")
+        dit!("Tes vidéos ont trop de retours en tout. Retire ceux qui sont clos, puis recommence.")
     }
 
     fn trop_nombreuses() -> String {

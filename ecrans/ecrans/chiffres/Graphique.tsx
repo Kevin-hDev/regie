@@ -3,6 +3,7 @@ import { lieu } from '../../langue/dire.ts';
 import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { aller, lienVideo } from '../../coquille/route.ts';
 import { useZoom } from '../../coquille/zoom.ts';
+import { virgules } from '../../langue/ponctuation.ts';
 import type { Reseau } from '../../plateforme/contrat/Reseau.ts';
 import * as T from '../../textes/chiffres.ts';
 import { fr, RESEAUX } from '../../textes/francais.ts';
@@ -79,7 +80,7 @@ export function Graphique({ reseau, mesure, lignes, depuis, jusque }: Props) {
 					)}
 				</div>
 			)}
-			<p className="lu-seulement" aria-live="polite">{choisi && `${dit}, ${fr(choisi.titre)}, ${jourHeure(choisi.le)}`}</p>
+			<p className="lu-seulement" aria-live="polite">{choisi && virgules([dit, fr(choisi.titre), jourHeure(choisi.le)])}</p>
 		</figure>
 	);
 }

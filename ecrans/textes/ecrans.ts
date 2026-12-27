@@ -8,7 +8,7 @@ export const TITRES = {
 	pretes: dit('Prêtes'),
 	toutes: dit('Toutes'),
 	programmees: dit('Programmées'),
-	publiees: dit('En ligne'),
+	publiees: dit('En ligne¦pages'),
 	calendrier: dit('Calendrier'),
 	chiffres: dit('Chiffres'),
 	idees: dit('Idées'),

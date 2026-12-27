@@ -16,6 +16,7 @@ import { prochaine } from '../../donnees/sorties.ts';
 import { useDossier, useVideos } from '../../donnees/dossierChoisi.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
 import { useMaintenant } from '../../donnees/useMaintenant.ts';
+import { virgules } from '../../langue/ponctuation.ts';
 import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
 import { TITRES } from '../../textes/ecrans.ts';
@@ -110,7 +111,7 @@ export function Videos({ vue }: { vue: Vue }) {
 	const nomLieu = (video: VideoVue) => (vue === 'a-trier' ? finDuChemin(video.dossier) || sources.find(({ id }) => id === video.source)?.nom : undefined);
 
 	return (
-		<Ecran titre={VUES[vue]} sousTitre={toutes && [nombreVideos(comptees.length - hors), hors > 0 ? horsColonnes(hors) : ''].filter(Boolean).join(', ')} outils={outils} className="videos">
+		<Ecran titre={VUES[vue]} sousTitre={toutes && virgules([nombreVideos(comptees.length - hors), hors > 0 && horsColonnes(hors)])} outils={outils} className="videos">
 			<div className="gauche">
 				{vue === 'a-trier' && partout.length > 0 && <ATrier ids={visibles.map(({ id }) => id)} selection={selection} choisir={choisir} dossier={filtres.dossier} dossiers={dossiers} listes={listes} classement={classement} />}
 				<Zone etat={lues.etat} vide={visibles.length === 0} reessayer={lues.reessayer} siVide={enAjout ? <Message icone={LoaderCircle} tourne texte={PREPARATION} /> : filtre ? <Message texte={VIDE_FILTRE} action={<Bouton onClick={effacerFiltres}>{RETIRER_FILTRES}</Bouton>} /> : creable && aucune ? <Message texte={dossier === null ? VIDE.toutes : dossierVide(dossier.nom)} action={<BoutonNouvelle genre="fort" />} /> : VIDE[vue]}>

@@ -3,6 +3,7 @@ import { ChevronDown, Info } from 'lucide-react';
 import { useAvis } from '../../composants/Avis.tsx';
 import { Infobulle } from '../../composants/Infobulle.tsx';
 import { Menu } from '../../composants/Menu.tsx';
+import { deuxPoints } from '../../langue/ponctuation.ts';
 import { usePlateforme } from '../../plateforme/contexte.tsx';
 import type { ContentId } from '../../plateforme/contrat/ContentId.ts';
 import type { ElementDetail } from '../../plateforme/contrat/ElementDetail.ts';
@@ -44,7 +45,7 @@ export function Details({ detail: { vu, element }, taille, ouvert, ouvrir }: Pro
 				)}
 				<dt>{T.DETAILS.licence}</dt>
 				<dd>
-					<button type="button" className="bouton-menu" aria-haspopup="dialog" aria-label={fr(`${T.DETAILS.licence} : ${nom}`)} onClick={() => ouvrir('licence', true)}>
+					<button type="button" className="bouton-menu" aria-haspopup="dialog" aria-label={fr(deuxPoints(T.DETAILS.licence, nom))} onClick={() => ouvrir('licence', true)}>
 						<span>{fr(nom)}</span><ChevronDown className="icone petite" aria-hidden />
 					</button>
 				</dd>

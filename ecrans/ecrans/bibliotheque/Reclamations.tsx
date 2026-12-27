@@ -9,6 +9,7 @@ import { Etat } from '../../composants/Etat.tsx';
 import { Feuille } from '../../composants/Feuille.tsx';
 import { Menu } from '../../composants/Menu.tsx';
 import { lienVideo } from '../../coquille/route.ts';
+import { virgules } from '../../langue/ponctuation.ts';
 import { RETOUR_CARACTERES } from '../../plateforme/contrat/bornes.ts';
 import type { ElementDetail } from '../../plateforme/contrat/ElementDetail.ts';
 import type { Id } from '../../plateforme/contrat/Id.ts';
@@ -60,7 +61,7 @@ function Ligne({ element, reclamation: { id, texte, video, reseau, reglee, cree_
 			<div>
 				<Etat genre={reglee ? 'fait' : 'manque'} texte={T.reglee(reglee)} />
 				<p className="texte-libre">{texte}</p>
-				<p className="discret petit">{reseau && <Logo de={reseau} />}{fr([reseau && RESEAUX[reseau], jour(cree_le)].filter(Boolean).join(', '))}</p>
+				<p className="discret petit">{reseau && <Logo de={reseau} />}{fr(virgules([reseau && RESEAUX[reseau], jour(cree_le)]))}</p>
 				{concernee && <a className="petit" href={lienVideo(concernee.id)}>{fr(concernee.titre)}</a>}
 			</div>
 			<BoutonIcone icone={reglee ? RotateCcw : CircleCheck} nom={reglee ? T.ROUVRIR : T.REGLER} aria-busy={enCours || undefined} onClick={() => void faire(() => agir({ type: 'regler_reclamation', element, reclamation: id, reglee: !reglee }), T.changee(!reglee))} />

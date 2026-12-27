@@ -29,7 +29,7 @@ pub(super) fn ranger(regie: &Regie, lues: Option<Publications>, choix: BTreeMap<
         None => (dit!("Publications de Metricool reliées"), copie.publications.clone()),
     };
     if let Some(inconnue) = choix.keys().find(|cle| !copie.publications.contains_key(*cle)) {
-        return Err(refus(CodeErreur::Introuvable, &dit!("La publication {inconnue} n'est plus chez Metricool. Relis-le, puis recommence.")));
+        return Err(refus(CodeErreur::Introuvable, &dit!("La publication {inconnue} n'est plus chez Metricool. Relis Metricool, puis recommence.")));
     }
     let demandees = !choix.is_empty();
     let nouvelles = if choix.is_empty() { rapprocher(&connues(regie)?, &copie).sures } else { BTreeMap::new() };

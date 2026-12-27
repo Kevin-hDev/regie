@@ -1,4 +1,4 @@
-// La langue de l'appli. Les phrases s'écrivent en français dans le code ; `langues/ecrans/<langue>.json` donne leur traduction.
+// La langue de l'appli. Les phrases s'écrivent en français dans le code ; `ecrans/langue/<langue>.json` donne leur traduction.
 import type { LangueAppli } from '../plateforme/contrat/LangueAppli.ts';
 
 const LIEUX: Record<LangueAppli, string> = { fr: 'fr-FR', en: 'en-US', es: 'es-ES', it: 'it-IT', ru: 'ru-RU', 'zh-Hant': 'zh-TW' };
@@ -32,15 +32,17 @@ function rang(nombre: number): number {
 	}
 }
 
+const sansPrecision = (cle: string): string => cle.split('¦')[0];
 const ecrire = (valeur: unknown): string => (typeof valeur === 'number' ? valeur.toLocaleString(lieu()) : String(valeur));
 
 /**
  * « dit('Annuler') », ou « dit`Version ${numero}` », dont la phrase est « Version {0} ».
  * Un mot s'accorde sur une valeur par « {0#vidéo|vidéos} ». Un texte sans traduction reste en français ; un essai les compte.
+ * « En ligne¦pages » : le même mot français a deux traductions ; ce qui suit la barre ne sert qu'à les séparer.
  */
 export function dit(phrase: string | TemplateStringsArray, ...valeurs: unknown[]): string {
 	const cle = typeof phrase === 'string' ? phrase : phrase.reduce((debut, suite, rang) => `${debut}{${rang - 1}}${suite}`);
-	const voulue = courante === 'fr' ? cle : (phrases[cle] ?? cle);
+	const voulue = courante === 'fr' ? sansPrecision(cle) : (phrases[cle] ?? sansPrecision(cle));
 	if (valeurs.length === 0) return voulue;
 	return voulue.replace(/\{(\d+)(?:#([^}]*))?\}/g, (_, numero: string, formes?: string) => {
 		const valeur = valeurs[Number(numero)];
