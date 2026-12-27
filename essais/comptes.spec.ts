@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Action } from '../ecrans/plateforme/contrat/Action.ts';
 import type { Compte } from '../ecrans/plateforme/contrat/Compte.ts';
+import type { Reseau } from '../ecrans/plateforme/contrat/Reseau.ts';
 import { COMPTES_TYPES } from '../ecrans/plateforme/contrat/reseaux.ts';
 import { demarrage } from './bancJoue.ts';
 import { compte } from './controleDonnees.ts';
@@ -12,6 +13,7 @@ import { banc, bouton } from './videoDonnees.ts';
 
 const COURTE = COMPTES_TYPES[0];
 const CUISINE = compte('c', 'Cuisine du soir');
+const PARTOUT: Reseau[] = ['tiktok', 'instagram', 'youtube', 'facebook', 'linkedin', 'x', 'autre'];
 const DIMANCHE = compte('d', 'Les recettes du dimanche matin racontées à toute la famille !');
 
 /** Les réglages, avec un moteur qui garde les comptes et l'annonce. */
@@ -29,7 +31,12 @@ async function reglages(page: Page, depart: Compte[], refus: Parameters<typeof b
 }
 const section = (page: Page) => page.getByRole('region', { name: 'Comptes' });
 const groupe = (page: Page, nom: string) => section(page).getByRole('group', { name: nom, exact: true });
+/** Un compte arrive replié : son nom l'ouvre. */
+const deplier = (page: Page, nom: string) => groupe(page, nom).getByRole('button', { expanded: false }).press('Enter');
 const interrupteur = (page: Page, nom: string, reseau: string) => groupe(page, nom).getByRole('switch', { name: reseau, exact: true });
+/** Ce qui dépasse de la ligne repliée d'un compte, ou s'y coupe. */
+const coupes = (page: Page, nom: string) => groupe(page, nom).getByRole('button', { expanded: false }).evaluate((ligne) => [...ligne.querySelectorAll('b, .discret, .nom-reseau')]
+	.filter((un) => un.scrollWidth > un.clientWidth || un.getBoundingClientRect().right > ligne.getBoundingClientRect().right).map(({ textContent }) => textContent));
 const envois = (demandes: Action[]) => demandes.filter(({ type }) => type === 'changer_comptes');
 
 test('sans compte, une phrase ; en ajouter un au clavier garde les seuls réseaux cochés, aux valeurs du modèle', async ({ page }) => {
@@ -48,22 +55,55 @@ test('sans compte, une phrase ; en ajouter un au clavier garde les seuls réseau
 	await feuille.getByRole('radio', { name: 'Vidéo longue' }).click();
 	await feuille.getByRole('switch', { name: 'YouTube' }).press('Space');
 	await feuille.getByRole('textbox', { name: 'Nom du compte' }).press('Enter');
+	await expect(groupe(page, 'Jardin')).toContainText('YouTube');
+	await expect(ajouter).toBeFocused();
+	await deplier(page, 'Jardin');
 	await expect(groupe(page, 'Jardin')).toContainText('1920 × 1080');
 	expect(garde.comptes).toMatchObject([{ nom: 'Jardin', autre: '', son: COURTE.son, reseaux: { youtube: { taille: { largeur: 1920, hauteur: 1080 } } } }]);
 	expect(Object.keys(garde.comptes[0].reseaux)).toEqual(['youtube']);
-	await expect(ajouter).toBeFocused();
 	expect(erreurs).toEqual([]);
+});
+
+test('un compte tient sur une ligne, avec ses réseaux ; son nom l’ouvre et le referme sans toucher aux autres', async ({ page }) => {
+	const { demandes } = await reglages(page, [CUISINE, compte('j', 'Jardin', ['autre'], { autre: 'Le site du village' }), compte('v', 'Voile', []), compte('p', DIMANCHE.nom, PARTOUT)]);
+	const nom = groupe(page, CUISINE.nom).getByRole('button', { name: new RegExp(`^${CUISINE.nom}`) });
+	await expect(nom).toHaveAttribute('aria-expanded', 'false');
+	await expect(nom).toHaveText(/TikTok, Instagram$/);
+	await expect(groupe(page, 'Jardin')).toContainText('Le site du village');
+	await expect(groupe(page, 'Voile')).toContainText('Aucun réseau');
+	await expect(section(page).getByRole('switch')).toHaveCount(0);
+	expect(await nom.evaluate((un) => un.closest('[role=group]')!.getBoundingClientRect().height)).toBeLessThan(48);
+	await capture(page, 'comptes-replie');
+	for (const largeur of [1280, 640]) {
+		await page.setViewportSize({ width: largeur, height: 800 });
+		for (const un of [CUISINE.nom, 'Jardin', 'Voile', DIMANCHE.nom]) expect(await coupes(page, un)).toEqual([]);
+	}
+	await capture(page, 'comptes-640-partout');
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await nom.click();
+	await expect(nom).toHaveAttribute('aria-expanded', 'true');
+	await expect(interrupteur(page, CUISINE.nom, 'TikTok')).toBeVisible();
+	await expect(groupe(page, 'Jardin').getByRole('switch')).toHaveCount(0);
+	await capture(page, 'comptes-ouvert');
+	await sansFauteGrave(page);
+	// Un nom en cours de frappe s'enregistre quand on referme.
+	await groupe(page, CUISINE.nom).getByRole('textbox', { name: 'Nom du compte' }).fill('Cuisine du midi');
+	await nom.click();
+	await expect(groupe(page, 'Cuisine du midi').getByRole('button', { expanded: false })).toBeVisible();
+	await expect(section(page).getByRole('switch')).toHaveCount(0);
+	expect(envois(demandes)).toHaveLength(1);
 });
 
 test('renommer, et deux réseaux basculés coup sur coup : aucun ne défait l’autre', async ({ page }) => {
 	const { garde, demandes } = await reglages(page, [CUISINE]);
+	await deplier(page, CUISINE.nom);
 	const nom = groupe(page, 'Cuisine du soir').getByRole('textbox', { name: 'Nom du compte' });
 	await nom.fill('Cuisine du midi');
 	await nom.press('Enter');
 	await expect(groupe(page, 'Cuisine du midi')).toBeVisible();
 	await expect(groupe(page, 'Cuisine du midi').getByRole('textbox')).toBeFocused();
 	await page.keyboard.press('Tab');
-	await expect(bouton(page, 'Retirer le compte Cuisine du midi')).toBeFocused();
+	await expect(interrupteur(page, 'Cuisine du midi', 'TikTok')).toBeFocused();
 	const avant = envois(demandes).length;
 	// Dans le même instant : l'écran n'a rien relu entre les deux.
 	await groupe(page, 'Cuisine du midi').evaluate((ligne) => { for (const un of ['YouTube', 'Facebook']) [...ligne.querySelectorAll<HTMLElement>('[role=switch]')].find(({ textContent }) => textContent === un)!.click(); });
@@ -80,6 +120,7 @@ test('les valeurs d’un réseau : d’où elles viennent, une valeur fausse se 
 	const ouverts: string[] = [];
 	await page.route('**/ouvrir**', (route) => { ouverts.push(route.request().postData() ?? route.request().url()); return route.fulfill({ json: null }); });
 	const { garde, demandes } = await reglages(page, [CUISINE]);
+	await deplier(page, CUISINE.nom);
 	const regler = groupe(page, 'Cuisine du soir').getByRole('button', { name: 'Régler Instagram' });
 	await regler.press('Enter');
 	const feuille = page.getByRole('dialog', { name: 'Instagram' });
@@ -102,6 +143,7 @@ test('les valeurs d’un réseau : d’où elles viennent, une valeur fausse se 
 
 test('un autre réseau se nomme, et dit que ses valeurs viennent de toi', async ({ page }) => {
 	const { garde } = await reglages(page, [CUISINE]);
+	await deplier(page, CUISINE.nom);
 	await interrupteur(page, 'Cuisine du soir', 'Autre réseau').press('Enter');
 	await groupe(page, 'Cuisine du soir').getByRole('button', { name: 'Régler Autre réseau' }).press('Enter');
 	const feuille = page.getByRole('dialog');
@@ -115,6 +157,7 @@ test('un autre réseau se nomme, et dit que ses valeurs viennent de toi', async 
 test('le son et les images arrêtées se règlent au clavier ; un refus garde les réglages dans la feuille', async ({ page }) => {
 	const refus: NonNullable<Parameters<typeof banc>[2]> = { changer_comptes: REFUS.disquePlein };
 	const { garde } = await reglages(page, [CUISINE], refus);
+	await deplier(page, CUISINE.nom);
 	await groupe(page, 'Cuisine du soir').getByRole('button', { name: 'Régler son et images arrêtées' }).press('Enter');
 	const feuille = page.getByRole('dialog', { name: 'Son et images arrêtées' });
 	await feuille.getByRole('slider', { name: 'Volume' }).press('ArrowRight');
@@ -138,6 +181,7 @@ test('retirer s’annule, et le clavier passe au compte voisin puis au bouton d�
 	const refus: NonNullable<Parameters<typeof banc>[2]> = {};
 	const { demandes } = await reglages(page, [CUISINE, DIMANCHE], refus);
 	refus.changer_comptes = REFUS.disquePlein;
+	await deplier(page, CUISINE.nom);
 	const nom = groupe(page, CUISINE.nom).getByRole('textbox', { name: 'Nom du compte' });
 	await nom.fill('Autre nom');
 	await nom.press('Enter');
@@ -147,7 +191,7 @@ test('retirer s’annule, et le clavier passe au compte voisin puis au bouton d�
 	delete refus.changer_comptes;
 	await bouton(page, `Retirer le compte ${CUISINE.nom}`).press('Enter');
 	await expect(groupe(page, CUISINE.nom)).toHaveCount(0);
-	await expect(groupe(page, DIMANCHE.nom).getByRole('textbox', { name: 'Nom du compte' })).toBeFocused();
+	await expect(groupe(page, DIMANCHE.nom).getByRole('button', { expanded: false })).toBeFocused();
 	await page.locator('.avis').getByRole('button', { name: 'Annuler' }).click();
 	await expect.poll(() => demandes.at(-1)).toEqual({ type: 'annuler', action: 'c1' });
 	await page.getByRole('button', { name: /^Retirer le compte Les recettes/ }).press('Enter');
@@ -174,6 +218,9 @@ test('à 640 px, les feuilles d’un compte tiennent, avec un nom de réseau san
 	await page.setViewportSize({ width: 640, height: 800 });
 	const autre = 'Lesitedenotrevillagequiparledecuisineetdejardinagetoutelannee';
 	await reglages(page, [compte('d', DIMANCHE.nom, ['tiktok', 'autre'], { autre })]);
+	await capture(page, 'comptes-640-replie');
+	expect(await coupes(page, DIMANCHE.nom)).toEqual([]);
+	await deplier(page, DIMANCHE.nom);
 	const feuille = page.getByRole('dialog');
 	for (const [nom, image] of [[`Régler ${autre}`, 'autre'], ['Régler TikTok', 'reseau'], ['Régler son et images arrêtées', 'son']]) {
 		await section(page).getByRole('button', { name: nom }).press('Enter');

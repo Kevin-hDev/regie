@@ -1,8 +1,8 @@
 // Les vidéos trouvées, rangées comme sur le disque : on décoche un dossier entier, ou une seule vidéo.
-import { ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Bouton } from '../../composants/Bouton.tsx';
 import { Case } from '../../composants/Case.tsx';
+import { Deplier } from '../../composants/Deplier.tsx';
 import type { Role } from '../../plateforme/contrat/Role.ts';
 import { fr } from '../../textes/francais.ts';
 import { AUCUN_ROLE, ROLES, dossierNomme, fichiersDe, montrerLaSuite, videosDe } from '../../textes/lancement.ts';
@@ -27,11 +27,7 @@ function Dossier({ lieu, ici, dedans, dehors, garder }: Commun & { lieu: string;
 		<li>
 			<div className="trouvee">
 				<Case nom={dossierNomme(nom)} coche={cochee(dedans, dehors)} quand={(oui) => garder(dedans, oui)} />
-				<button type="button" className="deplier" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}>
-					<ChevronRight className="icone petite" aria-hidden />
-					<b className="coupe">{fr(nom)}</b>
-					<span className="discret petit">{videosDe(dedans.length)}</span>
-				</button>
+				<Deplier nom={nom} ouvert={ouvert} quand={setOuvert}>{videosDe(dedans.length)}</Deplier>
 			</div>
 			{ouvert && <Trouvees trouvees={dedans} ici={lieu} dehors={dehors} garder={garder} />}
 		</li>

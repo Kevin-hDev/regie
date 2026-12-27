@@ -19,6 +19,7 @@ export const NOM_EXEMPLE = 'Le nom que tu lui donnes';
 export const GENRE = 'Ce que tu y publies';
 export const MODELES: Record<Exclude<Modele, 'vide'>, string> = { video_courte: 'Vidéo courte', video_longue: 'Vidéo longue', podcast: 'Podcast' };
 export const RESEAUX_DU_COMPTE = 'Ses réseaux';
+export const AUCUN_RESEAU = 'Aucun réseau';
 export const SANS_RESEAU = 'Coche les réseaux où ce compte publie.';
 export const CHANGES = 'Comptes modifiés';
 export const AJOUTE = 'Compte ajouté';

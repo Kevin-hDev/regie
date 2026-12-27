@@ -1,0 +1,5 @@
+.deplier { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--e3); min-height: var(--commande); padding-inline: var(--e3) var(--e6); border-radius: var(--rayon); text-align: start; }
+.deplier:hover { background: var(--survol); }
+.deplier b { flex: 1; min-width: 0; }
+.deplier > .icone { flex: none; }
+.deplier[aria-expanded='true'] > .icone { transform: rotate(90deg); }

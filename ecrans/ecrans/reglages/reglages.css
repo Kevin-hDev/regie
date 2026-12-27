@@ -15,10 +15,15 @@
 .saisie { flex: 1 1 10rem; min-height: var(--commande); padding: 0 var(--e4); border: var(--trait) solid var(--filet); border-radius: var(--rayon); background: transparent; }
 .prise { display: flex; cursor: grab; color: var(--encre-3); touch-action: none; }
 .vide-rond { width: var(--commande); }
-.comptes { display: grid; gap: var(--e8); }
+.comptes { display: grid; gap: var(--e2); }
+/* Quand la place manque, les réseaux passent sous le nom : aucun n'est coupé. */
+.comptes .deplier { --retrait: calc(var(--icone) + var(--e3)); flex-wrap: wrap; row-gap: 0; }
+.comptes .deplier b { flex: 1 1 auto; max-width: calc(100% - var(--retrait)); }
+.comptes .deplier > .discret { min-width: 0; margin-inline-start: var(--retrait); overflow-wrap: anywhere; }
 .reglages-compte > li { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) auto; }
 .reglages-compte > li > * { min-width: 0; overflow-wrap: anywhere; }
 .reglages-compte .interrupteur > span { min-width: 0; }
+.reglages-compte .saisie { grid-column: 2 / -1; }
 .feuille-compte { display: grid; gap: var(--e6); }
 .feuille-compte .limites { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--e5); }
 .feuille-compte .reglage { grid-template-columns: 6.5em minmax(0, 1fr) 6.5em; }

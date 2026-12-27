@@ -17,4 +17,4 @@ export function Logo({ de }: { de: Service }) {
 
 export const NomReseau = ({ reseau, compte = null }: { reseau: Reseau; compte?: Compte | null }) => <><Logo de={reseau} />{fr(nomReseau(reseau, compte))}</>;
 
-export const NomsReseaux = ({ reseaux }: { reseaux: Reseau[] }) => reseaux.map((reseau, rang) => <Fragment key={reseau}>{rang > 0 && ' '}<span className="nom-reseau"><NomReseau reseau={reseau} />{rang < reseaux.length - 1 && ','}</span></Fragment>);
+export const NomsReseaux = ({ reseaux, compte }: { reseaux: Reseau[]; compte?: Compte }) => reseaux.map((reseau, rang) => <Fragment key={reseau}>{rang > 0 && ' '}<span className="nom-reseau"><NomReseau reseau={reseau} compte={compte} />{rang < reseaux.length - 1 && ','}</span></Fragment>);
