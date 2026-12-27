@@ -37,7 +37,7 @@
 	"Voir le code": "Vedi il codice",
 	"Licences des programmes": "Licenze dei programmi",
 	"Les licences n'ont pas pu être lues. Relance Régie ; si ça continue, réinstalle-la.": "Non è stato possibile leggere le licenze. Riavvia Régie; se continua, reinstallala.",
-	"Prévenir quand une nouvelle version sort": "Avvisa quando esce una nuova versione",
+	"Chercher les nouvelles versions": "Cerca nuove versioni",
 	"Une fois par heure au plus, Régie demande à GitHub le numéro de la dernière version. S'il a changé, un bouton apparaît au-dessus de Réglages, dans la barre de gauche. Comme tout site, GitHub voit ton adresse Internet ; rien sur toi ni sur tes vidéos ne part avec. Rien ne s'installe tout seul.": "Al massimo una volta all’ora, Régie chiede a GitHub il numero dell’ultima versione. Se è cambiato, compare un pulsante sopra Impostazioni, nella barra a sinistra. Come ogni sito, GitHub vede il tuo indirizzo Internet; non viene inviato nulla su di te o sui tuoi video. Niente si installa da solo.",
 	"La version {0} est sortie.": "È uscita la versione {0}.",
 	"Voir la page": "Apri la pagina",

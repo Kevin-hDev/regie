@@ -10,7 +10,7 @@ export const version = (numero: string): string => dit`Version ${numero}`;
 export const VOIR_CODE = dit('Voir le code');
 export const LICENCES = dit('Licences des programmes');
 export const LICENCES_ILLISIBLES = dit("Les licences n'ont pas pu être lues. Relance Régie ; si ça continue, réinstalle-la.");
-export const PREVENIR = dit('Prévenir quand une nouvelle version sort');
+export const PREVENIR = dit('Chercher les nouvelles versions');
 export const NOTE_PREVENIR = dit("Une fois par heure au plus, Régie demande à GitHub le numéro de la dernière version. S'il a changé, un bouton apparaît au-dessus de Réglages, dans la barre de gauche. Comme tout site, GitHub voit ton adresse Internet ; rien sur toi ni sur tes vidéos ne part avec. Rien ne s'installe tout seul.");
 export const sortie = (numero: string): string => dit`La version ${numero} est sortie.`;
 export const VOIR_PAGE = dit('Voir la page');

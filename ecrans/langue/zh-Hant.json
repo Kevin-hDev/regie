@@ -37,7 +37,7 @@
 	"Voir le code": "查看程式碼",
 	"Licences des programmes": "程式授權",
 	"Les licences n'ont pas pu être lues. Relance Régie ; si ça continue, réinstalle-la.": "無法讀取授權資訊。請重新啟動 Régie；如果還是一樣，就重新安裝。",
-	"Prévenir quand une nouvelle version sort": "有新版本時通知我",
+	"Chercher les nouvelles versions": "檢查新版本",
 	"Une fois par heure au plus, Régie demande à GitHub le numéro de la dernière version. S'il a changé, un bouton apparaît au-dessus de Réglages, dans la barre de gauche. Comme tout site, GitHub voit ton adresse Internet ; rien sur toi ni sur tes vidéos ne part avec. Rien ne s'installe tout seul.": "Régie 每小時最多向 GitHub 查詢一次最新版本號。版本號有變時，左側欄的「設定」上方會出現一個按鈕。GitHub 和任何網站一樣看得到你的 IP 位址；不會附帶任何關於你或影片的資料。不會自動安裝任何東西。",
 	"La version {0} est sortie.": "版本 {0} 已推出。",
 	"Voir la page": "查看頁面",

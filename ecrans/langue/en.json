@@ -37,7 +37,7 @@
 	"Voir le code": "View code",
 	"Licences des programmes": "Software licenses",
 	"Les licences n'ont pas pu être lues. Relance Régie ; si ça continue, réinstalle-la.": "The licenses couldn't be read. Restart Régie; if it keeps happening, reinstall it.",
-	"Prévenir quand une nouvelle version sort": "Tell me when a new version is out",
+	"Chercher les nouvelles versions": "Check for new versions",
 	"Une fois par heure au plus, Régie demande à GitHub le numéro de la dernière version. S'il a changé, un bouton apparaît au-dessus de Réglages, dans la barre de gauche. Comme tout site, GitHub voit ton adresse Internet ; rien sur toi ni sur tes vidéos ne part avec. Rien ne s'installe tout seul.": "At most once an hour, Régie asks GitHub for the latest version number. If it has changed, a button appears above Settings, in the left sidebar. Like any website, GitHub sees your IP address; nothing about you or your videos is sent with it. Nothing installs on its own.",
 	"La version {0} est sortie.": "Version {0} is out.",
 	"Voir la page": "View page",

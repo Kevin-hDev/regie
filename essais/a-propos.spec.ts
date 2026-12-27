@@ -27,7 +27,7 @@ async function reglages(page: Page, depart: VersionVue = AUCUNE) {
 	await page.goto('/#/reglages/version');
 	const zone = (name: string) => page.getByRole('region', { name, exact: true });
 	const aPropos = zone('À propos');
-	return { ...joue, etat, gestes, aPropos, journal: zone('Journal'), zones: zone('Texte caché par les boutons'), interrupteur: aPropos.getByRole('switch', { name: 'Prévenir quand une nouvelle version sort' }) };
+	return { ...joue, etat, gestes, aPropos, journal: zone('Journal'), zones: zone('Texte caché par les boutons'), interrupteur: aPropos.getByRole('switch', { name: 'Chercher les nouvelles versions' }) };
 }
 
 const bouton = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
