@@ -39,11 +39,21 @@ fn texte(en_base64: &str) -> Option<String> {
 mod essais {
     use super::*;
 
+    fn cle_livree() -> String {
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../appli/cle-publique.txt")).unwrap()
+    }
+
+    /// Partie vide ou abîmée dans une version, elle empêcherait ceux qui l'ont de recevoir les suivantes.
+    #[test]
+    fn la_cle_livree_se_lit() {
+        PublicKey::decode(&texte(&cle_livree()).unwrap()).unwrap();
+    }
+
     /// Le même contrôle que chez l'utilisateur, avant d'envoyer : une version signée d'une autre clé ne s'installerait chez personne.
     #[test]
     #[ignore = "lancé par outils/preparer-version.sh, sur les fichiers d'une vraie version"]
     fn la_version_preparee_sera_acceptee() {
-        let cle = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../appli/cle-publique.txt")).unwrap();
+        let cle = cle_livree();
         let fichiers = std::env::var("REGIE_VERSION_PREPAREE").unwrap();
         for fichier in fichiers.lines().map(Path::new) {
             let nom = fichier.file_name().unwrap().to_str().unwrap();

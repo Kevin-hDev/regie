@@ -8,7 +8,7 @@ use std::process::Command;
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
 
-/// La moitié publique de la clé qui signe les versions, telle que `cargo tauri signer generate` l'écrit. Vide : aucune version n'a encore été signée, et Régie renvoie à la page.
+/// La moitié publique de la clé qui signe les versions, telle que `cargo tauri signer generate` l'écrit. Vide, Régie renvoie à la page.
 const CLE_PUBLIQUE: &str = include_str!("../cle-publique.txt");
 
 /// Ce qui se lance une fois Régie fermée. Une seule fois, même si la fermeture doit être forcée.
