@@ -173,3 +173,15 @@ fn une_video_rangee_ailleurs_se_reconnait() {
     assert_eq!((lu.videos, lu.metricool.a_relier.len()), (1, 0));
     assert_eq!(banc.fiche(&lac).sorties[&Reseau::Tiktok].prevue_le, Some(le));
 }
+
+#[test]
+fn une_publication_sans_lien_ne_prend_pas_la_place_de_la_vraie() {
+    let table = Table::neuve(1);
+    let (hier, le) = (il_y_a(30 * HEURE), il_y_a(3 * HEURE));
+    let fantome = billet(1, &hier, LEGENDE, &[("tiktok", "PUBLISHED", "")]);
+    let seul = table.lire(std::slice::from_ref(&fantome));
+    assert_eq!((seul.videos, seul.metricool.a_relier[0].video.clone()), (0, None));
+    let lu = table.lire(&[fantome, billet(2, &le, LEGENDE, &[("tiktok", "PUBLISHED", &en_ligne(2))])]);
+    assert_eq!((lu.videos, lu.metricool.a_relier.len(), lu.metricool.a_relier[0].video.clone()), (1, 1, None));
+    assert_eq!(table.sortie(0, Reseau::Tiktok).unwrap().lien, en_ligne(2));
+}

@@ -109,6 +109,11 @@ pub(super) fn est_partie(lue: &PublicationLue) -> bool {
     places(lue).next().is_some()
 }
 
+/// Metricool la dit partie, mais n'en a aucun lien : un brouillon, ou une publication retirée depuis. Elle prendrait la place de la vraie.
+fn sans_trace(lue: &PublicationLue) -> bool {
+    lue.reseaux.values().all(|ici| ici.etat != EtatPublication::Programmee && ici.lien.is_empty())
+}
+
 #[derive(Default)]
 pub(super) struct Rapprochement {
     /// Une seule vidéo peut être la sienne, et elle seule celle de cette vidéo.
@@ -133,7 +138,7 @@ pub(super) fn rapprocher(connues: &[Connue], copie: &CopieMetricool) -> Rapproch
     // Deux publications pour la même place : le lien l'emporte sur le texte ; entre deux textes, l'utilisateur dit laquelle.
     let mut demandes: HashMap<(&Id, Reseau), usize> = HashMap::new();
     let mut demander = |video, lue| places(lue).for_each(|r| *demandes.entry((video, r)).or_default() += 1);
-    for (cle, lue) in copie.publications.iter().filter(|(cle, lue)| !copie.ecartees.contains(*cle) && est_partie(lue)) {
+    for (cle, lue) in copie.publications.iter().filter(|(cle, lue)| !copie.ecartees.contains(*cle) && est_partie(lue) && !sans_trace(lue)) {
         let deja = copie.reliees.get(cle);
         if deja.is_some_and(|reliee| par_id.get(&reliee.video).is_some_and(|c| tient(&c.fiche, reliee, lue))) {
             continue;

@@ -17,7 +17,7 @@ fn elle_relit_puis_relie_ce_que_regie_ne_reconnait_pas() {
     scene.connecter().unwrap();
     let videos = scene.banc.poser_fiches(1);
     let le = date(millis() - 48 * 60 * 60 * 1000);
-    let billet = |numero: u64, texte: &str, etat: &str| json!({ "id": numero, "publicationDate": { "dateTime": le.trim_end_matches('Z'), "timezone": "UTC" }, "text": texte, "providers": [{ "network": "tiktok", "status": etat, "publicUrl": "" }], "draft": false });
+    let billet = |numero: u64, texte: &str, etat: &str| json!({ "id": numero, "publicationDate": { "dateTime": le.trim_end_matches('Z'), "timezone": "UTC" }, "text": texte, "providers": [{ "network": "tiktok", "status": etat, "publicUrl": if etat == "PUBLISHED" { format!("https://www.tiktok.com/@compte/video/{numero}") } else { String::new() } }], "draft": false });
     scene.rendre("publications", json!({ "data": [billet(1, "Mes vacances", "PUBLISHED"), billet(2, "Un vieux film", "PUBLISHED"), billet(4, "Un vieux film", "PUBLISHED"), billet(3, "Celle qui a raté", "ERROR")] }));
     // Le même texte deux fois sur le même réseau : Régie propose la vidéo aux deux. « Mes vacances » n'est à aucune.
     scene.banc.ok(json!({ "type": "ecrire_legende", "video": videos[0], "reseau": "tiktok", "texte": "Un vieux film" }));
