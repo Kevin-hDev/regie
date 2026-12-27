@@ -1,10 +1,11 @@
-// Metricool, lu par Régie : la connexion se fait dans le navigateur de l'utilisateur, la lecture se refait seule quand la dernière date.
+// Metricool, lu par Régie : la connexion se fait dans le navigateur de l'utilisateur, la lecture se refait seule, à l'ouverture puis chaque heure.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAvis } from '../../composants/Avis.tsx';
 import { tourne } from '../../donnees/relecture.ts';
 import { useAction } from '../../donnees/useAction.ts';
 import { useAnnulation } from '../../donnees/useAnnulation.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
+import { useMaintenant } from '../../donnees/useMaintenant.ts';
 import { METRICOOL_RELU_S } from '../../plateforme/contrat/bornes.ts';
 import type { Erreur } from '../../plateforme/contrat/Erreur.ts';
 import type { GenreTravail } from '../../plateforme/contrat/GenreTravail.ts';
@@ -30,28 +31,34 @@ export function useMetricool() {
 	const refuser = useCallback((cause: unknown) => { const erreur = enErreur(cause); if (erreur.code !== 'arrete') setRefus(erreur); }, []);
 	const signaler = (cause: unknown) => dire(enErreur(cause).message, { erreur: true });
 
+	const dernierEssai = useRef<number | null>(null);
 	const lire = useCallback((parLui: boolean) => {
+		dernierEssai.current = Date.now();
 		setRefus(null);
 		agirLecture({ type: 'lire_metricool' }).then(({ videos, action }) => {
+			// Seule, elle ne dit rien : son avis prendrait la place d'un « Annuler » en cours. L'historique garde ce qu'elle a changé.
+			if (!parLui) return;
 			if (action !== null) direAvecAnnuler(T.lu(videos), { action });
-			else if (parLui) dire(T.RIEN_DE_NEUF);
+			else dire(T.RIEN_DE_NEUF);
 		}, refuser);
 	}, [agirLecture, dire, direAvecAnnuler, refuser]);
 
-	// Une fois par visite : en panne, elle ne se relance pas toute seule.
-	const demandee = useRef(false);
-	const aRelire = travaux !== undefined && !enLecture && !enConnexion && vu?.connecte === true && (vu.lu_le === null || Date.now() - Date.parse(vu.lu_le) > METRICOOL_RELU_S * 1000);
+	const maintenant = useMaintenant();
+	const libre = travaux !== undefined && !enLecture && !enConnexion && vu?.connecte === true && !aReconnecter(refus);
+	const luLe = vu?.lu_le ?? null;
 	useEffect(() => {
-		if (!aRelire || demandee.current) return;
-		demandee.current = true;
-		lire(false);
-	}, [aRelire, lire]);
+		// Au réveil de l'ordinateur, internet revient après la fenêtre : la minute suivante la relance.
+		if (!libre || !navigator.onLine) return;
+		// En panne, elle attend aussi son heure : le dernier essai compte autant que la dernière lecture.
+		const depuis = maintenant - Math.max(dernierEssai.current ?? 0, luLe === null ? 0 : Date.parse(luLe));
+		if (dernierEssai.current === null || depuis >= METRICOOL_RELU_S * 1000) lire(false);
+	}, [libre, luLe, maintenant, lire]);
 	// Lu ou reconnecté depuis : l'ancien refus ne vaut plus.
 	useEffect(() => setRefus(null), [vu?.lu_le]);
 
 	const connecter = () => {
 		if (enConnexion) return;
-		demandee.current = true;
+		dernierEssai.current = Date.now();
 		setRefus(null);
 		agirConnexion({ type: 'connecter_metricool' }).then(() => lire(true), refuser);
 	};

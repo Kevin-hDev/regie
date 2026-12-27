@@ -21,7 +21,7 @@ export const RELIE = {
 	enLecture: 'Régie lit Metricool…',
 	lire: 'Lire maintenant',
 	deconnecter: 'Déconnecter',
-	deconnexion: "Régie relit Metricool quand tu ouvres le calendrier ou les chiffres, au plus une fois toutes les six heures. Les chiffres viennent d'Instagram, de TikTok et de YouTube, avec environ un jour de retard.",
+	deconnexion: "Metricool est relu à l'ouverture de Régie, puis toutes les heures. Les chiffres viennent d'Instagram, de TikTok et de YouTube, avec environ un jour de retard.",
 	deconnectee: 'Metricool déconnecté. Ce qui est noté dans tes vidéos y reste.',
 };
 export const luLe = (le: string, maintenant: Instant): string => `Lu ${moment(le, maintenant)}.`;

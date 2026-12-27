@@ -24,6 +24,7 @@ import { Retours } from './ecrans/retours/Retours.tsx';
 import { Video } from './ecrans/video/Video.tsx';
 import { FeuilleEnvoi } from './ecrans/envoi/FeuilleEnvoi.tsx';
 import { EcranMenage } from './ecrans/menage/EcranMenage.tsx';
+import { SuiviMetricool } from './ecrans/metricool/SuiviMetricool.tsx';
 import { BoiteAOutils } from './ecrans/outils/BoiteAOutils.tsx';
 import { Depot } from './ecrans/videos/Depot.tsx';
 import { Videos, estVue } from './ecrans/videos/Videos.tsx';
@@ -72,7 +73,9 @@ export function App() {
 	return (
 		<>
 			<Coquille apresLancement={lancement.current} chemin={route.chemin}>
-				<Barriere adresse={`${route.chemin}?${route.parametres}`}><EcranDe route={route} /></Barriere>
+				<SuiviMetricool>
+					<Barriere adresse={`${route.chemin}?${route.parametres}`}><EcranDe route={route} /></Barriere>
+				</SuiviMetricool>
 			</Coquille>
 			<Raccourcis />
 			<AvisIa />

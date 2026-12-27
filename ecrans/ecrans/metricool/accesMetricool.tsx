@@ -6,10 +6,11 @@ import { Bandeau } from '../../composants/Zone.tsx';
 import { REESSAYER } from '../../textes/etats.ts';
 import * as T from '../../textes/metricool.ts';
 import { FeuilleMetricool } from './FeuilleMetricool.tsx';
-import { aReconnecter, proposees, useMetricool } from './useMetricool.ts';
+import { useSuiviMetricool } from './SuiviMetricool.tsx';
+import { aReconnecter, proposees } from './useMetricool.ts';
 
 export function useAccesMetricool({ enIcone }: { enIcone: boolean }) {
-	const metricool = useMetricool();
+	const metricool = useSuiviMetricool();
 	const [ouverte, setOuverte] = useState(false);
 	const ouvrir = () => setOuverte(true);
 	const { vu, refus, lire, enLecture } = metricool;

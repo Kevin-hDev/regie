@@ -84,7 +84,7 @@ pub const PUBLICATIONS_MAX: usize = 5_000;
 pub const PUBLICATION_CARACTERES: usize = 5_000;
 pub const METRICOOL_OCTETS: u64 = 64 * 1024 * 1024;
 /// Metricool ne refait ses chiffres qu'une fois par jour ; les dates prévues, elles, bougent dans la journée.
-pub const METRICOOL_RELU_S: u64 = 6 * 60 * 60;
+pub const METRICOOL_RELU_S: u64 = 60 * 60;
 /// Mille milliards : au-delà, un chiffre est une faute de frappe.
 pub const CHIFFRE_MAX: u64 = 1_000_000_000_000;
 /// Une licence qui finit plus tôt que cela est signalée.

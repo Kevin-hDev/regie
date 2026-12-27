@@ -281,7 +281,7 @@ Metricool programme des publications et garde leurs chiffres. Régie le lit pour
 - **Une date corrigée dans Régie reste**, tant que celle de Metricool ne bouge pas, même après une nouvelle connexion : la copie d'avant sert encore à comparer.
 - **Une vidéo dont toutes les sorties prévues sont en ligne passe seule dans « En ligne »**, et l'historique l'annule. *L'utilisateur l'aurait fait à la main pour chacune.*
 - **Un chiffre que Metricool ne donne pas reste « pas noté »**. Ses chiffres couvrent Instagram, TikTok et YouTube, avec environ un jour de retard.
-- **Relu à l'ouverture du calendrier ou des chiffres** si la copie a plus de `METRICOOL_RELU_S`, une fois par visite.
+- **Relu à l'ouverture de la fenêtre, puis toutes les `METRICOOL_RELU_S`**, quelle que soit la page : un seul suivi pour toute la fenêtre (`SuiviMetricool.tsx`). *Lu seulement depuis le calendrier et les chiffres, il laissait les autres pages en retard.* Une lecture automatique ne s'annonce pas : son avis prendrait la place d'un « Annuler » en cours, et l'historique la garde. Sans internet, ou connexion terminée, elle ne se tente pas.
 - **Se connecter et se déconnecter restent à l'utilisateur** : la porte des IA refuse ces deux actions. Relire, relier et mettre de côté sont permis.
 - **Une IA ne reçoit que ce qui attend une réponse** (`porte_ia/metricool.rs`), et le compte des autres publications. La liste entière se demande avec `metricool`, sans les chiffres. *La réponse faite pour l'écran lui rendait toutes les publications sans vidéo à chaque lien posé, et l'utilisateur paie ce qu'elle lit.*
 

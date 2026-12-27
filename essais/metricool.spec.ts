@@ -121,17 +121,37 @@ test('un an de publications sans vidéo ne demande rien', async ({ page }) => {
 	await expect(lignes(page)).toHaveCount(0);
 });
 
-test('une vieille lecture se refait toute seule à l’ouverture, une récente non', async ({ page }) => {
-	const { demandes } = await banc(page, { metricool: { ...CONNECTE, lu_le: IL_Y_A(7) } });
-	await expect.poll(() => combien(demandes, 'lire_metricool')).toBe(1);
-	const recente = await banc(page, { metricool: { ...CONNECTE, lu_le: IL_Y_A(5) } });
-	await page.reload();
+test('Régie lit à son ouverture puis chaque heure, sur n’importe quelle page et sans rien annoncer', async ({ page }) => {
+	await page.clock.install();
+	const { demandes } = await banc(page, { page: 'accueil', metricool: CONNECTE });
+	const lectures = () => combien(demandes, 'lire_metricool');
+	await expect.poll(lectures).toBe(1);
+	await page.clock.fastForward('58:00');
+	await page.goto('/#/chiffres');
 	await expect(bouton(page, 'Metricool')).toBeVisible();
-	expect(combien(recente.demandes, 'lire_metricool')).toBe(0);
+	expect(lectures()).toBe(1);
+	await page.clock.fastForward('04:00');
+	await expect.poll(lectures).toBe(2);
+	await expect(page.locator('.avis')).toHaveCount(0);
+});
+
+test('sans internet, Régie attend qu’il revienne au lieu de se plaindre', async ({ page, context }) => {
+	await page.clock.install();
+	const { demandes } = await banc(page, { metricool: CONNECTE });
+	const lectures = () => combien(demandes, 'lire_metricool');
+	await expect.poll(lectures).toBe(1);
+	await context.setOffline(true);
+	await page.clock.fastForward('02:00:00');
+	await expect(bouton(page, 'Metricool')).toBeVisible();
+	expect(lectures()).toBe(1);
+	await context.setOffline(false);
+	await page.clock.fastForward('02:00');
+	await expect.poll(lectures).toBe(2);
 });
 
 test('une connexion refusée par Metricool se dit et se refait, sans relire en boucle', async ({ page }) => {
 	const message = 'Ta connexion à Metricool est terminée. Connecte Metricool à nouveau.';
+	await page.clock.install();
 	const { demandes } = await banc(page, { metricool: { ...CONNECTE, lu_le: IL_Y_A(30) }, refus: { lire_metricool: { code: 'demande_invalide', message, reessayable: false } } });
 	await expect(bandeau(page)).toContainText(message);
 	await bandeau(page).getByRole('button', { name: 'Regarder' }).click();
@@ -139,6 +159,8 @@ test('une connexion refusée par Metricool se dit et se refait, sans relire en b
 	await expect(fenetre(page).getByRole('heading', { name: "Metricool n'est plus connecté" })).toBeVisible();
 	await expect(bouton(page, 'Connecter à nouveau')).toBeVisible();
 	await capture(page, 'metricool-terminee');
+	await page.clock.fastForward('03:00:00');
+	await expect(bouton(page, 'Connecter à nouveau')).toBeVisible();
 	expect(combien(demandes, 'lire_metricool')).toBe(1);
 });
 
