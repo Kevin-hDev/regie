@@ -1,5 +1,5 @@
 // Un morceau retiré ailleurs (une IA, un autre écran) pendant qu'on le tient : il s'en va, et ce geste ne le renvoie pas.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { montage, morceau, parSeconde, partie, piste, tirer } from './montageDonnees.ts';
 import { suivreErreurs } from './regard.ts';
 import { jouer } from './videoDonnees.ts';

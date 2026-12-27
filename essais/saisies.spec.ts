@@ -1,5 +1,5 @@
 // Ce qu'on écrit sur l'écran d'une vidéo, un retour ou le titre : rien ne se perd, et le clavier revient d'où il venait.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { retenir } from './bancJoue.ts';
 import { REFUS } from './motsDuMoteur.ts';
 import { capture, sansFauteGrave } from './regard.ts';

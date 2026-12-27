@@ -1,5 +1,5 @@
 // La porte des IA : la section des réglages, l'avis quand une IA écrit, la marque sur sa réponse. Banc joué.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { ClaudeCode } from '../ecrans/plateforme/contrat/ClaudeCode.ts';
 import type { Erreur } from '../ecrans/plateforme/contrat/Erreur.ts';
 import type { PorteIaVue } from '../ecrans/plateforme/contrat/PorteIaVue.ts';

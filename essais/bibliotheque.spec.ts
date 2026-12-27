@@ -1,5 +1,5 @@
 // Les trois rubriques de la bibliothèque : leurs quatre états, la liste, le clavier et l'écoute.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { demandes, element, fiche, ouvrirRayon, rayonDe } from './bibliothequeDonnees.ts';
 import { retenir } from './bancJoue.ts';
 import { REFUS } from './motsDuMoteur.ts';

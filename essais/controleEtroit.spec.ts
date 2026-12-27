@@ -1,5 +1,5 @@
 // Le contrôle au plus serré : volet à 260 px, fenêtre à 640, tout à régler, des phrases longues et un nom de compte de 60 caractères.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { Alerte } from '../ecrans/plateforme/contrat/Alerte.ts';
 import type { Reseau } from '../ecrans/plateforme/contrat/Reseau.ts';
 import { avec, compte, controlee, lecon, point } from './controleDonnees.ts';

@@ -1,5 +1,5 @@
 // Poser la musique : ce que l'écran dit pendant, après un arrêt, un échec, un changement, et ce qu'il sait dire avant.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { EtatTravail } from '../ecrans/plateforme/contrat/EtatTravail.ts';
 import type { Travail } from '../ecrans/plateforme/contrat/Travail.ts';
 import { retenir } from './bancJoue.ts';

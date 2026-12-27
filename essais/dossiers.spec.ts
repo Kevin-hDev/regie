@@ -1,5 +1,5 @@
 // Le dossier choisi sous « Accueil » : l'appli ne montre que ses vidéos.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { ActionPassee } from '../ecrans/plateforme/contrat/ActionPassee.ts';
 import type { SourceVue } from '../ecrans/plateforme/contrat/SourceVue.ts';
 import { bancJoue, demarrage } from './bancJoue.ts';

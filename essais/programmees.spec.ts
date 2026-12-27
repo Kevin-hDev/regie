@@ -1,5 +1,5 @@
 // « Programmées » et l'accueil : ce qui sort bientôt, ce dont l'heure est passée, ce qui est sorti.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { video } from './donneesEcrans.ts';
 import { REFUS } from './motsDuMoteur.ts';
 import { capture } from './regard.ts';

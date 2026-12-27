@@ -1,5 +1,5 @@
 // L'écran Chiffres et les relevés de l'onglet « Sorties ».
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { video } from './donneesEcrans.ts';
 import { RELEVES, releve } from './ideesDonnees.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';

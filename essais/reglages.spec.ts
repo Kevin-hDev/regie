@@ -1,5 +1,5 @@
 // Les réglages, avec un banc joué.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { ActionPassee } from '../ecrans/plateforme/contrat/ActionPassee.ts';
 import type { ListeEtapes } from '../ecrans/plateforme/contrat/ListeEtapes.ts';
 import { bancJoue, demarrage } from './bancJoue.ts';

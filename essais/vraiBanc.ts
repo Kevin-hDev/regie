@@ -5,7 +5,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFile
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
-import { test as base } from '@playwright/test';
+import { test as base } from './page.ts';
 import type { Action } from '../ecrans/plateforme/contrat/Action.ts';
 import { DEJA_LUES } from './dejaLues.ts';
 import type { Reponse } from '../ecrans/plateforme/contrat/Reponse.ts';

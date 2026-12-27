@@ -1,5 +1,5 @@
 // L'historique d'une vidéo : le sien seulement, y revenir, annuler et rétablir au clavier sans gêner un champ.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { ActionPassee } from '../ecrans/plateforme/contrat/ActionPassee.ts';
 import { montage } from './montageDonnees.ts';
 import { REFUS } from './motsDuMoteur.ts';

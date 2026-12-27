@@ -1,5 +1,5 @@
 // L'accueil, avec un banc joué.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { Erreur } from '../ecrans/plateforme/contrat/Erreur.ts';
 import { ABSENTE, A_FINIR, A_TRIER, FINIES, banc } from './accueilDonnees.ts';
 import { EN_COURS, LISTES, atelier, video } from './donneesEcrans.ts';

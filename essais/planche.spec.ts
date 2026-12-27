@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './page.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 
 test.beforeEach(async ({ page }) => {

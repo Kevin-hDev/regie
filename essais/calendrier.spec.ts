@@ -1,5 +1,5 @@
 // Le calendrier : glisser, déplacer au clavier, poser une vidéo, et ce qui arrive quand Régie refuse ou tarde.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { retenir } from './bancJoue.ts';
 import { video } from './donneesEcrans.ts';
 import { REFUS } from './motsDuMoteur.ts';

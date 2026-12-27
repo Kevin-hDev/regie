@@ -1,5 +1,5 @@
 // Corriger une phrase sur place : rien de tapé ne se perd. Avec un banc joué.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { CodeErreur } from '../ecrans/plateforme/contrat/CodeErreur.ts';
 import { retenir } from './bancJoue.ts';
 import { REFUS } from './motsDuMoteur.ts';

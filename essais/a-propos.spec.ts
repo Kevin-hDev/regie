@@ -1,5 +1,5 @@
 // Le bas des réglages : zones cachées, journal, à propos, licences et nouvelle version. Banc joué.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { Erreur } from '../ecrans/plateforme/contrat/Erreur.ts';
 import type { VersionVue } from '../ecrans/plateforme/contrat/VersionVue.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';

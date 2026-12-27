@@ -1,5 +1,5 @@
 // Les idées, les chiffres et les relevés, à la largeur normale et à la plus étroite de l'appli : des images à regarder, et un contrôle d'accessibilité.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { RELEVES, banc } from './ideesDonnees.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 import { bouton } from './videoDonnees.ts';

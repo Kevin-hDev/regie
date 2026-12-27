@@ -1,5 +1,5 @@
 // Le bouton de la nouvelle version, au-dessus de Réglages : l'installer, la suivre, l'arrêter. Banc joué.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { EtatTravail } from '../ecrans/plateforme/contrat/EtatTravail.ts';
 import type { Travail } from '../ecrans/plateforme/contrat/Travail.ts';
 import type { VersionVue } from '../ecrans/plateforme/contrat/VersionVue.ts';

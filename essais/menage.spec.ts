@@ -1,5 +1,5 @@
 // Le ménage, au banc joué : rien de coché d'avance, ce qui est gardé n'a pas de case, deux clics pour les versions.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { FichierTrouve } from '../ecrans/plateforme/contrat/FichierTrouve.ts';
 import type { MenageVu } from '../ecrans/plateforme/contrat/MenageVu.ts';
 import { REFUS } from './motsDuMoteur.ts';

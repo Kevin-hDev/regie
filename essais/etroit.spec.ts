@@ -1,5 +1,5 @@
 // À 390 px de large : en haut de chaque écran, rien ne se chevauche, rien n'est coupé, et le titre se lit.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { capture, sansFauteGrave } from './regard.ts';
 import { ouvrir } from './videoDonnees.ts';
 

@@ -1,5 +1,5 @@
 // La boîte à outils, au banc joué : ce qui part vers le moteur est exactement ce que dit le contrat.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { Action } from '../ecrans/plateforme/contrat/Action.ts';
 import { affiches } from './donneesEcrans.ts';
 import { REFUS } from './motsDuMoteur.ts';

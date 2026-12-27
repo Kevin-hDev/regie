@@ -1,5 +1,5 @@
 // Le volet Légende : la commune est un fichier, un réseau peut avoir la sienne, et rien ne se perd pendant une relecture.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { retenir } from './bancJoue.ts';
 import { montage, partie, piste } from './montageDonnees.ts';
 import { REFUS, credit } from './motsDuMoteur.ts';

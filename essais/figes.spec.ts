@@ -1,5 +1,5 @@
 // Les images arrêtées sur la règle du temps : y aller, les dire voulues, et en faire une erreur à ne plus refaire.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { avec, compte, controlee, lecon, point } from './controleDonnees.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 import { FAIT, lecture, retour } from './videoDonnees.ts';

@@ -1,5 +1,5 @@
 // La page « Automations » : la liste et sa fiche, les deux façons de la remplir, et ce qui arrive quand Fewchat refuse.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { Action } from '../ecrans/plateforme/contrat/Action.ts';
 import type { Travail } from '../ecrans/plateforme/contrat/Travail.ts';
 import { banc, CONNECTE, IL_Y_A, LUES, NOTEE } from './automationsDonnees.ts';

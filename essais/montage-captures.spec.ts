@@ -1,5 +1,5 @@
 // L'écran de montage à toutes ses largeurs, à regarder ; et la fluidité d'un montage très chargé.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './page.ts';
 import { montage, morceau, parSeconde, partie, piste, tirer } from './montageDonnees.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 import { bouton, jouer } from './videoDonnees.ts';

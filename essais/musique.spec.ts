@@ -1,5 +1,5 @@
 // Le volet Musique : écouter sans ajouter, ajouter, remplacer, régler, et n'entendre qu'un son à la fois.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { BIBLIOTHEQUE, montage, morceau, partie, piste } from './montageDonnees.ts';
 import { REFUS } from './motsDuMoteur.ts';
 import { sansFauteGrave, suivreErreurs } from './regard.ts';

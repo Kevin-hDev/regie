@@ -1,5 +1,5 @@
 // L'onde de la voix, faite par le moteur : l'écran ne lit jamais la vidéo entière pour la dessiner.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { montage, partie, piste } from './montageDonnees.ts';
 import { REFUS } from './motsDuMoteur.ts';
 import { suivreErreurs } from './regard.ts';

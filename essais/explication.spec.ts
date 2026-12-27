@@ -1,5 +1,5 @@
 // L'explication d'une page : ouverte tant qu'on ne l'a pas fermée, rouverte par « ? », au clavier comme à la souris.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { EXPLICATIONS, EXPLIQUER, FERMER } from '../ecrans/textes/explications.ts';
 import { fr } from '../ecrans/textes/francais.ts';
 import { banc } from './ideesDonnees.ts';

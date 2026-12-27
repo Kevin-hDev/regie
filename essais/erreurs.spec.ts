@@ -1,5 +1,5 @@
 // Les erreurs à ne plus refaire : depuis un retour, puis dans leur rubrique.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { Action } from '../ecrans/plateforme/contrat/Action.ts';
 import type { Compte } from '../ecrans/plateforme/contrat/Compte.ts';
 import type { Lecon } from '../ecrans/plateforme/contrat/Lecon.ts';

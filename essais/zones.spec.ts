@@ -1,5 +1,5 @@
 // Le texte caché par les boutons d'un réseau : la planche, le jugement, et les zones sur la vidéo du lecteur.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './page.ts';
 import type { ImagePlanche } from '../ecrans/plateforme/contrat/ImagePlanche.ts';
 import { retenir } from './bancJoue.ts';
 import { avec, compte, controlee, point, pointDe } from './controleDonnees.ts';

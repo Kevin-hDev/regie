@@ -1,5 +1,5 @@
 // L'envoi au téléphone, au banc joué : la feuille, ses trois chemins, le temps qui reste.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { Action } from '../ecrans/plateforme/contrat/Action.ts';
 import type { EnvoiVu } from '../ecrans/plateforme/contrat/EnvoiVu.ts';
 import { REFUS } from './motsDuMoteur.ts';

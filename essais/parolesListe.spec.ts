@@ -1,5 +1,5 @@
 // La liste des paroles : aller à un mot, suivre la vidéo, le clavier, et des milliers de mots. Avec un banc joué.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { ecoute, ecoutee, lignes, longues, mot, phrase, volet } from './parolesDonnees.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 import { bouton, jouer, lecture } from './videoDonnees.ts';

@@ -32,8 +32,11 @@ section:hover > .numero .icone, .numero:focus-visible .icone { opacity: 1; }
 .reste:hover { background: var(--survol); color: var(--encre); }
 .tout-le-jour { position: fixed; inset: auto; margin: 0; border: 0; padding: var(--e4); width: min(var(--feuille-l), calc(100vw - 2 * var(--e4))); max-height: calc(100dvh - 2 * var(--e4)); border-radius: var(--rayon-moyen); background: var(--feuille); color: var(--encre); box-shadow: var(--ombre-flottante); overscroll-behavior: contain; }
 .tout-le-jour h2 { padding: var(--e2); font-size: var(--texte); font-weight: 600; }
-/* Un logo ne coupe pas en deux le nom qui le suit : il s'efface avant. */
-@container (max-width: 72em) { .grille-jours > section > ul .logo { display: none; } }
+/* Dans les colonnes étroites, un logo ne coupe pas en deux le nom qui le suit : il s'efface avant, et son espace avec lui. */
+@container (42em < width <= 72em) {
+	.grille-jours > section > ul .logo { display: none; }
+	.grille-jours > section > ul .nom-reseau { margin-inline-end: 0; }
+}
 /* Quand les colonnes se resserrent, le titre et l'heure passent avant l'affiche. */
 @container (max-width: 56em) {
 	.grille-jours > section > ul .affiche { display: none; }
@@ -50,5 +53,4 @@ section:hover > .numero .icone, .numero:focus-visible .icone { opacity: 1; }
 	[aria-current='date'] > .numero .long { padding: 0 var(--e4); background: var(--accent-fort); color: var(--encre-forte); border-radius: var(--rond); }
 	.grille-jours > section > ul .affiche { display: grid; }
 	.sortie .reseaux { display: block; }
-	.grille-jours > section > ul .logo { display: inline-block; }
 }

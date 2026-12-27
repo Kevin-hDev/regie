@@ -1,5 +1,5 @@
 // Le premier lancement, avec un banc joué.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { bancJoue, demarrage } from './bancJoue.ts';
 import { annonces, atelier, lot, proposition } from './donneesEcrans.ts';
 import { REFUS } from './motsDuMoteur.ts';

@@ -1,5 +1,5 @@
 // Le volet Couverture : trois départs, un refus qui garde le choix, et la couverture carrée d'un son.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { retenir } from './bancJoue.ts';
 import { annonces } from './donneesEcrans.ts';
 import { montage } from './montageDonnees.ts';

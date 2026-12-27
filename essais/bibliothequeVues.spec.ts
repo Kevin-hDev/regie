@@ -1,5 +1,5 @@
 // L'allure de la bibliothèque : ce qu'on regarde à côté de l'image de référence.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './page.ts';
 import { chargee, element, ouvrirRayon } from './bibliothequeDonnees.ts';
 import { capture, sansFauteGrave } from './regard.ts';
 

@@ -1,5 +1,5 @@
 // Metricool : s'y connecter, le relire tout seul, dire à quelle vidéo correspond une publication, et ce qui arrive quand il refuse.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { Action } from '../ecrans/plateforme/contrat/Action.ts';
 import type { Travail } from '../ecrans/plateforme/contrat/Travail.ts';
 import { banc, BEAUCOUP, CONNECTE, IL_Y_A, INCONNUE, PREVUE, PROPOSEE, RATEE } from './metricoolDonnees.ts';

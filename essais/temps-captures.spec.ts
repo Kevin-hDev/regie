@@ -1,5 +1,5 @@
 // Les écrans du temps, à la largeur normale et à la plus étroite de l'appli : des images à regarder, et un contrôle d'accessibilité.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './page.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 import { MOIS, banc } from './sortiesDonnees.ts';
 

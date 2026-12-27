@@ -1,5 +1,5 @@
 // Savoir qu'on est dans l'exemple dès l'accueil, et en sortir, avec un banc joué.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { bancJoue, demarrage } from './bancJoue.ts';
 import { affiches, annonces, atelier, lot } from './donneesEcrans.ts';
 import { REFUS } from './motsDuMoteur.ts';

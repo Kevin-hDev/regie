@@ -1,5 +1,5 @@
 // Au retour de l'utilisateur : ce que son IA lui demande, et ce qu'elle a fait sans lui.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { Action } from '../ecrans/plateforme/contrat/Action.ts';
 import type { ActionPassee } from '../ecrans/plateforme/contrat/ActionPassee.ts';
 import type { Question } from '../ecrans/plateforme/contrat/Question.ts';

@@ -1,5 +1,5 @@
 // Le volet Contrôle et la ligne sous le titre, avec un banc joué.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './page.ts';
 import { NOM_CARACTERES } from '../ecrans/plateforme/contrat/bornes.ts';
 import type { Controle } from '../ecrans/plateforme/contrat/Controle.ts';
 import type { Travail } from '../ecrans/plateforme/contrat/Travail.ts';

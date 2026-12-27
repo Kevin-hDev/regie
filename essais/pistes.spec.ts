@@ -1,5 +1,5 @@
 // Les pistes d'une vidéo : chaque geste part une seule fois, avec toutes les pistes, et l'écran ne revient jamais en arrière.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { ActionPassee } from '../ecrans/plateforme/contrat/ActionPassee.ts';
 import { retenir } from './bancJoue.ts';
 import { montage, morceau, parSeconde, partie, piste, poigneeDe, tirer, type Montage } from './montageDonnees.ts';

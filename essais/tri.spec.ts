@@ -1,5 +1,5 @@
 // Trier un gros dossier : une vidéo seule, un groupe, un dossier entier, et jamais tout sans le vouloir.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { VideoVue } from '../ecrans/plateforme/contrat/VideoVue.ts';
 import { bancJoue, demarrage } from './bancJoue.ts';
 import { affiches, atelier, video } from './donneesEcrans.ts';

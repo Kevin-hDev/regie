@@ -1,5 +1,5 @@
 // Sous Windows, les écrans dessinent la barre du haut et ses trois boutons.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './page.ts';
 import { bancJoue, demarrage } from './bancJoue.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 

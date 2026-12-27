@@ -1,5 +1,5 @@
 // Les onglets d'une vidéo : lisibles à toutes les largeurs du volet, au clavier, et sous leurs anciennes adresses.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { montage } from './montageDonnees.ts';
 import { capture, sansFauteGrave } from './regard.ts';
 import { bouton, jouer, retour } from './videoDonnees.ts';

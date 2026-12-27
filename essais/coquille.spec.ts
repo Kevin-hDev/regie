@@ -1,5 +1,5 @@
 // La fenêtre, avec un banc joué par l'essai : les réponses ont la forme du contrat.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { Travail } from '../ecrans/plateforme/contrat/Travail.ts';
 import type { VideoVue } from '../ecrans/plateforme/contrat/VideoVue.ts';
 import { bancJoue, demarrage } from './bancJoue.ts';

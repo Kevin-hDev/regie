@@ -1,5 +1,5 @@
 // Ajouter à la bibliothèque : par le bouton, par un dépôt, et ce que l'accueil en rappelle.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { AjoutElements } from '../ecrans/plateforme/contrat/AjoutElements.ts';
 import { retenir } from './bancJoue.ts';
 import { demander, demandes, element, ouvrirRayon, rayonDe } from './bibliothequeDonnees.ts';

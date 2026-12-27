@@ -1,5 +1,5 @@
 // Les écrans des vidéos, avec un banc joué.
-import { expect, test, type Page, type Request } from '@playwright/test';
+import { expect, test, type Page, type Request } from './page.ts';
 import type { VideoVue } from '../ecrans/plateforme/contrat/VideoVue.ts';
 import { bancJoue, demarrage, retenir } from './bancJoue.ts';
 import { EN_COURS, affiches, annonces, atelier, lot, proposition, video } from './donneesEcrans.ts';

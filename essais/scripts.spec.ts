@@ -1,5 +1,5 @@
 // L'onglet Script : enregistrement, conflit dans les deux sens, versions, lecture seule, nouveau script.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { REFUS } from './motsDuMoteur.ts';
 import { banc, detail } from './videoDonnees.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';

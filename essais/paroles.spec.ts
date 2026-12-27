@@ -1,5 +1,5 @@
 // Le volet Paroles : chaque état, écouter, réécouter, exporter. Avec un banc joué.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { retenir } from './bancJoue.ts';
 import { REFUS } from './motsDuMoteur.ts';
 import { PHRASES, ecoute, ecoutee, lignes, mot, outil, travail, volet } from './parolesDonnees.ts';

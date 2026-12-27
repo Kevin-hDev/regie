@@ -1,5 +1,5 @@
 // L'écran des idées et des accroches : noter, filtrer, modifier, retirer, rattacher, et en faire une vidéo.
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './page.ts';
 import { retenir } from './bancJoue.ts';
 import { banc } from './ideesDonnees.ts';
 import { REFUS } from './motsDuMoteur.ts';

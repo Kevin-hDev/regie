@@ -80,3 +80,5 @@ L'organisation du code et ses raisons sont dans [docs/architecture.md](docs/arch
 ## Licence
 
 Le code de Régie est sous [licence MIT](LICENSE). Elle est livrée avec FFmpeg et x264 (GPL), LAME et dav1d, qui lisent et fabriquent les vidéos, et avec whisper.cpp (MIT), qui écoute les paroles. Leurs sources exactes sont jointes à chaque version, et tous les textes de licence se lisent dans l'application, à « À propos ».
+
+TikTok, Instagram, YouTube, Facebook, X, LinkedIn, Claude, Metricool et Fewchat appartiennent à leurs propriétaires. Régie n'est ni affiliée à eux, ni approuvée par eux : elle montre leur nom et leur logo pour dire de quel service elle parle.

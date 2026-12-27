@@ -1,5 +1,5 @@
 // L'onglet « Sorties » d'une vidéo : planifier, déplacer, retirer, dire qu'elle est en ligne, corriger, classer.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { retenir } from './bancJoue.ts';
 import { video } from './donneesEcrans.ts';
 import { REFUS } from './motsDuMoteur.ts';

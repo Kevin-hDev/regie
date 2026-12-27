@@ -1,5 +1,5 @@
 // L'écran Retours : les retours ouverts de toutes les vidéos, lus au fur et à mesure.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './page.ts';
 import { REFUS } from './motsDuMoteur.ts';
 import { banc, detail, retour } from './videoDonnees.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';

@@ -1,5 +1,5 @@
 // L'écran d'une vidéo, avec un banc joué et de vraies vidéos d'essai.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './page.ts';
 import { REFUS } from './motsDuMoteur.ts';
 import { ATELIER, FAIT, banc, bouton, detail, jouer, lecture, ouvrir, retour } from './videoDonnees.ts';
 import { demarrage } from './bancJoue.ts';

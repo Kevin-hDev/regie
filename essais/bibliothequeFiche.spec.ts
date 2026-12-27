@@ -1,5 +1,5 @@
 // La fiche d'un élément : chaque champ envoie la bonne action, une fois ; un refus rend la valeur d'avant.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { Action } from '../ecrans/plateforme/contrat/Action.ts';
 import type { ChampElement } from '../ecrans/plateforme/contrat/ChampElement.ts';
 import type { ElementDetail } from '../ecrans/plateforme/contrat/ElementDetail.ts';

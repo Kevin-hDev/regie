@@ -1,5 +1,5 @@
 // Le lecteur, sa bande du bas, et l'avis qui se pose au-dessus.
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './page.ts';
 import { capture, sansFauteGrave } from './regard.ts';
 import { bouton, jouer, lecture, ouvrir } from './videoDonnees.ts';
 

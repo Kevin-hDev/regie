@@ -1,5 +1,5 @@
 // Le modèle qui écoute, dans le volet Paroles et dans les Réglages : le même code, les mêmes gestes. Avec un banc joué.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import { REFUS } from './motsDuMoteur.ts';
 import { ecoutee, outil, travail, volet } from './parolesDonnees.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';

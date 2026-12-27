@@ -1,5 +1,5 @@
 // La recherche partout, avec un banc joué.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './page.ts';
 import type { Trouvaille } from '../ecrans/plateforme/contrat/Trouvaille.ts';
 import { bancJoue, demarrage } from './bancJoue.ts';
 import { element, ouvrirRayon } from './bibliothequeDonnees.ts';
