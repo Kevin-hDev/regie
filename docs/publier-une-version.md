@@ -23,7 +23,12 @@ Une appli fabriquée avant ne sait pas se mettre à jour : son bouton ouvre la p
 
 ## À chaque version
 
-1. **Le numéro**, le même dans `Cargo.toml` et `package.json`, de la forme `1.2.3`. Il doit être plus grand que le précédent.
+1. **Le numéro**, de la forme `1.2.3`, plus grand que le précédent. Écris-le dans `Cargo.toml`, puis laisse ces deux commandes le reporter dans `package.json` et dans les deux fichiers de verrou :
+
+```bash
+npm version 1.0.0 --no-git-tag-version && cargo update --workspace --offline
+```
+
 2. **Les contrôles**, tous verts : voir « Vérifier » dans [architecture.md](architecture.md).
 3. **L'installateur Mac** : `outils/livrer-mac.sh`.
 4. **L'installateur Windows** : pousse le même commit sur la branche `windows-essai`, puis prends `installateur-windows` sur la page du passage.

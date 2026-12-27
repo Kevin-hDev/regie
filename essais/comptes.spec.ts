@@ -76,7 +76,7 @@ test('un compte tient sur une ligne, avec ses réseaux ; son nom l’ouvre et le
 	await capture(page, 'comptes-replie');
 	for (const largeur of [1280, 640]) {
 		await page.setViewportSize({ width: largeur, height: 800 });
-		for (const un of [CUISINE.nom, 'Jardin', 'Voile', DIMANCHE.nom]) expect(await coupes(page, un)).toEqual([]);
+		for (const un of [CUISINE.nom, 'Jardin', 'Voile', DIMANCHE.nom]) await expect.poll(() => coupes(page, un)).toEqual([]);
 	}
 	await capture(page, 'comptes-640-partout');
 	await page.setViewportSize({ width: 1280, height: 800 });
