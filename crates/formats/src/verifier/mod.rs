@@ -198,7 +198,7 @@ impl Action {
             Self::OuvrirEnvoi { fichiers, .. } => outils::envoi(fichiers),
             Self::RelierPublications { choix } => sorties::relier(choix),
             Self::Metricool {} | Self::ConnecterMetricool {} | Self::LireMetricool {} | Self::OublierMetricool {} | Self::RevoirPublications {} => Ok(()),
-            Self::Transformations {} | Self::ChercherMenage {} | Self::Menage {} | Self::ViderReste { .. } | Self::Envoi {} | Self::FermerEnvoi {} | Self::PorteIa {} | Self::OuvrirPorteIa { .. } | Self::ClaudeCode {} | Self::BrancherClaude { .. } | Self::Version {} | Self::ChercherVersions { .. } => Ok(()),
+            Self::Transformations {} | Self::ChercherMenage {} | Self::Menage {} | Self::ViderReste { .. } | Self::Envoi {} | Self::FermerEnvoi {} | Self::PorteIa {} | Self::OuvrirPorteIa { .. } | Self::ClaudeCode {} | Self::BrancherClaude { .. } | Self::Version {} | Self::MettreAJour {} | Self::ChercherVersions { .. } => Ok(()),
             Self::Analyser { .. } | Self::Planche { .. } | Self::Lecons {} | Self::RetirerLecon { .. } => Ok(()),
         }
     }

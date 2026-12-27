@@ -1,5 +1,6 @@
 //! Ouvrir Régie avant de montrer la fenêtre. Une panne montre un message, jamais une fenêtre blanche.
 use crate::fermeture::{Fermeture, DELAI};
+use crate::mise_a_jour::{self, Suite};
 use crate::sommeil::{self, SansFenetre};
 use regie_commandes::{Lieux, Programmes, Regie};
 use regie_formats::{CodeErreur, Erreur};
@@ -36,6 +37,17 @@ pub(crate) fn ramener(appli: &AppHandle) {
     }
 }
 
+/// La fenêtre disparaît tout de suite, Régie finit de se fermer derrière. Faux : il n'y a plus rien à attendre.
+pub(crate) fn congedier(appli: &AppHandle) -> bool {
+    crate::connexion::fermer(appli);
+    let Some(fermeture) = appli.try_state::<Fermeture>().filter(|f| !f.faite()) else { return false };
+    if let Some(Err(cause)) = appli.get_webview_window(crate::PRINCIPALE).map(|fenetre| fenetre.hide()) {
+        eprintln!("fenêtre non masquée : {cause}");
+    }
+    fermeture.lancer();
+    true
+}
+
 fn panne(message: &str) -> Erreur {
     Erreur::new(CodeErreur::Disque, message)
 }
@@ -56,6 +68,9 @@ fn ouvrir(appli: &AppHandle, sans_fenetre: bool) -> Result<(), Erreur> {
     if let Ok(programme) = std::env::current_exe() {
         regie = regie.avec_programme_ia(programme);
     }
+    if let Some(installateur) = mise_a_jour::installateur(appli) {
+        regie = regie.avec_installateur(installateur);
+    }
     let regie = Arc::new(regie);
     let annonce = appli.clone();
     regie.ecouter(Box::new(move |evenement| {
@@ -63,8 +78,17 @@ fn ouvrir(appli: &AppHandle, sans_fenetre: bool) -> Result<(), Erreur> {
             eprintln!("annonce perdue : {cause}");
         }
     }));
-    let (a_fermer, sortie) = (regie.clone(), appli.clone());
-    let fermeture = Fermeture::preparer(DELAI, move || a_fermer.fermer(), move || sortie.exit(0), || std::process::exit(0))
+    appli.manage(Suite::default());
+    let (a_fermer, sortie, filet) = (regie.clone(), appli.clone(), appli.clone());
+    let quitter = move || {
+        sortie.state::<Suite>().lancer();
+        sortie.exit(0);
+    };
+    let forcer = move || {
+        filet.state::<Suite>().lancer();
+        std::process::exit(0);
+    };
+    let fermeture = Fermeture::preparer(DELAI, move || a_fermer.fermer(), quitter, forcer)
         .map_err(|_| panne("L'ordinateur n'a plus de quoi lancer Régie. Ferme quelques applis, puis recommence."))?;
     // Une fois la fermeture prête : elle seule referme cette porte.
     regie.reprendre_porte_ia();
@@ -74,7 +98,7 @@ fn ouvrir(appli: &AppHandle, sans_fenetre: bool) -> Result<(), Erreur> {
     if sans_fenetre {
         return sommeil::veiller(appli, regie).map_err(|_| panne("L'ordinateur n'a plus de quoi lancer Régie. Ferme quelques applis, puis recommence."));
     }
-    montrer(appli, &regie)
+    montrer(appli)
 }
 
 /// L'utilisateur ouvre Régie ou y revient, souvent du Finder : ce qui a bougé dans ses dossiers se voit seul.
@@ -87,8 +111,7 @@ pub(crate) fn relire(appli: &AppHandle) {
 }
 
 /// La fenêtre, pour la première fois.
-pub(crate) fn montrer(appli: &AppHandle, regie: &Arc<Regie>) -> Result<(), Erreur> {
-    regie.chercher_version();
+pub(crate) fn montrer(appli: &AppHandle) -> Result<(), Erreur> {
     let montree = appli.get_webview_window(crate::PRINCIPALE).map(|f| {
         // Les écrans dessinent la barre du haut et ses trois boutons (BoutonsFenetre.tsx).
         #[cfg(windows)]

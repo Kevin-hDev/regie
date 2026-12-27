@@ -41,6 +41,7 @@ mod legendes;
 mod medias;
 mod menage;
 mod metricool;
+mod mise_a_jour;
 mod modele_ecoute;
 mod musique;
 mod noms;
@@ -56,6 +57,7 @@ mod reperes;
 mod retours;
 mod sorties;
 mod sources;
+mod telechargement;
 mod textes;
 mod travaux;
 mod verrou;
@@ -78,6 +80,7 @@ use medias::Medias;
 use menage::Menage;
 pub use menage::{Corbeille, PanneCorbeille};
 use modele_ecoute::Modele;
+pub use mise_a_jour::Installateur;
 pub use modele_ecoute::ModeleAttendu;
 pub use reconnaitre::extensions;
 use regie_formats::bornes::ENVOI_S;
@@ -132,6 +135,7 @@ pub struct Regie {
     reseau: Option<Arc<AdresseLocale>>,
     porte_ia: porte_ia::PorteIa,
     versions: versions::Demande,
+    installateur: Option<Arc<Installateur>>,
 }
 
 impl Regie {
@@ -145,6 +149,7 @@ impl Regie {
         if mis_de_cote {
             journal.noter(Ligne { op: &horloge::nouvel_id(), evenement: "reglages_illisibles", action: None, detail: None });
         }
+        mise_a_jour::ranger(&lieux.donnees);
         exemple::reprendre(&lieux.donnees, &mut reglages, &journal);
         let etat = Etat { ferme: false, autorisations: Default::default(), reglages, atelier: None, annonces: Vec::new() };
         let annonces = Arc::new(Annonces::default());
@@ -152,7 +157,7 @@ impl Regie {
         let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces)));
         let modele = Arc::new(Modele::new(ModeleAttendu::default(), &lieux.donnees, Arc::clone(&medias), Arc::clone(&annonces)));
         let envois = Arc::new(Envois::new(Arc::clone(&annonces), Duration::from_secs(ENVOI_S)));
-        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), relecture: Default::default(), menage: Arc::default(), corbeille: None, coffre: None, navigateur: None, metricool: Mutex::default(), envois, reseau: None, porte_ia: Default::default(), versions: Default::default() })
+        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), relecture: Default::default(), menage: Arc::default(), corbeille: None, coffre: None, navigateur: None, metricool: Mutex::default(), envois, reseau: None, porte_ia: Default::default(), versions: Default::default(), installateur: None })
     }
 
     /// Un autre modèle que celui de Régie : minuscule, pour les essais et le banc. Aucune action ne le permet.
@@ -191,6 +196,12 @@ impl Regie {
         self
     }
 
+    /// Sans lui, Régie renvoie à la page de la nouvelle version.
+    pub fn avec_installateur(mut self, installateur: Installateur) -> Self {
+        self.installateur = Some(Arc::new(installateur));
+        self
+    }
+
     /// Une fois l'oreille posée : rouvre la porte des IA si l'utilisateur l'a laissée ouverte.
     pub fn reprendre_porte_ia(self: &Arc<Self>) {
         porte_ia::reprendre(self);
@@ -199,11 +210,6 @@ impl Regie {
     /// Une IA est passée il y a moins de `repos`, ou un travail continue. Porte fermée : non.
     pub fn sert_une_ia(&self, repos: Duration) -> bool {
         porte_ia::sert(self, repos) || (porte_ia::sert(self, Duration::MAX) && self.travaux.en_cours())
-    }
-
-    /// Une fois au lancement : demande à GitHub la dernière version, si l'utilisateur le veut et pas plus d'une fois par jour.
-    pub fn chercher_version(self: &Arc<Self>) {
-        versions::chercher(self);
     }
 
     /// L'utilisateur revient dans Régie : ce qui a bougé dans ses dossiers se voit sans rien demander.

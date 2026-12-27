@@ -7,7 +7,7 @@ import { banc } from './videoDonnees.ts';
 
 const DEPOT = 'https://github.com/Kevin-hDev/regie';
 const PAGE = `${DEPOT}/releases/latest`;
-const AUCUNE: VersionVue = { chercher: true, nouvelle: null, depot: DEPOT, page: PAGE };
+const AUCUNE: VersionVue = { chercher: true, nouvelle: null, installable: false, depot: DEPOT, page: PAGE };
 const SORTIE: VersionVue = { ...AUCUNE, nouvelle: '0.2.0' };
 const TEXTE = `Régie est faite avec les briques ci-dessous.\n\n${Array.from({ length: 200 }, (_, rang) => `brique-${rang} 1.0.0 — MIT`).join('\n')}\n\n${'un-mot-sans-coupure'.repeat(20)}\n`;
 const REFUS: Erreur = { code: 'introuvable', message: "Ce fichier n'est plus là.", reessayable: false };
@@ -62,35 +62,15 @@ test('l’interrupteur au clavier, puis le code s’ouvre', async ({ page }) => 
 	await expect.poll(() => gestes).toEqual([{ geste: 'ouvrir_lien', adresse: DEPOT }]);
 });
 
-test('une version plus récente : l’avis une fois, le bandeau et sa page', async ({ page }) => {
+test('une version plus récente : le bandeau et sa page', async ({ page }) => {
 	const { aPropos, gestes, etat, annoncer } = await reglages(page);
 	await expect(aPropos).toContainText('Version 0.1.0');
 	etat.vue = SORTIE;
 	await annoncer({ type: 'version' });
-	const avis = page.locator('.avis');
-	await expect(avis).toContainText(/La version 0\.2\.0 de Régie est sortie\. Elle t'attend dans les Réglages, à «\sÀ propos\s»\./);
 	await expect(aPropos.locator('.bandeau')).toContainText('La version 0.2.0 est sortie.');
-	await avis.getByRole('button', { name: 'Fermer' }).click();
-	// Sans nouvelle annonce, l'avis ne revient pas, même après plusieurs réouvertures du flux.
-	await page.waitForTimeout(600);
-	await expect(avis).toHaveCount(0);
+	await expect(page.locator('.avis')).toHaveCount(0);
 	await aPropos.getByRole('button', { name: 'Voir la page' }).click();
 	await expect.poll(() => gestes).toEqual([{ geste: 'ouvrir_lien', adresse: PAGE }]);
-});
-
-test('une version lue avant que la fenêtre écoute se dit quand même, une seule fois', async ({ page }) => {
-	const { aPropos } = await reglages(page, SORTIE);
-	const avis = page.locator('.avis');
-	await expect(avis).toContainText('La version 0.2.0 de Régie est sortie.');
-	await page.reload();
-	await expect(aPropos.locator('.bandeau')).toBeVisible();
-	await expect(avis).toHaveCount(0);
-});
-
-test('la recherche éteinte, aucun avis', async ({ page }) => {
-	const { aPropos } = await reglages(page, { ...SORTIE, chercher: false });
-	await expect(aPropos.locator('.bandeau')).toBeVisible();
-	await expect(page.locator('.avis')).toHaveCount(0);
 });
 
 test('le journal se montre, et un refus se dit', async ({ page }) => {
@@ -137,7 +117,6 @@ test('à 640 de large, rien ne déborde', async ({ page }) => {
 	await page.setViewportSize({ width: 640, height: 800 });
 	const { aPropos } = await reglages(page, SORTIE);
 	await expect(aPropos.locator('.bandeau')).toBeVisible();
-	await page.locator('.avis').getByRole('button', { name: 'Fermer' }).click();
 	const debordent = await page.locator('main, .reglages > section, .reglages > section *').evaluateAll((elements) => elements.filter((element) => element.scrollWidth > element.clientWidth + 1 && !element.matches('.lu-seulement, .coupe, input, select')).map((element) => element.outerHTML.slice(0, 80)));
 	expect(debordent).toEqual([]);
 	await aPropos.scrollIntoViewIfNeeded();

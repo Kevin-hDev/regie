@@ -12,7 +12,7 @@ echo $$ > '{faux}/numero'
 [ -e '{faux}/echoue' ] && exit 22
 cat '{faux}/reponse'"#;
 
-const DEUX_JOURS_MS: u64 = 2 * 24 * 3_600_000;
+const PLUS_TARD_MS: u64 = 61 * 60_000;
 
 struct Scene {
     dossier: TempDir,
@@ -51,11 +51,11 @@ impl Scene {
         self.regie = ouvrir_regie(self.dossier.path(), self.version);
     }
 
-    /// Comme au lancement, puis attend que la demande soit finie. Rend les annonces reçues.
+    /// Ce que l'écran demande en s'ouvrant, puis la réponse de GitHub, attendue. Rend les annonces reçues.
     fn lancement(&self) -> usize {
         let (envoi, recu) = mpsc::channel();
         self.regie.ecouter(Box::new(move |e| drop(envoi.send(e))));
-        self.regie.chercher_version();
+        self.vue();
         self.regie.versions.attendre();
         recu.try_iter().filter(|e| matches!(e, Evenement::Version)).count()
     }
@@ -81,18 +81,18 @@ impl Scene {
 #[test]
 fn une_version_plus_recente_se_dit_une_fois() {
     let mut scene = Scene::neuve(&sorti("0.2.0"));
-    assert_eq!(scene.vue(), VersionVue { chercher: true, nouvelle: None, depot: DEPOT.into(), page: format!("{DEPOT}/releases/latest") });
+    assert_eq!(scene.vue(), VersionVue { chercher: true, nouvelle: None, installable: false, depot: DEPOT.into(), page: format!("{DEPOT}/releases/latest") });
     assert_eq!(scene.lancement(), 1);
     assert_eq!(scene.vue().nouvelle.as_deref(), Some("0.2.0"));
     assert_eq!(scene.appels(), [format!("--disable --proto =https --silent --head --max-time 10 --max-filesize 65536 --write-out \\n%{{redirect_url}} {DEPOT}/releases/latest")]);
     scene.rouvrir();
-    crate::horloge::AVANCE_MS.set(DEUX_JOURS_MS);
+    crate::horloge::AVANCE_MS.set(PLUS_TARD_MS);
     assert_eq!(scene.lancement(), 0);
     assert_eq!((scene.appels().len(), scene.vue().nouvelle.as_deref()), (2, Some("0.2.0")));
 }
 
 #[test]
-fn jamais_deux_demandes_le_meme_jour() {
+fn jamais_deux_demandes_dans_la_meme_heure() {
     let mut scene = Scene::neuve("");
     fs::write(scene.faux("echoue"), "").unwrap();
     scene.lancement();
@@ -101,7 +101,7 @@ fn jamais_deux_demandes_le_meme_jour() {
     scene.lancement();
     assert_eq!(scene.appels().len(), 1);
     assert!(scene.journal().contains("version_non_lue"));
-    crate::horloge::AVANCE_MS.set(DEUX_JOURS_MS);
+    crate::horloge::AVANCE_MS.set(PLUS_TARD_MS);
     scene.lancement();
     assert_eq!(scene.appels().len(), 2);
     // Une date dans le futur, ou illisible, compte comme ancienne.
@@ -171,7 +171,7 @@ fn la_meme_ou_une_plus_ancienne_ne_se_dit_pas() {
 fn fermer_n_attend_pas_une_reponse_qui_ne_vient_pas() {
     let scene = Scene::neuve("");
     fs::write(scene.faux("dort"), "").unwrap();
-    scene.regie.chercher_version();
+    scene.vue();
     super::fabrique::attendre("curl", || fs::read_to_string(scene.faux("numero")).ok().filter(|n| n.ends_with('\n')));
     let debut = Instant::now();
     scene.regie.fermer();

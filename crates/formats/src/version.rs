@@ -1,4 +1,4 @@
-//! La nouvelle version : Régie prévient, elle ne télécharge et n'installe rien.
+//! La nouvelle version : Régie prévient, et l'installe quand on le lui demande.
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -29,6 +29,8 @@ pub struct VersionVue {
     pub chercher: bool,
     /// Un numéro plus récent que celui-ci. null : aucun connu.
     pub nouvelle: Option<String>,
+    /// Régie sait se mettre à jour toute seule ici. Sinon : la page.
+    pub installable: bool,
     /// L'adresse du projet.
     pub depot: String,
     /// La page où télécharger la dernière version.

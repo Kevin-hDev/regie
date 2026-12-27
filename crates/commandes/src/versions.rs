@@ -1,4 +1,4 @@
-//! La nouvelle version de Régie : une demande à GitHub par jour au plus, et le fil qui la fait. Rien ne se télécharge.
+//! La nouvelle version de Régie : une demande à GitHub par heure au plus, et le fil qui la fait. L'installer : `mise_a_jour`.
 use crate::annonces::Annonces;
 use crate::erreurs::detail;
 use crate::etat::{self, Etat};
@@ -7,6 +7,7 @@ use crate::journal::{Journal, Ligne};
 use crate::programmes::{executer_en_flux, Echec};
 use crate::reglages::ecrire_reglages;
 use crate::Regie;
+use regie_formats::bornes::VERSION_RELUE_S;
 use regie_formats::{Erreur, Evenement, ReglagesOrdinateur, VersionVue, Versions, DEPOT};
 use std::path::PathBuf;
 use std::process::Command;
@@ -15,7 +16,7 @@ use std::sync::mpsc::{channel, Receiver, RecvTimeoutError};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
-const ENTRE_DEUX: Duration = Duration::from_secs(24 * 3600);
+const ENTRE_DEUX: Duration = Duration::from_secs(VERSION_RELUE_S);
 const DUREE_MAX: Duration = Duration::from_secs(15);
 const SORTIE_MAX: usize = 64 * 1024;
 
@@ -48,9 +49,16 @@ struct Retour {
     version_appli: String,
 }
 
+/// Ce qui est su. S'il date, la question repart à GitHub : la réponse s'annoncera.
 pub(crate) fn voir(regie: &Regie) -> Result<VersionVue, Erreur> {
+    chercher(regie);
     let versions = regie.etat()?.reglages.versions.clone();
-    Ok(VersionVue { chercher: versions.chercher, nouvelle: nouvelle(&versions, &regie.version_appli), depot: DEPOT.into(), page: format!("{DEPOT}/releases/latest") })
+    Ok(VersionVue { chercher: versions.chercher, nouvelle: nouvelle(&versions, &regie.version_appli), installable: regie.installateur.is_some(), depot: DEPOT.into(), page: format!("{DEPOT}/releases/latest") })
+}
+
+/// Le numéro à installer.
+pub(crate) fn sortie(regie: &Regie) -> Result<Option<String>, Erreur> {
+    Ok(nouvelle(&regie.etat()?.reglages.versions, &regie.version_appli))
 }
 
 pub(crate) fn regler(regie: &Regie, oui: bool) -> Result<VersionVue, Erreur> {
@@ -68,8 +76,7 @@ pub(crate) fn regler(regie: &Regie, oui: bool) -> Result<VersionVue, Erreur> {
     note.and_then(|()| voir(regie))
 }
 
-/// Une fois au lancement.
-pub(crate) fn chercher(regie: &Regie) {
+fn chercher(regie: &Regie) {
     let Some(commande) = preparer(regie) else { return };
     let retour = Retour { etat: Arc::clone(&regie.etat), annonces: Arc::clone(&regie.annonces), journal: Arc::clone(&regie.journal), donnees: regie.lieux.donnees.clone(), version_appli: regie.version_appli.clone() };
     let arret = Arc::clone(&regie.versions.arret);
@@ -87,7 +94,7 @@ pub(crate) fn chercher(regie: &Regie) {
     }
 }
 
-/// La commande à lancer, s'il y a lieu. La demande est notée avant de partir : coupée au milieu, elle ne se répète pas à chaque lancement.
+/// La commande à lancer, s'il y a lieu. La demande est notée avant de partir : coupée au milieu, elle ne se répète pas aussitôt.
 fn preparer(regie: &Regie) -> Option<Command> {
     let mut etat = regie.etat().ok()?;
     let versions = &etat.reglages.versions;
@@ -165,7 +172,7 @@ impl Retour {
         let change = nouvelle(&voulus.versions, &self.version_appli) != avant;
         etat.reglages = voulus;
         drop(etat);
-        // Une version s'annonce une fois, pas chaque jour.
+        // Une version s'annonce une fois, pas chaque heure.
         if change {
             self.annonces.dire(Evenement::Version);
         }

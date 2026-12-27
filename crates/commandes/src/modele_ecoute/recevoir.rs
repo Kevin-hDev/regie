@@ -1,26 +1,21 @@
 //! Faire venir le modèle, du réseau ou d'un fichier de l'utilisateur. Un seul à la fois : ils partagent la même clé.
-use super::{octets, ARelire, Modele};
+use super::{ARelire, Modele};
 use crate::ecriture::{effacer, jusqu_au_disque, pas, retirer_temporaire};
 use crate::erreurs::{disque, fichier_introuvable, refus};
 use crate::fabriques::empreinte;
 use crate::horloge::nouvel_id;
 use crate::pose::place;
-use crate::programmes::{arrete, curl_absent, executer_en_guettant, Echec};
+use crate::programmes::{arrete, curl_absent, Echec};
 use crate::sources::{dupliquer, Depart, Ecart};
+use crate::telechargement::{self, octets};
 use crate::travaux::Suivi;
 use crate::Regie;
 use regie_formats::{CodeErreur, Erreur, EtatTravail, Evenement, GenreTravail, Travail};
 use std::fs::{self, File};
 use std::path::Path;
 use std::sync::Arc;
-use std::time::Duration;
 
 const CLE: &str = "modele";
-/// `--disable` ne vaut qu'en premier : le `.curlrc` de l'utilisateur pourrait changer tout le reste. Jamais autre chose que
-/// `https`, même après un renvoi. Moins de 1 000 octets par seconde pendant une minute : la connexion est perdue.
-const REGLES: [&str; 17] = ["--disable", "--proto", "=https", "--proto-redir", "=https", "--location", "--continue-at", "-", "--fail", "--silent", "--show-error", "--connect-timeout", "30", "--speed-limit", "1000", "--speed-time", "60"];
-/// Une très mauvaise connexion y arrive ; arrêté là, il se reprend.
-const DUREE_MAX: Duration = Duration::from_secs(24 * 3600);
 const INTERROMPU: &str = "Le téléchargement s'est arrêté. Vérifie ta connexion, puis relance-le.";
 const MAL_RECU: &str = "Le fichier reçu n'est pas le bon, Régie l'a effacé. Relance le téléchargement.";
 const PAS_LE_MODELE: &str = "Ce fichier n'est pas le modèle attendu. Choisis ggml-large-v3-turbo.bin, ou télécharge-le.";
@@ -85,20 +80,14 @@ impl Modele {
     }
 
     fn recevoir(&self, partiel: &Path, suivi: &Suivi<'_>) -> Result<(), Erreur> {
-        let mut commande = self.medias.programmes.curl()?;
-        // Le nom seul, depuis son dossier : sous Windows, un accent dans le nom du compte se perdrait en route.
-        commande.current_dir(&self.dossier).args(REGLES).args(["--max-filesize", &self.attendu.octets.to_string(), "--output"]).arg(partiel.file_name().unwrap_or_default());
-        commande.args(["--url", &self.attendu.adresse]);
         let mut commence = octets(partiel) > 0;
-        let recu = executer_en_guettant(commande, DUREE_MAX, suivi.arret, &mut |_| {
-            let la = octets(partiel);
+        // Le serveur en envoie trop : la vérification le dira.
+        let recu = telechargement::recevoir(self.medias.programmes.curl()?, &[], &self.attendu.adresse, partiel, self.attendu.octets, suivi.arret, &mut |la| {
             if la > 0 && !commence {
                 commence = true;
                 self.annonces.dire(Evenement::OutilEcoute);
             }
             suivi.avancer(la as f64 / self.attendu.octets as f64);
-            // Le serveur en envoie trop : la vérification le dira.
-            if la > self.attendu.octets { Err(Echec::Refuse) } else { Ok(()) }
         });
         match recu {
             Err(Echec::Arrete) => Err(arrete()),

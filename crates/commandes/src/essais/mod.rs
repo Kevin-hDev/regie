@@ -56,6 +56,8 @@ mod metricool_fiches;
 mod metricool_liens;
 #[cfg(unix)]
 mod metricool_morceaux;
+#[cfg(unix)]
+mod mise_a_jour;
 mod musique;
 mod onde;
 mod outils;

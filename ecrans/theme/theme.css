@@ -58,6 +58,9 @@
 	--manque: #ff9f45;
 	--manque-trait: rgba(255, 159, 69, .65);
 	--fait: #30d158;
+	/* Une nouvelle version : entre le jaune et l'orange. */
+	--version-claire: #ffd45c;
+	--version-foncee: #ea8a1c;
 	--erreur: #ff6b61;
 	--onde: #8e8e93;
 	--onde-voix: #4fcf72;

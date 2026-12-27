@@ -21,15 +21,31 @@ mod glisser;
 #[path = "glisser_windows.rs"]
 mod glisser;
 mod medias_fenetre;
+mod mise_a_jour;
+#[cfg(target_os = "macos")]
+mod remplacer;
+#[cfg(windows)]
+#[path = "remplacer_windows.rs"]
+mod remplacer;
 mod reseau;
 mod sommeil;
 
 use fermeture::Fermeture;
+use std::ffi::OsString;
 use std::path::PathBuf;
 use tauri::{Context, Manager, RunEvent, WindowEvent};
 
 /// La seule fenêtre qui montre les écrans de Régie. `tauri.conf.json` et les permissions la nomment aussi.
 pub(crate) const PRINCIPALE: &str = "main";
+
+/// Après une mise à jour : le numéro du programme dont il faut attendre la fin.
+pub const APRES: &str = "--apres";
+
+/// Une fois l'ancienne Régie fermée.
+pub fn relancer(ancienne: Option<OsString>) -> tauri::Result<()> {
+    remplacer::attendre(ancienne);
+    lancer(false)
+}
 
 #[doc(hidden)]
 pub fn contexte() -> Context {
@@ -66,13 +82,8 @@ pub fn lancer(sans_fenetre: bool) -> tauri::Result<()> {
             // La fenêtre de connexion montre des pages d'ailleurs : la fermer ne ferme pas Régie, y lâcher un fichier ne l'autorise pas.
             _ if fenetre.label() != PRINCIPALE => {}
             WindowEvent::CloseRequested { api, .. } => {
-                connexion::fermer(fenetre.app_handle());
-                if let Some(fermeture) = fenetre.try_state::<Fermeture>().filter(|f| !f.faite()) {
+                if demarrage::congedier(fenetre.app_handle()) {
                     api.prevent_close();
-                    if let Err(cause) = fenetre.hide() {
-                        eprintln!("fenêtre non masquée : {cause}");
-                    }
-                    fermeture.lancer();
                 }
             }
             WindowEvent::Focused(true) => demarrage::relire(fenetre.app_handle()),

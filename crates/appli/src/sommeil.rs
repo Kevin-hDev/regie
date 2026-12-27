@@ -19,6 +19,10 @@ impl SansFenetre {
     pub(crate) fn new(oui: bool) -> Self {
         Self(AtomicBool::new(oui))
     }
+
+    pub(crate) fn encore(&self) -> bool {
+        self.0.load(Ordering::Relaxed)
+    }
 }
 
 /// L'utilisateur ouvre Régie : la fenêtre se montre, et le restera jusqu'à ce qu'il la ferme.
@@ -30,7 +34,7 @@ pub(crate) fn finir(appli: &AppHandle) {
     if let Err(cause) = appli.set_activation_policy(tauri::ActivationPolicy::Regular) {
         eprintln!("icône non ramenée : {cause}");
     }
-    if let Err(erreur) = montrer(appli, appli.state::<Arc<Regie>>().inner()) {
+    if let Err(erreur) = montrer(appli) {
         dire(appli, &erreur.message, || {});
     }
 }

@@ -37,6 +37,8 @@ tempfile = "=3.27.0"
 objc2.workspace = true
 objc2-foundation.workspace = true
 objc2-app-kit.workspace = true
+dunce.workspace = true
+rustix.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows.workspace = true

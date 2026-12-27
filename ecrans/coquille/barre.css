@@ -2,18 +2,26 @@
 .barre[data-flottante] { width: var(--barre); position: fixed; inset: 0 auto 0 0; z-index: 8; box-shadow: var(--ombre-flottante); background: var(--cadre-opaque); }
 .voile { position: fixed; inset: 0; z-index: 7; background: var(--voile); }
 .barre [role='group'] > p { font-size: var(--texte-petit); font-weight: 500; color: var(--encre-3); padding: var(--e7) var(--e4) var(--e2); }
-.barre a { display: flex; align-items: center; gap: var(--e3); height: var(--ligne-barre); padding: 0 var(--e4); border-radius: var(--rayon); font-weight: 500; color: inherit; text-decoration: none; flex: none; }
+.barre a, .version-sortie { display: flex; align-items: center; gap: var(--e3); height: var(--ligne-barre); padding: 0 var(--e4); border-radius: var(--rayon); font-weight: 500; color: inherit; text-decoration: none; flex: none; }
 .barre a .icone { color: var(--encre-2); }
 .barre a[aria-current] .icone { color: var(--encre-forte); }
 .barre .choix-dossier { flex: none; justify-content: flex-start; gap: var(--e3); margin-top: var(--e3); padding-inline: var(--e4); border-radius: var(--rayon); background: none; box-shadow: inset 0 0 0 var(--trait) var(--filet-fort); }
 .barre .choix-dossier:hover { background: var(--survol); }
 .barre .choix-dossier .petite { margin-inline-start: auto; }
 .barre .haut { flex: none; height: var(--outils); }
-.barre a:hover { background: var(--survol); }
+.barre a:hover, .version-sortie:hover { background: var(--survol); }
 .barre a[aria-current] { background: var(--choisi); }
 .barre em { margin-inline-start: auto; font-style: normal; font-weight: 400; font-size: var(--texte-petit); color: var(--encre-3); }
 .barre a[aria-current] em { color: var(--encre-2); }
 .barre .bas { margin-top: auto; padding-top: var(--e7); display: grid; gap: var(--e2); }
+.nouvelle-version { display: flex; align-items: center; }
+.version-sortie { flex: 1; min-width: 0; }
+.nouvelle-version em { margin-inline: var(--e3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Un disque plein paraît plus petit que les traits des autres icônes ; la marge garde les noms alignés. */
+.icone.icone-version { width: calc(var(--icone) + 2px); height: calc(var(--icone) + 2px); margin: -1px; }
+.icone-version .clair { stop-color: var(--version-claire); }
+.icone-version .fonce { stop-color: var(--version-foncee); }
+.icone-version .fleches { stroke-width: 1.8; }
 .travaux li { display: flex; align-items: center; gap: var(--e3); padding-inline-start: var(--e4); font-size: var(--texte-petit); color: var(--encre-2); }
 .travaux em { margin-inline-start: auto; font-style: normal; color: var(--encre-3); }
 .travaux li > .bouton { justify-content: flex-start; font-size: var(--texte-petit); margin-inline: calc(-1 * var(--e3)) auto; }

@@ -1,13 +1,13 @@
 import { useRef } from 'react';
 import { Zone } from './composants/Zone.tsx';
 import { AvisIa } from './coquille/AvisIa.tsx';
-import { AvisVersion } from './coquille/AvisVersion.tsx';
 import { Barriere } from './coquille/Barriere.tsx';
 import { Coquille } from './coquille/Coquille.tsx';
 import { Raccourcis } from './coquille/Raccourcis.tsx';
 import { idVideo, useRoute, type Route } from './coquille/route.ts';
 import { SansBarre } from './coquille/SansBarre.tsx';
 import { useLecture } from './donnees/useLecture.ts';
+import { VERSION_RELUE_S } from './plateforme/contrat/bornes.ts';
 import { Accueil } from './ecrans/accueil/Accueil.tsx';
 import { Automations } from './ecrans/automations/Automations.tsx';
 import { Bibliotheque } from './ecrans/bibliotheque/Bibliotheque.tsx';
@@ -54,6 +54,8 @@ function EcranDe({ route: { chemin, parametres } }: { route: Route }) {
 export function App() {
 	const route = useRoute();
 	const demarrage = useLecture({ type: 'demarrage' });
+	// D'ici, elle se relit même quand la barre est refermée. Le moteur, lui, ne redemande à GitHub qu'après une heure.
+	useLecture({ type: 'version' }, { relueMs: VERSION_RELUE_S * 1000 / 4 });
 	const lancement = useRef(false);
 	if (demarrage.donnees === undefined) {
 		const { etat, reessayer } = demarrage;
@@ -79,7 +81,6 @@ export function App() {
 			</Coquille>
 			<Raccourcis />
 			<AvisIa />
-			<AvisVersion />
 			<Depot />
 			<FeuilleEnvoi />
 		</>

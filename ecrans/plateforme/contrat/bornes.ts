@@ -22,6 +22,7 @@ export const OUBLIE_JOURS = 90;
 export const OUBLIE_OCTETS_MIN = 200000000;
 export const OUTILS_FICHIERS = 50;
 export const METRICOOL_RELU_S = 3600;
+export const VERSION_RELUE_S = 3600;
 export const PARTIES_MAX = 60;
 export const PHRASE_CARACTERES = 1000;
 export const PISTES_MAX = 8;

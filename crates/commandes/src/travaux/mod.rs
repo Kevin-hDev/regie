@@ -43,6 +43,11 @@ impl Travaux {
         self.liste().iter().any(|t| matches!(t.etat, EtatTravail::EnAttente | EtatTravail::EnCours { .. }))
     }
 
+    /// Un travail d'un autre genre attend ou avance.
+    pub(crate) fn autres_que(&self, genre: GenreTravail) -> bool {
+        self.liste().iter().any(|t| t.genre != genre && matches!(t.etat, EtatTravail::EnAttente | EtatTravail::EnCours { .. }))
+    }
+
     /// De quoi refuser un lot entier avant d'en lancer le premier.
     pub(crate) fn place_pour(&self, nombre: usize) -> Result<(), Erreur> {
         self.registre().verifier(nombre)

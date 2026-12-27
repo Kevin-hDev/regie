@@ -136,6 +136,7 @@ pub enum Reponse {
     BrancherClaude(ClaudeCode),
     Version(VersionVue),
     ChercherVersions(VersionVue),
+    MettreAJour(Travail),
 
     ArreterTravail(Fait),
     /// L'action annulée.

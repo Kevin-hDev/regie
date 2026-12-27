@@ -4,6 +4,7 @@ import { useVideos } from '../donnees/dossierChoisi.ts';
 import { useLecture } from '../donnees/useLecture.ts';
 import { RUBRIQUES } from '../textes/coquille.ts';
 import { ChoixDossier } from './ChoixDossier.tsx';
+import { NouvelleVersion } from './NouvelleVersion.tsx';
 import { ACCUEIL, FAMILLES, REGLAGES, rubriqueDe, type Rubrique } from './rubriques.ts';
 import { aller, lien, lireRoute, remplacer } from './route.ts';
 import { TravauxEnCours } from './TravauxEnCours.tsx';
@@ -61,7 +62,7 @@ export function Barre({ chemin, flottante, quandFerme, quandClic, quandEntrer }:
 						{rubriques.filter((une) => !une.siBesoin || comptes[une.compte!] > 0 || rubrique === une.chemin).map((une) => <Ligne key={une.chemin} rubrique={une} choisie={rubrique === une.chemin} compte={une.compte && comptes[une.compte]} />)}
 					</div>
 				))}
-				<div className="bas"><TravauxEnCours /><Ligne rubrique={REGLAGES} choisie={rubrique === REGLAGES.chemin} /></div>
+				<div className="bas"><TravauxEnCours /><NouvelleVersion /><Ligne rubrique={REGLAGES} choisie={rubrique === REGLAGES.chemin} /></div>
 			</nav>
 		</>
 	);

@@ -10,6 +10,10 @@ chercher: boolean,
  */
 nouvelle: string | null, 
 /**
+ * Régie sait se mettre à jour toute seule ici. Sinon : la page.
+ */
+installable: boolean, 
+/**
  * L'adresse du projet.
  */
 depot: string, 

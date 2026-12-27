@@ -40,6 +40,8 @@ pub enum GenreTravail {
     ConnexionMetricool,
     /// Les publications et les chiffres lus chez Metricool.
     Metricool,
+    /// La nouvelle version de Régie, reçue puis installée.
+    MiseAJour,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]

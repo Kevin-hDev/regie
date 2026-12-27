@@ -7,6 +7,7 @@ use crate::annonces::Annonces;
 use crate::ecriture;
 use crate::erreurs::{disque, refus};
 use crate::medias::Medias;
+use crate::telechargement::octets;
 use crate::Regie;
 use regie_formats::{CodeErreur, Erreur, EtatModele, EtatTravail, Evenement, Fait, GenreTravail, ModeleEcoute, OutilEcoute, Travail};
 use std::path::{Path, PathBuf};
@@ -53,11 +54,6 @@ impl Drop for ARelire {
     fn drop(&mut self) {
         self.0.dire(Evenement::OutilEcoute);
     }
-}
-
-/// Zéro : absent.
-fn octets(fichier: &Path) -> u64 {
-    fichier.metadata().ok().filter(|m| m.is_file()).map_or(0, |m| m.len())
 }
 
 impl Modele {

@@ -9,12 +9,17 @@ fn main() {
     let mut arguments = std::env::args_os().skip(1);
     let fini = match arguments.next() {
         Some(option) if option == "--ia" => brancher(arguments.next()),
-        autre => regie_appli::lancer(autre.is_some_and(|option| option == regie_ia::SANS_FENETRE)).map_err(|cause| format!("Régie ne s'est pas lancée : {cause}")),
+        Some(option) if option == regie_appli::APRES => regie_appli::relancer(arguments.next()).map_err(pas_lancee),
+        autre => regie_appli::lancer(autre.is_some_and(|option| option == regie_ia::SANS_FENETRE)).map_err(pas_lancee),
     };
     if let Err(cause) = fini {
         eprintln!("{cause}");
         std::process::exit(1);
     }
+}
+
+fn pas_lancee(cause: impl std::fmt::Display) -> String {
+    format!("Régie ne s'est pas lancée : {cause}")
 }
 
 /// Lancée par une IA : ni fenêtre ni atelier, seulement un relais vers Régie, réveillée si elle est fermée.

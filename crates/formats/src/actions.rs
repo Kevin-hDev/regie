@@ -243,6 +243,8 @@ pub enum Action {
     // Les versions de Régie
     Version {},
     ChercherVersions { oui: bool },
+    /// Télécharge et vérifie la nouvelle version, attend la fin des autres travaux, puis Régie se ferme, se met à jour et se rouvre.
+    MettreAJour {},
 
     ArreterTravail { travail: Id },
     /// La dernière action pas encore annulée si `action` est null.

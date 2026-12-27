@@ -42,8 +42,8 @@ impl Regie {
     pub fn avec_programme_ia(self, programme: PathBuf) -> Self;
     /// Une fois au lancement : rouvre la porte des IA si l'utilisateur l'avait laissée ouverte.
     pub fn reprendre_porte_ia(self: &Arc<Self>);
-    /// Une fois au lancement : demande la dernière version, si l'utilisateur le veut. L'appli l'appelle, le banc jamais : un essai ne contacte pas GitHub.
-    pub fn chercher_version(self: &Arc<Self>);
+    /// Comment installer une nouvelle version ici. Sans lui, Régie renvoie à la page de la version.
+    pub fn avec_installateur(self, installateur: Installateur) -> Self;
     /// Vérifie la demande, l'exécute, rend la réponse qui porte le même nom.
     pub fn agir(&self, action: Action) -> Result<Reponse, Erreur>;
     /// Un dossier ou des fichiers que l'utilisateur vient de choisir ou de déposer. Rend les `lieu` à redonner dans une action.
@@ -315,7 +315,14 @@ IA ⇄ regie --ia <porte.json> (crates/ia)  ⇄  127.0.0.1  ⇄  commandes/porte
 
 ## La nouvelle version et les licences
 
-- **`commandes/versions.rs` prévient, et ne télécharge ni n'installe rien** : au lancement, une fois par jour au plus, `curl` lit vers quelle adresse la page des versions renvoie. Seule une adresse exacte `…/releases/tag/va.b.c` est crue. *La réponse vient du réseau : rien d'autre que trois nombres ne doit en sortir.* La demande est notée avant de partir, *pour qu'une coupure ne la répète pas à chaque lancement*, et toute panne se tait à l'écran (`version_non_lue` au journal). L'avis (`coquille/AvisVersion.tsx`) suit ce que le moteur a lu, et l'écran retient la version déjà dite : *la recherche part avant que la fenêtre écoute, une annonce seule se perdrait.*
+- **`commandes/versions.rs` cherche** : quand l'écran demande `version`, et une fois par heure au plus, `curl` lit vers quelle adresse la page des versions renvoie. Seule une adresse exacte `…/releases/tag/va.b.c` est crue. *La réponse vient du réseau : rien d'autre que trois nombres ne doit en sortir.* La demande est notée avant de partir, *pour qu'une coupure ne la répète pas sans fin*, et toute panne se tait à l'écran (`version_non_lue` au journal). La version sortie se voit dans la barre, au-dessus de Réglages (`coquille/NouvelleVersion.tsx`).
+- **Rien ne s'installe sans un clic, ou sans une IA qui le demande.** `commandes/mise_a_jour/` reçoit alors le fichier, vérifie sa signature et le nom signé avec elle, attend la fin des autres travaux, puis confie le fichier à l'appli. *Tout se télécharge avant la fermeture : Régie sert jusqu'au bout, et une coupure ne laisse rien à moitié.*
+- **Le numéro de l'étiquette GitHub est la seule autorité** : les noms des fichiers s'en déduisent, sans fichier de plus à tenir. Le nom est dans la partie signée. *Une ancienne version ne se fait pas passer pour la nouvelle.*
+- **Sur le Mac, `appli/remplacer.rs` échange les deux applis d'un seul geste**, après avoir contrôlé le numéro et la signature du paquet. Au moindre écart, rien n'a bougé. L'ancienne attend dans `.regie-mise-a-jour`, à côté, et s'efface à l'ouverture suivante. **Sous Windows, l'installateur s'en charge**, avec sa barre de progression et sans question.
+- **Régie se ferme par le chemin habituel, et la nouvelle s'ouvre avec `--apres <numéro du programme>`** : elle attend que l'ancienne ait rendu l'atelier. Réveillée sans fenêtre par une IA, elle s'installe et ne se rouvre pas.
+- **Tant que `appli/cle-publique.txt` est vide, ou quand Régie ne peut pas se remplacer** (ouverte depuis l'image disque, dossier protégé), le bouton ouvre la page de la version.
+- **Pas la brique de mise à jour de Tauri** : elle demande une version plus récente de Tauri, une seconde bibliothèque réseau et un fichier de plus à publier. *`curl` et la recherche de version étaient déjà là ; il ne manquait que `minisign-verify`, qui ne dépend de rien.*
+- **Une version se prépare avec `outils/preparer-version.sh`** ; la marche est dans [publier-une-version.md](publier-une-version.md).
 - **`verifs/licences.mjs` écrit `ecrans/public/licences.txt` à chaque `npm run build`** : les briques réellement liées (`cargo metadata` depuis `regie-appli`, `package-lock.json` sans les outils de développement), la police, les programmes livrés. Une brique sans fichier de licence reçoit le texte de `verifs/licences-types/` ; sans texte type, la construction s'arrête. *Une liste écrite à la main vieillit à la première mise à jour.*
 
 - **Les logos des services** (`ecrans/composants/Logo.tsx`) viennent de Simple Icons, une collection dont les dessins sont sous CC0. Un logo se pose devant un nom, jamais à sa place : *un service sans logo, ou un lecteur d'écran, laisse le nom à lire.* LinkedIn a un globe, parce que son fichier officiel demande d'accepter un contrat et que Simple Icons ne le propose pas.

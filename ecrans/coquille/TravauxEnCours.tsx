@@ -1,4 +1,4 @@
-// En bas de la barre, les travaux qui tournent. Rien quand il n'y en a pas.
+// En bas de la barre, les travaux qui tournent. Rien quand il n'y en a pas. La mise à jour a sa propre ligne (NouvelleVersion).
 import { X } from 'lucide-react';
 import { Bouton, BoutonIcone } from '../composants/Bouton.tsx';
 import { useAvis } from '../composants/Avis.tsx';
@@ -14,7 +14,7 @@ export function TravauxEnCours() {
 	const { donnees = [] } = useLecture({ type: 'travaux' });
 	const { agir } = useAction();
 	const dire = useAvis();
-	const travaux = donnees.filter(tourne);
+	const travaux = donnees.filter((un) => tourne(un) && un.genre !== 'mise_a_jour');
 	if (travaux.length === 0) return null;
 	return (
 		<ul className="travaux" aria-label={TRAVAUX}>
