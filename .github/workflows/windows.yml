@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: windows
+  group: windows-place
   cancel-in-progress: true
 jobs:
   essai:
@@ -28,10 +28,8 @@ jobs:
             Write-Output "libre ensuite : $(Libre) Go"
           }
           Write-Output "TEMP $env:TEMP, protection : $((Get-MpComputerStatus -ErrorAction SilentlyContinue).RealTimeProtectionEnabled)"
-          Essai 20 "disque large"
-          Essai 2 "disque large"
           $plein = "$env:TEMP\plein.bin"
-          fsutil file createnew $plein ([int64]((Get-PSDrive C).Free - 20.3GB))
+          fsutil file createnew $plein ([int64]((Get-PSDrive C).Free - 20.05GB))
           Essai 20 "presque plein"
           Essai 2 "presque plein"
           Remove-Item $plein
