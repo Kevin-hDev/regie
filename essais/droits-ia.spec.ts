@@ -98,9 +98,9 @@ test('une IA revient à une sauvegarde : l’avis reste, et mène aux sauvegarde
 	await joue.annoncer({ type: 'retour_par_ia' });
 	const avis = page.locator('.avis');
 	await expect(avis).toContainText('Une IA est revenue à une sauvegarde.');
+	await capture(page, 'droits-ia-retour');
 	await avis.getByRole('button', { name: 'Voir les sauvegardes' }).click();
 	await expect(page.getByRole('heading', { name: 'Sauvegardes', exact: true })).toBeVisible();
-	await capture(page, 'droits-ia-retour');
 	await sansFauteGrave(page);
 });
 
