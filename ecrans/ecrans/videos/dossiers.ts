@@ -15,7 +15,7 @@ export function finDuChemin(chemin: string): string {
 	return morceaux.length <= 2 ? chemin : `…/${morceaux.slice(-2).join('/')}`;
 }
 
-export type SousDossier = { lieu: string; nombre: number };
+type SousDossier = { lieu: string; nombre: number };
 
 /** Les dossiers juste sous `ici` qui portent au moins deux vidéos. Un dossier qui n'en contient qu'un autre laisse sa place à celui-ci. */
 export function sousDossiers(videos: Rangee[], ici: string): SousDossier[] {

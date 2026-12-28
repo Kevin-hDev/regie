@@ -70,18 +70,6 @@ pub enum DemandeIa {
     Agir { quoi: String, actions: Vec<Value> },
 }
 
-impl DemandeIa {
-    pub fn est_une_ecriture(&self) -> bool {
-        match self {
-            Self::LireVideos { .. } | Self::LireVideo { .. } | Self::LireDossier { .. } | Self::LireRetours { .. } | Self::LireTexte { .. } | Self::LireParoles { .. } => false,
-            Self::Guide { .. } | Self::AFaire {} | Self::LireErreurs {} | Self::LireIdees {} | Self::LireAutomations {} | Self::LireChiffres {} | Self::Chercher { .. } => false,
-            Self::PoserQuestion { .. } | Self::CreerVideo { .. } | Self::ChangerEtape { .. } => true,
-            Self::RepondreRetour { .. } | Self::NoterIdee { .. } | Self::EcrireScript { .. } => true,
-            Self::EcrireLegende { .. } | Self::NoterChiffres { .. } | Self::MontrerVersion { .. } | Self::Agir { .. } => true,
-        }
-    }
-}
-
 /// `porte.json` : où joindre Régie ouverte, et de quoi se faire reconnaître. Neuf à chaque ouverture, effacé à la fermeture.
 /// Ni lui ni une lettre n'ont de `Debug` : leur jeton ne peut pas finir dans une trace.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]

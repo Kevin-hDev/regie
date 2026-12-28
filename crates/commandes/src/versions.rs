@@ -33,7 +33,7 @@ impl Demande {
         self.fini.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, unix))]
     pub(crate) fn attendre(&self) {
         if let Some(fini) = self.fil().take() {
             assert_eq!(fini.recv_timeout(Duration::from_secs(10)), Err(RecvTimeoutError::Disconnected));

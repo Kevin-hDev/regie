@@ -4,7 +4,9 @@ use super::fabrique::attendre;
 use super::plateau::*;
 use super::*;
 use regie_formats::bornes::ONDE_BARRES;
-use regie_formats::{CodeErreur, EtatTravail};
+use regie_formats::CodeErreur;
+#[cfg(unix)]
+use regie_formats::EtatTravail;
 use std::process::Command;
 #[cfg(unix)]
 use std::time::{Duration, Instant};

@@ -14,7 +14,7 @@ export type Repere = { cle: string; instantS: number; nom: string; ouvert: boole
 export const partDe = (instantS: number, dureeS: number) => `${dureeS > 0 ? Math.min(100, (instantS / dureeS) * 100) : 0}%`;
 
 /** Où pointe la souris ou le doigt sur un rail, en secondes. */
-export function instantSous(evenement: { clientX: number; currentTarget: Element }, dureeS: number): number {
+function instantSous(evenement: { clientX: number; currentTarget: Element }, dureeS: number): number {
 	const { left, width } = evenement.currentTarget.getBoundingClientRect();
 	return Math.max(0, Math.min(dureeS, ((evenement.clientX - left) / width) * dureeS));
 }

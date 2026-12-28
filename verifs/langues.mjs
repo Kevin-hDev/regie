@@ -6,7 +6,7 @@ import { RESEAUX } from '../ecrans/plateforme/contrat/reseaux.ts';
 
 /** Combien de formes la langue accorde ; le choix de la forme est dans ecrans/langue/dire.ts et crates/langues/src/accord.rs. */
 export const FORMES = { en: 2, es: 2, it: 2, ru: 3, 'zh-Hant': 1 };
-export const CATALOGUES = { ecrans: 'ecrans/langue', moteur: 'langues' };
+const CATALOGUES = { ecrans: 'ecrans/langue', moteur: 'langues' };
 const lire = (fichier) => readFileSync(fichier, 'utf8');
 export const catalogue = (cote, langue) => JSON.parse(lire(`${CATALOGUES[cote]}/${langue}.json`));
 

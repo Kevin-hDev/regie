@@ -9,7 +9,7 @@ import { auPas, borner, recouper } from './volume.ts';
 
 /** dureeS : celle de la vidéo. dureeDe : celle d'un morceau de la bibliothèque, Infinity tant qu'on ne la connaît pas. */
 export type Cadre = { dureeS: number; dureeDe: (morceau: Id) => number };
-export type Empechement = 'trop_de_pistes' | 'trop_de_morceaux' | 'hors_du_morceau' | 'dans_un_fondu';
+type Empechement = 'trop_de_pistes' | 'trop_de_morceaux' | 'hors_du_morceau' | 'dans_un_fondu';
 /** ailleurs : la partie en recouvrait une autre en entier, elle n'est pas dans la piste visée. */
 export type Montage = { pistes: Piste[]; choisi: Id | null; ailleurs?: boolean };
 export type Resultat = Montage | Empechement;
@@ -29,7 +29,7 @@ export const trouver = (pistes: Piste[], id: Id | null): { piste: number; partie
 };
 /** Le morceau visé n'y est plus, une annulation vient de le reprendre : le geste ne change rien. */
 export const rien = (pistes: Piste[]): Montage => ({ pistes, choisi: null });
-export const combienDeParties = (pistes: Piste[]) => pistes.reduce((total, { parties }) => total + parties.length, 0);
+const combienDeParties = (pistes: Piste[]) => pistes.reduce((total, { parties }) => total + parties.length, 0);
 export const etendueDe = (partie: Partie, { dureeS, dureeDe }: Cadre): Etendue => ({ debut: partie.debut_s, fin: finDe(partie, dureeDe(partie.morceau), dureeS) });
 const dernierDebut = ({ dureeS }: Cadre) => Math.max(0, dureeS - PARTIE_MIN_S);
 

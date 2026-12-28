@@ -60,6 +60,13 @@ fn verifier(nom: &str, schema: &Value, poser: &dyn Fn(Value) -> Value) {
     }
 }
 
+/// Une demande nouvelle passe pour une écriture tant qu'elle n'est pas nommée ici.
+fn lit(demande: &DemandeIa) -> bool {
+    use DemandeIa::*;
+    matches!(demande, LireVideos { .. } | LireVideo { .. } | LireDossier { .. } | LireRetours { .. } | LireTexte { .. } | LireParoles { .. })
+        || matches!(demande, Guide { .. } | AFaire {} | LireErreurs {} | LireIdees {} | LireAutomations {} | LireChiffres {} | Chercher { .. })
+}
+
 #[test]
 fn chaque_outil_est_une_demande_avec_les_memes_champs() {
     let outils = outils();
@@ -75,7 +82,7 @@ fn chaque_outil_est_une_demande_avec_les_memes_champs() {
         assert_eq!(champs, attendus(nomme(json!({ "?": 1 }))), "{nom}");
         verifier(nom, schema, &nomme);
         let demande: DemandeIa = serde_json::from_value(nomme(exemple(schema))).unwrap();
-        assert_eq!(outil["annotations"]["readOnlyHint"], json!(!demande.est_une_ecriture()), "{nom}");
+        assert_eq!(outil["annotations"]["readOnlyHint"], json!(lit(&demande)), "{nom}");
         // Un champ inconnu y passe sans bruit : leurs clés se comparent donc à ce qu'ils écrivent.
         match demande {
             DemandeIa::NoterIdee { note } => assert_eq!(cles(&schema["properties"]["note"]["properties"]), cles(&json!(note))),

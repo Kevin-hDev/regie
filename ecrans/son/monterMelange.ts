@@ -6,7 +6,7 @@ import { BORD_S, finDe, gainA, pistesEntendues } from './mixage.ts';
 
 /** etire : le son est déjà à la vitesse de la partie, sa hauteur gardée. */
 export type SonDePartie = { tampon: AudioBuffer; etire: boolean };
-export type SonsDuMelange = {
+type SonsDuMelange = {
 	/** null pendant l'écoute : la vidéo joue elle-même sa voix. */
 	voix: AudioBuffer | null; pistes: Piste[];
 	/** null : ce son manque encore, sa partie se tait. */

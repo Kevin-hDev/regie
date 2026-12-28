@@ -15,7 +15,7 @@ import { JUGE, POINT_REPRIS } from '../../../textes/controle.ts';
 import { cleSujet } from './points.ts';
 
 /** verdict null : le point est repris. Rend vrai si c'est noté ; un refus se dit dans un avis. */
-export type Juger = (sujet: Sujet, verdict: Verdict | null, raison?: string | null) => Promise<boolean>;
+type Juger = (sujet: Sujet, verdict: Verdict | null, raison?: string | null) => Promise<boolean>;
 
 /** points : ceux que la personne a sous les yeux. Une réponse sur une version d'avant est refusée, et l'écran relit la nouvelle. */
 export function useJuger(video: Id, points: PointControle[]): { juger: Juger; enCours: boolean } {

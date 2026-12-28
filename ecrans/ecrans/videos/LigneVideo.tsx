@@ -17,7 +17,7 @@ export function useAffiche() {
 export const genreFichier = (fichier: VideoVue['fichier']) => (fichier === 'en_ecriture' || fichier === 'dans_le_nuage' ? 'neutre' : fichier === 'aucun' ? 'manque' : 'erreur');
 
 /** La chose à savoir d'une vidéo : son fichier d'abord, puis ses retours, puis ce qui lui manque. */
-export function aSignaler(video: VideoVue): { genre: 'manque' | 'erreur' | 'neutre'; texte: string } | null {
+function aSignaler(video: VideoVue): { genre: 'manque' | 'erreur' | 'neutre'; texte: string } | null {
 	if (video.fichier !== 'present') return { genre: genreFichier(video.fichier), texte: FICHIERS[video.fichier].nom };
 	// Avant d'être classée, rien ne lui manque.
 	if (video.etape.type === 'a_trier') return null;

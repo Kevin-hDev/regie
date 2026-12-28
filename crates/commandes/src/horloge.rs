@@ -65,7 +65,7 @@ static DERNIER: AtomicU64 = AtomicU64::new(0);
 /// Un identifiant qui se range dans l'ordre du temps : l'historique et les versions en dépendent.
 pub(crate) fn id_date() -> Id {
     let voulu = millis() * 1000;
-    let precedent = DERNIER.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |d| Some(voulu.max(d + 1)));
+    let precedent = DERNIER.try_update(Ordering::SeqCst, Ordering::SeqCst, |d| Some(voulu.max(d + 1)));
     let rang = voulu.max(precedent.map_or(0, |d| d + 1));
     let hasard = uuid::Uuid::new_v4().as_u128() as u32;
     en_id(format!("{rang:016x}-{hasard:08x}"))

@@ -17,7 +17,7 @@ const HEURE = format({ hour: 'numeric', minute: '2-digit', hourCycle: cycleHeure
 
 export type Instant = string | number | Date;
 const date = (instant: Instant) => new Date(instant);
-export const estInstant = (instant: Instant): boolean => !Number.isNaN(date(instant).getTime());
+const estInstant = (instant: Instant): boolean => !Number.isNaN(date(instant).getTime());
 const ecrire = (outil: Intl.DateTimeFormat) => (instant: Instant): string => (estInstant(instant) ? fr(outil.format(date(instant))) : dit('date inconnue'));
 
 const autreAnnee = (instant: Instant, maintenant: Instant) => estInstant(instant) && cleJour(instant).slice(0, 4) !== cleJour(maintenant).slice(0, 4);

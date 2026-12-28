@@ -6,7 +6,7 @@ import type { Exigence } from '../plateforme/contrat/Exigence.ts';
 import type { ListeEtapes } from '../plateforme/contrat/ListeEtapes.ts';
 
 export const ETAPES_FIXES = { a_trier: dit('À trier'), publiee: dit('En ligne'), abandonnee: dit('Abandonnée') } as const;
-export const ETAPE_INCONNUE = dit('En cours');
+const ETAPE_INCONNUE = dit('En cours');
 
 /** Le nom de l'étape d'une vidéo, tel que la personne l'a écrit dans sa liste. */
 export function nomEtape(etape: Etape, listes: ListeEtapes[]): string {

@@ -141,7 +141,7 @@ impl Ecoute {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 impl Ecoute {
     /// La fin d'une écoute qui a entendu ceci. Sur le fil de l'essai : les coupures d'essai ne valent que sur le leur.
     pub(crate) fn finir_avec(&self, entendu: Entendu) -> Result<(), Erreur> {

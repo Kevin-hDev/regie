@@ -1,5 +1,5 @@
 // Le choix de plusieurs éléments, comme dans le Finder : clic, Cmd ou Ctrl + clic, Maj + clic.
-export type Touches = { ajouter: boolean; etendre: boolean };
+type Touches = { ajouter: boolean; etendre: boolean };
 
 /** ancre : d'où part une suite choisie avec Maj. Rend le nouveau choix et la nouvelle ancre. */
 export function choisirDans(ordre: string[], avant: ReadonlySet<string>, ancre: string | null, cle: string, { ajouter, etendre }: Touches): { choix: Set<string>; ancre: string } {

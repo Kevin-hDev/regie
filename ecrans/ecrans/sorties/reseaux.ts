@@ -6,7 +6,7 @@ import { RESEAUX } from '../../textes/francais.ts';
 
 const TOUS = Object.keys(RESEAUX) as Reseau[];
 
-export type ReseauxVideo = { compte: Compte | null; siens: Reseau[]; autres: Reseau[] };
+type ReseauxVideo = { compte: Compte | null; siens: Reseau[]; autres: Reseau[] };
 
 export function reseauxDe({ controle, fiche }: Pick<VideoDetail, 'controle' | 'fiche'>, comptes: Compte[]): ReseauxVideo {
 	const voulu = controle?.compte ?? fiche.controle.compte;
