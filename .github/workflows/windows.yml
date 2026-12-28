@@ -90,7 +90,7 @@ jobs:
           cargo test --locked -p regie-appli trop_gros_pour_la_corbeille -- --ignored --nocapture
           exit $LASTEXITCODE
       - name: Fabriquer l'installateur
-        run: npx --yes @tauri-apps/cli@2.11.4 build --config crates/appli/tauri.livraison.conf.json --bundles nsis -- --locked
+        run: npx --no-install tauri build --config crates/appli/tauri.livraison.conf.json --bundles nsis -- --locked
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installateur-windows
