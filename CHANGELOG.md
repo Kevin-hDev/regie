@@ -1,0 +1,62 @@
+# Changelog
+
+What changes in Régie from one version to the next, newest first. The layout follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+No version is public yet. The first public one will be 1.0.0.
+
+## [Unreleased]
+
+### Added
+
+- An “AI” tab in Settings, with twelve boxes that say what your AI may do in Régie. They're all checked at first, and an AI can't change them.
+- A light theme. Settings, “Appearance” offers dark, light, or the same as the computer.
+- A “Check now” button in Settings, “History and version”, to look for a new version right away.
+- A notice on the Home page when the daily backup fails, and when an AI has gone back to a backup.
+
+### Changed
+
+- In the history, your changes and your AI's changes each have their own room: one no longer pushes the other out. The same goes for old versions of your texts and covers, and for backups.
+- The link between Régie and your AI has a new version. After the update, start a new conversation with your AI.
+- Leaving the example clears everything Régie kept in it.
+
+### Fixed
+
+- What an AI rewrites can be undone for as long as what it removes.
+- Going back to a backup picks up where it stopped if the computer shuts down halfway.
+- File names no longer keep an invisible line break.
+
+### Security
+
+- A full review of the app, with tighter limits on file sizes, paths, backups, network replies and the programs Régie runs.
+
+## [0.9.1] - 2026-12-27
+
+Test version, not published.
+
+### Added
+
+- Settings sorted into categories, each with its own page.
+- Backups of Régie's notes: once a day, when you ask, and before going back to an earlier one.
+- Notifications when an AI asks you a question, a long job ends, a release time comes or a new version is out.
+- Open Régie when the computer starts, and keep it running with its window closed.
+- First day of the week, time format, usual release time, the language you speak most often, subtitle line length, text size and disk space limit.
+- The language can be chosen on the welcome screen.
+
+## [0.9.0] - 2026-12-27
+
+First complete version, not published.
+
+### Added
+
+- Videos read from your own folders, with your own stages, and what each one still needs.
+- Notes pinned to a moment of the video, scripts, captions for each network, and covers.
+- Music and sound effects on several tracks, with cuts, volume and fades.
+- A library of music, sound effects and images, with licenses and proof of rights.
+- A check before publishing: frozen pictures, sound level, size, length and what the networks' buttons hide.
+- Speech read on the computer, corrections and subtitles.
+- Calendar, stats, ideas and automatic replies.
+- Metricool and Fewchat connections, read-only.
+- Toolbox, disk cleanup, and sending files to a phone over Wi-Fi.
+- Access for an AI on the same computer, closed until you open it, with a history to undo what it changes.
+- One-click updates, checked against Régie's signature before they install.
+- Six languages: French, English, Spanish, Italian, Russian and Traditional Chinese.

@@ -1,71 +1,78 @@
 # Régie
 
-Régie suit tes vidéos courtes, du premier script jusqu'au jour où elles sortent. Tu lui montres le dossier où sont tes vidéos : elle les affiche avec leur script, leur couverture, leur légende et leur musique, et dit ce qui manque à chacune avant de la publier.
+English · [Français](README.fr.md)
 
-![L'accueil de Régie, avec le projet d'exemple](docs/images/accueil.webp)
+Régie keeps track of your short videos, from the first script to the day they come out. You show it the folder your videos are in: it lists them with their script, cover, caption and music, and tells you what each one still needs before you publish it.
 
-C'est une application pour Mac et Windows, gratuite et en français. Tes fichiers restent dans leurs dossiers : Régie ne les déplace pas, ne les renomme pas, et n'a ni compte ni serveur.
+![Régie's Home page, with the example project](docs/images/accueil.en.webp)
 
-## L'installer
+It's a free app for Mac and Windows. It speaks English, French, Spanish, Italian, Russian and Traditional Chinese, and picks your computer's language the first time you open it. Your files stay in their folders: Régie doesn't move or rename them, and it has no account and no server.
 
-**Sur Mac** (puce Apple, macOS 14 ou plus récent)
+*Régie* is the French word for a TV control room.
 
-1. Télécharge le fichier `.dmg` de la [dernière version](https://github.com/Kevin-hDev/regie/releases/latest), ouvre-le, puis glisse Régie dans Applications.
-2. Ouvre Régie. macOS refuse la première fois, parce que l'application n'est pas signée par un compte Apple payant.
-3. Va dans Réglages Système, Confidentialité et sécurité, descends jusqu'au message sur Régie, puis clique sur « Ouvrir quand même ». Ce bouton disparaît au bout d'une heure : s'il n'y est plus, rouvre Régie. Cette étape ne se fait qu'une fois.
+## Install it
 
-**Sur Windows** (64 bits, Windows 10 ou 11)
+**On a Mac** (Apple silicon, macOS 14 or later)
 
-1. Télécharge le fichier `.exe` de la [dernière version](https://github.com/Kevin-hDev/regie/releases/latest), puis ouvre-le.
-2. Windows affiche un avertissement, pour la même raison. Clique sur « Informations complémentaires », puis sur « Exécuter quand même ».
+1. Download the `.dmg` file from the [latest version](https://github.com/Kevin-hDev/regie/releases/latest), open it, then drag Régie to Applications.
+2. Open Régie. macOS blocks it the first time, because the app isn't signed with a paid Apple account.
+3. Go to System Settings, Privacy & Security, scroll down to the message about Régie, then click “Open Anyway”. That button goes away after an hour: if you don't see it, open Régie again. You only do this once.
 
-Les versions suivantes s'installent d'un clic : leur numéro apparaît en bas à gauche, Régie se ferme, puis se rouvre à jour.
+**On Windows** (64-bit, Windows 10 or 11)
 
-Pour lire les paroles, il faut un processeur de 2013 ou plus récent (AVX2).
+1. Download the `.exe` file from the [latest version](https://github.com/Kevin-hDev/regie/releases/latest), then open it.
+2. Windows shows a warning, for the same reason. Click “More info”, then “Run anyway”.
 
-Au premier lancement, choisis le dossier de tes vidéos. Pour regarder avant de lui montrer tes fichiers, essaie le projet d'exemple : sept petites vidéos de jardinage et un script.
+Later versions install in one click: their number shows up at the bottom left, Régie closes, then opens again up to date.
 
-## Ce qu'elle fait
+To read the speech in your videos, you need a processor from 2013 or later (AVX2).
 
-- **Voir où en est chaque vidéo.** Les étapes sont les tiennes, et tu décides de ce qu'il faut avoir pour passer à la suivante.
-- **Finir une vidéo.** Tu poses une musique, tu règles les volumes et les fondus, tu choisis la couverture et tu écris la légende. La version finale est un nouveau fichier, à côté du tien.
-- **La vérifier avant de la publier.** Régie mesure la vidéo : une image restée figée, un son trop bas, une taille ou une durée que le réseau refuse. Elle dessine aussi sur l'image la place des boutons de TikTok ou d'Instagram, pour que tu voies le texte qu'ils cacheront.
-- **Lire ce qui est dit.** Elle écoute tes vidéos sur ton ordinateur, te laisse corriger les phrases et en fait des sous-titres. Ce modèle d'écoute se télécharge une fois, il pèse 1,6 Go.
-- **Garder tes musiques et leurs licences.** La capture ou la facture qui prouve ton droit reste avec le morceau. Le jour d'une réclamation, tu les exportes ensemble.
-- **Noter ses idées, ses dates de sortie et ses chiffres.** Tu notes les vues toi-même, ou tu connectes ton Metricool : Régie y lit les dates, les liens et les chiffres de tes vidéos, sans rien y changer.
-- **Voir tes réponses automatiques.** Quelqu'un commente un mot et reçoit ton lien en message privé : la liste montre chaque mot, le message qui part et le lien. Ton IA la remplit, avec Fewchat, ManyChat ou un autre outil, ou bien Régie lit ton Fewchat elle-même. Elle montre, sans rien créer ni couper.
-- **Alléger, convertir, passer une vidéo en vertical**, ou envoyer des fichiers à ton téléphone par le Wi-Fi en scannant un code.
+The first time you open it, choose the folder your videos are in. To look around before showing it your own files, try the example: seven short gardening videos and one script.
 
-![Une vidéo ouverte : l'image, les retours à traiter, et le son sur la ligne de temps](docs/images/video.webp)
+## What it does
 
-Elle ne fait pas de montage et ne publie rien à ta place.
+- **See where each video stands.** The stages are yours, and you decide what a video needs before it moves to the next one.
+- **Finish a video.** Add music, set the volume and the fades, choose the cover, write the caption. The final version is a new file, next to yours.
+- **Check it before you publish.** Régie measures the video: a frozen picture, sound that's too quiet, a size or length the network won't accept. It also draws TikTok's or Instagram's buttons over the picture, so you can see which text they'll hide.
+- **Read what's said.** It listens to your videos on your computer, lets you correct the sentences and turns them into subtitles. The listening model downloads once and weighs 1.6 GB.
+- **Keep your music and its licenses.** The screenshot or invoice that proves your rights stays with the track. If someone files a claim, you export them together.
+- **Note your ideas, release dates and stats.** Enter the views yourself, or connect your Metricool account: Régie reads your videos' dates, links and stats there, and changes nothing.
+- **See your automatic replies.** Someone comments a word and gets your link in a private message: the list shows each word, the message that goes out and the link. Your AI fills it in, with Fewchat, ManyChat or another tool, or Régie reads your Fewchat itself. It only shows them; it doesn't create or stop any.
+- **Go back.** What you change can be undone from the history. Régie also copies its notes once a day, and you can go back to one of those backups. Your videos and music aren't copied.
+- **Compress, convert or turn a video vertical**, or send files to your phone over Wi-Fi by scanning a code.
 
-## Avec une IA
+![An open video: the picture, the notes to address, and the sound on the timeline](docs/images/video.en.webp)
 
-Une IA installée sur ton ordinateur, comme Claude Code, peut faire dans Régie ce que tu y fais : trier les vidéos, écrire un script ou une légende, poser une musique, noter une date ou des chiffres. Cet accès est fermé tant que tu ne l'ouvres pas dans les Réglages. Ensuite, même quand Régie est fermée, elle se réveille sans fenêtre si ton IA l'appelle.
+It doesn't edit videos and never publishes anything for you. The theme starts out dark; you can switch it to light, or have it follow your computer.
 
-Quand elle hésite, l'IA te laisse une question dans l'accueil et passe à la vidéo suivante. Tu retrouves ce qu'elle a changé dans l'historique, où cent changements s'annulent d'un geste. Elle ne publie rien, et ce qu'elle jette va dans la corbeille. Les fichiers qu'elle dépose elle-même dans un dossier, c'est à toi de les retirer.
+## With an AI
 
-## Ce qui passe par Internet
+An AI installed on your computer, such as Claude Code, can do in Régie what you do there: sort videos, write a script or a caption, add music, note a date or some stats. This access stays closed until you open it in Settings, “AI”. After that, even when Régie is closed, it wakes up without a window if your AI calls it.
 
-Régie marche sans connexion. Elle s'en sert dans quatre cas, et tu peux tous les refuser :
+In the same place, twelve boxes say what your AI may do: write texts, move files to the trash, go back to a backup, change the settings. They're all checked at first. When you uncheck one, Régie refuses that action and tells the AI why, and the AI can't check the box again itself. These boxes cover what goes through Régie: they don't hold back an AI that opens your computer's files on its own.
 
-- une fois par heure au plus, elle demande à GitHub le numéro de la dernière version, et ne la télécharge que si tu cliques dessus ou si ton IA le demande ;
-- si tu le demandes, elle télécharge le modèle d'écoute depuis Hugging Face ;
-- si tu connectes ton Fewchat, elle y lit tes automations à l'adresse que tu donnes. Ta connexion reste dans le trousseau de l'ordinateur. Si tu passes par Instagram, une fenêtre de Régie ouvre ton Fewchat puis la page d'Instagram, et n'en garde que la connexion à Fewchat ;
-- si tu connectes ton Metricool, elle le lit à l'ouverture, puis toutes les heures. Tu acceptes dans ton navigateur, sur la page de Metricool : Régie ne voit pas ton mot de passe, et n'a que le droit de lire.
+When it isn't sure, the AI leaves you a question on the Home page and moves on to the next video. You'll find what it changed in the history, where a batch of a hundred changes is undone in one go. Clearing the history or the old versions can't be undone, though: uncheck that box if you'd rather keep it to yourself. The AI publishes nothing, and what it throws away goes to the trash. Files it puts in a folder on its own are up to you to remove.
 
-Aucune statistique ne part.
+## What goes over the internet
 
-## Un problème, une idée
+Régie works offline. It goes online in four cases, and you can turn down all of them:
 
-Ouvre une [demande sur GitHub](https://github.com/Kevin-hDev/regie/issues). Joins le journal si quelque chose a échoué : dans les Réglages, « Montrer le journal ». Il ne contient ni nom de fichier, ni texte à toi. Pour une faille de sécurité, suis plutôt [SECURITY.md](SECURITY.md).
+- once an hour at most, or when you click “Check now”, it asks GitHub for the number of the latest version. It only downloads that version if you click it or if your AI asks for it;
+- if you ask, it downloads the listening model from Hugging Face;
+- if you connect your Fewchat, it reads your automations there, at the address you give. Your login stays in your computer's keychain. If you go through Instagram, a Régie window opens your Fewchat and then Instagram's page, and only keeps the Fewchat login;
+- if you connect your Metricool account, it reads it when it opens, then every hour. You accept in your browser, on Metricool's page: Régie never sees your password and is only allowed to read.
 
-## Le construire soi-même
+No usage statistics are sent.
 
-Il faut Rust, Node.js 22 ou plus récent, `tauri-cli` 2 et trois programmes livrés avec l'appli : `ffmpeg`, `ffprobe` et `whisper-cli`. La recette `outils/programmes/fabriquer.sh` les fabrique ; son début dit ce qu'elle demande sur Mac et pour Windows.
+## A problem, an idea
 
-Sur Mac, avec un dossier de travail neuf pour la recette :
+Open an [issue on GitHub](https://github.com/Kevin-hDev/regie/issues), in English or in French. Attach the log if something failed: in Settings, “History and version”, click “Show log”. It holds no file names and none of your text. For a security flaw, don't open an issue, everyone would read it: use the “Report a vulnerability” button in the [Security](https://github.com/Kevin-hDev/regie/security) tab.
+
+## Build it yourself
+
+You need Rust, Node.js 22 or later, `tauri-cli` 2 and three programs that ship with the app: `ffmpeg`, `ffprobe` and `whisper-cli`. The recipe `outils/programmes/fabriquer.sh` builds them; its first lines say what it needs on a Mac and for Windows.
+
+On a Mac, with a new working folder for the recipe:
 
 ```bash
 npm ci
@@ -73,12 +80,12 @@ outils/programmes/fabriquer.sh ~/regie-programmes
 outils/livrer-mac.sh
 ```
 
-L'installateur arrive dans `target/release/bundle/dmg`. Pour Windows, suis [le fichier de GitHub](.github/workflows/windows.yml), qui montre la fabrication complète.
+The installer ends up in `target/release/bundle/dmg`. For Windows, follow [the GitHub workflow](.github/workflows/windows.yml), which shows the whole build.
 
-L'organisation du code et ses raisons sont dans [docs/architecture.md](docs/architecture.md).
+The code, its comments and its technical docs are in French. How the code is organized, and why, is in [docs/architecture.md](docs/architecture.md). What changes from one version to the next is in [CHANGELOG.md](CHANGELOG.md).
 
-## Licence
+## License
 
-Le code de Régie est sous [licence MIT](LICENSE). Elle est livrée avec FFmpeg et x264 (GPL), LAME et dav1d, qui lisent et fabriquent les vidéos, et avec whisper.cpp (MIT), qui écoute les paroles. Leurs sources exactes sont jointes à chaque version, et tous les textes de licence se lisent dans l'application, à « À propos ».
+Régie's code is under the [MIT license](LICENSE). The app ships with FFmpeg and x264 (GPL), LAME and dav1d, which read and make the videos, and with whisper.cpp (MIT), which listens to the speech. Their exact sources come with every version, and you can read all the license texts in the app, under “About”.
 
-TikTok, Instagram, YouTube, Facebook, X, LinkedIn, Claude, Metricool et Fewchat appartiennent à leurs propriétaires. Régie n'est ni affiliée à eux, ni approuvée par eux : elle montre leur nom et leur logo pour dire de quel service elle parle.
+TikTok, Instagram, YouTube, Facebook, X, LinkedIn, Claude, Metricool and Fewchat belong to their owners. Régie isn't affiliated with them or approved by them: it shows their name and logo to say which service it's talking about.
