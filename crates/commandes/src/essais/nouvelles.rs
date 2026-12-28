@@ -1,7 +1,7 @@
 //! Les notifications : ce qui se dit, ce qui se tait, et jamais deux fois. L'heure n'avance que pendant le regard : les identifiants datés
 //! sont communs à tous les essais.
 use super::*;
-use crate::horloge::{date, millis, AVANCE_MS};
+use crate::horloge::{date, maintenant, millis, AVANCE_MS};
 use crate::{Nouvelle, Nouvelles};
 use regie_formats::{EtatTravail, Evenement, GenreTravail, Travail};
 use std::time::{Duration, Instant};
@@ -93,10 +93,19 @@ fn une_question_deja_repondue_ne_se_dit_pas() {
 /// Posée dans la seconde même du regard, elle attend le suivant : elle ne se perd pas entre les deux.
 #[test]
 fn une_question_posee_pendant_un_regard_se_dit_au_suivant() {
-    let scene = Scene::neuve();
-    scene.poser("Maintenant ?", None);
-    assert_eq!(scene.dans(0), []);
-    assert_eq!(scene.dans(MINUTE), [paire("Une question pour toi", "Maintenant ?")]);
+    // Une machine lente change de seconde entre les deux : on recommence jusqu'à tomber dans la même.
+    let tombe_juste = (0..50).any(|_| {
+        let (scene, seconde) = (Scene::neuve(), maintenant());
+        scene.poser("Maintenant ?", None);
+        let dites = scene.dans(0);
+        let juste = maintenant() == seconde;
+        if juste {
+            assert_eq!(dites, []);
+            assert_eq!(scene.dans(MINUTE), [paire("Une question pour toi", "Maintenant ?")]);
+        }
+        juste
+    });
+    assert!(tombe_juste);
 }
 
 #[test]

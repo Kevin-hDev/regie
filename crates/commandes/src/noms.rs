@@ -11,6 +11,11 @@ pub(crate) fn retourne(signe: char) -> bool {
     matches!(signe, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }
 
+/// Les deux derniers vont à la ligne sans être des signes de contrôle, et `tar` ne sait pas les lire sous Windows.
+pub(crate) fn coupe_la_ligne(signe: char) -> bool {
+    signe.is_control() || matches!(signe, '\u{2028}' | '\u{2029}')
+}
+
 pub(crate) fn raccourcir(texte: &str, octets: usize) -> &str {
     let fin = (0..=octets.min(texte.len())).rev().find(|&rang| texte.is_char_boundary(rang)).unwrap_or(0);
     &texte[..fin]
@@ -18,7 +23,7 @@ pub(crate) fn raccourcir(texte: &str, octets: usize) -> &str {
 
 pub(crate) fn nettoyer(nom: &str) -> String {
     // FFmpeg lit « vue %03d.png » comme une suite d'images, et chercherait « vue 001.png ».
-    let sain = |c: char| if c.is_control() || c == '%' || SIGNES_REFUSES.contains(&c) { '_' } else { c };
+    let sain = |c: char| if coupe_la_ligne(c) || c == '%' || SIGNES_REFUSES.contains(&c) { '_' } else { c };
     let propre: String = compose(nom).chars().filter(|c| !retourne(*c)).map(sain).collect();
     let bords = |c: char| c == '.' || c.is_whitespace();
     let propre = propre.trim_matches(bords);
@@ -40,7 +45,7 @@ mod essais {
     fn un_nom_venu_de_n_importe_ou_devient_un_nom_permis_partout() {
         let attendus = [
             ("Facture été.pdf", "Facture été.pdf"), ("../../x", "_._x"), (".cache.png", "cache.png"), ("a/b\\c:d.mp3", "a_b_c_d.mp3"), ("NUL", "_NUL"), ("con.txt", "_con.txt"),
-            ("fin. ", "fin"), ("", "fichier"), ("...", "fichier"), ("vue %03d.png", "vue _03d.png"), ("a\u{202e}gpj.exe", "agpj.exe"), ("e\u{301}te\u{301}.wav", "\u{e9}t\u{e9}.wav"), ("une\nligne", "une_ligne"),
+            ("fin. ", "fin"), ("", "fichier"), ("...", "fichier"), ("vue %03d.png", "vue _03d.png"), ("a\u{202e}gpj.exe", "agpj.exe"), ("e\u{301}te\u{301}.wav", "\u{e9}t\u{e9}.wav"), ("une\nligne", "une_ligne"), ("une\u{2028}ligne\u{2029}.mp4", "une_ligne_.mp4"),
         ];
         for (nom, attendu) in attendus {
             assert_eq!(nettoyer(nom), attendu, "{nom:?}");
