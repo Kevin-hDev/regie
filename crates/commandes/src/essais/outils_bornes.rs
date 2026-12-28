@@ -16,6 +16,20 @@ fn une_video_aux_images_geantes_ne_se_mesure_pas() {
     assert!(crate::medias::mesurer(&programmes(), &film, &AtomicBool::new(false)).is_err());
 }
 
+/// FFmpeg garde en mémoire tout le silence qu'il met dans un trou du son : une heure lui prenait 2 Go. Ici 3 Mo par seconde :
+/// le silence s'arrête à la borne, bien avant les cinq minutes demandées.
+#[test]
+fn un_son_qui_saute_ne_remplit_pas_la_memoire() {
+    let dossier = tempfile::tempdir().unwrap();
+    let (son, rendu) = (dossier.path().join("saut.wav"), dossier.path().join("rendu.wav"));
+    fabriquer(&son, "-f lavfi -i sine=d=2:r=48000 -ac 2");
+    let mut commande = programmes().ffmpeg().unwrap();
+    commande.arg("-i").arg(&son).args(["-af", "aformat=dblp:48000:7.1,asetpts='if(gt(T,1),PTS+300*SR,PTS)',aresample=async=1:first_pts=0", "-ac", "1", "-ar", "8000"]).arg(&rendu);
+    crate::programmes::executer(commande, std::time::Duration::from_secs(60), &AtomicBool::new(false), |_| {}).unwrap();
+    let octets = fs::metadata(&rendu).unwrap().len();
+    assert!(octets < 200 * 8_000 * 2, "{octets}");
+}
+
 /// Des points très larges font d'une petite image codée une image géante à refaire.
 #[test]
 fn une_video_aux_points_trop_etires_n_est_pas_refaite() {
