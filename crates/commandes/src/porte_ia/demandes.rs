@@ -8,12 +8,19 @@ use crate::journal::{nom_de, Ligne};
 use crate::reperes::empreinte;
 use crate::Regie;
 use regie_formats::bornes::IA_LIGNE_OCTETS;
-use regie_formats::{CodeErreur, DemandeIa, Erreur, Evenement, LettreIa, RetourIa, VERSION_PORTE_IA};
+use regie_formats::{CodeErreur, DemandeIa, Erreur, Evenement, LettreIa, PreuveIa, RetourIa, SalutIa, VERSION_PORTE_IA};
+use serde::Serialize;
 use serde_json::Value;
 use std::time::Instant;
 
 const AUTRE_VERSION: &str = "Cette IA est branchée à une autre version de Régie. Relance-la, puis recommence.";
 const PAS_COMPRISE: &str = "Régie ne comprend pas cette demande : un champ manque, est de trop, ou n'a pas la bonne forme. Relis la description de l'outil.";
+
+/// À qui appelle : c'est bien Régie. `None` : ce n'est pas un salut.
+pub(super) fn prouver(jeton: &str, salut: &[u8]) -> Option<Vec<u8>> {
+    let salut: SalutIa = serde_json::from_slice(salut).ok()?;
+    en_ligne(&PreuveIa { preuve: regie_formats::preuve(jeton, &salut.hasard) })
+}
 
 /// `attendue` : l'empreinte du jeton. Comparer des empreintes ne dit pas, par le temps mis, combien de signes étaient justes.
 /// `porte` : le numéro de celle par où elle est entrée.
@@ -28,7 +35,11 @@ pub(super) fn repondre(regie: &Regie, attendue: &str, porte: u64, ligne: &[u8]) 
     regie.annonces.dire(Evenement::PorteIa);
     let resultat = if lettre.version == VERSION_PORTE_IA { servir(regie, porte, lettre.demande) } else { Err(refus(CodeErreur::DemandeInvalide, AUTRE_VERSION)) };
     let retour = resultat.map_or_else(|refus| RetourIa::Refus(refus.message), RetourIa::Donnees);
-    let mut octets = serde_json::to_vec(&retour).ok()?;
+    en_ligne(&retour)
+}
+
+fn en_ligne(donnees: &impl Serialize) -> Option<Vec<u8>> {
+    let mut octets = serde_json::to_vec(donnees).ok()?;
     octets.push(b'\n');
     Some(octets)
 }

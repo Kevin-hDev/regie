@@ -2,9 +2,10 @@
 use crate::{Chiffres, Id, Note, Reseau};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use ts_rs::TS;
 
-pub const VERSION_PORTE_IA: u32 = 2;
+pub const VERSION_PORTE_IA: u32 = 3;
 
 /// Un guide par besoin. `Actions` : la forme exacte de chacune.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -88,6 +89,31 @@ pub struct AdressePorte {
     pub version: u32,
     pub port: u16,
     pub jeton: String,
+}
+
+/// Ce que l'IA envoie d'abord : `hasard`, neuf à chaque fois, dont Régie rend la preuve.
+/// Après un arrêt brutal, `porte.json` reste, et un autre programme peut avoir pris son port : ni le jeton ni la demande ne partent avant la preuve.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SalutIa {
+    pub hasard: String,
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PreuveIa {
+    pub preuve: String,
+}
+
+/// HMAC-SHA-256 (RFC 2104) : seul qui a le jeton sait la calculer, et elle n'en dit rien.
+pub fn preuve(jeton: &str, hasard: &str) -> String {
+    let mut cle = [0; 64];
+    if jeton.len() > cle.len() {
+        cle[..32].copy_from_slice(&Sha256::digest(jeton));
+    } else {
+        cle[..jeton.len()].copy_from_slice(jeton.as_bytes());
+    }
+    let dedans = Sha256::new().chain_update(cle.map(|o| o ^ 0x36)).chain_update(hasard).finalize();
+    Sha256::new().chain_update(cle.map(|o| o ^ 0x5c)).chain_update(dedans).finalize().iter().map(|o| format!("{o:02x}")).collect()
 }
 
 /// Une ligne du branchement à Régie ouverte. `demande` reste brute jusqu'à ce que le jeton soit reconnu.

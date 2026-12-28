@@ -179,6 +179,8 @@ pub const ENVOI_S: u64 = 600;
 
 /// Une ligne de la porte des IA, dans chaque sens.
 pub const IA_LIGNE_OCTETS: usize = 1_000_000;
+/// Le salut et sa preuve, qui viennent avant elle.
+pub const IA_SALUT_OCTETS: usize = 200;
 pub const IA_VIDEOS_PAGE: usize = 100;
 /// Retours ouverts rendus d'un coup.
 pub const IA_RETOURS_MAX: usize = 200;

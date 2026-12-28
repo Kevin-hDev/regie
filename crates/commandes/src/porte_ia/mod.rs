@@ -146,7 +146,8 @@ fn installer(regie: &Regie) -> Result<Ouverte, String> {
     claude::ecrire_le_plugin(regie, &reglage).map_err(|panne| disque(panne).message)?;
     let jeton = hasard();
     let (faible, attendue, porte) = (faible.clone(), empreinte(jeton.as_bytes()), regie.porte_ia.numero.load(Ordering::SeqCst));
-    let ecoute = Ecoute::ouvrir(move |ligne| demandes::repondre(&*faible.upgrade()?, &attendue, porte, ligne)).map_err(|_| impossible())?;
+    let secret = jeton.clone();
+    let ecoute = Ecoute::ouvrir(move |salut| demandes::prouver(&secret, salut), move |ligne| demandes::repondre(&*faible.upgrade()?, &attendue, porte, ligne)).map_err(|_| impossible())?;
     let adresse = AdressePorte { version: VERSION_PORTE_IA, port: ecoute.port(), jeton };
     if let Err(panne) = serde_json::to_vec(&adresse).map_err(Into::into).and_then(|octets| ecrire_secret(&chemin, &octets)) {
         ecoute.fermer(Instant::now() + FERMETURE_MAX);

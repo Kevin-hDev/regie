@@ -2907,6 +2907,7 @@ dependencies = [
  "regie-langues",
  "serde",
  "serde_json",
+ "sha2",
  "ts-rs",
 ]
 
@@ -2917,6 +2918,7 @@ dependencies = [
  "regie-formats",
  "serde_json",
  "tempfile",
+ "uuid",
 ]
 
 [[package]]

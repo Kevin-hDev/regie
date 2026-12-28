@@ -1,6 +1,7 @@
 #![allow(clippy::unwrap_used)]
 use regie_banc::{ecouter_sur, servir, Banc};
 use regie_commandes::{Lieux, Programmes, Regie};
+use regie_formats::VERSION_PORTE_IA;
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
@@ -258,16 +259,21 @@ fn la_porte_des_ia_s_ouvre_annonce_une_ecriture_et_disparait_avec_le_banc() {
     let mut flux = ecoute(banc.port);
     let adresse: Value = serde_json::from_slice(&std::fs::read(&porte).unwrap()).unwrap();
     let frapper = || TcpStream::connect(("127.0.0.1", u16::try_from(adresse["port"].as_u64().unwrap()).unwrap())).unwrap();
+    let saluer = || {
+        let mut flux = frapper();
+        flux.write_all(b"{\"hasard\":\"h\"}\n").unwrap();
+        BufReader::new(&flux).read_line(&mut String::new()).unwrap();
+        flux
+    };
     // Trois inconnus : raccroché aussitôt, jeton faux, et muet jusqu'à ce que Régie raccroche. Aucun ne laisse de trace : ils les rempliraient.
     drop(frapper());
-    for debut in ["{\"version\":2,\"jeton\":\"faux\",\"demande\":{}}\n", "{\"version\""] {
-        let mut inconnu = frapper();
+    for (mut inconnu, debut) in [(saluer(), format!("{}\n", json!({"version": VERSION_PORTE_IA, "jeton": "faux", "demande": {}}))), (frapper(), "{\"has".into())] {
         inconnu.write_all(debut.as_bytes()).unwrap();
         assert_eq!(inconnu.read_to_end(&mut Vec::new()).unwrap(), 0);
     }
-    let mut ia = frapper();
+    let mut ia = saluer();
     let demande = json!({"type": "noter_idee", "note": {"genre": "idee", "phrase": "Le lac en hiver"}});
-    writeln!(ia, "{}", json!({"version": 2, "jeton": adresse["jeton"], "demande": demande})).unwrap();
+    writeln!(ia, "{}", json!({"version": VERSION_PORTE_IA, "jeton": adresse["jeton"], "demande": demande})).unwrap();
     let mut recue = String::new();
     BufReader::new(ia).read_line(&mut recue).unwrap();
     assert!(recue.starts_with("{\"donnees\""), "{recue}");
