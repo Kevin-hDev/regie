@@ -8,11 +8,12 @@ export const AIDE = dit('Régie copie ses notes une fois par jour. Tes vidéos e
 export const AUCUNE = dit("Aucune sauvegarde pour l'instant.");
 export const derniere = (le: string): string => dit`Dernière sauvegarde : ${jourHeure(le)}`;
 export const RATEE = dit("La sauvegarde du jour n'a pas pu se faire");
+export const retourIa = (le: string): string => dit`Le ${jourHeure(le)}, une IA a remis Régie à l'état d'une sauvegarde`;
 export const ratee = (cause: string): string => dit`La sauvegarde du jour n'a pas pu se faire. ${cause}`;
 export const SAUVEGARDER = dit('Sauvegarder maintenant');
 export const FAITE = dit('Sauvegarde faite.');
 export const GARDEES = dit('Sauvegardes gardées');
-export const GARDEES_AIDE = dit('Régie en garde autant de chaque sorte : du jour, à ta demande, à celle de ton IA, avant un retour.');
+export const GARDEES_AIDE = dit('Régie en garde autant de chaque sorte : du jour, à ta demande, à celle de ton IA, avant un retour. Elle en garde un peu plus avant un retour de ton IA.');
 export const NOMBRES: [number, string][] = [3, 7, 14, 30, 60].map((nombre) => [nombre, String(nombre)]);
 export const toutes = (nombre: number): string => dit`Toutes les sauvegardes (${nombre})`;
 export const MOTIFS: Record<MotifSauvegarde, string> = { jour: dit('Du jour'), main: dit('À ta demande'), retour: dit('Avant un retour'), ia: dit('À la demande de ton IA'), retour_ia: dit('Avant un retour de ton IA') };

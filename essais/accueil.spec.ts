@@ -39,6 +39,7 @@ const SEULES = [
 	{ nom: 'deux dossiers absents', texte: '2 dossiers de vidéos sont absents de cet ordinateur', videos: [video(1)], options: { complet: atelier({ sources: [ABSENTE, { ...ABSENTE, id: 'u' }] }) } },
 	{ nom: 'une copie en conflit', texte: '1 copie en conflit', videos: [video(1)], options: { fiches: { conflits: ['c'] } } },
 	{ nom: 'la sauvegarde du jour ratée', texte: "La sauvegarde du jour n'a pas pu se faire", videos: [video(1)], options: { fiches: { sauvegarde_ratee: 'Le disque est plein.' } } },
+	{ nom: 'le retour d’une IA', texte: "Le 20 déc. à 14 h 02, une IA a remis Régie à l'état d'une sauvegarde", videos: [video(1)], options: { fiches: { retour_ia: '2026-12-20T13:02:00.000Z' } } },
 	{ nom: 'rien', texte: null, videos: [video(1), ...FINIES] },
 ];
 for (const { nom, texte, videos, options } of SEULES) {

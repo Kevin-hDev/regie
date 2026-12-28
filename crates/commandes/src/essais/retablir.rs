@@ -131,6 +131,21 @@ fn revenir_a_un_moment_dans_les_deux_sens() {
     assert_eq!(code(banc.agir(json!({ "type": "revenir_a", "video": ids[0], "action": ailleurs }))), CodeErreur::Introuvable);
 }
 
+/// Deux actions qui passent chacune, et pas ensemble : rien ne se défait à moitié. Creux, les fichiers ne prennent pas de place sur le disque.
+#[test]
+fn revenir_a_un_moment_trop_lourd_ne_commence_pas() {
+    let banc = Banc::pret();
+    let id = banc.poser_fiches(1).remove(0);
+    for titre in ["A", "B"] {
+        banc.ok(json!({ "type": "renommer", "video": id, "titre": titre }));
+    }
+    for entree in fs::read_dir(banc.chemin(&format!("Regie/Données de Régie/historique/{id}"))).unwrap().flatten().filter(|e| e.path().is_file()) {
+        fs::File::options().write(true).open(entree.path()).unwrap().set_len(300 << 20).unwrap();
+    }
+    assert_eq!(code(banc.agir(json!({ "type": "revenir_a", "video": id, "action": null }))), CodeErreur::DemandeInvalide);
+    assert_eq!(banc.fiche(&id).titre, "B");
+}
+
 /// Critère 5 : arrêté par un changement venu d'ailleurs, l'état reste celui d'un des moments.
 #[test]
 fn revenir_a_un_moment_s_arrete_au_premier_refus() {

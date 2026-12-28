@@ -53,6 +53,8 @@ pub struct Demarrage {
     pub exemple_garde: Option<String>,
     /// Pourquoi la dernière sauvegarde du jour n'a pas pu se faire. null dès qu'une autre réussit.
     pub sauvegarde_ratee: Option<String>,
+    /// Quand une IA est revenue à une sauvegarde. null dès que l'utilisateur a ouvert leur liste.
+    pub retour_ia: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]

@@ -14,8 +14,9 @@ use crate::exemple::y_est;
 use crate::horloge::{jour, maintenant};
 use crate::Regie;
 use copier::{fichiers, Copie};
+use revenir::noter_reglages;
 use ranger::{effacer_les_restes, lire_nom, liste, nom_libre, relatif, trier, DOSSIER};
-use regie_formats::{Auteur, CodeErreur, Erreur, Evenement, Id, MotifSauvegarde, SauvegardeVue, SauvegardesVues};
+use regie_formats::{Auteur, CodeErreur, Erreur, Evenement, Id, MotifSauvegarde, ReglagesOrdinateur, SauvegardeVue, SauvegardesVues};
 use regie_langues::dit;
 use std::path::{Path, PathBuf};
 use std::sync::{MutexGuard, PoisonError};
@@ -99,7 +100,19 @@ pub(crate) fn voir(regie: &Regie) -> Result<SauvegardesVues, Erreur> {
         let octets = fichiers(&dossier.join(&nom))?.values().map(|trace| trace.octets).sum();
         sauvegardes.push(SauvegardeVue { nom, faite_le, motif, octets });
     }
+    if auteur() != Auteur::Ia {
+        retour_ia_vu(&mut *regie.etat()?, donnees, &atelier.id);
+    }
     Ok(SauvegardesVues { sauvegardes, a_lieu: dossier.display().to_string() })
+}
+
+/// L'utilisateur a la liste sous les yeux, et l'état d'avant le retour en est : l'Accueil n'a plus à le lui dire.
+fn retour_ia_vu(etat: &mut Etat, donnees: &Path, atelier: &Id) {
+    if etat.reglages.retour_ia.as_ref().is_some_and(|retour| retour.atelier == *atelier) {
+        let reglages = ReglagesOrdinateur { retour_ia: None, ..etat.reglages.clone() };
+        ranger_plus_tard(noter_reglages(etat, donnees, reglages));
+        etat.annonces.push(Evenement::Sauvegardes);
+    }
 }
 
 pub(crate) fn sauvegarder(regie: &Regie) -> Result<SauvegardesVues, Erreur> {

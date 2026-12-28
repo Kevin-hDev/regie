@@ -23,8 +23,7 @@ pub(super) fn perd<T: Serialize>(avant: &T, apres: &T) -> Result<bool, Erreur> {
 fn manque(avant: &Value, apres: &Value) -> bool {
     match (avant, apres) {
         (Value::Null, _) => false,
-        // D'une étape à l'autre, les champs ne sont pas les mêmes.
-        (Value::Object(a), Value::Object(b)) => a.get("type") == b.get("type") && a.iter().any(|(cle, valeur)| !PAR_REGIE.contains(&cle.as_str()) && manque(valeur, b.get(cle).unwrap_or(&Value::Null))),
+        (Value::Object(a), Value::Object(b)) => a.iter().any(|(cle, valeur)| !PAR_REGIE.contains(&cle.as_str()) && manque(valeur, b.get(cle).unwrap_or(&Value::Null))),
         (Value::Array(a), Value::Array(b)) => a.iter().any(|valeur| match valeur.get("id") {
             Some(id) => manque(valeur, b.iter().find(|v| v.get("id") == Some(id)).unwrap_or(&Value::Null)),
             None => !b.contains(valeur),
@@ -48,9 +47,9 @@ mod essais {
             change(&mut apres);
             perd(&avant, &apres).unwrap()
         };
-        let changer: [&dyn Fn(&mut Value); 6] = [&|_| {}, &|v| (v["modifiee_le"], v["revision"]) = (json!("2026-01-06"), json!(2)), &|v| v["note"] = json!("Écrite"), &|v| v["etape"] = json!({ "type": "publiee" }), &|v| v["retours"] = json!([{ "id": "s" }, { "id": "r", "texte": "Trop lent", "reponse": "Fait" }]), &|v| v["neuf"] = json!(1)];
-        let retirer: [&dyn Fn(&mut Value); 9] = [&|v| v["titre"] = json!(""), &|v| v["titre"] = json!("."), &|v| v["vues"] = json!(4), &|v| v["retours"][0]["reponse"] = json!("Non"), &|v| v["vues"] = Value::Null, &|v| drop(v.as_object_mut().unwrap().remove("mots")), &|v| v["mots"] = json!(["deux"]), &|v| v["retours"] = json!([{ "id": "s", "texte": "Trop lent", "reponse": "Fait" }]), &|v| v["retours"][0]["reponse"] = json!("")];
-        assert_eq!((changer.map(avec), retirer.map(avec)), ([false; 6], [true; 9]));
+        let changer: [&dyn Fn(&mut Value); 5] = [&|_| {}, &|v| (v["modifiee_le"], v["revision"]) = (json!("2026-01-06"), json!(2)), &|v| v["note"] = json!("Écrite"), &|v| v["retours"] = json!([{ "id": "s" }, { "id": "r", "texte": "Trop lent", "reponse": "Fait" }]), &|v| v["neuf"] = json!(1)];
+        let retirer: [&dyn Fn(&mut Value); 10] = [&|v| v["etape"] = json!({ "type": "publiee" }), &|v| v["titre"] = json!(""), &|v| v["titre"] = json!("."), &|v| v["vues"] = json!(4), &|v| v["retours"][0]["reponse"] = json!("Non"), &|v| v["vues"] = Value::Null, &|v| drop(v.as_object_mut().unwrap().remove("mots")), &|v| v["mots"] = json!(["deux"]), &|v| v["retours"] = json!([{ "id": "s", "texte": "Trop lent", "reponse": "Fait" }]), &|v| v["retours"][0]["reponse"] = json!("")];
+        assert_eq!((changer.map(avec), retirer.map(avec)), ([false; 5], [true; 10]));
         assert!(perd(&Some(1), &None).unwrap() && !perd(&None, &Some(1)).unwrap());
     }
 }

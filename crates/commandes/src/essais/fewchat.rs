@@ -497,6 +497,24 @@ fn la_cle_et_l_adresse_se_lisent_dans_le_meme_travail() {
     assert_eq!(*guette.2.lock().unwrap(), [true]);
 }
 
+/// Une autre fenêtre se connecte à une autre installation au même moment : rien ne part à l'ancienne avec la nouvelle clé.
+#[test]
+fn l_adresse_changee_pendant_que_la_lecture_commence_est_celle_qui_sert() {
+    let scene = Scene::neuve();
+    scene.connecter("mon-fewchat.exemple.test").unwrap();
+    let copie = scene.banc.chemin("ordi/fewchat.json");
+    scene.banc.regie.ecouter(Box::new(move |evenement| {
+        if matches!(evenement, regie_formats::Evenement::Travail { .. }) {
+            let texte = fs::read_to_string(&copie).unwrap();
+            fs::write(&copie, texte.replace("mon-fewchat.exemple", "un-autre.exemple")).unwrap();
+        }
+    }));
+    let deja = scene.lu("appels").len();
+    scene.relire().unwrap();
+    let appels = scene.lu("appels").split_off(deja);
+    assert!(appels.contains("un-autre.exemple") && !appels.contains("mon-fewchat.exemple"), "{appels}");
+}
+
 #[test]
 fn des_listes_qui_nomment_sans_cesse_d_autres_automations_ne_font_pas_demander_sans_fin() {
     let scene = Scene::neuve();

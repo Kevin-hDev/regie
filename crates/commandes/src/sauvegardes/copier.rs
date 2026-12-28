@@ -169,7 +169,7 @@ mod essais {
         let (depuis, sauvegardes) = (dossier.path().join("notes"), dossier.path().join("sauvegardes"));
         fs::create_dir_all(depuis.join("fiches")).unwrap();
         fs::create_dir(&sauvegardes).unwrap();
-        for nom in [PRINCIPAL, "fiches/a.json", "fiches/b.json", "fiches/c.json", verrou::NOM, ".x.regie-tmp"] {
+        for nom in [PRINCIPAL, "fiches/a.json", "fiches/b.json", "fiches/c.json", verrou::NOM, "fiches/.x.regie-tmp"] {
             fs::write(depuis.join(nom), "1").unwrap();
         }
         let mut copie = Copie::commencer(&depuis, &sauvegardes).unwrap();
@@ -184,6 +184,6 @@ mod essais {
         let faite = sauvegardes.join("faite");
         let lus: Vec<_> = fichiers(&faite).unwrap().into_keys().map(|c| (fs::read_to_string(faite.join(&c)).unwrap(), c)).collect();
         assert_eq!(lus, [("1", PRINCIPAL), ("2", "fiches/a.json"), ("1", "fiches/c.json"), ("4", "fiches/d.json")].map(|(t, c)| (t.to_owned(), c.to_owned())));
-        assert!(!faite.join(verrou::NOM).exists() && !faite.join(".x.regie-tmp").exists());
+        assert!(!faite.join(verrou::NOM).exists() && !faite.join("fiches/.x.regie-tmp").exists());
     }
 }

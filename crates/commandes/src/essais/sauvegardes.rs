@@ -66,7 +66,7 @@ fn un_echec_du_jour_se_montre_jusqu_a_la_prochaine_reussite() {
 fn une_par_jour_entiere_et_la_plus_recente_d_abord() {
     let mut banc = Banc::pret();
     let id = banc.poser_fiches(2).remove(0);
-    fs::write(banc.chemin(NOTES).join(".un.regie-tmp"), "à moitié").unwrap();
+    fs::write(banc.chemin(NOTES).join("fiches/.un.regie-tmp"), "à moitié").unwrap();
     let recu = banc.ecouter();
     assert_eq!(banc.regie.sauvegarder_du_jour(), Ok(true));
     assert_eq!(recu.try_iter().collect::<Vec<_>>(), [Evenement::Sauvegardes]);
@@ -75,7 +75,7 @@ fn une_par_jour_entiere_et_la_plus_recente_d_abord() {
 
     let dossier = banc.dossier_des_sauvegardes();
     let mut voulu = banc.notes();
-    voulu.remove(Path::new(".un.regie-tmp"));
+    voulu.remove(Path::new("fiches/.un.regie-tmp"));
     let faite = banc.sauvegardes().remove(0);
     assert_eq!((banc.contenu(&dossier.join(&faite.nom)), faite.motif), (voulu, MotifSauvegarde::Jour));
     assert!(!dossier.join(&faite.nom).join(".verrou").exists());
@@ -191,8 +191,29 @@ fn l_etat_d_avant_le_retour_d_une_ia_survit_a_ses_sauvegardes() {
     let _ia = crate::auteur::au_nom_de_l_ia(None);
     banc.ok(json!({ "type": "revenir_a_sauvegarde", "nom": depart }));
     let defait = banc.sauvegardes().into_iter().find(|s| !avant.contains(s)).unwrap();
+    assert_eq!(defait.motif, MotifSauvegarde::RetourIa);
     (0..3).for_each(|_| drop(banc.ok(json!({ "type": "sauvegarder" }))));
     assert!(banc.sauvegardes().contains(&defait), "{:?}", banc.sauvegardes());
+}
+
+/// La première copie d'un jour porte ce que l'utilisateur avait fait : les retours suivants de l'IA ne la chassent pas, même si l'utilisateur n'en garde qu'une.
+#[test]
+fn une_ia_qui_revient_sans_cesse_ne_chasse_pas_l_etat_d_avant_son_premier_retour() {
+    let banc = Banc::pret();
+    garder(&banc, 1);
+    let depart = banc.sauvegarder();
+    let passee = |jour: u32, seconde: u32| format!("2026-01-{jour:02}T10-00-{seconde:02}-retour-ia");
+    for (jour, seconde) in (1..=9).flat_map(|jour| (0..12).map(move |seconde| (jour, seconde))) {
+        fs::create_dir(banc.dossier_des_sauvegardes().join(passee(jour, seconde))).unwrap();
+    }
+    let ia = crate::auteur::au_nom_de_l_ia(None);
+    banc.ok(json!({ "type": "revenir_a_sauvegarde", "nom": depart }));
+    drop(ia);
+    let mut restent: Vec<_> = banc.sauvegardes().into_iter().filter(|s| s.motif == MotifSauvegarde::RetourIa).map(|s| s.nom).collect();
+    // Les sept dernières, celle d'aujourd'hui comprise, et la première de chacun des sept derniers jours.
+    restent.remove(0);
+    let voulues: Vec<_> = (6..12).rev().map(|seconde| passee(9, seconde)).chain((4..=9).rev().map(|jour| passee(jour, 0))).collect();
+    assert_eq!(restent, voulues);
 }
 
 #[test]

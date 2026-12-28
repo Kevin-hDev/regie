@@ -64,6 +64,9 @@ fn ses_actions_ne_chassent_pas_celles_de_l_utilisateur() {
     let (porte, id, retour) = pret();
     let siennes = || porte.historique().into_iter().filter(|a| a.par == Auteur::Utilisateur).map(|a| a.id).collect::<Vec<_>>();
     let avant = siennes();
+    let gardees = |dossier: &str| fs::read_dir(porte.chemin(dossier)).unwrap().flatten().filter(|e| e.path().is_file()).count();
+    let de_la_video = format!("Regie/Données de Régie/historique/{id}");
+    let deja = gardees(&de_la_video);
     let au_nom_de_l_ia = |action: Value| {
         let _ia = au_nom_de_l_ia(None);
         porte.ok(action);
@@ -73,11 +76,10 @@ fn ses_actions_ne_chassent_pas_celles_de_l_utilisateur() {
         au_nom_de_l_ia(json!({ "type": "modifier_retour", "video": id, "retour": retour, "texte": null, "etat": null, "reponse": format!("ia {i}") }));
     }
     assert_eq!(siennes(), avant);
-    let gardees = |dossier: &str| fs::read_dir(porte.chemin(dossier)).unwrap().flatten().filter(|e| e.path().is_file()).count();
     let idees = gardees("Regie/Données de Régie/historique");
     assert!((ACTIONS_ANNULABLES..ACTIONS_ANNULABLES + avant.len()).contains(&idees), "{idees}");
     // Une réponse récrite a les places de ce qui se perd.
-    assert!(gardees(&format!("Regie/Données de Régie/historique/{id}")) > ACTIONS_ANNULABLES);
+    assert_eq!(gardees(&de_la_video), deja + ACTIONS_ANNULABLES + 1);
 }
 
 #[test]

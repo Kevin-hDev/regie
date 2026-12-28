@@ -3,7 +3,6 @@ use regie_langues::dit;
 use super::mesurer::mesurer;
 use super::{patience, poids_video, Medias};
 use crate::cache::cle;
-use crate::ecriture::retirer_temporaire;
 use crate::erreurs::{disque, fichier_introuvable, refus};
 use crate::horloge::nouvel_id;
 use crate::pose::place;
@@ -73,6 +72,7 @@ impl Medias {
         // En H.264 à cette qualité, un dixième de bit par point est déjà large.
         place::verifier(&[(&self.cache.dossier, poids_video(points / 10.0, &mesures))])?;
         let octets_max = place::octets_max(poids_video(points, &mesures));
+        let mut refusee = None;
         let copie: Result<PathBuf, Echec> = self.cache.fabriquer(cle, "mp4", |sortie| {
             let mut commande = self.programmes.ffmpeg().map_err(|_| Echec::Absent)?;
             commande.args(["-nostats", "-stats_period", "1", "-progress", "pipe:1", "-i"]).arg(chemin);
@@ -86,11 +86,15 @@ impl Medias {
                 if let Some(secondes) = avance.lire(morceau) {
                     suivi.avancer(secondes / mesures.duree_s);
                 }
+            })?;
+            // Avant qu'elle prenne son nom : coupée là, une copie incomplète passerait pour bonne à la lecture suivante.
+            let coupee = sortie.metadata()?.len() >= octets_max;
+            if coupee { Err(place::trop_gros()) } else { verifier(chemin, trace) }.map_err(|erreur| {
+                refusee = Some(erreur);
+                Echec::Refuse
             })
         });
-        let copie = copie.map_err(|e| e.dire(illisible()))?;
-        let coupee = copie.metadata().map_err(disque)?.len() >= octets_max;
-        if coupee { Err(place::trop_gros()) } else { verifier(chemin, trace) }.inspect_err(|_| retirer_temporaire(&copie))?;
+        let copie = copie.map_err(|e| refusee.unwrap_or_else(|| e.dire(illisible())))?;
         Ok(self.adresse(copie))
     }
 }
