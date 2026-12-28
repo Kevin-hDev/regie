@@ -73,10 +73,11 @@ fn ses_actions_ne_chassent_pas_celles_de_l_utilisateur() {
         au_nom_de_l_ia(json!({ "type": "modifier_retour", "video": id, "retour": retour, "texte": null, "etat": null, "reponse": format!("ia {i}") }));
     }
     assert_eq!(siennes(), avant);
-    for dossier in ["Regie/Données de Régie/historique".into(), format!("Regie/Données de Régie/historique/{id}")] {
-        let actions = fs::read_dir(porte.chemin(&dossier)).unwrap().flatten().filter(|e| e.path().is_file()).count();
-        assert!((ACTIONS_ANNULABLES..ACTIONS_ANNULABLES + avant.len()).contains(&actions), "{dossier} : {actions}");
-    }
+    let gardees = |dossier: &str| fs::read_dir(porte.chemin(dossier)).unwrap().flatten().filter(|e| e.path().is_file()).count();
+    let idees = gardees("Regie/Données de Régie/historique");
+    assert!((ACTIONS_ANNULABLES..ACTIONS_ANNULABLES + avant.len()).contains(&idees), "{idees}");
+    // Une réponse récrite a les places de ce qui se perd.
+    assert!(gardees(&format!("Regie/Données de Régie/historique/{id}")) > ACTIONS_ANNULABLES);
 }
 
 #[test]

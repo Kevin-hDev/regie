@@ -24,6 +24,9 @@ const ENTREE_SURE: [&str; 4] = [
     "-format_whitelist",
     "mov,matroska,avi,mpegts,mpeg,mpegvideo,asf,flv,mxf,ogg,wav,mp3,aac,flac,aiff,f32le,jpeg_pipe,png_pipe,apng,webp_pipe,webp_anim,gif,bmp_pipe,tiff_pipe",
 ];
+/// Le plus gros morceau de mémoire que FFmpeg prend d'un coup : une image de `POINTS_MAX` points à 8 octets, et ses marges.
+/// Sans lui, un son qui saute de plusieurs heures en prend des Go.
+const BLOC_MAX: u64 = POINTS_MAX * 9;
 const SORTIE_MAX: usize = 10 * 1024 * 1024;
 const PLAINTES_MAX: usize = 64 * 1024;
 const MORCEAU: usize = 64 * 1024;
@@ -56,7 +59,7 @@ fn commande(programme: Option<&Path>) -> Option<Command> {
 }
 
 fn preparer(mut commande: Command) -> Command {
-    commande.args(["-v", "error"]);
+    commande.args(["-v", "error", "-max_alloc", &BLOC_MAX.to_string()]);
     devant_une_entree(&mut commande);
     commande
 }

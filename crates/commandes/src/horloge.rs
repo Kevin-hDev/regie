@@ -91,7 +91,8 @@ mod essais {
     /// La date d'un fichier vient du disque : n'importe laquelle doit se lire.
     #[test]
     fn une_date_de_fichier_impossible_donne_le_repli() {
-        let loin = SystemTime::UNIX_EPOCH + Duration::from_secs(1 << 50);
+        // L'an 17 000 : Windows ne sait pas aller beaucoup plus loin.
+        let loin = SystemTime::UNIX_EPOCH + Duration::from_secs(1 << 39);
         for instant in [loin, SystemTime::UNIX_EPOCH - Duration::from_secs(10)] {
             assert_eq!(date_de(instant), "1970-01-01T00:00:00Z");
         }

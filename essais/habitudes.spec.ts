@@ -141,6 +141,7 @@ test('au clavier, du haut en bas de Général', async ({ page }) => {
 const COPIES = [
 	{ nom: 'b', faite_le: '2026-03-05T17:30:00Z', motif: 'main', octets: 2_400_000 },
 	{ nom: 'a', faite_le: '2026-03-04T08:00:00Z', motif: 'jour', octets: 1_200_000 },
+	{ nom: 'c', faite_le: '2026-03-02T10:00:00Z', motif: 'retour_ia', octets: 1_100_000 },
 ];
 
 test('sauvegardes et place : aucune, puis une de plus, la liste, les nombres, au clavier', async ({ page }) => {
@@ -164,14 +165,16 @@ test('sauvegardes et place : aucune, puis une de plus, la liste, les nombres, au
 	await choisir(page, zone, 'Sauvegardes gardées', '14');
 	await zone.getByRole('button', { name: /^Sauvegardes gardées/ }).focus();
 	await page.keyboard.press('Tab');
-	await expect(zone.getByRole('button', { name: 'Toutes les sauvegardes (2)' })).toBeFocused();
+	await expect(zone.getByRole('button', { name: 'Toutes les sauvegardes (3)' })).toBeFocused();
 	await page.keyboard.press('Enter');
-	await expect(zone.getByRole('listitem')).toContainText(['À ta demande', 'Du jour']);
+	await expect(zone.getByRole('listitem')).toContainText(['À ta demande', 'Du jour', 'Avant un retour de ton IA']);
 	await expect(zone.getByRole('listitem').first()).toContainText('2,4 Mo');
 	await page.keyboard.press('Tab');
 	await expect(zone.getByRole('button', { name: /^Revenir à celle-ci : 5 mars/ })).toBeFocused();
 	await page.keyboard.press('Tab');
 	await expect(zone.getByRole('button', { name: /^Revenir à celle-ci : 4 mars/ })).toBeFocused();
+	await page.keyboard.press('Tab');
+	await expect(zone.getByRole('button', { name: /^Revenir à celle-ci : 2 mars/ })).toBeFocused();
 	await page.keyboard.press('Tab');
 	const place = region(page, 'Place sur le disque').getByRole('button', { name: /^Place maximale/ });
 	await expect(place).toBeFocused();

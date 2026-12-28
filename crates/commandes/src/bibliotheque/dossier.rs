@@ -1,5 +1,5 @@
 //! Le texte du dossier de preuve : ce qu'on sait d'un élément, lisible sans Régie, même par quelqu'un qui ne la connaît pas.
-use crate::noms::retourne;
+use crate::noms::{coupe_la_ligne, retourne};
 use regie_langues::dit;
 use super::credit::{credit, texte_de_la_licence};
 use regie_formats::{Element, LicenceNotee, Preuve, Rayon, Reclamation, Reglee, Reseau, VersionCc, VideoLiee};
@@ -93,7 +93,7 @@ impl Dossier<'_> {
 
 /// Un titre peut venir d'un nom de dossier, ou d'un atelier écrit par quelqu'un d'autre : à la ligne, il ajouterait de fausses preuves.
 fn une_ligne(texte: &str) -> String {
-    texte.chars().filter(|c| !retourne(*c)).map(|c| if c.is_control() || matches!(c, '\u{2028}' | '\u{2029}') { ' ' } else { c }).collect()
+    texte.chars().filter(|c| !retourne(*c)).map(|c| if coupe_la_ligne(c) { ' ' } else { c }).collect()
 }
 
 /// Un texte libre garde ses retours à la ligne, en retrait pour ne pas passer pour une rubrique.

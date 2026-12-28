@@ -39,12 +39,12 @@ pub(super) fn nom_libre(faites: &[String], motif: MotifSauvegarde) -> String {
 }
 
 /// `gardees` de chaque motif : toutes ensemble, quelques « Sauvegarder maintenant » chasseraient les jours passés, ou l'état d'avant un retour.
-/// Une sauvegarde d'une IA ne trie que les siennes : la limite a pu baisser, et c'est à l'utilisateur d'y perdre les autres.
+/// Une sauvegarde d'une IA ne trie que celles de son motif : la limite a pu baisser, et c'est à l'utilisateur d'y perdre les autres.
 pub(super) fn trier(dossier: &Path, gardees: u8, neuve: &str) -> Result<(), Erreur> {
     // Datée d'après la neuve, elle vient d'une horloge déréglée : elle part d'abord, et jamais la neuve.
     let (passees, futures): (Vec<_>, Vec<_>) = liste(dossier)?.into_iter().partition(|nom| nom.as_str() <= neuve);
-    let d_une_ia = lire_nom(neuve).is_some_and(|(_, motif)| motif == MotifSauvegarde::Ia);
-    for motif in MotifSauvegarde::TOUS.into_iter().filter(|motif| !d_une_ia || *motif == MotifSauvegarde::Ia) {
+    let seul = lire_nom(neuve).map(|(_, motif)| motif).filter(|motif| matches!(motif, MotifSauvegarde::Ia | MotifSauvegarde::RetourIa));
+    for motif in MotifSauvegarde::TOUS.into_iter().filter(|motif| seul.is_none_or(|seul| seul == *motif)) {
         let du_motif = passees.iter().chain(&futures).filter(|nom| lire_nom(nom).is_some_and(|(_, m)| m == motif));
         for vieille in du_motif.skip(gardees.into()) {
             // Son nom d'abord : coupé pendant qu'elle s'efface, il en resterait une moitié qui passerait pour entière.

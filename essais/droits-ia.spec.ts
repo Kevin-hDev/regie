@@ -39,6 +39,7 @@ test('au départ tout est coché, et chaque case dit ce qu’elle couvre', async
 		expect(await page.locator('main').evaluate((main) => main.scrollWidth > main.clientWidth + 1), `${width}`).toBe(false);
 		const haut = await page.locator('main').evaluate((main) => main.scrollHeight);
 		await page.setViewportSize({ width, height: Math.min(haut + 80, 3000) });
+		expect(new Set(await section.locator('.droits > [role=group]').evaluateAll((groupes) => groupes.map((g) => g.getBoundingClientRect().top))).size, `${width} : les deux titres à la même hauteur`).toBe(1);
 		await capture(page, `droits-ia-${width}`);
 	}
 	await sansFauteGrave(page);
@@ -88,6 +89,19 @@ test('lecture en erreur : aucune case devinée, puis « Réessayer »', async ({
 	delete refus.preferences;
 	await section.getByRole('button', { name: 'Réessayer' }).click();
 	await expect(section.getByRole('checkbox')).toHaveCount(12);
+});
+
+test('une IA revient à une sauvegarde : l’avis reste, et mène aux sauvegardes', async ({ page }) => {
+	const joue = await banc(page, { idees: [] });
+	await page.goto('/#/reglages/ia');
+	await expect(page.getByRole('region', { name: 'Ce que tu permets à ton IA' })).toBeVisible();
+	await joue.annoncer({ type: 'retour_par_ia' });
+	const avis = page.locator('.avis');
+	await expect(avis).toContainText('Une IA est revenue à une sauvegarde.');
+	await capture(page, 'droits-ia-retour');
+	await avis.getByRole('button', { name: 'Voir les sauvegardes' }).click();
+	await expect(page.getByRole('heading', { name: 'Sauvegardes', exact: true })).toBeVisible();
+	await sansFauteGrave(page);
 });
 
 test('une IA prépare un envoi : l’avis reste, et montre le code', async ({ page }) => {
