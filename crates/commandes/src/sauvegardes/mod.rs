@@ -61,7 +61,11 @@ fn finir(etat: &mut Etat, donnees: &Path, atelier: &Ouvert, (mut copie, dossier)
     }
     copie.passer()?;
     // Celles d'une IA ont leurs places : aussi souvent qu'elle en demande, elle ne chasse que les siennes.
-    let motif = if auteur() == Auteur::Ia && motif != MotifSauvegarde::Jour { MotifSauvegarde::Ia } else { motif };
+    let motif = match motif {
+        MotifSauvegarde::Main if auteur() == Auteur::Ia => MotifSauvegarde::Ia,
+        MotifSauvegarde::Retour if auteur() == Auteur::Ia => MotifSauvegarde::RetourIa,
+        motif => motif,
+    };
     let nom = nom_libre(&liste(&dossier)?, motif);
     copie.finir(&dossier.join(&nom))?;
     etat.sauvegarde_ratee = None;

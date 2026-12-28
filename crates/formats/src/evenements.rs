@@ -33,5 +33,7 @@ pub enum Evenement {
     ParIa { quoi: String, video: Option<Id>, action: Id },
     /// Une IA vient de préparer un envoi : lui seul peut scanner le code.
     EnvoiParIa,
+    /// Une IA vient de revenir à une sauvegarde : l'historique est revenu avec, et n'en dit rien.
+    RetourParIa,
     Travail { travail: Travail },
 }

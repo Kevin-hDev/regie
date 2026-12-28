@@ -21,4 +21,6 @@ export const derniereDemande = (quand: string): string => fr(dit`Dernière deman
 export const SE_REVEILLE = dit("Fermée, Régie se réveille sans fenêtre quand ton IA l'appelle.");
 export const ENVOI_PREPARE = dit('Une IA a préparé un envoi vers ton téléphone.');
 export const VOIR_LE_CODE = dit('Voir le code');
+export const RETOUR_FAIT = dit('Une IA est revenue à une sauvegarde.');
+export const VOIR_LES_SAUVEGARDES = dit('Voir les sauvegardes');
 export const uneIa = (quoi: string): string => dit`Une IA : ${quoi}`;

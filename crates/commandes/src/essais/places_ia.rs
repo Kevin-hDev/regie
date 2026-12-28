@@ -64,6 +64,21 @@ fn ce_qu_une_ia_retire_s_annule_encore_apres_cent_autres_actions() {
 }
 
 #[test]
+fn ce_qu_une_ia_recrit_s_annule_encore_apres_cent_autres_actions() {
+    let banc = Banc::pret();
+    noter_idee(&banc, "la sienne");
+    let la_sienne = idees(&banc).remove(0).0;
+    {
+        let _ia = au_nom_de_l_ia(None);
+        banc.ok(json!({ "type": "ecrire_idee", "idee": la_sienne, "note": { "genre": "idee", "phrase": ".", "notes": "", "etiquettes": [], "lien": "" } }));
+        (0..=ACTIONS_ANNULABLES).for_each(|i| noter_idee(&banc, &format!("ia {i}")));
+    }
+    let recrite = actions(&banc, None).into_iter().rfind(|a| a.par == regie_formats::Auteur::Ia && a.annulable).expect("la récriture reste");
+    banc.ok(json!({ "type": "annuler", "action": recrite.id }));
+    assert!(idees(&banc).iter().any(|(id, phrase)| *id == la_sienne && phrase == "la sienne"));
+}
+
+#[test]
 fn ce_qu_une_ia_retire_d_une_video_s_annule_encore_apres_treize_autres_videos() {
     let banc = Banc::pret();
     let ids = banc.poser_fiches(14);

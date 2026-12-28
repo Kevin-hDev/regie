@@ -15,7 +15,7 @@ export const GARDEES = dit('Sauvegardes gardées');
 export const GARDEES_AIDE = dit('Régie en garde autant de chaque sorte : du jour, à ta demande, à celle de ton IA, avant un retour.');
 export const NOMBRES: [number, string][] = [3, 7, 14, 30, 60].map((nombre) => [nombre, String(nombre)]);
 export const toutes = (nombre: number): string => dit`Toutes les sauvegardes (${nombre})`;
-export const MOTIFS: Record<MotifSauvegarde, string> = { jour: dit('Du jour'), main: dit('À ta demande'), retour: dit('Avant un retour'), ia: dit('À la demande de ton IA') };
+export const MOTIFS: Record<MotifSauvegarde, string> = { jour: dit('Du jour'), main: dit('À ta demande'), retour: dit('Avant un retour'), ia: dit('À la demande de ton IA'), retour_ia: dit('Avant un retour de ton IA') };
 export const REVENIR = dit('Revenir à celle-ci');
 export const revenirA = (le: string): string => dit`Revenir à celle-ci : ${jourHeure(le)}`;
 export const revenue = (le: string): string => dit`Régie est revenue au ${jourHeure(le)}.`;

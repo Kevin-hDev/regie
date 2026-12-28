@@ -217,9 +217,11 @@ fn une_ia_sauvegarde_et_revient_si_l_utilisateur_le_permet() {
     let lot = porte.lire(revenir.clone());
     assert!(lot.to_string().contains("revenir à une sauvegarde"), "{lot}");
     assert_eq!(legendes(&porte, &ids), [Some("Enfin".into())]);
+    let annonces = || porte.annonces.lock().unwrap().iter().filter(|a| matches!(a, Evenement::RetourParIa)).count();
+    assert_eq!(annonces(), 0);
     refuser(json!([]));
     porte.lire(revenir);
-    assert_eq!(legendes(&porte, &ids), [None]);
+    assert_eq!((legendes(&porte, &ids), annonces()), (vec![None], 1));
 }
 
 /// L'envoi se ferme au bout de dix minutes : l'utilisateur doit le savoir ouvert, et seulement quand il l'est.

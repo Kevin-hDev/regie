@@ -35,11 +35,12 @@ pub(super) fn agir(regie: &Regie, porte: u64, quoi: &str, actions: Vec<Value>) -
     // Ce qui est fait est fait : une réponse trop longue pour la ligne ne doit pas passer pour un échec.
     let mut place = IA_LIGNE_OCTETS / 2;
     let mut noms = HashSet::new();
-    let mut envoi = false;
+    let (mut envoi, mut retour) = (false, false);
     let rendus: Vec<Value> = actions.into_iter().map(|action| {
-        let est_un_envoi = action["type"] == "ouvrir_envoi";
+        let (est_un_envoi, est_un_retour) = (action["type"] == "ouvrir_envoi", action["type"] == "revenir_a_sauvegarde");
         let fait = encore_ouverte(regie, porte).and_then(|()| nommee_une_fois(&action, &mut noms)).and_then(|()| une(regie, action));
         envoi |= est_un_envoi && fait.is_ok();
+        retour |= est_un_retour && fait.is_ok();
         rendre(fait, &mut place)
     }).collect();
     let faites = rendus.iter().filter(|r| r["fait"] == true).count();
@@ -52,6 +53,10 @@ pub(super) fn agir(regie: &Regie, porte: u64, quoi: &str, actions: Vec<Value>) -
     // Après la ligne du lot : l'envoi se ferme tout seul, son avis est celui qui doit rester.
     if envoi {
         regie.annonces.dire(Evenement::EnvoiParIa);
+    }
+    // En dernier : l'avis suivant remplace celui d'avant, et rien d'autre ne dit que le travail récent est défait.
+    if retour {
+        regie.annonces.dire(Evenement::RetourParIa);
     }
     // Toujours le numéro : un travail encore en cours s'arrête avec, même quand rien d'autre ne s'annule.
     Ok(json!({ "faites": faites, "refusees": rendus.len() - faites, "lot": lot.id, "actions": rendus, "suite": "a_faire dit ce qui reste, et quel guide ouvrir." }))
