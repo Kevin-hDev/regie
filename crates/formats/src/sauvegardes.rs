@@ -70,6 +70,13 @@ pub struct RetourEnCours {
     pub avant: String,
 }
 
+/// Une IA est revenue à une sauvegarde, et l'utilisateur n'a pas encore ouvert leur liste. Noté : Régie a pu tourner sans fenêtre.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RetourParIa {
+    pub atelier: Id,
+    pub le: String,
+}
+
 #[cfg(test)]
 mod essais {
     use super::*;

@@ -265,9 +265,11 @@ fn un_texte_enregistre_ailleurs_pendant_l_ecriture_n_est_pas_remplace() {
     // La suite d'une action : elle redevient ce qu'elle était.
     ecrire("deux", "d'ailleurs");
     let avant = historique();
+    let notes = banc.notes();
     ailleurs("encore d'ailleurs");
     ecrire("trois", "deux");
     assert_eq!(fs::read_to_string(&fichier).unwrap(), "encore d'ailleurs");
     fs::write(&fichier, "deux").unwrap();
     assert_eq!((historique(), avant.len()), (avant, 1));
+    assert!(banc.notes() == notes, "l'action garde la suite qui n'a pas été écrite");
 }

@@ -1,19 +1,20 @@
 //! Revenir à une sauvegarde. L'état d'avant est sauvegardé, puis le retour est noté ; après, coupé n'importe où, il se refait en entier.
 use super::copier::{fichiers, pareils, remplacer};
-use super::ranger::{liste, relatif};
+use super::ranger::{lire_nom, liste, relatif, trier};
 use super::{commencer, dans_l_exemple, finir, ouvert, tour};
 use crate::atelier::{lire_fiche_atelier, PRINCIPAL};
+use crate::auteur::auteur;
 use crate::chemins::{lire_morceau, morceau, Sorte};
 use crate::demarrage::demarrage;
 use crate::ecriture::{effacer, jusqu_au_disque};
-use crate::erreurs::{disque, refus, remettre, trop_recent};
+use crate::erreurs::{disque, ranger_plus_tard, refus, remettre, trop_recent};
 use crate::etat::Etat;
 use crate::fiches::{ids, Rangee};
 use crate::reconnaitre::compose;
 use crate::reglages::ecrire_reglages;
 use crate::Regie;
 use regie_formats::bornes::ATELIER_OCTETS;
-use regie_formats::{Automation, CodeErreur, Demarrage, Element, Erreur, Evenement, Fiche, Id, Idee, MotifSauvegarde, Question, ReglagesOrdinateur, RetourEnCours, VERSION_ATELIER};
+use regie_formats::{Auteur, Automation, CodeErreur, Demarrage, Element, Erreur, Evenement, Fiche, Id, Idee, MotifSauvegarde, Question, ReglagesOrdinateur, RetourEnCours, RetourParIa, VERSION_ATELIER};
 use regie_langues::dit;
 use std::collections::BTreeSet;
 use std::io::ErrorKind;
@@ -35,8 +36,14 @@ pub(crate) fn revenir(regie: &Regie, vers: &str) -> Result<Demarrage, Erreur> {
     let etat = &mut *regie.etat()?;
     sans_travail(regie)?;
     let avant = finir(etat, donnees, &atelier, commencee, MotifSauvegarde::Retour)?;
-    noter(etat, donnees, Some(RetourEnCours { atelier: atelier.id, vers: vers.into(), avant }))?;
-    if let Some(panne) = reprendre(etat, donnees)? {
+    let retour = Some(RetourEnCours { atelier: atelier.id, vers: vers.into(), avant: avant.clone() });
+    noter_reglages(etat, donnees, ReglagesOrdinateur { retour, ..etat.reglages.clone() })?;
+    let empeche = reprendre(etat, donnees)?;
+    // Une IA qui revient sans cesse remplirait le disque. Celles de l'utilisateur se trient à la sauvegarde suivante.
+    if auteur() == Auteur::Ia {
+        ranger_plus_tard(trier(&dossier, etat.reglages.preferences.sauvegardes_gardees, &avant));
+    }
+    if let Some(panne) = empeche {
         return Err(panne);
     }
     demarrage(etat, &regie.lieux, &regie.version_appli)
@@ -54,7 +61,7 @@ pub(crate) fn reprendre(etat: &mut Etat, donnees: &Path) -> Result<Option<Erreur
     } else {
         BTreeSet::new()
     };
-    let mut faite = false;
+    let mut faite = None;
     let mut empeche = None;
     for nom in [&note.vers, &note.avant] {
         let voulus = match entiere(&dossier, nom, &note.atelier) {
@@ -73,20 +80,23 @@ pub(crate) fn reprendre(etat: &mut Etat, donnees: &Path) -> Result<Option<Erreur
         }
         // La mémoire d'abord : la note partie, plus rien ne dirait qu'elle est en retard.
         atelier.relire()?;
-        faite = true;
+        faite = Some(nom);
         break;
     }
-    if !faite {
+    if faite.is_none() {
         // Plus rien à remettre : garder la note empêcherait d'ouvrir Régie pour toujours.
         remettre(ErrorKind::NotFound);
     }
-    noter(etat, donnees, None)?;
+    let mut reglages = ReglagesOrdinateur { retour: None, ..etat.reglages.clone() };
+    if let Some((le, MotifSauvegarde::RetourIa)) = lire_nom(&note.avant).filter(|_| faite == Some(&note.vers)) {
+        reglages.retour_ia = Some(RetourParIa { atelier: note.atelier, le });
+    }
+    noter_reglages(etat, donnees, reglages)?;
     etat.annonces.extend([Evenement::Atelier, Evenement::Videos { videos: None }]);
     Ok(empeche)
 }
 
-fn noter(etat: &mut Etat, donnees: &Path, retour: Option<RetourEnCours>) -> Result<(), Erreur> {
-    let reglages = ReglagesOrdinateur { retour, ..etat.reglages.clone() };
+pub(super) fn noter_reglages(etat: &mut Etat, donnees: &Path, reglages: ReglagesOrdinateur) -> Result<(), Erreur> {
     ecrire_reglages(donnees, &reglages)?;
     etat.reglages = reglages;
     Ok(())

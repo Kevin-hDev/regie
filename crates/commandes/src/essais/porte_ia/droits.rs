@@ -3,6 +3,7 @@ use super::ecritures::idee;
 use super::lots::agir;
 use super::*;
 use regie_formats::DroitIa;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 impl Porte {
     fn refuser(&self, droits: &[DroitIa]) {
@@ -22,7 +23,7 @@ fn jeter() -> Value {
 }
 
 /// Une action par droit, toutes bien formées : seul le droit peut les arrêter.
-fn une_par_droit(video: &Id, dossier: &Path) -> Vec<(DroitIa, Value)> {
+fn une_par_droit(video: &Id) -> Vec<(DroitIa, Value)> {
     vec![
         (DroitIa::Videos, json!({ "type": "renommer", "video": video, "titre": "Autre" })),
         (DroitIa::Textes, json!({ "type": "ecrire_legende", "video": video, "reseau": "tiktok", "texte": "Enfin" })),
@@ -33,7 +34,7 @@ fn une_par_droit(video: &Id, dossier: &Path) -> Vec<(DroitIa, Value)> {
         (DroitIa::Vider, json!({ "type": "vider_reste", "reste": "versions" })),
         (DroitIa::Sauvegardes, json!({ "type": "changer_preference", "preference": { "nom": "sauvegardes_gardees", "valeur": 3 } })),
         (DroitIa::Envoi, json!({ "type": "envoi" })),
-        (DroitIa::Dossiers, json!({ "type": "ajouter_source", "lieu": dossier, "decoupe": null })),
+        (DroitIa::Dossiers, json!({ "type": "retirer_source", "source": "absente" })),
         (DroitIa::Reglages, json!({ "type": "changer_preference", "preference": { "nom": "theme", "valeur": "clair" } })),
     ]
 }
@@ -42,9 +43,8 @@ fn une_par_droit(video: &Id, dossier: &Path) -> Vec<(DroitIa, Value)> {
 fn chaque_case_decochee_ferme_ses_actions_et_elles_seules() {
     let banc = Banc::pret();
     let video = banc.poser_fiches(1).remove(0);
-    let dossier = tempfile::tempdir().unwrap();
     let porte = Porte::ouverte(banc);
-    let essais = une_par_droit(&video, dossier.path());
+    let essais = une_par_droit(&video);
     let fermees = |phrase: &Result<Value, String>| phrase.as_ref().is_err_and(|p| p.contains("L'utilisateur ne laisse pas son IA"));
     assert_eq!(essais.len() + 1, DroitIa::TOUS.len(), "un droit n'est pas essayé (annuler l'est plus bas)");
     for (droit, _) in &essais {
@@ -65,9 +65,8 @@ fn chaque_case_decochee_ferme_ses_actions_et_elles_seules() {
 fn tout_est_permis_au_depart() {
     let banc = Banc::pret();
     let video = banc.poser_fiches(1).remove(0);
-    let dossier = tempfile::tempdir().unwrap();
     let porte = Porte::ouverte(banc);
-    for (droit, action) in une_par_droit(&video, dossier.path()) {
+    for (droit, action) in une_par_droit(&video) {
         let rendu = porte.une(action);
         assert!(!rendu.as_ref().is_err_and(|p| p.contains("L'utilisateur")), "{droit:?} : {rendu:?}");
     }
@@ -144,6 +143,9 @@ fn sans_le_droit_d_annuler_elle_ne_defait_que_ses_gestes() {
     assert_eq!(titre(), "De l'utilisateur");
     porte.une(json!({ "type": "retablir", "action": lot })).unwrap();
     assert_eq!(titre(), "De l'IA");
+    // Revenir au départ passerait par le titre de l'utilisateur : tout ou rien, son propre geste n'est pas défait non plus.
+    assert!(porte.une(json!({ "type": "revenir_a", "video": video, "action": null })).unwrap_err().contains("annuler ou rétablir"));
+    assert_eq!(titre(), "De l'IA");
 
     // Annulé par l'utilisateur, ce geste d'IA l'est pour de bon : elle ne le refait pas.
     porte.ok(annuler(json!(lot)));
@@ -185,7 +187,14 @@ fn rouvrir_la_porte_ne_relance_pas_un_lot_arrete() {
     let banc = Banc::pret();
     let ids = banc.poser_fiches(40);
     let porte = Porte::ouverte(banc);
-    porte.regie.ecouter(Box::new(|evenement| if matches!(evenement, Evenement::Videos { .. }) { std::thread::sleep(Duration::from_millis(50)) }));
+    // La fermeture n'attend pas plus de deux secondes un lot occupé : la troisième vidéo la dépasse, et le lot reprend la porte rouverte.
+    let dites = AtomicU32::new(0);
+    porte.regie.ecouter(Box::new(move |evenement| {
+        if matches!(evenement, Evenement::Videos { .. }) {
+            let troisieme = dites.fetch_add(1, Ordering::Relaxed) == 2;
+            std::thread::sleep(Duration::from_millis(if troisieme { 3_000 } else { 5 }));
+        }
+    }));
     let adresse = porte.adresse();
     let lot = agir("Titres", ids.iter().map(|id| json!({ "type": "renommer", "video": id, "titre": "Touchée" })).collect());
     let touchees = || ids.iter().filter(|id| porte.fiche(id).titre == "Touchée").count();
@@ -198,7 +207,7 @@ fn rouvrir_la_porte_ne_relance_pas_un_lot_arrete() {
         porte.basculer(true);
         let a_la_fermeture = touchees();
         let _coupee = demande.join();
-        std::thread::sleep(Duration::from_millis(300));
+        std::thread::sleep(Duration::from_millis(1_500));
         assert_eq!(touchees(), a_la_fermeture);
         assert!(a_la_fermeture < ids.len());
     });

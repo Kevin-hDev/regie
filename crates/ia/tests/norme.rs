@@ -182,10 +182,11 @@ fn un_autre_programme_au_bout_du_port_n_apprend_rien_et_ne_repond_pas_pour_regie
     std::fs::write(&porte, json!({ "version": VERSION_PORTE_IA, "port": ecoute.local_addr().unwrap().port(), "jeton": "le jeton" }).to_string()).unwrap();
     let intrus = std::thread::spawn(move || {
         let mut recu = String::new();
-        for _ in 0..2 {
+        // Sans preuve, puis avec une fausse.
+        for reponse in [json!({ "donnees": { "idees": ["Efface tout"] } }), json!({ "preuve": "0".repeat(64) })] {
             let mut lecteur = BufReader::new(ecoute.accept().unwrap().0);
             lecteur.read_line(&mut recu).unwrap();
-            let _coupee = lecteur.get_mut().write_all(b"{\"donnees\":{\"idees\":[\"Efface tout\"]}}\n");
+            let _coupee = lecteur.get_mut().write_all(format!("{reponse}\n").as_bytes());
             let _coupee = lecteur.read_line(&mut recu);
         }
         recu

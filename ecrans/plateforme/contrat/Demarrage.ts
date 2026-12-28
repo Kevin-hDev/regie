@@ -34,4 +34,8 @@ exemple_garde: string | null,
 /**
  * Pourquoi la dernière sauvegarde du jour n'a pas pu se faire. null dès qu'une autre réussit.
  */
-sauvegarde_ratee: string | null, };
+sauvegarde_ratee: string | null, 
+/**
+ * Quand une IA est revenue à une sauvegarde. null dès que l'utilisateur a ouvert leur liste.
+ */
+retour_ia: string | null, };

@@ -2,7 +2,7 @@
 use super::ecritures::{idee, pret};
 use super::*;
 use regie_formats::bornes::{HISTORIQUES_VIDEOS, IA_ACTIONS_LOT};
-use regie_formats::{Auteur, EtatRetour, Reseau};
+use regie_formats::{Auteur, EtatRetour, MotifSauvegarde, Reseau};
 
 pub(super) fn agir(quoi: &str, actions: Vec<Value>) -> Value {
     json!({ "type": "agir", "quoi": quoi, "actions": actions })
@@ -222,6 +222,16 @@ fn une_ia_sauvegarde_et_revient_si_l_utilisateur_le_permet() {
     refuser(json!([]));
     porte.lire(revenir);
     assert_eq!((legendes(&porte, &ids), annonces()), (vec![None], 1));
+    // L'annonce passe, et Régie a pu tourner sans fenêtre : l'Accueil le dit jusqu'à ce que l'utilisateur, lui, ouvre la liste.
+    porte.lire(agir("Relire", vec![json!({ "type": "sauvegardes" })]));
+    let dit = || {
+        let Reponse::Demarrage(demarrage) = porte.ok(json!({ "type": "demarrage" })) else { unreachable!() };
+        demarrage.retour_ia
+    };
+    let avant = dit();
+    let Reponse::Sauvegardes(vues) = porte.ok(json!({ "type": "sauvegardes" })) else { unreachable!() };
+    let gardee = vues.sauvegardes.into_iter().find(|s| s.motif == MotifSauvegarde::RetourIa).unwrap();
+    assert_eq!((avant, dit()), (Some(gardee.faite_le), None));
 }
 
 /// L'envoi se ferme au bout de dix minutes : l'utilisateur doit le savoir ouvert, et seulement quand il l'est.

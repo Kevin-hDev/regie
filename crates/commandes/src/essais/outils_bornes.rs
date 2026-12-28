@@ -6,7 +6,7 @@ use super::*;
 use regie_formats::EtatTravail;
 use std::sync::atomic::AtomicBool;
 
-const TROP_GROS: &str = "Le fichier fabriqué devenait bien plus gros que prévu, Régie ne l'a pas gardé. Exporte d'abord ce fichier avec un autre programme, puis recommence.";
+const TROP_GROS: &str = "Le fichier fabriqué devenait bien plus gros que prévu, Régie ne l'a pas gardé. Exporte d'abord le fichier de départ avec un autre programme, puis recommence.";
 
 #[test]
 fn une_video_aux_images_geantes_ne_se_mesure_pas() {
@@ -64,4 +64,5 @@ fn une_copie_de_lecture_arrivee_a_sa_borne_n_est_pas_gardee() {
     let banc = avec_un_film(jusqu_a_la_borne(faux.path()));
     let travail = banc.preparer("lac", "lac/film.mp4").unwrap();
     assert_eq!(banc.fin(&travail.id), EtatTravail::Echec { message: TROP_GROS.into() });
+    assert!(super::travaux::copies(&banc).is_empty());
 }

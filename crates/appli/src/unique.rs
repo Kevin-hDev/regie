@@ -48,6 +48,10 @@ mod place {
             assert!(a_l_utilisateur(&std::env::temp_dir().join("regie-personne")));
             assert!(!a_l_utilisateur(Path::new("/private/etc/hosts")), "un fichier de l'administrateur");
             assert!(!a_l_utilisateur(Path::new("/etc")), "un lien posé par un autre compte");
+            let dossier = tempfile::tempdir().unwrap();
+            let lien = dossier.path().join("lien");
+            std::os::unix::fs::symlink("/private/etc/hosts", &lien).unwrap();
+            assert!(a_l_utilisateur(&lien), "un lien à soi, où qu'il mène");
         }
 
         #[test]

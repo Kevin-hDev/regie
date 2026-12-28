@@ -92,12 +92,15 @@ test('lecture en erreur : aucune case devinée, puis « Réessayer »', async ({
 });
 
 test('une IA revient à une sauvegarde : l’avis reste, et mène aux sauvegardes', async ({ page }) => {
+	await page.clock.install();
 	const joue = await banc(page, { idees: [] });
 	await page.goto('/#/reglages/ia');
 	await expect(page.getByRole('region', { name: 'Ce que tu permets à ton IA' })).toBeVisible();
 	await joue.annoncer({ type: 'retour_par_ia' });
 	const avis = page.locator('.avis');
-	await expect(avis).toContainText('Une IA est revenue à une sauvegarde.');
+	await expect(avis).toBeVisible();
+	await page.clock.runFor(11_000);
+	await expect(avis).toContainText("Une IA a remis Régie à l'état d'une sauvegarde.");
 	await capture(page, 'droits-ia-retour');
 	await avis.getByRole('button', { name: 'Voir les sauvegardes' }).click();
 	await expect(page.getByRole('heading', { name: 'Sauvegardes', exact: true })).toBeVisible();
@@ -106,11 +109,14 @@ test('une IA revient à une sauvegarde : l’avis reste, et mène aux sauvegarde
 
 test('une IA prépare un envoi : l’avis reste, et montre le code', async ({ page }) => {
 	const code = Array.from({ length: 25 }, (_, y) => Array.from({ length: 25 }, (__, x) => ((x * 7 + y * 3 + x * y) % 5 < 2 ? '1' : '0')).join(''));
+	await page.clock.install();
 	const joue = await banc(page, { idees: [], envoi: envoiVu({ code, fichiers: ['montage.mp4'] }) });
 	await page.goto('/#/reglages/ia');
 	await expect(page.getByRole('region', { name: 'Ce que tu permets à ton IA' })).toBeVisible();
 	await joue.annoncer({ type: 'envoi_par_ia' });
 	const avis = page.locator('.avis');
+	await expect(avis).toBeVisible();
+	await page.clock.runFor(11_000);
 	await expect(avis).toContainText('Une IA a préparé un envoi vers ton téléphone.');
 	await capture(page, 'droits-ia-envoi-avis');
 	await avis.getByRole('button', { name: 'Voir le code' }).click();

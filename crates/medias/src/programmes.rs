@@ -19,7 +19,11 @@ pub fn trouver(nom: &str) -> Option<PathBuf> {
 
 /// Un programme installé par l'utilisateur. Celui qu'un autre compte de l'ordinateur pourrait changer est passé.
 pub fn trouver_installe(nom: &str) -> Option<PathBuf> {
-    premier(nom, ailleurs().filter(|dossier| a_l_abri(&dossier.join(fichier(nom)))))
+    installe(nom, ailleurs())
+}
+
+fn installe(nom: &str, dossiers: impl Iterator<Item = PathBuf>) -> Option<PathBuf> {
+    premier(nom, dossiers.filter(|dossier| a_l_abri(&dossier.join(fichier(nom)))))
 }
 
 /// Le `PATH`, puis là où les installateurs les posent : une appli lancée par le Finder n'a presque pas de `PATH`.
@@ -84,7 +88,8 @@ mod essais {
 
     #[test]
     fn curl_est_celui_du_systeme() {
-        assert!(super::curl().is_some());
+        let voulu = std::env::var_os("SystemRoot").map_or_else(|| "/usr/bin/curl".into(), |racine| std::path::PathBuf::from(racine).join(r"System32\curl.exe"));
+        assert_eq!(super::curl(), Some(voulu));
     }
 
     #[cfg(unix)]
@@ -103,6 +108,7 @@ mod essais {
             droits(&programme, du_programme);
             assert_eq!(super::a_l_abri(&programme), sert, "{du_dossier:o} {du_programme:o}");
             assert_eq!(super::a_l_abri(&lien), sert, "par un lien : {du_dossier:o} {du_programme:o}");
+            assert_eq!(super::installe("outil", [dossier.clone()].into_iter()).is_some(), sert, "trouvé : {du_dossier:o} {du_programme:o}");
         }
     }
 }

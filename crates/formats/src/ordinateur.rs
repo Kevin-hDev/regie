@@ -1,4 +1,4 @@
-use crate::{Id, Preferences, RetourEnCours, Versions};
+use crate::{Id, Preferences, RetourEnCours, RetourParIa, Versions};
 use regie_langues::LangueAppli;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
@@ -24,6 +24,8 @@ pub struct ReglagesOrdinateur {
     pub preferences: Preferences,
     #[serde(deserialize_with = "lisible", skip_serializing_if = "Option::is_none")]
     pub retour: Option<RetourEnCours>,
+    #[serde(deserialize_with = "lisible", skip_serializing_if = "Option::is_none")]
+    pub retour_ia: Option<RetourParIa>,
     #[serde(deserialize_with = "lisible")]
     pub nouvelles: NouvellesDites,
 }
@@ -61,6 +63,6 @@ impl ReglagesOrdinateur {
 
 impl Default for ReglagesOrdinateur {
     fn default() -> Self {
-        Self { version: VERSION_REGLAGES, atelier: None, sources: BTreeMap::new(), exemple: None, porte_ia: false, langue: None, versions: Versions::default(), preferences: Preferences::default(), retour: None, nouvelles: NouvellesDites::default() }
+        Self { version: VERSION_REGLAGES, atelier: None, sources: BTreeMap::new(), exemple: None, porte_ia: false, langue: None, versions: Versions::default(), preferences: Preferences::default(), retour: None, retour_ia: None, nouvelles: NouvellesDites::default() }
     }
 }

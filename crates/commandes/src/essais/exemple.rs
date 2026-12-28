@@ -221,6 +221,24 @@ fn un_dossier_de_l_utilisateur_n_arrive_pas_dans_l_exemple() {
     assert!(d.atelier.is_some_and(|a| a.exemple && a.sources.len() == 1));
 }
 
+/// Ou ouvrir un autre dossier de Régie : ce qu'on ajoutait au premier n'arrive pas dans le second.
+#[test]
+fn un_dossier_n_arrive_pas_dans_l_atelier_ouvert_entre_temps() {
+    let banc = Banc::sans_source();
+    banc.poser("films/un/film.mp4", "film", 1);
+    let (lieu, second) = (banc.autoriser("films"), banc.autoriser("Second"));
+    let Banc { dossier: _dossier, regie } = banc;
+    let regie = Arc::new(regie);
+    let (autre, la) = (Arc::clone(&regie), second.clone());
+    PENDANT.set(Some(Box::new(move || {
+        autre.agir(action(json!({ "type": "choisir_atelier", "lieu": la, "modele": "vide" }))).unwrap();
+    })));
+    let rendu = regie.agir(action(json!({ "type": "ajouter_source", "lieu": lieu, "nom": "Films", "decoupe": "dossier" })));
+    assert_eq!(code(rendu), CodeErreur::ChangeAilleurs);
+    let Reponse::Demarrage(d) = regie.agir(action(json!({ "type": "demarrage" }))).unwrap() else { unreachable!() };
+    assert!(d.atelier.is_some_and(|a| a.lieu == second && a.sources.is_empty()));
+}
+
 #[cfg(unix)]
 #[test]
 fn quitter_arrete_ce_qui_tourne_sur_l_exemple() {

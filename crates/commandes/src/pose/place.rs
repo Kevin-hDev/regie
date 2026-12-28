@@ -16,7 +16,7 @@ pub(crate) fn octets_max(attendu: u64) -> u64 {
 
 /// FFmpeg arrivé à cette taille s'arrête sans le dire : ce qu'il a écrit est coupé, et ne se livre pas.
 pub(crate) fn trop_gros() -> Erreur {
-    refus(CodeErreur::FichierIllisible, dit!("Le fichier fabriqué devenait bien plus gros que prévu, Régie ne l'a pas gardé. Exporte d'abord ce fichier avec un autre programme, puis recommence."))
+    refus(CodeErreur::FichierIllisible, dit!("Le fichier fabriqué devenait bien plus gros que prévu, Régie ne l'a pas gardé. Exporte d'abord le fichier de départ avec un autre programme, puis recommence."))
 }
 
 /// `besoins` : les octets à écrire dans chaque dossier. Deux dossiers du même disque se partagent sa place.

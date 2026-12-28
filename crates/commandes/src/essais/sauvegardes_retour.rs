@@ -82,6 +82,30 @@ fn un_dossier_en_lecture_seule_ne_bloque_pas_regie() {
     assert_eq!(titres(&banc).len(), 3);
 }
 
+/// Fini à l'ouverture suivante, le retour d'une IA se dit à l'utilisateur comme s'il n'avait pas été coupé.
+#[test]
+fn le_retour_d_une_ia_coupe_en_route_se_dit_encore() {
+    let mut finis = 0;
+    for pas in 0..300 {
+        let (mut banc, faite, _) = change();
+        coupure::apres(Some(pas));
+        let ia = crate::auteur::au_nom_de_l_ia(None);
+        drop(revenir(&banc, &faite));
+        drop(ia);
+        coupure::apres(None);
+        if banc.regie.etat().unwrap().reglages.retour.is_none() {
+            continue;
+        }
+        banc.relancer();
+        assert!(banc.demarrage().retour_ia.is_some(), "tu au pas {pas}");
+        finis += 1;
+        if finis == 3 {
+            return;
+        }
+    }
+    panic!("trop peu de coupures en route : {finis}");
+}
+
 /// Coupé n'importe où : l'atelier est celui d'avant ou celui de la sauvegarde, jamais un mélange. Que Régie soit rouverte, ou que le disque réponde de nouveau.
 #[test]
 fn coupe_a_chaque_pas_il_se_finit() {

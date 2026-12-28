@@ -19,7 +19,7 @@ const MODELES = [
 	modele('vide', 'Vide', ['À finir', 'Prête']),
 ];
 
-export const demarrage = (atelier: object | null) => ({ version_appli: '0.1.0', atelier, atelier_perdu: null, propose: 'p', modeles: MODELES, illisibles: [], conflits: [], exemple_garde: null, sauvegarde_ratee: null }) satisfies Omit<Demarrage, 'atelier'> & { atelier: object | null };
+export const demarrage = (atelier: object | null) => ({ version_appli: '0.1.0', atelier, atelier_perdu: null, propose: 'p', modeles: MODELES, illisibles: [], conflits: [], exemple_garde: null, sauvegarde_ratee: null, retour_ia: null }) satisfies Omit<Demarrage, 'atelier'> & { atelier: object | null };
 
 /** De quoi écouter les paroles, prêt : les Réglages le lisent toujours. */
 export const OUTIL: OutilEcoute = { programme: true, telechargeable: true, modele: { nom: 'ggml-large-v3-turbo.bin', octets: 1_624_555_275, source: 'https://huggingface.co/ggerganov/whisper.cpp', licence: 'MIT', etat: { type: 'pret' } } };

@@ -15,9 +15,9 @@ export const DROITS: [string, [DroitIa, string, string][]][] = [
 	[dit('Ce qui retire ou défait'), [
 		['retirer', dit('Retirer quelque chose de Régie'), dit("Une vidéo, un retour, une idée, un son. Les fichiers restent où ils sont, et ça s'annule.")],
 		['jeter', dit('Mettre des fichiers à la corbeille'), dit("Ils restent dans la corbeille de l'ordinateur tant que tu ne la vides pas.")],
-		['vider', dit("Vider l'historique et les anciennes versions"), dit("Et ce que Régie garde pour aller plus vite. Ça ne s'annule pas.")],
+		['vider', dit("Vider l'historique et les anciennes versions"), dit("Et ce que Régie garde pour aller plus vite, dont le modèle qui écoute les paroles. Ça ne s'annule pas.")],
 		['annuler', dit('Annuler ce que tu as fait'), dit('Et arrêter un travail que tu as lancé. Ce qu\'elle a fait elle-même, elle peut toujours l\'annuler.')],
-		['sauvegardes', dit('Revenir à une sauvegarde'), dit("Et changer combien Régie en garde. Elle peut toujours en faire une de plus.")],
+		['sauvegardes', dit('Revenir à une sauvegarde'), dit("Et changer combien Régie en garde. Ton IA peut toujours en faire une de plus.")],
 	]],
 	[dit('Régie et ton ordinateur'), [
 		['envoi', dit('Préparer un envoi vers ton téléphone'), dit("Elle choisit les fichiers et reçoit l'adresse de la page, qui se ferme au bout de dix minutes. Toi, tu scannes le code.")],

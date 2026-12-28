@@ -25,7 +25,7 @@ pub(super) fn avec_un_film(programmes: Programmes) -> Banc {
 }
 
 /// Les fichiers du cache qui ne sont pas des affiches.
-fn copies(banc: &Banc) -> Vec<String> {
+pub(super) fn copies(banc: &Banc) -> Vec<String> {
     let Ok(entrees) = fs::read_dir(banc.chemin("ordi/cache")) else { return Vec::new() };
     entrees.map(|e| e.unwrap().file_name().into_string().unwrap()).filter(|n| !n.ends_with(".jpg")).collect()
 }

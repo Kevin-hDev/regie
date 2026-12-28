@@ -39,7 +39,9 @@ pub(crate) fn demarrage(etat: &mut Etat, lieux: &Lieux, version_appli: &str) -> 
         illisibles = [atelier.fiches.illisibles.as_slice(), &atelier.elements.illisibles, &atelier.idees.illisibles, &atelier.questions.illisibles, &atelier.automations.illisibles].concat();
         conflits = [conflits_du_principal(&atelier.racine)?, atelier.fiches.conflits.clone(), atelier.elements.conflits.clone(), atelier.idees.conflits.clone(), atelier.questions.conflits.clone(), atelier.automations.conflits.clone()].concat();
     }
+    let ouvert = etat.atelier.as_ref().map(|atelier| &atelier.fiche.id);
+    let retour_ia = etat.reglages.retour_ia.as_ref().filter(|retour| Some(&retour.atelier) == ouvert).map(|retour| retour.le.clone());
     let propose = etat.autorisations.ajouter(&[lieux.personnel.join(NOM)])?.remove(0);
     let modeles = Modele::TOUS.iter().flat_map(|&modele| etapes::listes(modele).into_iter().map(move |liste| ModeleVu { modele, liste })).collect();
-    Ok(Demarrage { version_appli: version_appli.into(), atelier_perdu: note.filter(|_| !present), atelier: atelier_vu, propose, modeles, illisibles, conflits, exemple_garde, sauvegarde_ratee: etat.sauvegarde_ratee.clone().filter(|_| etat.reglages.exemple.is_none()) })
+    Ok(Demarrage { version_appli: version_appli.into(), atelier_perdu: note.filter(|_| !present), atelier: atelier_vu, propose, modeles, illisibles, conflits, exemple_garde, sauvegarde_ratee: etat.sauvegarde_ratee.clone().filter(|_| etat.reglages.exemple.is_none()), retour_ia })
 }
