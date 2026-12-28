@@ -7,6 +7,8 @@ export const SAUVEGARDES = dit('Sauvegardes');
 export const AIDE = dit('Régie copie ses notes une fois par jour. Tes vidéos et tes musiques ne sont pas copiées.');
 export const AUCUNE = dit("Aucune sauvegarde pour l'instant.");
 export const derniere = (le: string): string => dit`Dernière sauvegarde : ${jourHeure(le)}`;
+export const RATEE = dit("La sauvegarde du jour n'a pas pu se faire");
+export const ratee = (cause: string): string => dit`La sauvegarde du jour n'a pas pu se faire. ${cause}`;
 export const SAUVEGARDER = dit('Sauvegarder maintenant');
 export const FAITE = dit('Sauvegarde faite.');
 export const GARDEES = dit('Sauvegardes gardées');

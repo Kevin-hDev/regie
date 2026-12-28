@@ -38,6 +38,7 @@ const SEULES = [
 	{ nom: 'un retour', texte: '1 retour ouvert', videos: [video(1, { retours_ouverts: 1 })] },
 	{ nom: 'deux dossiers absents', texte: '2 dossiers de vidéos sont absents de cet ordinateur', videos: [video(1)], options: { complet: atelier({ sources: [ABSENTE, { ...ABSENTE, id: 'u' }] }) } },
 	{ nom: 'une copie en conflit', texte: '1 copie en conflit', videos: [video(1)], options: { fiches: { conflits: ['c'] } } },
+	{ nom: 'la sauvegarde du jour ratée', texte: "La sauvegarde du jour n'a pas pu se faire", videos: [video(1)], options: { fiches: { sauvegarde_ratee: 'Le disque est plein.' } } },
 	{ nom: 'rien', texte: null, videos: [video(1), ...FINIES] },
 ];
 for (const { nom, texte, videos, options } of SEULES) {

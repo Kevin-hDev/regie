@@ -97,6 +97,13 @@ test('atelier relit le démarrage, les vidéos, l’historique, la recherche, la
 	client.clear();
 });
 
+test('une sauvegarde relit aussi le démarrage, qui dit si celle du jour a échoué', () => {
+	const client = rempli();
+	relire(client, { type: 'sauvegardes' });
+	assert.equal(perimees(client)[0], 'demarrage');
+	client.clear();
+});
+
 test('revenir dans Régie relit les vidéos déjà ouvertes, leurs textes et leurs paroles, sans relire toute la liste', () => {
 	const client = rempli();
 	relireOuvertes(client);

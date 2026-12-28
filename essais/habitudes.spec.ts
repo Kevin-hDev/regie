@@ -196,6 +196,17 @@ test('dans l’exemple, pas de sauvegarde ; une lecture ratée se relance', asyn
 	await expect(zone.getByRole('button', { name: 'Réessayer' })).toBeVisible();
 });
 
+test('sauvegarde du jour ratée : la page dit pourquoi, et le bouton reste là', async ({ page }) => {
+	const cause = 'Il ne reste plus assez de place sur le disque. Libère de la place, puis recommence.';
+	await ouvrir(page, 'dossiers', { reponses: { demarrage: { ...demarrage(atelier()), sauvegarde_ratee: cause } } });
+	const zone = region(page, 'Sauvegardes');
+	await expect(zone.getByRole('alert')).toContainText("La sauvegarde du jour n'a pas pu se faire.");
+	await expect(zone.getByRole('alert')).toContainText('Libère de la place, puis recommence.');
+	await expect(zone.getByRole('button', { name: 'Sauvegarder maintenant' })).toBeVisible();
+	await capture(page, 'sauvegarde-ratee');
+	await sansFauteGrave(page);
+});
+
 test('vidéos : la langue parlée et la longueur des lignes', async ({ page }) => {
 	const demandes = await ouvrir(page, 'videos');
 	const zone = region(page, 'Paroles et sous-titres');

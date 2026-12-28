@@ -47,6 +47,22 @@ fn garder(banc: &Banc, nombre: u8) {
 }
 
 #[test]
+fn un_echec_du_jour_se_montre_jusqu_a_la_prochaine_reussite() {
+    let banc = Banc::pret();
+    let occupe = banc.chemin("ordi/sauvegardes");
+    fs::write(&occupe, "pas un dossier").unwrap();
+    let recu = banc.ecouter();
+    let message = banc.regie.sauvegarder_du_jour().unwrap_err().message;
+    assert_eq!(banc.demarrage().sauvegarde_ratee, Some(message));
+    // Le même échec une heure plus tard ne fait rien relire.
+    assert!(banc.regie.sauvegarder_du_jour().is_err());
+    assert_eq!(recu.try_iter().filter(|e| *e == Evenement::Sauvegardes).count(), 1);
+    fs::remove_file(&occupe).unwrap();
+    banc.sauvegarder();
+    assert_eq!(banc.demarrage().sauvegarde_ratee, None);
+}
+
+#[test]
 fn une_par_jour_entiere_et_la_plus_recente_d_abord() {
     let mut banc = Banc::pret();
     let id = banc.poser_fiches(2).remove(0);

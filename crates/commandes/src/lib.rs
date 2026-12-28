@@ -167,7 +167,7 @@ impl Regie {
         mise_a_jour::ranger(&lieux.donnees);
         exemple::reprendre(&lieux.donnees, &mut reglages, &journal);
         let cache_octets = reglages.preferences.cache_octets();
-        let etat = Etat { ferme: false, autorisations: Default::default(), reglages, atelier: None, annonces: Vec::new() };
+        let etat = Etat { ferme: false, autorisations: Default::default(), reglages, atelier: None, sauvegarde_ratee: None, annonces: Vec::new() };
         let annonces = Arc::new(Annonces::default());
         let travaux = Arc::new(Travaux::new(Arc::clone(&annonces), Arc::clone(&journal)));
         let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces), cache_octets));
@@ -243,6 +243,7 @@ impl Regie {
     /// La sauvegarde du jour, si elle manque. À appeler de temps en temps, hors du fil des écrans. Vrai : elle vient d'être faite.
     pub fn sauvegarder_du_jour(&self) -> Result<bool, Erreur> {
         let faite = sauvegardes::du_jour(self);
+        sauvegardes::noter(self, faite.as_ref().err());
         etat::diffuser(&self.etat, &self.annonces);
         faite
     }

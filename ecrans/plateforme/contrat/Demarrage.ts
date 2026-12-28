@@ -30,4 +30,8 @@ conflits: Array<string>,
 /**
  * Où sont les fichiers que l'utilisateur avait mis dans l'exemple avant de le quitter. null s'il n'y en a jamais eu.
  */
-exemple_garde: string | null, };
+exemple_garde: string | null, 
+/**
+ * Pourquoi la dernière sauvegarde du jour n'a pas pu se faire. null dès qu'une autre réussit.
+ */
+sauvegarde_ratee: string | null, };

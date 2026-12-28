@@ -17,6 +17,8 @@ pub(crate) struct Etat {
     pub autorisations: Autorisations,
     pub reglages: ReglagesOrdinateur,
     pub atelier: Option<Atelier>,
+    /// Le message de la dernière sauvegarde du jour, si elle a échoué.
+    pub sauvegarde_ratee: Option<String>,
     /// Annoncés une fois le verrou de l'état rendu.
     pub annonces: Vec<Evenement>,
 }

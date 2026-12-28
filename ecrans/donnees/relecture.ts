@@ -87,7 +87,8 @@ export function relire(client: QueryClient, evenement: Evenement): void {
 			invalider('preferences');
 			return;
 		case 'sauvegardes':
-			invalider('sauvegardes');
+			// Le démarrage dit si celle du jour a échoué.
+			for (const cle of ['sauvegardes', 'demarrage']) invalider(cle);
 			return;
 		// La page se relit tout entière (langue/choisir.ts).
 		case 'langue':

@@ -75,11 +75,12 @@ function Copies() {
 	);
 }
 
-export function Sauvegardes({ exemple }: { exemple: boolean }) {
+export function Sauvegardes({ exemple, ratee }: { exemple: boolean; ratee: string | null }) {
 	return (
 		<section aria-label={T.SAUVEGARDES}>
 			<h2>{T.SAUVEGARDES}</h2>
 			<p>{fr(T.AIDE)}</p>
+			{ratee !== null && <p className="erreur" role="alert">{fr(T.ratee(ratee))}</p>}
 			{exemple ? <p>{fr(T.DANS_L_EXEMPLE)}</p> : <Copies />}
 		</section>
 	);

@@ -64,6 +64,7 @@ fn finir(etat: &mut Etat, donnees: &Path, atelier: &Ouvert, (mut copie, dossier)
     let motif = if auteur() == Auteur::Ia && motif != MotifSauvegarde::Jour { MotifSauvegarde::Ia } else { motif };
     let nom = nom_libre(&liste(&dossier)?, motif);
     copie.finir(&dossier.join(&nom))?;
+    etat.sauvegarde_ratee = None;
     etat.annonces.push(Evenement::Sauvegardes);
     Ok(nom)
 }
@@ -104,6 +105,17 @@ pub(crate) fn sauvegarder(regie: &Regie) -> Result<SauvegardesVues, Erreur> {
         faire(regie, &atelier, MotifSauvegarde::Main)?;
     }
     voir(regie)
+}
+
+/// L'utilisateur croit ses notes gardées chaque jour : un échec se montre jusqu'à la prochaine réussite.
+pub(crate) fn noter(regie: &Regie, echec: Option<&Erreur>) {
+    // Refusé une fois Régie fermée : plus aucun écran ne le lirait.
+    let Ok(mut etat) = regie.etat() else { return };
+    let message = echec.map(|erreur| erreur.message.clone());
+    if etat.sauvegarde_ratee != message {
+        etat.sauvegarde_ratee = message;
+        etat.annonces.push(Evenement::Sauvegardes);
+    }
 }
 
 /// Une par jour d'ici. Sans atelier ouvert, ou dans l'exemple : rien.
