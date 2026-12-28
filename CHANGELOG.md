@@ -2,9 +2,13 @@
 
 What changes in Régie from one version to the next, newest first. The layout follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-No version is public yet. The first public one will be 1.0.0.
+1.0.0 is the first public version. The ones before it were test versions, never published.
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-28
+
+First public version. It has everything listed under 0.9.0 and 0.9.1, plus this:
 
 ### Added
 

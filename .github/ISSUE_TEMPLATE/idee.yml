@@ -1,11 +1,13 @@
-name: Une idée
-description: Quelque chose que Régie pourrait faire.
+name: An idea / Une idée
+description: Something Régie could do. / Quelque chose que Régie pourrait faire.
 labels: [enhancement]
 body:
   - type: textarea
     id: besoin
     attributes:
-      label: Ce que tu voudrais faire
-      description: Raconte le moment où ça te manque, et comment tu t'en sors aujourd'hui.
+      label: What you'd like to do / Ce que tu voudrais faire
+      description: |
+        Tell us when you miss it, and how you manage today. Write in English or in French.
+        Raconte le moment où ça te manque, et comment tu t'en sors aujourd'hui. Écris en anglais ou en français.
     validations:
       required: true
