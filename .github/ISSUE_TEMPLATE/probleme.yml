@@ -1,37 +1,43 @@
-name: Quelque chose ne marche pas
-description: Une erreur, un écran bizarre, une vidéo refusée.
+name: Something isn't working / Quelque chose ne marche pas
+description: An error, an odd screen, a video Régie won't take. / Une erreur, un écran bizarre, une vidéo refusée.
 labels: [bug]
 body:
   - type: textarea
     id: fait
     attributes:
-      label: Ce que tu faisais
-      description: Les gestes dans l'ordre, jusqu'au problème.
+      label: What you were doing / Ce que tu faisais
+      description: |
+        Each step in order, up to the problem. Write in English or in French.
+        Les gestes dans l'ordre, jusqu'au problème. Écris en anglais ou en français.
     validations:
       required: true
   - type: textarea
     id: arrive
     attributes:
-      label: Ce qui s'est passé
-      description: Recopie la phrase affichée par Régie, ou ajoute une capture d'écran sans rien de privé dessus.
+      label: What happened / Ce qui s'est passé
+      description: |
+        Copy the sentence Régie showed, or add a screenshot with nothing private on it.
+        Recopie la phrase affichée par Régie, ou ajoute une capture d'écran sans rien de privé dessus.
     validations:
       required: true
   - type: dropdown
     id: systeme
     attributes:
-      label: Ton ordinateur
+      label: Your computer / Ton ordinateur
       options: [Mac, Windows]
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Version de Régie
-      description: Dans les Réglages, « À propos ».
+      label: Régie's version / Version de Régie
+      description: In Settings, “About”. / Dans les Réglages, « À propos ».
     validations:
       required: true
   - type: textarea
     id: journal
     attributes:
-      label: Le journal
-      description: Dans les Réglages, « Montrer le journal ». Glisse le fichier ici ; si GitHub le refuse, colle ses dernières lignes. Il ne contient ni nom de fichier, ni texte à toi.
+      label: The log / Le journal
+      description: |
+        In Settings, “Show log”. Drop the file here; if GitHub won't take it, paste its last lines. It holds no file names and none of your text.
+        Dans les Réglages, « Montrer le journal ». Glisse le fichier ici ; si GitHub le refuse, colle ses dernières lignes. Il ne contient ni nom de fichier, ni texte à toi.
