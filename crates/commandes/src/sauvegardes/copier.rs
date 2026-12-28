@@ -1,6 +1,6 @@
 //! Copier « Données de Régie » dans un dossier au nom caché, qui ne prend son vrai nom qu'une fois entier.
 use crate::atelier::{D_ELLE, PRINCIPAL};
-use crate::ecriture::{effacer, est_temporaire, nom_a_cote, nommer_dossier, pas, remettre_au_disque, retirer_temporaire};
+use crate::ecriture::{effacer, est_temporaire, nom_a_cote, nommer_dossier, pas, prive, remettre_au_disque, retirer_temporaire};
 use crate::erreurs::{disque, refus};
 use crate::identite;
 use crate::pose::place;
@@ -115,7 +115,7 @@ fn copier(de: &Path, vers: &Path) -> io::Result<Option<File>> {
         fs::create_dir_all(dossier)?;
     }
     pas()?;
-    let mut neuf = File::create(vers)?;
+    let mut neuf = prive().create(true).truncate(true).open(vers)?;
     // Un fichier qui grossit sans fin pendant qu'on le copie ne remplit pas le disque.
     if io::copy(&mut lu.take(SAUVEGARDE_OCTETS + 1), &mut neuf)? > SAUVEGARDE_OCTETS {
         return Err(ErrorKind::FileTooLarge.into());

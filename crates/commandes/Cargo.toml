@@ -26,9 +26,11 @@ minisign-verify.workspace = true
 [target.'cfg(target_os = "macos")'.dependencies]
 rustix.workspace = true
 
-# Le numéro d'un fichier, que la bibliothèque standard ne donne pas encore sous Windows. `walkdir` l'emploie déjà.
 [target.'cfg(windows)'.dependencies]
+# Le numéro d'un fichier, que la bibliothèque standard ne donne pas encore sous Windows. `walkdir` l'emploie déjà.
 winapi-util.workspace = true
+# La liste d'accès d'un fichier (`identite/acces.rs`).
+windows.workspace = true
 
 [dev-dependencies]
 # Comme dans l'appli, où Tauri l'allume : c'est par là que passait la faille que `poupees_russes` rejoue.
