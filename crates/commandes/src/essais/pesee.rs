@@ -47,6 +47,9 @@ fn cinq_mille_fiches_ordinaires_tiennent_ensemble() {
     let (une, toutes) = (poids(&ordinaire), poids(&ordinaire) * VIDEOS_MAX as u64);
     println!("fiche ordinaire : {une} octets, dont musique {} ; {VIDEOS_MAX} : {} Mo sur {}", poids(&ordinaire.musique), toutes >> 20, FICHES_OCTETS >> 20);
     assert!(toutes <= FICHES_OCTETS);
+    let valeurs = serde_json::to_string(&ordinaire).unwrap().matches([',', '[', '{']).count() * VIDEOS_MAX;
+    println!("{valeurs} valeurs sur {ACTION_VALEURS}");
+    assert!(valeurs * 2 <= ACTION_VALEURS);
 }
 
 /// Le pire texte : un caractère de contrôle, que JSON écrit en six octets. Puis le pire texte qu'on tape vraiment : un émoji, quatre octets.

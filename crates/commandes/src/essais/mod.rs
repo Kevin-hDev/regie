@@ -1,4 +1,5 @@
 //! Essais sans écran, dans des dossiers temporaires. « Un autre ordinateur » : le fichier changé à la main.
+mod actions_recues;
 mod adresses;
 mod annulation;
 mod atelier;
@@ -26,6 +27,7 @@ mod couvertures;
 mod creer_ailleurs;
 mod creer_video;
 mod emplacement;
+mod dates_du_futur;
 mod detail;
 mod entrees;
 mod envoi;
@@ -75,6 +77,7 @@ mod paroles;
 mod pesee;
 #[cfg(unix)]
 mod pieges;
+mod places_ia;
 pub(crate) mod plateau;
 mod porte_ia;
 mod pose;

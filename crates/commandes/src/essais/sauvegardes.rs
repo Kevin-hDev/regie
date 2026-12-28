@@ -126,20 +126,43 @@ fn la_limite_baissee_vaut_a_la_suivante_et_pour_chaque_motif() {
     }
     let combien = |motif| banc.sauvegardes().iter().filter(|s| s.motif == motif).count();
     let toutes = || MotifSauvegarde::TOUS.map(combien);
-    assert_eq!(toutes(), [4, 1, 1]);
+    assert_eq!(toutes(), [4, 1, 1, 0]);
     garder(&banc, 2);
-    assert_eq!(toutes(), [4, 1, 1]);
+    assert_eq!(toutes(), [4, 1, 1, 0]);
     let recente = banc.sauvegardes().remove(0).nom;
     for _ in 0..3 {
         banc.sauvegarder();
     }
     // Trois demandées de suite : ni les jours passés, ni l'état d'avant le retour ne partent avec la première.
-    assert_eq!(toutes(), [2, 2, 1]);
+    assert_eq!(toutes(), [2, 2, 1, 0]);
     assert!(banc.sauvegardes().iter().any(|s| s.nom == recente));
     garder(&banc, 1);
     let derniere = banc.sauvegarder();
-    assert_eq!(toutes(), [1, 1, 1]);
+    assert_eq!(toutes(), [1, 1, 1, 0]);
     assert!(banc.sauvegardes().iter().any(|s| s.nom == derniere));
+}
+
+/// Ni en répétant sa demande, ni une fois la limite baissée.
+#[test]
+fn celles_d_une_ia_ne_chassent_que_les_siennes() {
+    let banc = Banc::pret();
+    garder(&banc, 2);
+    banc.sauvegarder();
+    let depart = banc.sauvegarder();
+    assert_eq!(banc.regie.sauvegarder_du_jour(), Ok(true));
+    banc.ok(json!({ "type": "revenir_a_sauvegarde", "nom": depart }));
+    let siennes = banc.sauvegardes();
+    let _ia = crate::auteur::au_nom_de_l_ia(None);
+    let celles_de_l_ia = |attendues: usize| {
+        (0..3).for_each(|_| drop(banc.ok(json!({ "type": "sauvegarder" }))));
+        let faites = banc.sauvegardes();
+        assert_eq!((faites.len(), siennes.iter().all(|s| faites.contains(s))), (siennes.len() + attendues, true), "{faites:?}");
+    };
+    celles_de_l_ia(2);
+    garder(&banc, 1);
+    celles_de_l_ia(1);
+    banc.ok(json!({ "type": "revenir_a_sauvegarde", "nom": depart }));
+    assert!(siennes.iter().all(|s| banc.sauvegardes().contains(s)));
 }
 
 #[test]

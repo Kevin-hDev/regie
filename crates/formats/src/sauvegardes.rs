@@ -13,16 +13,19 @@ pub enum MotifSauvegarde {
     Main,
     /// L'état d'avant un retour : y revenir annule ce retour.
     Retour,
+    /// Demandée par une IA, ou faite avant un retour qu'elle demande.
+    Ia,
 }
 
 impl MotifSauvegarde {
-    pub const TOUS: [Self; 3] = [Self::Jour, Self::Main, Self::Retour];
+    pub const TOUS: [Self; 4] = [Self::Jour, Self::Main, Self::Retour, Self::Ia];
 
     pub fn nom(self) -> &'static str {
         match self {
             Self::Jour => "jour",
             Self::Main => "main",
             Self::Retour => "retour",
+            Self::Ia => "ia",
         }
     }
 }

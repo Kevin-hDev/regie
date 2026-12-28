@@ -6,6 +6,7 @@ mod revenir;
 pub(crate) use revenir::{reprendre, revenir};
 
 use crate::atelier::creer;
+use crate::auteur::auteur;
 use crate::chemins::{morceau, Sorte};
 use crate::erreurs::{change_ailleurs, ranger_plus_tard, refus};
 use crate::etat::Etat;
@@ -14,7 +15,7 @@ use crate::horloge::{jour, maintenant};
 use crate::Regie;
 use copier::{fichiers, Copie};
 use ranger::{effacer_les_restes, lire_nom, liste, nom_libre, relatif, trier, DOSSIER};
-use regie_formats::{CodeErreur, Erreur, Evenement, Id, MotifSauvegarde, SauvegardeVue, SauvegardesVues};
+use regie_formats::{Auteur, CodeErreur, Erreur, Evenement, Id, MotifSauvegarde, SauvegardeVue, SauvegardesVues};
 use regie_langues::dit;
 use std::path::{Path, PathBuf};
 use std::sync::{MutexGuard, PoisonError};
@@ -59,6 +60,8 @@ fn finir(etat: &mut Etat, donnees: &Path, atelier: &Ouvert, (mut copie, dossier)
         return Err(change_ailleurs());
     }
     copie.passer()?;
+    // Celles d'une IA ont leurs places : aussi souvent qu'elle en demande, elle ne chasse que les siennes.
+    let motif = if auteur() == Auteur::Ia && motif != MotifSauvegarde::Jour { MotifSauvegarde::Ia } else { motif };
     let nom = nom_libre(&liste(&dossier)?, motif);
     copie.finir(&dossier.join(&nom))?;
     etat.annonces.push(Evenement::Sauvegardes);

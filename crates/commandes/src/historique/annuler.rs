@@ -2,14 +2,14 @@
 use regie_langues::dit;
 use super::basculer::{basculer, permise};
 use super::dossiers::{annulee, de_l_ia, lieux, tete, Lieu};
-use super::liste::{en_une_ligne, entree, entrees, passee};
+use super::liste::{en_une_ligne, entree, entrees, lisibles, passee};
 use super::Entree;
 use crate::atelier::Atelier;
 use crate::auteur::{auteur, Lot};
 use crate::erreurs::refus;
 use crate::etat::Sources;
 use crate::horloge::maintenant;
-use regie_formats::bornes::HISTORIQUE_OCTETS;
+use regie_formats::bornes::{ACTION_OCTETS, HISTORIQUE_OCTETS};
 use regie_formats::{ActionPassee, CodeErreur, Erreur, Id};
 
 fn rien_a_annuler() -> &'static str {
@@ -107,6 +107,10 @@ fn basculer_le_lot(atelier: &mut Atelier, sources: &Sources, lot: &Id, siennes: 
     visees.sort_by(|a, b| b.1.annulee.cmp(&a.1.annulee));
     let nom = visees.first().and_then(|(_, tete)| tete.lot.clone()).ok_or_else(|| introuvable(dit!("Cette action n'est plus dans l'historique.")))?;
     let (total, mut faites, mut echec, mut raison) = (visees.len(), Vec::new(), None, dit!("le reste a changé depuis"));
+    visees.truncate(lisibles(&atelier.racine, visees.iter().map(|(lieu, _)| lieu), ACTION_OCTETS));
+    if visees.len() < total {
+        raison = dit!("la suite a échoué, recommence");
+    }
     for (lieu, _) in visees {
         let Some(entree) = entree(&atelier.racine, &lieu) else { continue };
         match basculer(atelier, sources, lieu, entree, siennes) {

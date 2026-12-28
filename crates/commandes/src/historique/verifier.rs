@@ -11,7 +11,7 @@ use crate::paroles::{self, place, trace};
 use crate::reperes::empreinte;
 use crate::textes::{self, est_texte, versions};
 use regie_formats::bornes::{ELEMENTS_OCTETS, FICHES_OCTETS, IDEES_OCTETS, TEXTE_OCTETS};
-use regie_formats::{Automation, Element, Fiche, FicheAtelier, Id, Idee, Paroles, Question, VERSION_PAROLES};
+use regie_formats::{Automation, Element, Fiche, FicheAtelier, Id, Idee, Paroles, Question, VERSION_ATELIER, VERSION_PAROLES};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -81,6 +81,11 @@ pub(crate) fn place_libre(atelier: &Atelier, sources: &Sources, video: &Id, rela
     (simple && dossier.is_dir() && matches!(etat(&cible), Ok(None))).then_some(cible)
 }
 
+/// Rendue, une fiche d'une version plus récente, d'un autre dossier ou hors des limites fermerait celui-ci à Régie.
+pub(super) fn a_cet_atelier(atelier: &Atelier, avant: &FicheAtelier) -> bool {
+    avant.version <= VERSION_ATELIER && avant.id == atelier.fiche.id && avant.verifier().is_ok()
+}
+
 /// Une source qui repartirait avec l'action laisserait sans dossier les vidéos qu'une action suivante y a mises : c'est elle qu'il faut annuler d'abord.
 fn sans_orpheline(atelier: &Atelier, avant: &FicheAtelier, entree: &Entree) -> bool {
     let partantes: BTreeSet<&Id> = atelier.fiche.sources.iter().map(|s| &s.id).filter(|id| avant.sources.iter().all(|s| s.id != **id)).collect();
@@ -102,7 +107,7 @@ pub(super) fn annulable(atelier: &Atelier, sources: &Sources, entree: &Entree, r
         Defaire::Idee { id, avant, apres } => relu.intacte::<Idee>(&atelier.racine, id, avant.as_deref(), apres),
         Defaire::Question { id, avant, apres } => relu.intacte::<Question>(&atelier.racine, id, avant.as_deref(), apres),
         Defaire::Automation { id, avant, apres } => relu.intacte::<Automation>(&atelier.racine, id, avant.as_deref(), apres),
-        Defaire::Atelier { apres, avant } => relu.atelier(atelier) == Some(apres) && sans_orpheline(atelier, avant, entree),
+        Defaire::Atelier { apres, avant } => a_cet_atelier(atelier, avant) && relu.atelier(atelier) == Some(apres) && sans_orpheline(atelier, avant, entree),
         Defaire::Texte { video, chemin, version, apres, avant } => {
             let version = versions::fichier(video, chemin, version);
             poids(&atelier.racine, &version).is_some_and(|octets| octets <= TEXTE_OCTETS as u64) && intact(atelier, sources, video, chemin, &[&avant[..], std::slice::from_ref(apres)].concat(), relu).is_some()

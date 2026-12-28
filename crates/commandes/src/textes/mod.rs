@@ -8,12 +8,12 @@ pub(crate) use creation::{creer, nom_permis, nom_reserve, SIGNES_REFUSES};
 use regie_langues::dit;
 use crate::atelier::Atelier;
 use crate::auteur::auteur;
-use crate::chemins::{lire_borne, lire_morceau};
+use crate::chemins::{lire_borne, lire_morceau, poids};
 use crate::ecriture::ecrire;
 use crate::erreurs::{disque, fichier_introuvable, refus, trop_recent};
 use crate::etat::Sources;
 use crate::historique::{self, Defaire, Entree};
-use crate::horloge::{maintenant, millis, millis_de};
+use crate::horloge::maintenant;
 use crate::reperes::empreinte;
 use codage::{decoder, encoder, Codage};
 use regie_formats::bornes::{IA_VERSIONS_PAR_TEXTE, TEXTE_OCTETS};
@@ -21,7 +21,9 @@ use regie_formats::{Auteur, CodeErreur, Erreur, Id, TexteEcrit, TexteLu, VERSION
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-pub(crate) const REGROUPEES_MS: u64 = 60_000;
+// Ce qu'un autre programme ferait au même moment.
+#[cfg(test)]
+thread_local! { pub(crate) static AVANT_D_ECRIRE: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) }; }
 
 pub(crate) fn est_texte(chemin: &Path) -> bool {
     chemin.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("txt") || e.eq_ignore_ascii_case("md"))
@@ -76,16 +78,28 @@ pub(crate) fn ecrire_texte(atelier: &mut Atelier, sources: &Sources, video: &Id,
     }
     let apres = empreinte(&nouveau);
     if apres != actuelle {
-        let sans_effet = noter(atelier, video, chemin, &ancien, &apres)?;
+        let note = noter(atelier, video, chemin, &ancien, &apres)?;
+        #[cfg(test)]
+        AVANT_D_ECRIRE.take().into_iter().for_each(|geste| geste());
+        // Enregistré par un autre programme pendant que la note s'écrivait, il n'est dans aucune version : on n'y touche pas.
+        let relu = ouvrir(atelier, sources, video, chemin).map(|(_, octets)| octets);
+        if relu.as_ref().map_or(true, |relu| empreinte(relu) != actuelle) {
+            match &note.prolongee {
+                Some(avant) => historique::reecrire(atelier, avant)?,
+                None => oublier(atelier, &note.entree)?,
+            }
+            return relu.map(|relu| TexteEcrit::ChangeAilleurs { empreinte: empreinte(&relu), sur_le_disque: decoder(&relu).contenu });
+        }
         ecrire(&fichier, &nouveau).map_err(disque)?;
-        if let Some(panne) = sans_effet.and_then(|entree| oublier(atelier, &entree).err()) {
+        // Revenu à son état de départ, il n'y a plus rien à annuler.
+        if let Some(panne) = revient(&note.entree, &apres).then(|| oublier(atelier, &note.entree).err()).flatten() {
             eprintln!("action sans effet restée dans l'historique : {:?}", panne.code);
         }
     }
     Ok(TexteEcrit::Ecrit { empreinte: apres })
 }
 
-/// L'action et la version qu'elle gardait : sans elle, cette version occuperait une des 20 places pour rien.
+/// L'action et la version qu'elle gardait : sans elle, cette version occuperait une place pour rien.
 fn oublier(atelier: &Atelier, entree: &Entree) -> Result<(), Erreur> {
     historique::oublier(atelier, entree)?;
     entree.defaire.iter().try_for_each(|d| match d {
@@ -95,17 +109,19 @@ fn oublier(atelier: &Atelier, entree: &Entree) -> Result<(), Erreur> {
 }
 
 /// L'action que cette écriture prolonge, au lieu d'en faire une autre. Une suite d'écritures de Régie en moins d'une minute
-/// n'en fait qu'une, sinon l'enregistrement automatique viderait les 20 versions.
+/// n'en fait qu'une, sinon l'enregistrement automatique viderait les 20 versions. Sans la version qu'elle rendrait, elle ne garde
+/// plus rien : la prolonger perdrait aussi le texte d'à présent.
 fn suite(atelier: &Atelier, video: &Id, chemin: &str, actuelle: &str) -> Result<Option<Entree>, Erreur> {
-    let continue_ = |entree: &Entree| entree.defaire.iter().any(|d| matches!(d, Defaire::Texte { video: v, chemin: c, apres, avant, .. } if v == video && c == chemin && (apres == actuelle || avant.iter().any(|a| a == actuelle))));
-    Ok(historique::derniere(atelier)?.filter(|e| continue_(e) && e.par == auteur() && millis().saturating_sub(millis_de(&e.id)) < REGROUPEES_MS))
+    let gardee = |version: &Id| poids(&atelier.racine, &versions::fichier(video, chemin, version)).is_some();
+    let continue_ = |entree: &Entree| entree.defaire.iter().any(|d| matches!(d, Defaire::Texte { video: v, chemin: c, version, apres, avant } if v == video && c == chemin && (apres == actuelle || avant.iter().any(|a| a == actuelle)) && gardee(version)));
+    Ok(historique::derniere(atelier)?.filter(continue_))
 }
 
 /// Une IA garde ses dix dernières récritures d'affilée : au-delà, les deux plus anciennes qui se suivent n'en font plus qu'une.
 /// Sinon, en alternant deux textes, elle chasserait celui de l'utilisateur ; et sa dernière reste entière, pour que
 /// « Annuler » rende le texte d'avant elle.
 fn fondre(atelier: &Atelier, video: &Id, chemin: &str) -> Result<(), Erreur> {
-    let siennes = historique::recritures_d_une_ia(atelier, video, chemin, IA_VERSIONS_PAR_TEXTE)?;
+    let siennes = historique::recritures_d_une_ia(atelier, video, IA_VERSIONS_PAR_TEXTE, |d| matches!(d, Defaire::Texte { chemin: c, .. } if c == chemin))?;
     if siennes.len() < IA_VERSIONS_PAR_TEXTE {
         return Ok(());
     }
@@ -126,13 +142,23 @@ fn fondre(atelier: &Atelier, video: &Id, chemin: &str) -> Result<(), Erreur> {
     Ok(())
 }
 
+/// L'action rendrait ce texte-là.
+fn revient(entree: &Entree, texte: &str) -> bool {
+    matches!(&entree.defaire[..], [Defaire::Texte { avant, .. }] if avant.first().is_some_and(|a| a == texte))
+}
+
+struct Note {
+    entree: Entree,
+    /// L'action telle qu'elle était, si celle-ci la prolonge.
+    prolongee: Option<Entree>,
+}
+
 /// La version d'avant et l'entrée d'historique, écrites avant le texte.
-/// Rend l'action à oublier une fois le texte écrit, s'il revient à son état de départ : l'annuler ne ferait rien.
-fn noter(atelier: &mut Atelier, video: &Id, chemin: &str, ancien: &[u8], apres: &str) -> Result<Option<Entree>, Erreur> {
+fn noter(atelier: &mut Atelier, video: &Id, chemin: &str, ancien: &[u8], apres: &str) -> Result<Note, Erreur> {
     let actuelle = empreinte(ancien);
-    let revient = |entree: &Entree| matches!(&entree.defaire[..], [Defaire::Texte { avant, .. }] if avant.first().is_some_and(|a| a == apres));
     // Ce que fait une IA se dit et s'annule toujours : revenue au départ, son écriture est une action de plus.
-    if let Some(mut entree) = suite(atelier, video, chemin, &actuelle)?.filter(|e| e.par == Auteur::Utilisateur || !revient(e)) {
+    if let Some(prolongee) = suite(atelier, video, chemin, &actuelle)?.filter(|e| e.par == Auteur::Utilisateur || !revient(e, apres)) {
+        let mut entree = prolongee.clone();
         for morceau in &mut entree.defaire {
             if let Defaire::Texte { apres: a, avant, .. } = morceau {
                 apres.clone_into(a);
@@ -142,7 +168,8 @@ fn noter(atelier: &mut Atelier, video: &Id, chemin: &str, ancien: &[u8], apres: 
         }
         entree.le = maintenant();
         historique::reecrire(atelier, &entree)?;
-        return Ok(revient(&entree).then_some(entree));
+        versions::signer(atelier, video, chemin, auteur() == Auteur::Ia, apres)?;
+        return Ok(Note { entree, prolongee: Some(prolongee) });
     }
     if auteur() == Auteur::Ia {
         fondre(atelier, video, chemin)?;
@@ -150,6 +177,8 @@ fn noter(atelier: &mut Atelier, video: &Id, chemin: &str, ancien: &[u8], apres: 
     let version = versions::garder(atelier, video, chemin, ancien)?;
     versions::borner(atelier, video, chemin, None)?;
     let defaire = Defaire::Texte { video: video.clone(), chemin: chemin.into(), version, apres: apres.into(), avant: vec![actuelle] };
-    historique::inscrire(atelier, Entree::nouvelle(dit!("Texte modifié"), Some(video.clone()), vec![defaire]), Vec::new())?;
-    Ok(None)
+    let entree = Entree::nouvelle(dit!("Texte modifié"), Some(video.clone()), vec![defaire]);
+    historique::inscrire(atelier, entree.clone(), Vec::new())?;
+    versions::signer(atelier, video, chemin, auteur() == Auteur::Ia, apres)?;
+    Ok(Note { entree, prolongee: None })
 }

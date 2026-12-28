@@ -22,13 +22,19 @@ pub const ATELIER_OCTETS: u64 = 32 * 1024 * 1024;
 /// Une action notée avant d'être faite. Tout ce que Régie écrit dans l'atelier y tient, donc se relit.
 /// 5 000 vidéos à cinquante retours chacune en demandent 300 Mo.
 pub const ACTION_OCTETS: u64 = 512 * 1024 * 1024;
+/// Les valeurs qu'une action lue peut tenir : une valeur vide pèse trois octets sur le disque, et dix fois plus en mémoire.
+/// 5 000 vidéos à cinquante retours chacune en demandent moins de la moitié.
+pub const ACTION_VALEURS: usize = 10_000_000;
 pub const VERSIONS_PAR_TEXTE: usize = 20;
 /// Par vidéo, et autant pour ce qui touche plusieurs vidéos, l'atelier ou la bibliothèque.
 pub const ACTIONS_ANNULABLES: usize = 100;
-/// Un lot d'une IA ne compte que pour une action : ce qu'un dossier garde en tout, quand elle n'envoie que des lots.
+/// Un lot d'une IA ne compte que pour une action : ce qu'un dossier garde en tout de chacun, quand elle n'envoie que des lots.
+/// Ce qu'elle retire se compte à part, une action à la fois.
 pub const ACTIONS_PAR_DOSSIER: usize = 1_000;
 /// Les dernières vidéos touchées, qui gardent leur historique. Celles d'un même lot n'en font qu'une.
 pub const HISTORIQUES_VIDEOS: usize = 12;
+/// Celles où seule une IA a agi, et a retiré quelque chose.
+pub const HISTORIQUES_VIDEOS_RETRAITS: usize = 100;
 /// Ce que pèsent ensemble les actions montrées, sans compter la plus récente.
 pub const HISTORIQUE_OCTETS: u64 = 128 * 1024 * 1024;
 pub const DEPOT_FICHIERS: usize = 500;

@@ -4,6 +4,7 @@ use super::fabrique::chemin_de;
 use super::historique::{actions, basculer, dernier};
 use super::plateau::{media, programmes};
 use super::*;
+use crate::auteur::{au_nom_de_l_ia, Lot};
 use crate::reperes::repere;
 use regie_formats::{CodeErreur, Evenement, Rayon, Role};
 
@@ -87,6 +88,63 @@ fn les_trois_departs_s_annulent_et_se_retablissent() {
         assert_eq!(&banc.couverture(&id), vue);
     }
     assert_eq!((element(&banc).as_deref(), banc.images().len()), (Some("dessin"), 1));
+}
+
+fn lot(nom: &str) -> crate::auteur::Tenu {
+    au_nom_de_l_ia(Some(Lot { id: Id::try_from(nom.to_owned()).unwrap(), nom: "Essayer".into() }))
+}
+
+/// `film.mp4` a cinquante images différentes.
+fn a_l_image(rang: usize) -> Value {
+    instant(rang as f64 * 0.04)
+}
+
+#[test]
+fn les_couvertures_d_une_ia_laissent_celles_de_l_utilisateur_et_s_annulent_jusqu_a_la_sienne() {
+    let (banc, id) = banc();
+    let siennes = [0, 1].map(|rang| {
+        banc.couvrir(&id, a_l_image(rang)).unwrap();
+        banc.couverture(&id)
+    });
+    {
+        let _ia = lot("lot-a");
+        (2..14).for_each(|rang| drop(banc.couvrir(&id, a_l_image(rang)).unwrap()));
+    }
+    banc.ok(json!({ "type": "annuler", "action": "lot-a" }));
+    assert_eq!(banc.couverture(&id), siennes[1]);
+    basculer(&banc, "annuler");
+    assert_eq!(banc.couverture(&id), siennes[0]);
+}
+
+/// Refaite par l'utilisateur, la même image est à lui.
+#[test]
+fn une_couverture_d_une_ia_que_l_utilisateur_refait_devient_la_sienne() {
+    let (banc, id) = banc();
+    let fabriquer_dix = |lots: &str, rangs: std::ops::Range<usize>| {
+        let _ia = lot(lots);
+        rangs.for_each(|rang| drop(banc.couvrir(&id, a_l_image(rang)).unwrap()));
+    };
+    fabriquer_dix("lot-a", 0..1);
+    let sienne = banc.couverture(&id);
+    banc.couvrir(&id, a_l_image(0)).unwrap();
+    fabriquer_dix("lot-b", 1..13);
+    banc.ok(json!({ "type": "annuler", "action": "lot-b" }));
+    assert_eq!(banc.couverture(&id), sienne);
+}
+
+/// Une image encore gardée reste dans les cent que la fiche retient.
+#[test]
+fn celle_de_l_utilisateur_se_rend_encore_apres_cent_images() {
+    let (banc, id) = banc();
+    banc.couvrir(&id, a_l_image(0)).unwrap();
+    let sienne = banc.couverture(&id);
+    let _ia = lot("lot-a");
+    banc.couvrir(&id, a_l_image(1)).unwrap();
+    banc.ailleurs(&id, |f| drop(f.fabriques.get_mut(&Role::Couverture).unwrap().empreintes.splice(1..1, (0..98).map(|i| format!("{i:064}")))));
+    banc.relire();
+    banc.couvrir(&id, a_l_image(2)).unwrap();
+    banc.ok(json!({ "type": "annuler", "action": "lot-a" }));
+    assert_eq!(banc.couverture(&id), sienne);
 }
 
 /// Critère 8, côté couverture.

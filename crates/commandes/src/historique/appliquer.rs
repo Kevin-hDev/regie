@@ -3,6 +3,7 @@ use super::dehors::Dehors;
 use super::dossiers::{annulees, Lieu};
 use super::intention::{executer, Ecriture, Intention};
 use super::paroles;
+use super::retrait::{perd, retire};
 use super::{json, trace_atelier, Changement, Defaire, Entree};
 use crate::atelier::{self, lire_fiche_atelier, Atelier, PRINCIPAL};
 use crate::chemins::poids;
@@ -27,6 +28,8 @@ pub(super) enum Inscription {
 struct Lot {
     ecritures: Vec<Ecriture>,
     defaire: Vec<Defaire>,
+    /// Voir `Entree::retire`.
+    retire: bool,
 }
 
 /// Les fiches d'une même sorte, une fois ce lot écrit.
@@ -67,6 +70,7 @@ impl<T: Rangee> Suite<T> {
         lot.ecritures.push(Ecriture::new(&atelier.racine, fichier, texte)?);
         // Rien que l'utilisateur ait décidé n'a changé : rien à défaire.
         if traces.0 != traces.1 {
+            lot.retire |= perd(&sur_disque, &apres)?;
             lot.defaire.push(T::defaire(id.clone(), sur_disque.map(Box::new), traces.1));
         }
         self.changees.push((id, apres));
@@ -117,6 +121,7 @@ pub(super) fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, ins
                 }
                 let apres = reposer_atelier(&atelier.fiche, &voulu, &sur_disque).inspect_err(|_| atelier.fiche = sur_disque.clone())?;
                 lot.ecritures.push(Ecriture::new(&atelier.racine, PRINCIPAL.into(), Some(atelier::en_texte(&apres)?))?);
+                lot.retire |= perd(&sur_disque, &apres)?;
                 lot.defaire.push(Defaire::Atelier { apres: trace_atelier(&apres)?, avant: Box::new(sur_disque) });
                 atelier_apres = Some(apres);
             }
@@ -159,6 +164,7 @@ fn inscrire_au_lot(atelier: &Atelier, lot: &mut Lot, inscription: Inscription) -
             if entree.defaire.is_empty() {
                 return Ok(None);
             }
+            entree.retire = (lot.retire || entree.defaire.iter().any(retire)) && entree.par == Auteur::Ia;
             let lieu = Lieu::de(&entree);
             // Une IA n'emporte pas ce que l'utilisateur vient d'annuler : il doit pouvoir le rétablir.
             if entree.par == Auteur::Utilisateur {
@@ -175,6 +181,7 @@ fn inscrire_au_lot(atelier: &Atelier, lot: &mut Lot, inscription: Inscription) -
             neuf.clone_into(apres);
             let revenue = Some(fiches::trace(&**avant)?) == *apres;
             entree.le = maintenant();
+            entree.retire |= lot.retire && entree.par == Auteur::Ia;
             let lieu = Lieu::de(&entree);
             lot.ecritures.push(Ecriture::d_historique(&lieu, if revenue { None } else { Some(json(&entree)?) }));
             return Ok((!revenue).then_some((entree.id, Vec::new())));

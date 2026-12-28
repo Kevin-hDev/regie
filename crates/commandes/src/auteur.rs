@@ -18,6 +18,9 @@ pub(crate) struct Agissant {
     lot: Option<Lot>,
 }
 
+/// Au bout du nom d'un texte ou d'une image que Régie garde, avant le point : une IA l'a fait. Sans elle, il est à l'utilisateur.
+pub(crate) const DE_L_IA: &str = "-ia";
+
 thread_local! {
     static AGISSANT: RefCell<Agissant> = const { RefCell::new(Agissant { auteur: Auteur::Utilisateur, lot: None }) };
 }
