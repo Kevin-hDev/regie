@@ -86,7 +86,7 @@ fn ouvrir(appli: &AppHandle, depart: Depart) -> Result<(), Erreur> {
     if depart != Depart::Ia {
         ordinateur.corriger();
     }
-    let programmes = Programmes { ffmpeg: regie_medias::trouver("ffmpeg"), ffprobe: regie_medias::trouver("ffprobe"), whisper: regie_medias::trouver("whisper-cli"), curl: regie_medias::trouver("curl"), claude: regie_medias::trouver("claude") };
+    let programmes = Programmes { ffmpeg: regie_medias::trouver("ffmpeg"), ffprobe: regie_medias::trouver("ffprobe"), whisper: regie_medias::trouver("whisper-cli"), curl: regie_medias::curl(), claude: regie_medias::trouver_installe("claude") };
     let regie = Regie::ouvrir(lieux, programmes, env!("CARGO_PKG_VERSION"))?;
     let mut regie = crate::coffre::brancher(crate::reseau::brancher(crate::corbeille::brancher(regie)));
     regie = regie.avec_ordinateur(Arc::new(ordinateur));

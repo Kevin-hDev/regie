@@ -2935,7 +2935,9 @@ dependencies = [
 name = "regie-medias"
 version = "0.9.1"
 dependencies = [
+ "dunce",
  "percent-encoding",
+ "rustix",
  "tempfile",
 ]
 
