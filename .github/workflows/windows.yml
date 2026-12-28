@@ -73,6 +73,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/livres"
           for f in crates/appli/programmes/*.exe; do cp "$f" "$RUNNER_TEMP/livres/$(basename "$f" -x86_64-pc-windows-msvc.exe).exe"; done
           export PATH="$RUNNER_TEMP/livres:$PATH"
+          # Les essais posent de gros fichiers : s'il n'y a plus de place, ça se lit ici.
+          df -h /c /d
           cargo test --locked --workspace --no-fail-fast
       # Avec une corbeille d'1 Mo : Windows efface d'ordinaire pour de bon ce qui n'y tient pas.
       - name: La vraie corbeille, puis un fichier trop gros pour elle
