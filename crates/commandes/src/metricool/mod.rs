@@ -72,7 +72,7 @@ pub(crate) fn connecter(regie: &Regie) -> Result<MetricoolVu, Erreur> {
     let navigateur = regie.navigateur.as_deref().ok_or_else(sans_moyen)?;
     let cles = regie.travaux.sur_place(GenreTravail::ConnexionMetricool, |suivi| {
         let retour = Retour::ouvrir()?;
-        let demande = Demande::preparer(regie, suivi.arret, retour.adresses())?;
+        let demande = Demande::preparer(regie, suivi.arret, &retour.adresses)?;
         if !navigateur(&demande.adresse()) {
             return Err(refus(CodeErreur::ProgrammeAbsent, dit!("Ton navigateur ne s'est pas ouvert. Ouvre-le toi-même, puis recommence.")));
         }

@@ -50,7 +50,7 @@ pub(super) struct Demande {
 
 impl Demande {
     /// `retours` : les adresses où l'utilisateur peut revenir, dans l'ordre où les proposer.
-    pub(super) fn preparer(regie: &Regie, arret: &AtomicBool, retours: [String; 2]) -> Result<Self, Erreur> {
+    pub(super) fn preparer(regie: &Regie, arret: &AtomicBool, retours: &[String]) -> Result<Self, Erreur> {
         for retour in retours {
             let fiche = json!({ "client_name": "Régie", "redirect_uris": [retour], "grant_types": ["authorization_code", "refresh_token"], "response_types": ["code"], "token_endpoint_auth_method": "none", "scope": LIRE });
             let reglages = vec![("header", "Content-Type: application/json".to_owned()), ("data-raw", fiche.to_string())];
@@ -63,7 +63,7 @@ impl Demande {
             let recue: Value = serde_json::from_str(&reponse.texte).map_err(|_| inattendu())?;
             let lire = |nom: &str| recue.get(nom).and_then(Value::as_str).and_then(cle);
             let client = lire("client_id").ok_or_else(inattendu)?;
-            return Ok(Self { client, secret_client: lire("client_secret"), retour, preuve: format!("{}{}", hasard(), hasard()), etat: hasard() });
+            return Ok(Self { client, secret_client: lire("client_secret"), retour: retour.clone(), preuve: format!("{}{}", hasard(), hasard()), etat: hasard() });
         }
         Err(refus(CodeErreur::Occupe, dit!("Metricool n'accepte pas que Régie se connecte. Demande plutôt à ton IA de le lire et de tout noter ici.")))
     }
