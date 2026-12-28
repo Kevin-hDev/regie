@@ -4,6 +4,7 @@ use crate::atelier::{creer, est, est_un_atelier, Atelier, MES_VIDEOS};
 use crate::chemins::resoudre_dans;
 use crate::erreurs::{disque, refus};
 use crate::etat::Etat;
+use crate::exemple::{y_est, Place};
 use crate::historique::{inscrire, Changement, Entree};
 use crate::horloge::nouvel_id;
 use crate::reglages::ecrire_reglages;
@@ -36,6 +37,10 @@ pub(super) fn verifier(etat: &mut Etat, donnees: &Path, lieu: &str, sauf: Option
     }
     if est_un_atelier(&racine) {
         return Err(invalide(dit!("C'est un dossier de Régie : tes vidéos n'y sont pas. Choisis le dossier qui les contient.")));
+    }
+    // Quitter l'exemple efface ce que Régie y a gardé : les versions d'avant de vrais textes partiraient avec.
+    if y_est(etat, donnees) && !racine.starts_with(Place::dans(donnees).racine) {
+        return Err(invalide(dit!("Tu es dans l'exemple, où tout disparaît quand tu le quittes. Quitte-le, puis ajoute ton dossier.")));
     }
     let emplacements = etat.reglages.emplacements().clone();
     let atelier = match etat.atelier(donnees) {

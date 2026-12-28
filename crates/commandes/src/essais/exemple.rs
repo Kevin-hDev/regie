@@ -134,11 +134,15 @@ fn l_atelier_de_l_utilisateur_n_en_sait_rien() {
     let lieu = banc.demarrage().atelier.unwrap().lieu;
 
     banc.essayer().unwrap();
-    // Son propre dossier, ajouté par erreur dans l'exemple : seules les fiches de l'exemple le connaissent.
-    assert_eq!(banc.ajouter("videos", "dossier").ajoutees, 1);
-    banc.retour(&banc.vue("v0").id, "là").unwrap();
+    // Son propre dossier ne s'y ajoute pas : quitter effacerait les anciennes versions de ses vrais textes.
+    let videos = banc.autoriser("videos");
+    for demande in [json!({ "type": "examiner_source", "lieu": videos, "decoupe": null }), json!({ "type": "ajouter_source", "lieu": videos, "nom": "Films", "decoupe": "dossier" })] {
+        assert_eq!(code(banc.agir(demande)), CodeErreur::DemandeInvalide);
+    }
+    let sienne = banc.demarrage().atelier.unwrap().sources[0].id.clone();
+    assert_eq!(code(banc.agir(json!({ "type": "retrouver_source", "source": sienne, "lieu": videos }))), CodeErreur::DemandeInvalide);
     banc.relancer();
-    assert_eq!(banc.videos().len(), 9);
+    assert_eq!(banc.videos().len(), 8);
     let apres = banc.quitter();
     assert!(apres.atelier.as_ref().is_some_and(|a| !a.exemple && a.lieu == lieu && a.sources[0].presente));
     assert_eq!(photos(&banc), avant);
@@ -199,23 +203,22 @@ fn choisir_son_dossier_fait_sortir_de_l_exemple() {
     assert!(!banc.chemin("ordi/exemple").exists());
 }
 
-/// Un grand dossier met du temps à se lire : on a pu quitter l'exemple entre-temps.
+/// Un grand dossier met du temps à se lire : on a pu entrer dans l'exemple entre-temps.
 #[test]
-fn un_dossier_ajoute_dans_l_exemple_n_arrive_pas_dans_l_atelier_de_l_utilisateur() {
+fn un_dossier_de_l_utilisateur_n_arrive_pas_dans_l_exemple() {
     let banc = Banc::sans_source();
     banc.poser("films/un/film.mp4", "film", 1);
-    banc.essayer().unwrap();
     let Banc { dossier, regie } = banc;
     let regie = Arc::new(regie);
     let autre = Arc::clone(&regie);
     PENDANT.set(Some(Box::new(move || {
-        autre.agir(action(json!({ "type": "quitter_exemple" }))).unwrap();
+        autre.agir(action(json!({ "type": "essayer_exemple" }))).unwrap();
     })));
     let lieu = regie.autoriser(&[dunce::canonicalize(dossier.path()).unwrap().join("films")]).unwrap().remove(0);
     let rendu = regie.agir(action(json!({ "type": "ajouter_source", "lieu": lieu, "nom": "Films", "decoupe": "dossier" })));
-    assert_eq!(code(rendu), CodeErreur::ChangeAilleurs);
+    assert_eq!(code(rendu), CodeErreur::DemandeInvalide);
     let Reponse::Demarrage(d) = regie.agir(action(json!({ "type": "demarrage" }))).unwrap() else { unreachable!() };
-    assert!(d.atelier.is_some_and(|a| a.sources.is_empty()));
+    assert!(d.atelier.is_some_and(|a| a.exemple && a.sources.len() == 1));
 }
 
 #[cfg(unix)]

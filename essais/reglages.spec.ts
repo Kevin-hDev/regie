@@ -139,6 +139,9 @@ test('historique, dossier de Régie et fiches mises de côté', async ({ page })
 	await sansFauteGrave(page);
 	await page.goto('/#/reglages/dossiers');
 	const regie = page.getByRole('region', { name: 'Le dossier de Régie' });
+	// L'exemple ne prend pas de vrai dossier : rien n'invite à en ajouter un.
+	await expect(regie).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Ajouter un dossier' })).toHaveCount(0);
 	await expect(regie).toContainText('videos/abimee.json');
 	await regie.scrollIntoViewIfNeeded();
 	await capture(page, 'reglages-bas');

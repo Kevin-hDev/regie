@@ -6,6 +6,7 @@ import { Bouton } from '../../composants/Bouton.tsx';
 import { Feuille } from '../../composants/Feuille.tsx';
 import { aller, lienVideo, lireRoute } from '../../coquille/route.ts';
 import { useAction } from '../../donnees/useAction.ts';
+import { useLecture } from '../../donnees/useLecture.ts';
 import { usePlateforme } from '../../plateforme/contexte.tsx';
 import type { Depot as Tombe } from '../../plateforme/contrat/Depot.ts';
 import { choisirDossier } from '../../donnees/dossierChoisi.ts';
@@ -50,15 +51,19 @@ function AjoutDossier({ lieu, quandFerme }: { lieu: string; quandFerme: () => vo
 	);
 }
 
-/** Choisir un dossier, puis voir ce qu'il contient avant de l'ajouter. */
-export function BoutonAjout({ genre }: { genre?: 'fort' }) {
+/** Choisir un dossier, puis voir ce qu'il contient avant de l'ajouter. Dans l'exemple, Régie n'en prend aucun : le bouton n'y est pas. */
+export function BoutonAjout() {
+	const exemple = useLecture({ type: 'demarrage' }).donnees?.atelier?.exemple;
 	const plateforme = usePlateforme();
 	const dire = useAvis();
 	const [lieu, setLieu] = useState<string | null>(null);
 	const choisir = () => plateforme.choisirDossier().then(setLieu, (cause: unknown) => dire(enErreur(cause).message, { erreur: true }));
+	if (exemple) {
+		return null;
+	}
 	return (
 		<>
-			<Bouton genre={genre} icone={FolderPlus} onClick={() => void choisir()}>{AJOUTER}</Bouton>
+			<Bouton icone={FolderPlus} onClick={() => void choisir()}>{AJOUTER}</Bouton>
 			{lieu !== null && <AjoutDossier key={lieu} lieu={lieu} quandFerme={() => setLieu(null)} />}
 		</>
 	);
