@@ -206,3 +206,25 @@ fn coupee_elle_ne_laisse_ni_fiche_sans_dossier_ni_script_recouvert() {
     });
     assert!(pas >= 10, "trop peu de pas coupés : {pas}");
 }
+
+/// « Mes vidéos » venu d'un autre ordinateur se reconnaît à ses fichiers, jamais à un fichier d'ailleurs qu'une fiche citerait.
+#[test]
+fn une_fiche_qui_cite_dehors_ne_fait_pas_reconnaitre_mes_videos() {
+    let mut banc = Banc::pret();
+    let id = banc.poser_fiches(1).remove(0);
+    banc.poser("perso/journal.txt", "à moi", 1);
+    let venue = Id::try_from("venue".to_owned()).unwrap();
+    banc.poser_source("venue", crate::atelier::MES_VIDEOS);
+    {
+        let mut etat = banc.regie.etat().unwrap();
+        etat.reglages.sources.remove(&venue);
+        crate::reglages::ecrire_reglages(&banc.regie.lieux.donnees, &etat.reglages).unwrap();
+    }
+    banc.ailleurs(&id, |f| {
+        f.source = venue.clone();
+        f.pieces.insert(Role::Script, super::menage::piece(banc.chemin("perso/journal.txt").to_str().unwrap()));
+    });
+    banc.relancer();
+    let creee = creer(&banc, "Le lac");
+    assert_ne!(banc.fiche(&creee).source, venue);
+}

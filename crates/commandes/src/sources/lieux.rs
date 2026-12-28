@@ -1,6 +1,7 @@
 //! Où une source peut être, et où chacune est sur cet ordinateur.
 use regie_langues::dit;
 use crate::atelier::{creer, est, est_un_atelier, Atelier, MES_VIDEOS};
+use crate::chemins::resoudre_dans;
 use crate::erreurs::{disque, refus};
 use crate::etat::Etat;
 use crate::historique::{inscrire, Changement, Entree};
@@ -108,7 +109,7 @@ pub(super) fn source_de_l_atelier(etat: &mut Etat, donnees: &Path, dossier: &Pat
     // Créée par un autre ordinateur, elle n'a pas encore d'emplacement sur celui-ci : ses fichiers la font reconnaître.
     let fiches = &atelier.fiches.par_id;
     let venue_d_ailleurs = |s: &&Source| {
-        let est_la = |f: &Fiche| f.source == s.id && f.pieces.values().any(|p| dossier.join(&p.chemin).is_file());
+        let est_la = |f: &Fiche| f.source == s.id && f.pieces.values().any(|p| resoudre_dans(dossier, &p.chemin).is_ok_and(|reel| reel.is_file()));
         !emplacements.contains_key(&s.id) && s.nom == MES_VIDEOS && fiches.values().any(est_la)
     };
     let connue = atelier.fiche.sources.iter().find(ici).or_else(|| atelier.fiche.sources.iter().find(venue_d_ailleurs)).cloned();

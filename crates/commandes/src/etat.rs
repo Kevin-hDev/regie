@@ -3,7 +3,7 @@ use regie_langues::dit;
 use crate::annonces::Annonces;
 use crate::atelier::{self, Atelier};
 use crate::autorisations::Autorisations;
-use crate::chemins::resoudre;
+use crate::chemins::{dedans, resoudre};
 use crate::erreurs::refus;
 use crate::exemple::Place;
 use crate::{historique, sauvegardes};
@@ -37,11 +37,19 @@ pub(crate) fn diffuser(etat: &Mutex<Etat>, annonces: &Annonces) {
 }
 
 /// Où sont les sources sur cet ordinateur.
-pub(crate) struct Sources(BTreeMap<Id, String>);
+pub(crate) struct Sources {
+    lieux: BTreeMap<Id, String>,
+    /// Le dossier de Régie : il a pu venir de quelqu'un d'autre.
+    atelier: Option<PathBuf>,
+}
 
 impl Sources {
     pub(crate) fn racine(&self, source: &Id) -> Result<PathBuf, Erreur> {
-        let lieu = self.0.get(source).and_then(|l| dunce::canonicalize(Path::new(l)).ok()).filter(|l| l.is_dir());
+        let lieu = self.lieux.get(source).map(Path::new).filter(|lieu| match self.atelier.as_deref().map(|a| (a, lieu.strip_prefix(a))) {
+            Some((atelier, Ok(reste))) => dedans(atelier, reste).is_ok(),
+            _ => true,
+        });
+        let lieu = lieu.and_then(|l| dunce::canonicalize(l).ok()).filter(|l| l.is_dir());
         lieu.ok_or_else(|| refus(CodeErreur::SourceAbsente, dit!("Le dossier de cette vidéo n'est pas là. Branche le disque, ou désigne à nouveau le dossier.")))
     }
 
@@ -69,7 +77,7 @@ impl Racines {
 
 impl Etat {
     pub(crate) fn sources(&self) -> Sources {
-        Sources(self.reglages.emplacements().clone())
+        Sources { lieux: self.reglages.emplacements().clone(), atelier: self.reglages.atelier.as_ref().map(PathBuf::from) }
     }
 
     /// L'atelier ouvert, sans rien en suspens : toutes les actions passent par ici. L'ouvre à la première demande, à l'emplacement

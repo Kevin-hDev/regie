@@ -68,3 +68,17 @@ fn deux_sources_qui_se_recouvrent_se_protegent() {
     assert_eq!(lus.iter().filter(|(_, u)| u.is_some()).count(), 1);
     assert!(lus.iter().all(|(ou, u)| u.is_some() == ou.ends_with("x.mp4")), "{lus:?}");
 }
+
+/// Une fiche venue de quelqu'un d'autre peut citer n'importe quel chemin : hors de son dossier, il ne se regarde même pas.
+#[test]
+fn un_chemin_qui_sort_de_son_dossier_ne_protege_rien() {
+    let banc = Banc::pret();
+    banc.poser_source("t", "autres");
+    let id = banc.poser_fiches(1).remove(0);
+    poser(&banc, "autres/a.mp4", &contenu(1));
+    poser(&banc, "autres/b.mp4", &contenu(1));
+    for dehors in ["../autres/a.mp4".to_owned(), banc.chemin("autres/a.mp4").to_str().unwrap().to_owned()] {
+        banc.citer(&id, |f| drop(f.pieces.insert(Role::Regarder, piece(&dehors))));
+        assert!(utilisateurs(&banc.bilan()).iter().all(|(_, par)| par.is_none()), "{dehors}");
+    }
+}

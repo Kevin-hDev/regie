@@ -1,5 +1,6 @@
 //! Ce qu'une vidéo utilise, et qui ne se jette donc pas. Comparé par son chemin, puis par le fichier lui-même,
 //! puis par son contenu quand la fiche le cite à une place où il n'est plus.
+use crate::chemins::resoudre_dans;
 use crate::etat::Racines;
 use crate::reconnaitre::compose;
 use crate::reperes::repere;
@@ -57,7 +58,7 @@ impl Proteges {
         let (mut par_chemin, mut par_fichier, mut deplaces) = (HashMap::new(), HashMap::new(), Vec::new());
         for Cite { source, chemin, repere, titre } in cites {
             if let Some(racine) = racines.de(&source) {
-                match (identite(&racine.join(&chemin)), repere) {
+                match (resoudre_dans(racine, &chemin).ok().and_then(|reel| identite(&reel)), repere) {
                     (Some(fichier), _) => drop(par_fichier.insert(fichier, titre.clone())),
                     (None, Some(repere)) => deplaces.push((repere, titre.clone())),
                     (None, None) => {}

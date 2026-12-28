@@ -77,6 +77,11 @@ pub(crate) fn morceau(racine: &Path, relatif: &str, sorte: Sorte) -> Result<Path
     Ok(chemin)
 }
 
+/// Un dossier de vidéos rangé chez Régie. `reste` vide : le dossier de Régie lui-même.
+pub(crate) fn dedans(atelier: &Path, reste: &Path) -> Result<PathBuf, Erreur> {
+    if reste.as_os_str().is_empty() { Ok(atelier.to_owned()) } else { morceau(atelier, reste.to_str().ok_or_else(hors_limites)?, Sorte::Dossier) }
+}
+
 /// Un fichier ordinaire, vérifié avant de l'ouvrir : ouvrir un tube attendrait pour toujours. Trop gros : `FileTooLarge`.
 pub(crate) fn lire_borne(fichier: &Path, max: u64) -> io::Result<Vec<u8>> {
     let infos = fichier.metadata()?;

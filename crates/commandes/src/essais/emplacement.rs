@@ -192,3 +192,29 @@ fn un_ancien_dossier_retrouve_a_encore_ses_videos() {
     banc.ok(json!({ "type": "retrouver_atelier", "lieu": lieu }));
     assert!(suivie(&banc, &video));
 }
+
+/// Un dossier reçu peut porter un lien à la place d'un dossier de vidéos : ce qu'il y a au bout n'est à aucune vidéo.
+#[cfg(unix)]
+#[test]
+fn un_lien_a_la_place_d_un_dossier_de_videos_ne_mene_nulle_part() {
+    use std::os::unix::fs::symlink;
+    let mut banc = Banc::pret();
+    banc.poser_source("dedans", "Regie/Rushs");
+    banc.poser("perso/journal.txt", "à moi", 1);
+    let dedans = Id::try_from("dedans".to_owned()).unwrap();
+    let mene = |banc: &Banc| banc.regie.etat().unwrap().sources().racine(&dedans).map_err(|e| e.code);
+    assert_eq!(mene(&banc), Ok(banc.chemin("Regie/Rushs")));
+    // Posé pendant que Régie est ouverte, par un dossier partagé.
+    fs::remove_dir(banc.chemin("Regie/Rushs")).unwrap();
+    symlink(banc.chemin("perso"), banc.chemin("Regie/Rushs")).unwrap();
+    assert_eq!(mene(&banc), Err(CodeErreur::SourceAbsente));
+    // Et dans un dossier retrouvé ailleurs.
+    banc.regie.fermer();
+    fs::rename(banc.chemin("Regie"), banc.chemin("recu")).unwrap();
+    banc.regie = ouvrir(banc.dossier.path(), "ordi");
+    let lieu = banc.autoriser("recu");
+    banc.ok(json!({ "type": "retrouver_atelier", "lieu": lieu }));
+    assert_eq!(mene(&banc), Err(CodeErreur::SourceAbsente));
+    let note = banc.regie.etat().unwrap().reglages.sources[&dedans].clone();
+    assert_eq!(Path::new(&note), banc.chemin("Regie/Rushs"));
+}
