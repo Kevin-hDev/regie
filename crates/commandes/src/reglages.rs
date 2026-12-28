@@ -42,6 +42,10 @@ pub(crate) fn ecrire_reglages(donnees: &Path, reglages: &ReglagesOrdinateur) -> 
 pub(crate) fn changer_langue(regie: &Regie, langue: LangueAppli) -> Result<LangueAppli, Erreur> {
     {
         let mut etat = regie.etat()?;
+        // La même : l'annoncer rechargerait les écrans pour rien.
+        if etat.reglages.langue == Some(langue) {
+            return Ok(langue);
+        }
         let voulus = ReglagesOrdinateur { langue: Some(langue), ..etat.reglages.clone() };
         ecrire_reglages(&regie.lieux.donnees, &voulus)?;
         etat.reglages = voulus;

@@ -11,7 +11,7 @@ export function ParTonIa({ texte, demande }: { texte: string; demande: string })
 			<h2>{fr(T.PAR_TON_IA)}</h2>
 			<p>{fr(texte)}</p>
 			<div><Copier texte={demande} nom={T.COPIER_LA_DEMANDE} /></div>
-			<p className="discret petit">{fr(T.PAS_ENCORE_RELIEE)} <a href={lienReglages('connexions')}>{T.LA_RELIER}</a></p>
+			<p className="discret petit">{fr(T.PAS_ENCORE_RELIEE)} <a href={lienReglages('ia')}>{T.LA_RELIER}</a></p>
 		</section>
 	);
 }

@@ -10,6 +10,8 @@ export const DOSSIERS = dit('Dossiers¦catégorie de réglages');
 export const COMPTES = dit('Comptes¦catégorie de réglages');
 export const VIDEOS = dit('Vidéos¦catégorie de réglages');
 export const CONNEXIONS = dit('Connexions');
+export const PAS_DANS_L_EXEMPLE = dit("Metricool et Fewchat se connectent dans ton dossier de Régie, pas dans l'exemple.");
+export const IA = dit('IA');
 export const HISTORIQUE_ET_VERSION = dit('Historique et version');
 
 export const THEME = dit('Thème');

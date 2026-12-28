@@ -1,5 +1,5 @@
 // Les catégories des réglages, dans l'ordre où elles se lisent : seule liste, d'où viennent la colonne, le menu et les adresses.
-import { AppWindow, Clapperboard, Cog, Folder, History, type LucideIcon, Plug, Users } from 'lucide-react';
+import { AppWindow, Clapperboard, Cog, Folder, History, type LucideIcon, Plug, Sparkles, Users } from 'lucide-react';
 import { lien } from '../../coquille/route.ts';
 import * as T from '../../textes/categoriesReglages.ts';
 
@@ -10,6 +10,7 @@ export const CATEGORIES = {
 	comptes: { nom: T.COMPTES, icone: Users },
 	videos: { nom: T.VIDEOS, icone: Clapperboard },
 	connexions: { nom: T.CONNEXIONS, icone: Plug },
+	ia: { nom: T.IA, icone: Sparkles },
 	version: { nom: T.HISTORIQUE_ET_VERSION, icone: History },
 } satisfies Record<string, { nom: string; icone: LucideIcon }>;
 export type Categorie = keyof typeof CATEGORIES;

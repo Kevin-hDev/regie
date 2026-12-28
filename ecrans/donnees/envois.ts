@@ -12,3 +12,6 @@ export function aSonTour<T>(video: Id | null, faire: () => Promise<T>): Promise<
 	files.set(video, fini);
 	return tour;
 }
+
+/** Un geste attend encore la réponse du moteur. */
+export const enAttente = (): boolean => files.size > 0;

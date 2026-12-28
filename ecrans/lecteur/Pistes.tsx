@@ -4,17 +4,13 @@ import { useBasOccupe } from '../composants/Avis.tsx';
 import { fr } from '../textes/francais.ts';
 import { duree, horloge } from '../textes/temps.ts';
 import { INSTANT, PISTES } from '../textes/video.ts';
+import { graduations } from './graduations.ts';
 import { useInstant } from './useInstant.ts';
 import type { Lecteur } from './useLecteur.ts';
 import './pistes.css';
 
 export type Repere = { cle: string; instantS: number; nom: string; ouvert: boolean; aller: () => void };
 
-const PAS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200];
-const graduations = (dureeS: number, combien: number) => {
-	const pas = PAS.find((possible) => dureeS / possible <= combien) ?? PAS.at(-1)!;
-	return Array.from({ length: Math.floor(dureeS / pas) + 1 }, (_, rang) => rang * pas).filter((instant) => instant < dureeS * 0.92);
-};
 export const partDe = (instantS: number, dureeS: number) => `${dureeS > 0 ? Math.min(100, (instantS / dureeS) * 100) : 0}%`;
 
 /** Où pointe la souris ou le doigt sur un rail, en secondes. */

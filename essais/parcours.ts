@@ -1,7 +1,7 @@
 // Le tour de toutes les pages de l'exemple, volets d'une vidéo compris.
 import { expect, type Page } from '@playwright/test';
 
-const PAGES = ['accueil', 'videos/a-trier', 'videos/finir', 'videos/pretes', 'videos/toutes', 'videos/programmees', 'videos/publiees', 'calendrier', 'chiffres', 'retours', 'automations', 'idees', 'musiques', 'bruitages', 'images', 'outils', 'menage', 'erreurs', 'reglages', 'reglages/apparence', 'reglages/dossiers', 'reglages/comptes', 'reglages/videos', 'reglages/connexions', 'reglages/version'];
+const PAGES = ['accueil', 'videos/a-trier', 'videos/finir', 'videos/pretes', 'videos/toutes', 'videos/programmees', 'videos/publiees', 'calendrier', 'chiffres', 'retours', 'automations', 'idees', 'musiques', 'bruitages', 'images', 'outils', 'menage', 'erreurs', 'reglages', 'reglages/apparence', 'reglages/dossiers', 'reglages/comptes', 'reglages/videos', 'reglages/connexions', 'reglages/ia', 'reglages/version'];
 const VOLETS = ['musique', 'couverture', 'retours', 'legende', 'sorties', 'controle', 'paroles', 'script', 'fichiers'];
 export const VIDEOS = ['Tomates cerises en pot', 'Radis en 25 jours'];
 

@@ -31,5 +31,7 @@ pub enum Evenement {
     Version,
     /// Une IA vient d'écrire : de quoi le dire, et l'annuler.
     ParIa { quoi: String, video: Option<Id>, action: Id },
+    /// Une IA vient de préparer un envoi : lui seul peut scanner le code.
+    EnvoiParIa,
     Travail { travail: Travail },
 }

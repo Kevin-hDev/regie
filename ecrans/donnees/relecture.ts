@@ -94,6 +94,7 @@ export function relire(client: QueryClient, evenement: Evenement): void {
 			return;
 		// L'avis s'affiche ailleurs ; ce qui a changé s'annonce à part.
 		case 'par_ia':
+		case 'envoi_par_ia':
 			return;
 		case 'travail':
 			client.setQueryData<Travail[]>(['travaux'], (avant) => avant && ajouterTravail(avant, evenement.travail));

@@ -3,9 +3,10 @@ import type { KeyboardEvent, PointerEvent } from 'react';
 import { Onde, partDe } from '../../../lecteur/Pistes.tsx';
 import { VOLUME_MIN_DB } from '../../../plateforme/contrat/bornes.ts';
 import type { Partie } from '../../../plateforme/contrat/Partie.ts';
+import { DECODE_MAX_S } from '../../../son/ondes.ts';
 import { useOnde } from '../../../son/useOnde.ts';
 import { fr } from '../../../textes/francais.ts';
-import { INTROUVABLE, SANS_ONDE, etendue } from '../../../textes/musique.ts';
+import { INTROUVABLE, SANS_ONDE, TROP_LONG_ICI, etendue } from '../../../textes/musique.ts';
 import { horloge } from '../../../textes/temps.ts';
 import { LigneVolume, PLAGE_DB, type GestesVolume } from './LigneVolume.tsx';
 import type { Prise } from './tirer.ts';
@@ -22,6 +23,7 @@ export function Morceau({ partie, titre, debutS, finS, dureeS, dureeMorceauS, ad
 	const longueur = Math.max(0.01, finS - debutS);
 	const part = (secondes: number) => (secondes / longueur) * 100;
 	const nom = titre ?? INTROUVABLE;
+	const souci = Number.isFinite(dureeMorceauS) && dureeMorceauS > DECODE_MAX_S ? TROP_LONG_ICI : SANS_ONDE;
 	const ampleur = typeof volume === 'number' ? 0.12 + 0.88 * ((volume - VOLUME_MIN_DB) / PLAGE_DB) : 0.7;
 	const poignee = (prise: Prise) => ({ onPointerDown: (evenement: PointerEvent) => { evenement.stopPropagation(); prendre(evenement, prise); } });
 	return (
@@ -32,7 +34,7 @@ export function Morceau({ partie, titre, debutS, finS, dureeS, dureeMorceauS, ad
 					{fondu_debut_s > 0 && <polygon points={`0,0 ${Math.min(100, part(fondu_debut_s))},0 0,100`} />}
 					{fondu_fin_s > 0 && <polygon points={`100,0 ${Math.max(0, 100 - part(fondu_fin_s))},0 100,100`} />}
 				</svg>
-				<span className="morceau-nom coupe" aria-hidden>{fr(panne ? `${nom} (${SANS_ONDE.toLowerCase()})` : nom)}</span>
+				<span className="morceau-nom coupe" aria-hidden>{fr(panne ? `${nom} (${souci.toLowerCase()})` : nom)}</span>
 			</button>
 			{choisi && (
 				<>

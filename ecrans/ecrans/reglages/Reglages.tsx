@@ -11,9 +11,11 @@ import { ChoixCategorie } from './ChoixCategorie.tsx';
 import { ChoixTheme } from './ChoixTheme.tsx';
 import { Comptes } from './Comptes.tsx';
 import { ConnecterIa } from './ConnecterIa.tsx';
+import { Connexions } from './Connexions.tsx';
 import { DemarrageFermeture } from './DemarrageFermeture.tsx';
 import { DossierRegie } from './DossierRegie.tsx';
 import { Dossiers } from './Dossiers.tsx';
+import { DroitsIa } from './DroitsIa.tsx';
 import { Ecoute } from './Ecoute.tsx';
 import { Etapes } from './Etapes.tsx';
 import { Historique } from './Historique.tsx';
@@ -23,8 +25,6 @@ import { Notifications } from './Notifications.tsx';
 import { PlaceDisque } from './PlaceDisque.tsx';
 import { Sauvegardes } from './Sauvegardes.tsx';
 import { SemaineHeure } from './SemaineHeure.tsx';
-import { ServiceFewchat } from './ServiceFewchat.tsx';
-import { ServiceMetricool } from './ServiceMetricool.tsx';
 import { TailleTexte } from './TailleTexte.tsx';
 import { ZonesReseaux } from './ZonesReseaux.tsx';
 import './reglages.css';
@@ -38,7 +38,8 @@ function Contenu({ categorie, demarrage, atelier }: { categorie: Categorie; dema
 		case 'dossiers': return <><Dossiers sources={atelier.sources} /><DossierRegie demarrage={demarrage} /><Sauvegardes exemple={atelier.exemple} /><PlaceDisque /></>;
 		case 'comptes': return <><Comptes comptes={atelier.fiche.comptes} /><ZonesReseaux /></>;
 		case 'videos': return <><Etapes listes={atelier.fiche.listes} vide={demarrage.modeles.find(({ modele }) => modele === 'vide')?.liste} /><Ecoute /></>;
-		case 'connexions': return <><ConnecterIa /><ServiceMetricool /><ServiceFewchat /></>;
+		case 'connexions': return <Connexions />;
+		case 'ia': return <><ConnecterIa /><DroitsIa /></>;
 		case 'version': return <><Historique /><Journal /><APropos version={demarrage.version_appli} /></>;
 	}
 }

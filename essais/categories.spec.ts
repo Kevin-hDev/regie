@@ -4,7 +4,7 @@ import { atelier } from './donneesEcrans.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 
-const NOMS = ['Général', 'Apparence', 'Dossiers', 'Comptes', 'Vidéos', 'Connexions', 'Historique et version'];
+const NOMS = ['Général', 'Apparence', 'Dossiers', 'Comptes', 'Vidéos', 'Connexions', 'IA', 'Historique et version'];
 const colonne = (page: Page) => page.getByRole('navigation', { name: 'Catégorie de réglages' });
 const ouvrir = async (page: Page, adresse = 'reglages') => { await bancJoue(page, { demarrage: demarrage(atelier()), videos: [], historique: [], travaux: [] }); await page.goto(`/#/${adresse}`); };
 
@@ -18,10 +18,11 @@ test('chaque catégorie s’ouvre, se lit depuis le haut, et le retour arrière 
 		await expect(page.locator('.reglages > section').first()).toBeVisible();
 		expect(await page.locator('main').evaluate((main) => { const haut = main.scrollTop; main.scrollTo(0, main.scrollHeight); return haut; })).toBe(0);
 		await expect(page.locator('.barre a[aria-current="page"]')).toHaveText('Réglages');
+		if (nom === 'Connexions') await expect(page.locator('.reglages')).toContainText('pas dans l\'exemple');
 		await sansFauteGrave(page);
 	}
 	await page.goBack();
-	await expect(colonne(page).locator('[aria-current="page"]')).toHaveText('Connexions');
+	await expect(colonne(page).locator('[aria-current="page"]')).toHaveText('IA');
 	await page.goto('/#/reglages/nulle-part');
 	await expect(colonne(page).locator('[aria-current="page"]')).toHaveText('Général');
 	expect(erreurs).toEqual([]);
