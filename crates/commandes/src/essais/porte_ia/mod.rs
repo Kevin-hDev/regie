@@ -6,6 +6,7 @@ mod attaques;
 mod claude;
 mod degats;
 mod dossier;
+mod droits;
 mod ecritures;
 mod interrupteur;
 mod lectures;

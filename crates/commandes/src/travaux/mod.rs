@@ -11,7 +11,7 @@ use crate::erreurs::refus;
 use crate::journal::{Journal, Ligne};
 use crate::programmes::arrete;
 use file::{Place, Registre};
-use regie_formats::{CodeErreur, Erreur, EtatTravail, Evenement, GenreTravail, Id, Travail};
+use regie_formats::{Auteur, CodeErreur, Erreur, EtatTravail, Evenement, GenreTravail, Id, Travail};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -61,6 +61,11 @@ impl Travaux {
         place.arret.store(true, Ordering::Relaxed);
         self.change.notify_all();
         Ok(())
+    }
+
+    /// Inconnu, ou déjà parti : à personne.
+    pub(crate) fn de_l_utilisateur(&self, id: &Id) -> bool {
+        self.registre().places.iter().any(|p| p.travail.id == *id && p.par == Auteur::Utilisateur)
     }
 
     pub(crate) fn arreter_genre(&self, genre: GenreTravail) {

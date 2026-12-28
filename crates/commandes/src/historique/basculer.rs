@@ -6,6 +6,7 @@ use super::liste::passee;
 use super::verifier::{annulable, encore_vide, intact, place_libre, Relu};
 use super::{Changement, Defaire, Entree};
 use crate::atelier::{lire_fiche_atelier, Atelier};
+use crate::auteur::auteur;
 use crate::chemins::lire_morceau;
 use crate::couvertures::{self, Version};
 use crate::erreurs::{change_ailleurs, ranger_plus_tard, refus, trop_recent};
@@ -13,12 +14,13 @@ use crate::etat::Sources;
 use crate::fiches::{self, Rangee};
 use crate::horloge::id_date;
 use crate::paroles::Geste;
+use crate::porte_ia::droits::refuse;
 use crate::reperes::{empreinte, repere};
 use crate::sources::dans_le_nuage;
 use crate::textes::versions;
 use regie_langues::dit;
 use regie_formats::bornes::TEXTE_OCTETS;
-use regie_formats::{ActionPassee, CodeErreur, Erreur, Fiche, Id, Piece, VERSION_ATELIER};
+use regie_formats::{ActionPassee, Auteur, CodeErreur, DroitIa, Erreur, Fiche, Id, Piece, VERSION_ATELIER};
 
 fn choisie() -> &'static str {
     dit!("Tu as choisi cette couverture depuis. Annule d'abord ce choix, puis recommence.")
@@ -30,9 +32,19 @@ enum Rendue {
     Couverture(Id),
 }
 
-pub(super) fn basculer(atelier: &mut Atelier, sources: &Sources, lieu: Lieu, mut entree: Entree) -> Result<ActionPassee, Erreur> {
+/// Une IA à qui l'utilisateur ne laisse pas défaire ses gestes à lui (`siennes`) ne touche qu'à ce qu'une IA a fait, et ne rétablit
+/// que ce qu'une IA a annulé.
+pub(super) fn permise(entree: &Entree, siennes: bool) -> bool {
+    let dernier_geste = if entree.annulee.is_some() { entree.annulee_par.unwrap_or_default() } else { entree.par };
+    !siennes || dernier_geste == Auteur::Ia
+}
+
+pub(super) fn basculer(atelier: &mut Atelier, sources: &Sources, lieu: Lieu, mut entree: Entree, siennes: bool) -> Result<ActionPassee, Erreur> {
     if atelier.fiche.version > VERSION_ATELIER {
         return Err(trop_recent());
+    }
+    if !permise(&entree, siennes) {
+        return Err(refuse(DroitIa::Annuler));
     }
     if !annulable(atelier, sources, &entree, &mut Relu::rien()) {
         return Err(if entree.defaire.iter().any(|d| choisie_depuis(atelier, d)) { refus(CodeErreur::DemandeInvalide, choisie()) } else { change_ailleurs() });
@@ -86,6 +98,7 @@ pub(super) fn basculer(atelier: &mut Atelier, sources: &Sources, lieu: Lieu, mut
     }
     entree.defaire = inverse;
     entree.annulee = entree.annulee.is_none().then(id_date);
+    entree.annulee_par = entree.annulee.is_some().then(auteur);
     let passee = passee(&entree, true);
     appliquer(atelier, changements, Inscription::Bascule { lieu, entree, dehors })?;
     ranger_plus_tard(match &rendue {

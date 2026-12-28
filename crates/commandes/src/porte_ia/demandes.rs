@@ -16,8 +16,9 @@ const AUTRE_VERSION: &str = "Cette IA est branchée à une autre version de Rég
 const PAS_COMPRISE: &str = "Régie ne comprend pas cette demande : un champ manque, est de trop, ou n'a pas la bonne forme. Relis la description de l'outil.";
 
 /// `attendue` : l'empreinte du jeton. Comparer des empreintes ne dit pas, par le temps mis, combien de signes étaient justes.
+/// `porte` : le numéro de celle par où elle est entrée.
 /// `None` : personne que Régie connaisse, donc pas un mot.
-pub(super) fn repondre(regie: &Regie, attendue: &str, ligne: &[u8]) -> Option<Vec<u8>> {
+pub(super) fn repondre(regie: &Regie, attendue: &str, porte: u64, ligne: &[u8]) -> Option<Vec<u8>> {
     let lettre: LettreIa<Value> = serde_json::from_slice(ligne).ok()?;
     if empreinte(lettre.jeton.as_bytes()) != attendue {
         return None;
@@ -25,20 +26,20 @@ pub(super) fn repondre(regie: &Regie, attendue: &str, ligne: &[u8]) -> Option<Ve
     *prendre(&regie.porte_ia.derniere_le) = Some(maintenant());
     *prendre(&regie.porte_ia.passage) = Some(Instant::now());
     regie.annonces.dire(Evenement::PorteIa);
-    let resultat = if lettre.version == VERSION_PORTE_IA { servir(regie, lettre.demande) } else { Err(refus(CodeErreur::DemandeInvalide, AUTRE_VERSION)) };
+    let resultat = if lettre.version == VERSION_PORTE_IA { servir(regie, porte, lettre.demande) } else { Err(refus(CodeErreur::DemandeInvalide, AUTRE_VERSION)) };
     let retour = resultat.map_or_else(|refus| RetourIa::Refus(refus.message), RetourIa::Donnees);
     let mut octets = serde_json::to_vec(&retour).ok()?;
     octets.push(b'\n');
     Some(octets)
 }
 
-fn servir(regie: &Regie, demande: Value) -> Result<Value, Erreur> {
+fn servir(regie: &Regie, porte: u64, demande: Value) -> Result<Value, Erreur> {
     let demande: DemandeIa = serde_json::from_value(demande).map_err(|_| refus(CodeErreur::DemandeInvalide, PAS_COMPRISE))?;
     let nom = nom_de(&demande);
     let conseil = a_la_place(&demande);
     detail();
     remis();
-    let resultat = aiguiller(regie, demande).and_then(|donnees| tenir(donnees, conseil));
+    let resultat = aiguiller(regie, porte, demande).and_then(|donnees| tenir(donnees, conseil));
     let detail = match &resultat {
         Ok(_) => remis(),
         Err(e) => Some(format!("{:?} {:?}", e.code, detail())),
@@ -48,7 +49,7 @@ fn servir(regie: &Regie, demande: Value) -> Result<Value, Erreur> {
 }
 
 /// Chaque demande vers la seule chose qu'elle permet.
-fn aiguiller(regie: &Regie, demande: DemandeIa) -> Result<Value, Erreur> {
+fn aiguiller(regie: &Regie, porte: u64, demande: DemandeIa) -> Result<Value, Erreur> {
     let _ia = au_nom_de_l_ia(None);
     let faite = match demande {
         DemandeIa::Guide { sujet } => return Ok(guide::texte(sujet).into()),
@@ -65,7 +66,7 @@ fn aiguiller(regie: &Regie, demande: DemandeIa) -> Result<Value, Erreur> {
         DemandeIa::LireChiffres {} => return lectures::chiffres(regie),
         DemandeIa::Chercher { texte } => return lectures::chercher(regie, texte),
         DemandeIa::CreerVideo { titre, idee } => ecritures::creer(regie, titre, idee),
-        DemandeIa::Agir { quoi, actions } => return lots::agir(regie, &quoi, actions),
+        DemandeIa::Agir { quoi, actions } => return lots::agir(regie, porte, &quoi, actions),
         DemandeIa::ChangerEtape { videos, etape } => ecritures::etape(regie, videos, &etape),
         DemandeIa::RepondreRetour { video, retour, reponse, fait } => ecritures::retour(regie, video, retour, reponse, fait),
         DemandeIa::PoserQuestion { texte, video, choix } => ecritures::question(regie, texte, video, choix),

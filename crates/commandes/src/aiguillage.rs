@@ -92,6 +92,7 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
     let (lieux, version) = (&regie.lieux, regie.version_appli.as_str());
     let donnees = &lieux.donnees;
     let sources = etat.sources();
+    let siennes = porte_ia::droits::siennes_seulement(&etat.reglages.preferences);
     let reponse = match action {
         Action::Demarrage {} => Reponse::Demarrage(demarrage::demarrage(etat, lieux, version)?),
         Action::ChoisirAtelier { lieu, modele } => Reponse::ChoisirAtelier(emplacement::choisir_atelier(etat, lieux, &lieu, modele)?),
@@ -115,10 +116,10 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::ChoisirMusique { video, choix, deja } => Reponse::ChoisirMusique(musique::choisir(etat.atelier(donnees)?, &video, choix, deja)?),
         Action::ChangerMusique { video, pistes, geste } => Reponse::ChangerMusique(musique::changer(etat.atelier(donnees)?, &video, pistes, geste)?),
         Action::Historique { video } => Reponse::Historique(historique::liste(etat.atelier(donnees)?, &sources, video.as_ref())?),
-        Action::Annuler { action } => Reponse::Annuler(historique::annuler(etat.atelier(donnees)?, &sources, action, |lot| regie.travaux.arreter_lot(lot))?),
-        Action::Retablir { action } => Reponse::Retablir(historique::retablir(etat.atelier(donnees)?, &sources, action)?),
+        Action::Annuler { action } => Reponse::Annuler(historique::annuler(etat.atelier(donnees)?, &sources, action, siennes, |lot| regie.travaux.arreter_lot(lot))?),
+        Action::Retablir { action } => Reponse::Retablir(historique::retablir(etat.atelier(donnees)?, &sources, action, siennes)?),
         Action::RevenirA { video, action } => {
-            let revenue = historique::revenir_a(etat.atelier(donnees)?, &sources, &video, action.as_ref());
+            let revenue = historique::revenir_a(etat.atelier(donnees)?, &sources, &video, action.as_ref(), siennes);
             // Arrêtée en route, elle a pu changer des choses avant.
             etat.annonces.extend([Evenement::Atelier, Evenement::Idees, Evenement::Videos { videos: Some(vec![video]) }]);
             revenue?;

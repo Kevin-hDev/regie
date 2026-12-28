@@ -150,10 +150,15 @@ pub(super) fn annulee(atelier: &Path, lieu: &Lieu) -> Option<Id> {
     tete(atelier, lieu)?.annulee
 }
 
-/// Celles qu'une nouvelle action au même endroit fait oublier.
+/// Celles qu'une nouvelle action au même endroit fait oublier. Pas un geste de l'utilisateur annulé par une IA : il ne l'a peut-être
+/// pas encore vu, et doit pouvoir le rétablir.
 pub(super) fn annulees(atelier: &Path, video: Option<&Id>) -> Result<Vec<Lieu>, Erreur> {
     let toutes = ids(atelier, &dossier(video), ".json")?;
-    Ok(toutes.into_iter().map(|id| Lieu { video: video.cloned(), id }).filter(|lieu| annulee(atelier, lieu).is_some()).collect())
+    Ok(toutes.into_iter().map(|id| Lieu { video: video.cloned(), id }).filter(|lieu| tete(atelier, lieu).is_some_and(|e| oubliable(&e))).collect())
+}
+
+fn oubliable(entree: &Entree) -> bool {
+    entree.annulee.is_some() && !(entree.par == Auteur::Utilisateur && entree.annulee_par == Some(Auteur::Ia))
 }
 
 /// Ne laisse que les dernières actions d'un dossier, et retire celui d'une vidéo s'il est vide.

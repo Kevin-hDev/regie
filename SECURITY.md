@@ -10,7 +10,7 @@ Seule la dernière version est corrigée. Régie est faite par une seule personn
 
 - Une vidéo, une image, un son ou un texte piégé qui fait lire, écrire ou lancer quelque chose en dehors de ce que l'utilisateur a ouvert.
 - L'envoi au téléphone qui donne un autre fichier que ceux choisis, ou qui reste ouvert après sa fin.
-- L'accès des IA qui efface un fichier pour de bon, qui publie quelque part, ou qui répond alors qu'il est fermé.
+- L'accès des IA qui fait ce que l'utilisateur a décoché dans les réglages, qui change lui-même ces cases, qui publie quelque part, ou qui répond alors qu'il est fermé.
 - Une mise à jour qui s'installe sans porter la signature de Régie.
 - Une donnée de l'utilisateur envoyée sur Internet.
 

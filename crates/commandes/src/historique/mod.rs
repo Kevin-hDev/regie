@@ -121,13 +121,16 @@ pub(crate) struct Entree {
     /// Quand elle a été annulée, tant qu'elle l'est.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub annulee: Option<Id>,
+    /// Qui l'a annulée. Rien : une version de Régie qui ne le notait pas.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub annulee_par: Option<Auteur>,
     /// Toujours en dernier : le reste se lit sans lui (`dossiers::tete`), et il peut peser des centaines de Mo.
     pub defaire: Vec<Defaire>,
 }
 
 impl Entree {
     pub(crate) fn nouvelle(quoi: impl Into<String>, video: Option<Id>, defaire: Vec<Defaire>) -> Self {
-        Self { version: VERSION_ENTREE, id: id_date(), le: maintenant(), quoi: quoi.into(), video, par: auteur(), lot: lot(), annulee: None, defaire }
+        Self { version: VERSION_ENTREE, id: id_date(), le: maintenant(), quoi: quoi.into(), video, par: auteur(), lot: lot(), annulee: None, annulee_par: None, defaire }
     }
 }
 

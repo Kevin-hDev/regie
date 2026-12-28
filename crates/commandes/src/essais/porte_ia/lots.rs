@@ -204,14 +204,20 @@ fn fermer_la_porte_arrete_le_lot_en_route() {
     });
 }
 
-/// Elle peut en faire une avant un grand changement ; défaire tout ce qui a été fait depuis, non.
+/// Elle en fait une avant un grand changement, et y revient, sauf si l'utilisateur a décoché la case.
 #[test]
-fn une_ia_sauvegarde_mais_ne_revient_pas_en_arriere() {
+fn une_ia_sauvegarde_et_revient_si_l_utilisateur_le_permet() {
     let (porte, ids) = nombreuses(1);
     let faite = porte.lire(agir("Sauvegarder", vec![json!({ "type": "sauvegarder" })]));
     let nom = faite["actions"][0]["donnees"]["sauvegardes"][0]["nom"].clone();
     porte.ok(legende(&ids[0], "Enfin"));
-    let lot = porte.lire(agir("Revenir", vec![json!({ "type": "revenir_a_sauvegarde", "nom": nom })]));
-    assert!(lot.to_string().contains("Seul l'utilisateur revient"), "{lot}");
+    let revenir = agir("Revenir", vec![json!({ "type": "revenir_a_sauvegarde", "nom": nom })]);
+    let refuser = |droits: Value| porte.ok(json!({ "type": "changer_preference", "preference": { "nom": "refus_ia", "valeur": droits } }));
+    refuser(json!(["sauvegardes"]));
+    let lot = porte.lire(revenir.clone());
+    assert!(lot.to_string().contains("revenir à une sauvegarde"), "{lot}");
     assert_eq!(legendes(&porte, &ids), [Some("Enfin".into())]);
+    refuser(json!([]));
+    porte.lire(revenir);
+    assert_eq!(legendes(&porte, &ids), [None]);
 }

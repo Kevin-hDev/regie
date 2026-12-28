@@ -1,9 +1,10 @@
 //! Les habitudes de l'utilisateur sur cet ordinateur, gardées dans `reglages.json`.
 use crate::bornes::{CACHE_GO, CACHE_GO_MAX, CACHE_GO_MIN, SAUVEGARDES, SAUVEGARDES_MAX, SAUVEGARDES_MIN, SOUS_TITRE_LIGNE_CARACTERES, SOUS_TITRE_LIGNE_MIN};
-use crate::{CodeErreur, Erreur, Langue};
+use crate::{CodeErreur, DroitIa, Erreur, Langue};
 use regie_langues::dit;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{json, Map, Value};
+use std::collections::BTreeSet;
 use ts_rs::TS;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -62,6 +63,8 @@ pub struct Preferences {
     pub cache_go: u8,
     /// De chaque motif : celles qu'on demande ne chassent pas celles des jours passés.
     pub sauvegardes_gardees: u8,
+    /// Ce que l'utilisateur ne laisse pas faire à son IA. Vide : tout lui est permis.
+    pub refus_ia: BTreeSet<DroitIa>,
 }
 
 /// Une à la fois : l'utilisateur et une IA ne s'écrasent pas.
@@ -81,6 +84,8 @@ pub enum Preference {
     SousTitresCaracteres(u8),
     CacheGo(u8),
     SauvegardesGardees(u8),
+    /// Toute la liste. Seul l'utilisateur la change.
+    RefusIa(BTreeSet<DroitIa>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
@@ -124,6 +129,7 @@ impl Default for Preferences {
             sous_titres_caracteres: SOUS_TITRE_LIGNE_CARACTERES,
             cache_go: CACHE_GO,
             sauvegardes_gardees: SAUVEGARDES,
+            refus_ia: BTreeSet::new(),
         }
     }
 }
@@ -144,6 +150,7 @@ impl Preferences {
             Preference::SousTitresCaracteres(nombre) => self.sous_titres_caracteres = nombre,
             Preference::CacheGo(go) => self.cache_go = go,
             Preference::SauvegardesGardees(nombre) => self.sauvegardes_gardees = nombre,
+            Preference::RefusIa(refus) => self.refus_ia = refus,
         }
     }
 
@@ -162,7 +169,17 @@ impl<'de> Deserialize<'de> for Preferences {
     }
 }
 
+/// Illisible, la liste refuse tout : jamais elle ne rouvre ce que l'utilisateur a fermé. Un droit qu'une version plus récente
+/// a ajouté s'ignore seul.
+fn refuses(valeur: Value) -> BTreeSet<DroitIa> {
+    let Value::Array(noms) = valeur else { return DroitIa::TOUS.into_iter().collect() };
+    noms.into_iter().filter_map(|nom| serde_json::from_value(nom).ok()).collect()
+}
+
 fn connue((nom, valeur): <Map<String, Value> as IntoIterator>::Item) -> Option<Preference> {
+    if nom == "refus_ia" {
+        return Some(Preference::RefusIa(refuses(valeur)));
+    }
     let preference: Preference = serde_json::from_value(json!({ "nom": nom, "valeur": valeur })).ok()?;
     preference.verifier().is_ok().then_some(preference)
 }
