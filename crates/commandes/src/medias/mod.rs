@@ -20,7 +20,7 @@ pub(crate) use analyse::{a_une_image, Analyse};
 pub(crate) use contenu::{empreinte_lue, empreinte_retenue, retenir_empreinte};
 pub(crate) use jetons::hasard;
 pub(crate) use lecture::{filtre, preparer, Avance, illisible};
-pub(crate) use mesurer::{couleurs_ordinaires, duree_des_pistes, mesurer, taille_vue};
+pub(crate) use mesurer::{couleurs_ordinaires, duree_des_pistes, mesurer, taille_vue, pcm_par_s};
 pub(crate) use onde::onde;
 pub(crate) use vignette::{de_la_famille_mp4, lecteur, Image, POINTS_MAX};
 
@@ -62,6 +62,14 @@ struct Memoire {
 }
 
 /// Dix fois la durée d'un média : un vieil ordinateur arrive à le lire, un programme bloqué n'y reste pas. Huit heures au plus.
+/// Les octets d'une vidéo refaite à un bit par point et par image, son AAC compris : au-dessus de ce qu'on écrit d'ordinaire.
+pub(crate) fn poids_video(points: f64, mesures: &regie_formats::Mesures) -> u64 {
+    ((points * mesures.images_par_s.unwrap_or(30.0) / 8.0 + SON_PAR_S) * mesures.duree_s) as u64
+}
+
+/// De l'AAC à 192 kbit/s.
+pub(crate) const SON_PAR_S: f64 = 24_000.0;
+
 pub(crate) fn patience(duree_s: f64) -> Duration {
     Duration::from_secs_f64((600.0 + 10.0 * duree_s.max(0.0)).min(8.0 * 3600.0))
 }

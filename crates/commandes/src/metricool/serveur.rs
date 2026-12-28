@@ -17,6 +17,9 @@ use std::time::Duration;
 
 const VERSION: &str = "2025-06-18";
 const REPONSE_MAX: usize = 8 * 1024 * 1024;
+/// Pour toute une lecture, reprises et périodes recoupées comprises : au-delà, ce n'est plus un compte, c'est une réponse sans fin.
+const DEMANDES_MAX: u32 = 5_000;
+const OCTETS_EN_TOUT: usize = 128 * 1024 * 1024;
 /// Une clé qui finit pendant la demande serait refusée pour rien.
 const AVANCE_MS: u64 = 60_000;
 const ESSAIS: u32 = 2;
@@ -50,6 +53,8 @@ pub(super) struct Serveur<'a> {
     session: String,
     version: String,
     numero: u64,
+    demandes: u32,
+    octets: usize,
 }
 
 fn incomprise() -> Erreur {
@@ -58,7 +63,7 @@ fn incomprise() -> Erreur {
 
 impl<'a> Serveur<'a> {
     pub(super) fn ouvrir(regie: &'a Regie, coffre: &'a dyn Coffre, suivi: &'a Suivi<'a>, cles: Cles) -> Result<Self, Erreur> {
-        let mut serveur = Self { regie, coffre, suivi, cles, session: String::new(), version: String::new(), numero: 0 };
+        let mut serveur = Self { regie, coffre, suivi, cles, session: String::new(), version: String::new(), numero: 0, demandes: 0, octets: 0 };
         let bonjour = json!({ "protocolVersion": VERSION, "capabilities": {}, "clientInfo": { "name": "Regie", "version": regie.version_appli } });
         let recu = serveur.demander("initialize", &bonjour)?;
         serveur.version = recu.get("protocolVersion").and_then(Value::as_str).and_then(simple).unwrap_or_else(|| VERSION.into());
@@ -101,7 +106,12 @@ impl<'a> Serveur<'a> {
         let mut renouvelee = false;
         let mut essai = 1;
         loop {
+            if self.demandes >= DEMANDES_MAX || self.octets >= OCTETS_EN_TOUT {
+                return Err(incomprise());
+            }
+            self.demandes += 1;
             let reponse = self.une_fois(&corps);
+            self.octets += reponse.as_ref().map_or(0, |r| r.texte.len());
             match reponse.as_ref().map(|r| r.code.as_str()) {
                 Ok("200" | "202" | "204") => return reponse,
                 Ok("401") if !renouvelee => {

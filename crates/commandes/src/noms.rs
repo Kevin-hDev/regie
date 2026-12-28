@@ -7,7 +7,7 @@ const NOM_OCTETS: usize = 200;
 const EXTENSION_OCTETS: usize = 20;
 
 /// Invisibles, ils font lire un nom dans l'autre sens : « exe.gpj » se montre « jpg.exe ».
-fn retourne(signe: char) -> bool {
+pub(crate) fn retourne(signe: char) -> bool {
     matches!(signe, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }
 

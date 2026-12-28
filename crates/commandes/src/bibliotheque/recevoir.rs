@@ -3,12 +3,13 @@ use regie_langues::dit;
 use super::chantier::Chantier;
 use super::examiner::{verifier_le_contenu, Refus};
 use super::fichiers::{dans, fichier, identifiant, present, Pris};
+use super::preuves::est_intacte;
 use crate::atelier::{lieu, rayons};
 use crate::chemins::{morceau, Sorte};
 use crate::erreurs::{disque, refus};
 use crate::fabriques::empreinte;
 use crate::fiches::{noms, Rangee};
-use crate::medias::{Image, Medias};
+use crate::medias::{empreinte_retenue, Image, Medias};
 use crate::sources::{dans_le_nuage, dupliquer, Depart, Trace};
 use crate::travaux::Suivi;
 use regie_formats::bornes::ELEMENTS_MAX;
@@ -139,7 +140,23 @@ impl<'r> Reception<'r> {
         if self.du_lot.contains(&id) {
             return Ok(Some((id, true)));
         }
-        Ok(self.connus.get(&id).map(|element| (id, element.empreinte != empreinte || present(fichier(self.racine, element), element.octets).is_some())))
+        let Some(element) = self.connus.get(&id) else { return Ok(None) };
+        let la = element.empreinte != empreinte || self.toujours_la(element)?;
+        Ok(Some((id, la)))
+    }
+
+    /// Le fichier de cet élément est là, et c'est toujours lui : la taille seule ne le dit pas.
+    pub(super) fn toujours_la(&self, element: &Element) -> Result<bool, Erreur> {
+        let Some(la) = present(fichier(self.racine, element), element.octets) else { return Ok(false) };
+        // Resté en ligne, il ne se lit pas : on s'en tient à sa taille.
+        if la.en_ligne {
+            return Ok(true);
+        }
+        let cache = &self.medias.cache;
+        match empreinte_retenue(cache, &la.chemin, la.trace) {
+            Some(retenue) => Ok(retenue == element.empreinte),
+            None => est_intacte(cache, Ok(la.chemin), &element.empreinte, element.octets, self.suivi.arret),
+        }
     }
 
     /// Le nom ne dit rien du contenu : un fichier du rayon n'est repris que si c'est vraiment lui.

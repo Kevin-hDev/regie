@@ -18,7 +18,7 @@ const EN_ARRIERE_MS: u64 = 365 * JOUR_MS;
 const EN_AVANT_MS: u64 = 180 * JOUR_MS;
 /// En dessous, la réponse n'est plus trop longue : Metricool refuse pour une autre raison.
 const MORCEAU_MIN_MS: u64 = JOUR_MS;
-const MARQUES_MAX: usize = 20;
+const MARQUES_MAX: usize = 50;
 pub(super) const TITRE_CARACTERES: usize = 200;
 
 /// En millisecondes.

@@ -1,11 +1,12 @@
 //! La copie qu'on fait d'une vidéo que le lecteur refuse : H.264 et AAC, dans le cache.
 use regie_langues::dit;
 use super::mesurer::mesurer;
-use super::{patience, Medias};
+use super::{patience, poids_video, Medias};
 use crate::cache::cle;
 use crate::ecriture::retirer_temporaire;
-use crate::erreurs::{fichier_introuvable, refus};
+use crate::erreurs::{disque, fichier_introuvable, refus};
 use crate::horloge::nouvel_id;
+use crate::pose::place;
 use crate::programmes::{executer, Echec};
 use crate::reconnaitre::genre;
 use crate::sources::{dans_le_nuage, Trace};
@@ -66,13 +67,19 @@ impl Medias {
             return Ok(self.adresse(prete));
         }
         let mesures = mesurer(&self.programmes, chemin, suivi.arret).map_err(|e| e.dire(illisible()))?;
+        // Le petit côté ramené à 1080, comme le fait le filtre.
+        let points = mesures.largeur.zip(mesures.hauteur).map_or(0.0, |(l, h)| f64::from(l) * f64::from(h) * (1080.0 / f64::from(l.min(h).max(1))).min(1.0).powi(2));
+        std::fs::create_dir_all(&self.cache.dossier).map_err(disque)?;
+        // En H.264 à cette qualité, un dixième de bit par point est déjà large.
+        place::verifier(&[(&self.cache.dossier, poids_video(points / 10.0, &mesures))])?;
+        let octets_max = place::octets_max(poids_video(points, &mesures));
         let copie: Result<PathBuf, Echec> = self.cache.fabriquer(cle, "mp4", |sortie| {
             let mut commande = self.programmes.ffmpeg().map_err(|_| Echec::Absent)?;
             commande.args(["-nostats", "-stats_period", "1", "-progress", "pipe:1", "-i"]).arg(chemin);
             if mesures.largeur.is_some() {
                 commande.args(["-map", "0:V:0", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-vf", &filtre(1080)]);
             }
-            commande.args(["-map", "0:a:0?", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-f", "mp4"]).arg(sortie);
+            commande.args(["-map", "0:a:0?", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-f", "mp4", "-fs", &octets_max.to_string()]).arg(sortie);
             let mut avance = Avance::default();
             // À une ligne d'avancée par seconde, la sortie reste sous sa borne.
             executer(commande, patience(mesures.duree_s), suivi.arret, |morceau| {
@@ -82,7 +89,8 @@ impl Medias {
             })
         });
         let copie = copie.map_err(|e| e.dire(illisible()))?;
-        verifier(chemin, trace).inspect_err(|_| retirer_temporaire(&copie))?;
+        let coupee = copie.metadata().map_err(disque)?.len() >= octets_max;
+        if coupee { Err(place::trop_gros()) } else { verifier(chemin, trace) }.inspect_err(|_| retirer_temporaire(&copie))?;
         Ok(self.adresse(copie))
     }
 }

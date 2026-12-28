@@ -1,11 +1,23 @@
 //! Refuser avant de commencer ce qui ne tiendra pas sur le disque.
-use crate::erreurs::disque;
-use regie_formats::Erreur;
+use crate::erreurs::{disque, refus};
+use regie_formats::{CodeErreur, Erreur};
+use regie_langues::dit;
 use std::io::ErrorKind;
 use std::path::Path;
 
 /// De quoi laisser respirer l'ordinateur, et ce que les estimations oublient.
 pub(crate) const MARGE: u64 = 64 * 1024 * 1024;
+
+/// Où arrêter un programme qui écrit : un petit fichier très compressé peut en donner un énorme. `attendu` : ce que le
+/// fichier fabriqué pèse au plus, d'ordinaire.
+pub(crate) fn octets_max(attendu: u64) -> u64 {
+    attendu.saturating_mul(2).saturating_add(MARGE)
+}
+
+/// FFmpeg arrivé à cette taille s'arrête sans le dire : ce qu'il a écrit est coupé, et ne se livre pas.
+pub(crate) fn trop_gros() -> Erreur {
+    refus(CodeErreur::FichierIllisible, dit!("Le fichier fabriqué devenait bien plus gros que prévu, Régie ne l'a pas gardé. Exporte d'abord ce fichier avec un autre programme, puis recommence."))
+}
 
 /// `besoins` : les octets à écrire dans chaque dossier. Deux dossiers du même disque se partagent sa place.
 pub(crate) fn verifier(besoins: &[(&Path, u64)]) -> Result<(), Erreur> {

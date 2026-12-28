@@ -4,6 +4,7 @@ use crate::etat::Racines;
 use crate::horloge::{date, millis};
 use crate::recherche;
 use crate::Regie;
+use regie_formats::bornes::LEGENDE_CARACTERES;
 use regie_formats::{CopieMetricool, Erreur, EtatPublication, Fiche, Id, MetricoolVu, PublicationLue, PublicationVue, Role};
 use std::collections::HashMap;
 
@@ -22,6 +23,8 @@ pub(super) fn connues(regie: &Regie) -> Result<Vec<Connue>, Erreur> {
     let mut racines = Racines::new(sources);
     let lire = |fiche: Fiche| {
         let commune = fiche.pieces.get(&Role::Legende).and_then(|piece| recherche::lire(&mut racines, &fiche, &piece.chemin));
+        // Un fichier peut peser des Mo et des milliers de vidéos le désigner : au-delà d'une légende, rien n'est gardé.
+        let commune = commune.map(|texte| texte.chars().take(LEGENDE_CARACTERES).collect::<String>());
         Connue::new(fiche, commune)
     };
     Ok(fiches.into_iter().map(lire).collect())

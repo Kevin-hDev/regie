@@ -764,5 +764,6 @@
 	"Sur iPhone, ouvre le fichier téléchargé, puis touche Partager pour l'enregistrer dans tes photos.": "На iPhone откройте скачанный файл и нажмите «Поделиться», чтобы сохранить его в «Фото».",
 	"Go": "ГБ",
 	"Mo": "МБ",
-	"Ko": "КБ"
+	"Ko": "КБ",
+	"Le fichier fabriqué devenait bien plus gros que prévu, Régie ne l'a pas gardé. Exporte d'abord ce fichier avec un autre programme, puis recommence.": "Создаваемый файл оказался намного больше ожидаемого, и Régie его не сохранила. Сначала экспортируйте этот файл в другой программе, затем повторите."
 }

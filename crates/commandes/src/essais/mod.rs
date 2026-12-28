@@ -51,6 +51,8 @@ mod menage_restes;
 #[cfg(unix)]
 mod metricool;
 #[cfg(unix)]
+mod metricool_bornes;
+#[cfg(unix)]
 mod metricool_fiches;
 #[cfg(unix)]
 mod metricool_liens;
@@ -62,6 +64,8 @@ mod musique;
 mod nouvelles;
 mod onde;
 mod outils;
+#[cfg(unix)]
+mod outils_bornes;
 mod outils_limites;
 mod outils_recettes;
 mod outils_refus;

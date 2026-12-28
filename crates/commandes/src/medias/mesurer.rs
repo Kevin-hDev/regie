@@ -9,7 +9,7 @@ use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 const DUREE_MAX: Duration = Duration::from_secs(30);
-const CHAMPS: &str = "format=duration,format_name:stream=codec_type,codec_name,width,height,sample_aspect_ratio,pix_fmt,avg_frame_rate,r_frame_rate,duration:stream_disposition=attached_pic:stream_side_data=rotation:stream_tags=rotate,DURATION:stream_group";
+const CHAMPS: &str = "format=duration,format_name:stream=codec_type,codec_name,channels,sample_rate,width,height,sample_aspect_ratio,pix_fmt,avg_frame_rate,r_frame_rate,duration:stream_disposition=attached_pic:stream_side_data=rotation:stream_tags=rotate,DURATION:stream_group";
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
@@ -48,6 +48,8 @@ struct Format {
 struct Flux {
     codec_type: String,
     codec_name: Option<String>,
+    channels: Option<u32>,
+    sample_rate: Option<String>,
     width: Option<u32>,
     height: Option<u32>,
     sample_aspect_ratio: Option<String>,
@@ -150,6 +152,14 @@ fn vue(json: &[u8]) -> Option<(u32, u32)> {
 
 pub(crate) fn taille_vue(programmes: &Programmes, chemin: &Path, arret: &AtomicBool) -> Result<(u32, u32), Echec> {
     vue(&sonder(programmes, chemin, arret)?).ok_or(Echec::Refuse)
+}
+
+/// Ce qu'une seconde de ce son pèse en WAV 16 bits : ses voies et sa fréquence sont gardées.
+pub(crate) fn pcm_par_s(programmes: &Programmes, chemin: &Path, arret: &AtomicBool) -> Result<f64, Echec> {
+    let sonde: Sonde = serde_json::from_slice(&sonder(programmes, chemin, arret)?).map_err(|_| Echec::Refuse)?;
+    let son = sonde.streams.iter().find(|f| f.codec_type == "audio");
+    let frequence = son.and_then(|f| f.sample_rate.as_deref()?.parse::<f64>().ok());
+    frequence.zip(son.and_then(|f| f.channels)).map(|(hz, voies)| hz * f64::from(voies) * 2.0).ok_or(Echec::Refuse)
 }
 
 /// Des couleurs que tout lecteur affiche : 8 bits, et une teinte pour quatre points.

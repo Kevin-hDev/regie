@@ -7,7 +7,7 @@ use crate::horloge::instant;
 use crate::reconnaitre::compose;
 use regie_formats::{Decoupe, Fiche, Piece, Repere, Role};
 use std::borrow::Cow;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::time::SystemTime;
 
 type Noms<'n> = HashSet<Cow<'n, str>>;
@@ -27,11 +27,19 @@ type Retrouve<'f, 't> = ((usize, &'f str), &'t Fichier);
 fn par_repere<'f, 't>(perdus: &[Perdu<'f>], terrain: &Terrain<'t>, reperes: &mut Reperes, pris: &Noms<'_>, ignore: impl Fn(&str) -> bool) -> HashMap<(usize, &'f str), &'t Fichier> {
     let mut reclames: HashMap<&str, Vec<Retrouve<'f, 't>>> = HashMap::new();
     // Tous les fichiers vides se ressemblent, et un repère inconnu ne ressemble à rien.
-    for perdu in perdus.iter().filter(|p| p.repere.octets > 0 && !p.repere.bouts.is_empty()) {
-        let pareils: Vec<&'t Fichier> = terrain.de_taille(perdu.repere.octets).iter().copied().filter(|f| !ignore(&f.chemin) && reperes.de(f).as_ref() == Some(perdu.repere)).collect();
-        if let [seul] = pareils[..] {
+    let cherches = || perdus.iter().filter(|p| p.repere.octets > 0 && !p.repere.bouts.is_empty());
+    // Chaque fichier des tailles cherchées est regardé une seule fois : des milliers de fiches peuvent chercher la même.
+    let tailles: BTreeSet<u64> = cherches().map(|p| p.repere.octets).collect();
+    let mut par_bouts: HashMap<Repere, Vec<&'t Fichier>> = HashMap::new();
+    for fichier in tailles.iter().flat_map(|octets| terrain.de_taille(*octets)).copied().filter(|f| !ignore(&f.chemin)) {
+        if let Some(repere) = reperes.de(fichier) {
+            par_bouts.entry(repere).or_default().push(fichier);
+        }
+    }
+    for perdu in cherches() {
+        if let Some([seul]) = par_bouts.get(perdu.repere).map(Vec::as_slice) {
             if !pris.contains(&compose(&seul.chemin)) {
-                reclames.entry(&seul.chemin).or_default().push(((perdu.fiche, perdu.chemin), seul));
+                reclames.entry(&seul.chemin).or_default().push(((perdu.fiche, perdu.chemin), *seul));
             }
         }
     }
@@ -143,4 +151,33 @@ pub(super) fn suivre(fiches: &[&Fiche], decoupe: Decoupe, terrain: &Terrain<'_>,
         suivies.push(fiche);
     }
     suivies
+}
+
+#[cfg(test)]
+mod essais {
+    use super::*;
+    use crate::sources::releve::Releve;
+    use std::cell::Cell;
+    use std::path::Path;
+
+    #[test]
+    fn chaque_fichier_n_est_regarde_qu_une_fois_quel_que_soit_le_nombre_de_perdus() {
+        let dossier = tempfile::tempdir().unwrap();
+        let fichiers = (0..50).map(|i| {
+            let chemin = format!("f{i:02}");
+            std::fs::write(dossier.path().join(&chemin), format!("contenu {i:02}")).unwrap();
+            Fichier { genre: crate::reconnaitre::genre(Path::new(&chemin)), chemin, octets: 10, modifie: SystemTime::UNIX_EPOCH, nuage: false }
+        });
+        let releve = Releve { fichiers: fichiers.collect(), tronque: false };
+        let terrain = Terrain::new(dossier.path(), &releve);
+        let mut reperes = Reperes::new(dossier.path().to_owned());
+        let voulus: Vec<Repere> = releve.fichiers.iter().map(|f| reperes.de(f).unwrap()).collect();
+        let perdus: Vec<Perdu<'_>> = voulus.iter().enumerate().map(|(fiche, repere)| Perdu { fiche, chemin: "avant", repere }).collect();
+        let regardes = Cell::new(0);
+        let retrouves = par_repere(&perdus, &terrain, &mut reperes, &Noms::new(), |_| {
+            regardes.set(regardes.get() + 1);
+            false
+        });
+        assert_eq!((retrouves.len(), retrouves[&(7, "avant")].chemin.as_str(), regardes.get()), (50, "f07", 50));
+    }
 }

@@ -4,6 +4,8 @@ use super::alleger::{en_mp4, CARRE};
 use super::faire::{Recette, Source};
 use crate::cibles::Choisi;
 use crate::erreurs::refus;
+use crate::medias::poids_video;
+use crate::pose::place::octets_max;
 use regie_formats::bornes::{VERTICAL_HAUTEUR, VERTICAL_LARGEUR};
 use regie_formats::{Cadrage, CodeErreur, Erreur};
 
@@ -30,5 +32,6 @@ pub(super) fn recette(choisi: &Choisi, source: &Source, cadrage: Cadrage) -> Res
     }
     let son: &[&str] = if source.mesures.codec_son.as_deref() == Some("aac") { &["-c:a", "copy"] } else { &["-c:a", "aac", "-b:a", "192k"] };
     let vf = format!("{CARRE},{}", cadre(cadrage));
-    Ok(Recette { arguments: en_mp4(&["-crf", "18", "-vf", &vf], son), besoin: choisi.trace.octets })
+    let au_plus = poids_video(f64::from(VERTICAL_LARGEUR) * f64::from(VERTICAL_HAUTEUR), &source.mesures).max(choisi.trace.octets);
+    Ok(Recette { arguments: en_mp4(&["-crf", "18", "-vf", &vf], son), besoin: choisi.trace.octets, octets_max: octets_max(au_plus) })
 }

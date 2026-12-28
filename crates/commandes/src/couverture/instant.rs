@@ -1,5 +1,5 @@
 //! L'image qu'on voit à un instant : la dernière qui a commencé, même si la suivante se fait attendre.
-use super::{rendre, COTE_MAX, DUREE_MAX, POINTS_MAX};
+use super::{rendre, COTE_MAX, DUREE_MAX};
 use crate::medias::COULEURS_JPEG;
 use crate::programmes::{executer_en_flux, par_ligne, Echec};
 use crate::Programmes;
@@ -56,7 +56,7 @@ pub(super) fn tirer(programmes: &Programmes, video: &Path, instant_s: f64, arret
 fn une_image(programmes: &Programmes, video: &Path, place_s: Option<f64>, date: Option<f64>, arret: &AtomicBool) -> Result<Vec<u8>, Echec> {
     let mut commande = programmes.ffmpeg().map_err(|_| Echec::Absent)?;
     // Les dates du fichier, les mêmes que pour FFprobe. Sinon FFmpeg compte depuis la première image, même quand le son part avant elle.
-    commande.args(["-copyts", "-max_pixels", &POINTS_MAX.to_string()]);
+    commande.arg("-copyts");
     if let Some(place_s) = place_s {
         commande.args(["-ss", &format!("{place_s:.6}")]);
     }

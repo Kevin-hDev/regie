@@ -43,7 +43,8 @@ pub(crate) fn jour(le: &str, decalage_s: i32) -> Option<Date> {
 }
 
 pub(crate) fn date_de(instant: SystemTime) -> String {
-    date((OffsetDateTime::from(instant).unix_timestamp_nanos() / 1_000_000).max(0) as u64)
+    // La date vient du disque : avant 1970 elle vaut 0, hors des années qu'on sait écrire `date` donne son repli.
+    date(instant.duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX)))
 }
 
 fn en_id(texte: String) -> Id {
@@ -70,4 +71,19 @@ pub(crate) fn id_date() -> Id {
 
 pub(crate) fn millis_de(id: &Id) -> u64 {
     id.as_str().get(..16).and_then(|h| u64::from_str_radix(h, 16).ok()).map_or(0, |rang| rang / 1000)
+}
+
+#[cfg(test)]
+mod essais {
+    use super::*;
+    use std::time::Duration;
+
+    /// La date d'un fichier vient du disque : n'importe laquelle doit se lire.
+    #[test]
+    fn une_date_de_fichier_impossible_donne_le_repli() {
+        let loin = SystemTime::UNIX_EPOCH + Duration::from_secs(1 << 50);
+        for instant in [loin, SystemTime::UNIX_EPOCH - Duration::from_secs(10)] {
+            assert_eq!(date_de(instant), "1970-01-01T00:00:00Z");
+        }
+    }
 }

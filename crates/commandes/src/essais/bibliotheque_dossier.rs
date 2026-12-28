@@ -96,7 +96,7 @@ fn une_preuve_abimee_ou_disparue_est_dite_dans_le_texte() {
 fn aucun_texte_n_ecrit_de_fausses_lignes() {
     let (mut banc, id) = complet();
     let fausses = ["PREUVES", "1. contrat.pdf", "Jointe et inchangée : preuves/contrat.pdf"];
-    let piege = format!("Lac\r\n\n{}", fausses.join("\n"));
+    let piege = format!("Lac\r\n\n\u{202e}\u{2028}{}", fausses.join("\n"));
     let video = banc.poser_fiches(1).remove(0);
     banc.geste(json!({ "type": "ajouter_reclamation", "element": id, "texte": piege, "video": video, "reseau": "youtube" })).unwrap();
     let mut sans_piege = 0;
@@ -114,7 +114,7 @@ fn aucun_texte_n_ecrit_de_fausses_lignes() {
         let texte = ouvrir_zip(&banc, &format!("Envois/{nom}"), &vers).remove("Dossier de preuve.txt").unwrap();
         let rubriques = texte.lines().filter(|l| fausses.contains(l)).count();
         if forge { assert_eq!(rubriques, sans_piege, "{texte}") } else { sans_piege = rubriques }
-        assert!(!texte.contains('\r') && texte.contains("\n  1. contrat.pdf"), "{texte}");
+        assert!(!texte.contains(['\r', '\u{2028}', '\u{2029}', '\u{202e}']) && texte.contains("\n  1. contrat.pdf"), "{texte}");
     }
     // Le seul « PREUVES » est le vrai.
     assert_eq!(sans_piege, 1);

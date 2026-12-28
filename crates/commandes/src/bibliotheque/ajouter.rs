@@ -1,7 +1,7 @@
 //! Ajouter des sons ou des images : copiés hors du verrou, inscrits ensuite en une seule action.
 use regie_langues::dit;
 use super::examiner::{recevable, Refus};
-use super::fichiers::{fichier, present, Pris};
+use super::fichiers::Pris;
 use crate::noms::nettoyer;
 use super::recevoir::{Neuf, Place, Reception, Recu};
 use crate::ecriture::pas;
@@ -77,7 +77,7 @@ fn ranger(regie: &Regie, mut reception: Reception<'_>, arrivees: Vec<Arrivee>, m
                 ajoutes.push(id);
             }
             (Recu::Retrouve(copie), Some(element)) => {
-                if present(fichier(reception.racine, element), element.octets).is_none() {
+                if !reception.toujours_la(element)? {
                     let fichier = reception.chantier.remettre(element, &copie, &pris)?;
                     if fichier != element.fichier {
                         changements.push(Changement::Element(id.clone(), Some(Box::new(Element { fichier, ..element.clone() }))));
