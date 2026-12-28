@@ -140,6 +140,7 @@
 	"Écris le mot de passe, ou continue avec Instagram.": "Enter the password, or continue with Instagram.",
 	"Connecte-toi dans la fenêtre qui s'ouvre. Pour abandonner, ferme-la.": "Sign in in the window that opens. To give up, close it.",
 	"Régie lit tes automations une par une, compte environ une minute pour cent.": "Régie reads your automations one by one, about a minute per hundred.",
+	"Tu peux fermer cette fenêtre, la connexion continue.": "You can close this window: Régie will keep connecting.",
 	"Lu {0}.": "Read {0}.",
 	"Connexion terminée le {0}.": "Connection ended on {0}.",
 	"Connecté jusqu'au {0}.": "Connected until {0}.",

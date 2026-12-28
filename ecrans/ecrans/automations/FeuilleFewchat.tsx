@@ -25,7 +25,7 @@ export function FeuilleFewchat({ adresse: connue, quandFerme }: { adresse: strin
 	};
 	const entree = (evenement: KeyboardEvent) => { if (evenement.key === 'Enter') { evenement.preventDefault(); connecter(); } };
 	return (
-		<Feuille titre={T.FEWCHAT.titre} quandFerme={renoncer} gardee={etape === 'fenetre'} actions={<><Bouton onClick={renoncer}>{RENONCER}</Bouton><Bouton genre="fort" enCours={etape === 'lecture'} aria-disabled={enCours || undefined} onClick={connecter}>{T.FEWCHAT.connecter}</Bouton></>}>
+		<Feuille titre={T.FEWCHAT.titre} quandFerme={etape === 'lecture' ? quandFerme : renoncer} gardee={etape === 'fenetre'} actions={<><Bouton onClick={renoncer}>{RENONCER}</Bouton><Bouton genre="fort" enCours={etape === 'lecture'} aria-disabled={enCours || undefined} onClick={connecter}>{T.FEWCHAT.connecter}</Bouton></>}>
 			<div className="feuille-fewchat">
 				<Champ nom={T.FEWCHAT.adresse} valeur={ecrite} quand={(neuve) => { setEcrite(neuve); setErreur(null); }} max={LIEN_CARACTERES} exemple={T.FEWCHAT.adresseExemple} fige={enCours} focus={connue === ''} />
 				<div className="par-instagram">
@@ -35,7 +35,7 @@ export function FeuilleFewchat({ adresse: connue, quandFerme }: { adresse: strin
 				<p className="ou"><span>{T.FEWCHAT.ou}</span></p>
 				<Champ nom={T.FEWCHAT.motDePasse} type="password" valeur={motDePasse} quand={(neuf) => { setMotDePasse(neuf); setErreur(null); }} max={NOM_CARACTERES} aide={T.FEWCHAT.motDePasseAide} fige={enCours} auClavier={entree} />
 				{erreur !== null && <p className="souci" role="alert">{fr(erreur)}</p>}
-				<p className="discret petit" role="status">{fr(etape === null ? T.FEWCHAT.range : T.FEWCHAT[etape])}</p>
+				<p className="discret petit" role="status">{fr(etape === null ? T.FEWCHAT.range : T.FEWCHAT[etape])}{etape === 'lecture' && <> {fr(T.FEWCHAT.fermable)}</>}</p>
 			</div>
 		</Feuille>
 	);

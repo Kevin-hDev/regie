@@ -140,6 +140,7 @@
 	"Écris le mot de passe, ou continue avec Instagram.": "請輸入密碼，或使用 Instagram 繼續。",
 	"Connecte-toi dans la fenêtre qui s'ouvre. Pour abandonner, ferme-la.": "在開啟的視窗中登入。要放棄的話，關閉視窗即可。",
 	"Régie lit tes automations une par une, compte environ une minute pour cent.": "Régie 會逐一讀取你的自動化，每一百個大約需要一分鐘。",
+	"Tu peux fermer cette fenêtre, la connexion continue.": "你可以關閉這個視窗，連接會繼續進行。",
 	"Lu {0}.": "讀取時間：{0}。",
 	"Connexion terminée le {0}.": "連接已於 {0}到期。",
 	"Connecté jusqu'au {0}.": "連接有效至 {0}。",

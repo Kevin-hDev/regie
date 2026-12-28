@@ -1,6 +1,8 @@
 // La page « Automations » : la liste et sa fiche, les deux façons de la remplir, et ce qui arrive quand Fewchat refuse.
 import { expect, test, type Page } from './page.ts';
 import type { Action } from '../ecrans/plateforme/contrat/Action.ts';
+import type { AutomationVue } from '../ecrans/plateforme/contrat/AutomationVue.ts';
+import type { Erreur } from '../ecrans/plateforme/contrat/Erreur.ts';
 import type { Travail } from '../ecrans/plateforme/contrat/Travail.ts';
 import { banc, CONNECTE, IL_Y_A, LUES, NOTEE } from './automationsDonnees.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
@@ -113,6 +115,68 @@ test('la fenêtre d’Instagram ouverte, renoncer la ferme ; fermée à la main,
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect.poll(() => gestes).toEqual([{ geste: 'fermer_connexion' }]);
 	laFermer();
+});
+
+/** La connexion faite, Régie lit : la réponse n'arrive qu'à l'appel de la fonction rendue. */
+async function lectureEnRoute(page: Page, { liste = [], refus }: { liste?: AutomationVue[]; refus?: Erreur } = {}) {
+	const { annoncer, demandes } = await banc(page, { instagram: '2099-03-26T10:00:00Z', liste });
+	let finir = () => {};
+	const attendue = new Promise<void>((suite) => { finir = suite; });
+	await page.route('**/instagram', async (route) => { await attendue; await (refus ? route.fulfill({ status: 400, json: refus }) : route.fallback()); });
+	if (liste.length > 0) await bouton(page, 'Remplir la liste').click();
+	await bouton(page, 'Connecter').click();
+	await saisie(page, 'Adresse de ton Fewchat').fill('fewchat.exemple.test');
+	await bouton(page, 'Continuer avec Instagram').click();
+	const travail: Travail = { id: 't1', genre: 'automations', video: null, etat: { type: 'en_cours', part: 0.2 } };
+	await annoncer({ type: 'travail', travail });
+	await expect(page.getByRole('dialog')).toContainText('Tu peux fermer cette fenêtre, la connexion continue.');
+	return { demandes, finir: async () => { await annoncer({ type: 'travail', travail: { ...travail, etat: { type: 'fini', adresse: null } } }); finir(); } };
+}
+
+for (const [geste, fermer] of [
+	['un clic à côté', (page: Page) => page.mouse.click(5, 400)],
+	['Échap', (page: Page) => page.keyboard.press('Escape')],
+	['la croix', (page: Page) => bouton(page, 'Fermer').click()],
+] as const) {
+	test(`pendant la lecture, ${geste} ferme la feuille sans couper la connexion`, async ({ page }) => {
+		const gestes: unknown[] = [];
+		await page.route('**/geste', (route) => { gestes.push(route.request().postDataJSON()); return route.fulfill({ json: null }); });
+		const { demandes, finir } = await lectureEnRoute(page);
+		if (geste === 'Échap') await capture(page, 'automations-lecture');
+		await fermer(page);
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		await expect(page.getByRole('main')).toContainText('Régie lit tes automations une par une');
+		if (geste === 'Échap') await capture(page, 'automations-lecture-fermee');
+		await finir();
+		await expect(lignes(page)).toHaveCount(2);
+		await expect(page.locator('.avis')).toContainText('Fewchat connecté : 2 automations lues');
+		expect(combien(demandes, 'arreter_travail')).toBe(0);
+		expect(gestes).toEqual([]);
+	});
+}
+
+test('pendant la lecture, Renoncer arrête bien la connexion', async ({ page }) => {
+	await page.route('**/geste', (route) => route.fulfill({ json: null }));
+	const { demandes } = await lectureEnRoute(page);
+	await bouton(page, 'Renoncer').click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect.poll(() => combien(demandes, 'arreter_travail')).toBe(1);
+});
+
+test('la feuille fermée, la fin de la connexion ne ferme pas ce qui s’est ouvert depuis', async ({ page }) => {
+	const { finir } = await lectureEnRoute(page, { liste: [NOTEE] });
+	await page.keyboard.press('Escape');
+	await bouton(page, 'Remplir la liste').click();
+	await finir();
+	await expect(page.locator('.avis')).toContainText('Fewchat connecté : 2 automations lues');
+	await expect(page.getByRole('dialog')).toContainText('Fewchat est connecté');
+});
+
+test('la feuille fermée, un refus se dit quand même', async ({ page }) => {
+	const { finir } = await lectureEnRoute(page, { refus: REFUS });
+	await page.keyboard.press('Escape');
+	await finir();
+	await expect(page.locator('.avis')).toContainText(REFUS.message);
 });
 
 test('la lecture du jour en route ne se mêle pas de la connexion', async ({ page }) => {

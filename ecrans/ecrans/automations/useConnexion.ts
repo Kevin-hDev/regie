@@ -1,5 +1,5 @@
 // Connecter Fewchat : par une fenêtre où l'utilisateur passe par Instagram, ou par le mot de passe. Aucune des deux clés ne reste dans la page.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAvis } from '../../composants/Avis.tsx';
 import { tourne } from '../../donnees/relecture.ts';
 import { useAction } from '../../donnees/useAction.ts';
@@ -22,6 +22,10 @@ export function useConnexion(quandFerme: () => void) {
 	const [etape, setEtape] = useState<Etape | null>(null);
 	const [erreur, setErreur] = useState<string | null>(null);
 	const parti = useRef<Etape | null>(null);
+	// Fermée pendant la lecture, la feuille laisse la connexion finir : la suite se dit alors dans un avis.
+	const ouverte = useRef(false);
+	useEffect(() => { ouverte.current = true; return () => { ouverte.current = false; }; }, []);
+	const signaler = (cause: unknown) => dire(enErreur(cause).message, { erreur: true });
 	const suivre = async (depart: Etape, demander: () => Promise<AutomationsVues | null>) => {
 		if (parti.current !== null) return;
 		parti.current = depart;
@@ -32,15 +36,15 @@ export function useConnexion(quandFerme: () => void) {
 			const vues = await demander();
 			if (vues === null) return;
 			dire(T.connectee(vues.liste.filter(({ origine }) => origine.type === 'fewchat').length));
-			quandFerme();
+			if (ouverte.current) quandFerme();
 		} catch (cause) {
-			setErreur(enErreur(cause).message);
+			if (ouverte.current) setErreur(enErreur(cause).message);
+			else if (parti.current !== null && enErreur(cause).code !== 'arrete') signaler(cause);
 		} finally {
 			parti.current = null;
 			setEtape(null);
 		}
 	};
-	const signaler = (cause: unknown) => dire(enErreur(cause).message, { erreur: true });
 	return {
 		// La fenêtre fermée, la lecture suit dans la même demande.
 		etape: etape === 'fenetre' && miens.some(({ genre }) => genre === 'automations') ? 'lecture' as const : etape,
@@ -51,6 +55,7 @@ export function useConnexion(quandFerme: () => void) {
 		renoncer: () => {
 			if (parti.current === 'fenetre') void plateforme.fermerConnexion().catch(signaler);
 			if (parti.current !== null) for (const { id } of miens) void agir({ type: 'arreter_travail', travail: id }).catch(signaler);
+			parti.current = null;
 			quandFerme();
 		},
 	};
