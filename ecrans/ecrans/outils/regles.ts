@@ -9,7 +9,7 @@ export type Force = 'leger' | 'moyen' | 'fort';
 export type Reglage = { force: Force | 'taille'; format: FormatFichier };
 
 const FORMATS: Partial<Record<Genre, FormatFichier[]>> = { video: ['mp4', 'mp3', 'wav', 'm4a'], son: ['mp3', 'wav', 'm4a'], image: ['jpg', 'png'] };
-export const formatsDe = (genre: Genre): FormatFichier[] => FORMATS[genre] ?? [];
+const formatsDe = (genre: Genre): FormatFichier[] => FORMATS[genre] ?? [];
 /** Les formats qui valent pour au moins un de ces fichiers. */
 export const formatsPossibles = (fichiers: FichierExamine[]): FormatFichier[] => (['mp4', 'mp3', 'wav', 'm4a', 'jpg', 'png'] as const).filter((format) => fichiers.some(({ genre }) => formatsDe(genre).includes(format)));
 

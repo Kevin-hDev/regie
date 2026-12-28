@@ -4,7 +4,9 @@ use super::super::plateau::{ffmpeg_retenu, ffmpeg_sans_place};
 use super::*;
 use crate::couverture::taille;
 use regie_formats::bornes::PLANCHE_IMAGES;
-use regie_formats::{CodeErreur, ImagePlanche};
+#[cfg(unix)]
+use regie_formats::CodeErreur;
+use regie_formats::ImagePlanche;
 
 fn planche(banc: &Banc, id: &Id) -> Result<Vec<ImagePlanche>, Erreur> {
     match banc.agir(json!({ "type": "planche", "video": id }))? {

@@ -54,9 +54,3 @@ export function idVideo(chemin: string): string {
 		return '';
 	}
 }
-
-let dejaNavigue = false;
-// Absent sous `node --test`.
-globalThis.addEventListener?.('hashchange', () => { dejaNavigue = true; });
-/** Revient d'où l'on vient ; ouvert par un lien direct, l'écran mène à la rubrique donnée. */
-export const revenir = (secours: string): void => (dejaNavigue ? history.back() : aller(lien(secours)));

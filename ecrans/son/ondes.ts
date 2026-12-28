@@ -5,7 +5,7 @@ import { etirer } from './etirer.ts';
 
 const FREQUENCE = 48_000;
 const GARDES = 6;
-export const BARRES = 260;
+const BARRES = 260;
 /** Vingt minutes décodées tiennent dans 460 Mo : au-delà, un seul son fermerait la fenêtre. */
 export const DECODE_MAX_S = 1_200;
 
@@ -39,7 +39,7 @@ function garder(cle: string, lire: () => Promise<AudioBuffer>): Promise<AudioBuf
 export const lireMorceau = (adresse: string): Promise<AudioBuffer> => garder(adresse, () => decoder(adresse));
 
 /** Le même son à une autre vitesse, sans changer sa hauteur. */
-export async function auTempo(son: AudioBuffer, vitesse: number): Promise<AudioBuffer> {
+async function auTempo(son: AudioBuffer, vitesse: number): Promise<AudioBuffer> {
 	const voies = await etirer(son, vitesse);
 	const tampon = new AudioBuffer({ numberOfChannels: voies.length, length: voies[0].length, sampleRate: son.sampleRate });
 	for (const [rang, voie] of voies.entries()) tampon.copyToChannel(voie, rang);

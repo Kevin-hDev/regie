@@ -1,5 +1,5 @@
 // L'échelle d'un graphique : des graduations rondes, à partir de zéro.
-export type Echelle = { graduations: number[]; /** De 0 (en bas) à 1 (en haut). */ place: (valeur: number) => number; parDix: boolean };
+type Echelle = { graduations: number[]; /** De 0 (en bas) à 1 (en haut). */ place: (valeur: number) => number; parDix: boolean };
 
 const PARTS = 4;
 const ECART_ENORME = 20;

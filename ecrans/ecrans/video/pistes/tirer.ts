@@ -15,7 +15,7 @@ export type Tirage = {
 export const GESTES: Record<Prise, GesteMusique> = { corps: 'deplacer', debut: 'raccourcir', fin: 'raccourcir', fonduDebut: 'fondu', fonduFin: 'fondu' };
 
 /** Les instants où les bords s'arrêtent d'eux-mêmes : le début, la fin, la lecture, les bords des autres parties. */
-export const aimantsDe = (pistes: Piste[], id: Id, lectureS: number, cadre: Cadre): number[] =>
+const aimantsDe = (pistes: Piste[], id: Id, lectureS: number, cadre: Cadre): number[] =>
 	[0, cadre.dureeS, lectureS, ...pistes.flatMap(({ parties }) => parties.flatMap((partie) => { const { debut, fin } = etendueDe(partie, cadre); return partie.id === id ? [] : [debut, fin]; }))];
 
 /** Le plus proche des aimants à moins de seuilS, sinon l'instant lui-même. */

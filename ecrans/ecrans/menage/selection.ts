@@ -6,7 +6,7 @@ import type { FichierTrouve } from '../../plateforme/contrat/FichierTrouve.ts';
 export const cleDeFichier = ({ fichier }: { fichier: Cible }): string => JSON.stringify(fichier);
 
 /** Tous les fichiers cochables du bilan, sans double : un même fichier peut être un doublon et un oublié. */
-export function cochables(bilan: BilanMenage): Map<string, FichierTrouve> {
+function cochables(bilan: BilanMenage): Map<string, FichierTrouve> {
 	const tous = [...bilan.doublons.flatMap(({ exemplaires }) => exemplaires), ...bilan.oublies];
 	return new Map(tous.filter((un) => un.utilise_par === null).map((un) => [cleDeFichier(un), un]));
 }

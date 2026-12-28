@@ -17,7 +17,7 @@ const idee = (id: string, genre: GenreIdee, phrase: string, rang: number, suite:
 });
 
 /** La plus récente d'abord, comme le moteur les rend. */
-export const IDEES: IdeeVue[] = [
+const IDEES: IdeeVue[] = [
 	idee('i1', 'idee', 'Réparer une chaise en dix minutes', 14, { notes: 'Montrer la colle, les serre-joints, puis le résultat.', etiquettes: ['Atelier', 'Bois'], lien: 'https://exemple.test/chaise' }),
 	idee('i2', 'idee', 'Le levain expliqué avec un bocal', 12, { etiquettes: ['Cuisine'] }, ['v3']),
 	idee('i3', 'idee', 'Ranger un atelier minuscule', 10),

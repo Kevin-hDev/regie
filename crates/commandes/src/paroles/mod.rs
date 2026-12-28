@@ -16,9 +16,9 @@ pub(crate) use exporter::exporter;
 pub(crate) use garder::{chemin, en_ordre, en_texte, lire, modifiables, phrase_changee, place, trace, Geste};
 pub(crate) use voir::voir;
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 pub(crate) use ecouter::Ecoute;
-#[cfg(test)]
+#[cfg(all(test, unix))]
 pub(crate) use lire::lire as lire_l_ecoute;
-#[cfg(test)]
+#[cfg(all(test, unix))]
 pub(crate) use sous_titres::ecrire as en_sous_titres;

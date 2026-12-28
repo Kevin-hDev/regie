@@ -20,7 +20,7 @@ export const BIBLIOTHEQUE: ElementVu[] = [
 ];
 export const partie = (id: string, morceau: string, debut_s: number, suite: Partial<Partie> = {}): Partie => ({ id, morceau, debut_s, depart_s: 0, duree_s: null, vitesse: 1, garder_hauteur: true, volume: -19, fondu_debut_s: 0, fondu_fin_s: 1.5, ...suite });
 export const piste = (id: string, ...parties: Partie[]): Piste => ({ id, coupee: false, parties });
-export const ONDE = Array.from({ length: 1000 }, (_, rang) => Math.round(60 + 60 * Math.sin(rang / 9) * Math.sin(rang / 70) + (rang * 37) % 90));
+const ONDE = Array.from({ length: 1000 }, (_, rang) => Math.round(60 + 60 * Math.sin(rang / 9) * Math.sin(rang / 70) + (rang * 37) % 90));
 
 type Options = { pistes?: Piste[]; forme?: Forme; onglet?: string; regler?: (etat: VideoDetail) => void; reponses?: Parameters<typeof banc>[1]; refus?: { [T in Action['type']]?: Erreur } };
 export type Montage = Banc & { etat: VideoDetail; /** Ce que l'écran a envoyé, d'un seul type. */ envois: <T extends Action['type']>(type: T) => Extract<Action, { type: T }>[]; dire: () => Promise<void> };

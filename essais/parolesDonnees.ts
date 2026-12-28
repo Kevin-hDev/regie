@@ -31,7 +31,7 @@ export const outil = (etat: EtatModele, suite: Partial<OutilEcoute> = {}): Outil
 export const travail = (genre: Travail['genre'], etat: Travail['etat'], video: string | null = genre === 'ecoute' ? 'v1' : null, id: string = genre): Travail => ({ id, genre, video, etat });
 
 type Options = { paroles?: Partial<ParolesVues>; outil?: OutilEcoute; travaux?: Travail[]; forme?: Forme; adresse?: string; /** Le dossier, et les fichiers, que la personne choisit. */ dossier?: string | null; fichiers?: string[]; reponses?: Parameters<typeof banc>[1]; refus?: { [T in Action['type']]?: Erreur } };
-export type Ecoutee = Banc & {
+type Ecoutee = Banc & {
 	/** Ce que la prochaine lecture rendra. */ tenu: { paroles: ParolesVues; outil: OutilEcoute; travaux: Travail[] };
 	/** Fait avancer un travail, et l'annonce. */ avancer: (id: string, etat: Travail['etat']) => Promise<void>;
 	envois: <T extends Action['type']>(type: T) => Extract<Action, { type: T }>[];

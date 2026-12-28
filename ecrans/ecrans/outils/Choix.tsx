@@ -4,7 +4,7 @@ import { Bouton } from '../../composants/Bouton.tsx';
 import { Infobulle } from '../../composants/Infobulle.tsx';
 import { fr } from '../../textes/francais.ts';
 
-export type Option<V extends string> = { valeur: V; texte: string; detail?: string; /** Pourquoi il ne vaut pas. */ raison?: string | null };
+type Option<V extends string> = { valeur: V; texte: string; detail?: string; /** Pourquoi il ne vaut pas. */ raison?: string | null };
 
 export function Choix<V extends string>({ nom, options, valeur, quand }: { nom: string; options: Option<V>[]; valeur: V; quand: (valeur: V) => void }) {
 	const surTouche = (evenement: KeyboardEvent<HTMLDivElement>) => {

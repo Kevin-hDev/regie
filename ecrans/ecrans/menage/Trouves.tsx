@@ -9,7 +9,7 @@ import * as T from '../../textes/menage.ts';
 import { jour, poids } from '../../textes/temps.ts';
 import { cleDeFichier } from './selection.ts';
 
-export type Coches = { coches: ReadonlySet<string>; bloquees: ReadonlySet<string>; cocher: (cle: string, coche: boolean) => void };
+type Coches = { coches: ReadonlySet<string>; bloquees: ReadonlySet<string>; cocher: (cle: string, coche: boolean) => void };
 
 function Ligne({ fichier, taille, coches, bloquees, cocher }: { fichier: FichierTrouve; /** Le poids, quand le titre du groupe ne le dit pas. */ taille?: boolean } & Coches) {
 	const raison = useId();

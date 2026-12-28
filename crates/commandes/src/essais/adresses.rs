@@ -2,7 +2,9 @@
 use super::fabrique::vieillir;
 use super::plateau::*;
 use super::*;
-use regie_formats::{CodeErreur, EtatFichier, Evenement};
+#[cfg(unix)]
+use regie_formats::EtatFichier;
+use regie_formats::{CodeErreur, Evenement};
 use std::collections::BTreeSet;
 
 #[test]

@@ -1,14 +1,18 @@
 //! Critère 3 : ce qui change, se ferme ou se coupe pendant une pose. Ni fichier sans fiche, ni fiche fausse, ni version abîmée.
 #[cfg(unix)]
 use super::fabrique::attendre;
-use super::historique::{actions, basculer};
+use super::historique::actions;
+#[cfg(unix)]
+use super::historique::basculer;
 #[cfg(unix)]
 use super::plateau::{ffmpeg_retenu, vivant};
 use super::poser::{a, regle, DEPART, FINALE};
 use super::*;
 use crate::ecriture::coupure;
 use crate::pose::Pose;
-use regie_formats::{CodeErreur, EtatPose, EtatTravail, Role, Travail};
+use regie_formats::{CodeErreur, EtatPose, Role};
+#[cfg(unix)]
+use regie_formats::{EtatTravail, Travail};
 
 /// Une pose arrêtée au milieu de son travail, prête à repartir quand `bloque` s'en va.
 #[cfg(unix)]

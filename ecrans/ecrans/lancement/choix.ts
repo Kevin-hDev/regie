@@ -21,7 +21,7 @@ function porteur({ dossier }: Trouvee, lieux: { has: (chemin: string) => boolean
 
 export const estDehors = (trouvee: Trouvee, ignores: ReadonlySet<string>): boolean => porteur(trouvee, ignores) !== null;
 
-export type Etage = { dossiers: { lieu: string; dedans: Trouvee[] }[]; seules: Trouvee[] };
+type Etage = { dossiers: { lieu: string; dedans: Trouvee[] }[]; seules: Trouvee[] };
 
 /** Les dossiers juste sous `ici` avec leurs vidéos, puis les vidéos posées sans dossier à montrer. */
 export function etage(trouvees: Trouvee[], ici: string): Etage {

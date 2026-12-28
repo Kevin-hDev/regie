@@ -9,7 +9,7 @@ import type { Musique } from '../../../plateforme/contrat/Musique.ts';
 export type EnvoiMusique = Extract<Action, { type: 'changer_musique' | 'choisir_musique' }>;
 /** Un geste, depuis l'état qu'on lui donne : ce qui part, et l'état que ça laisse. Lève une erreur s'il n'y est pas possible. */
 export type Geste = (base: Musique) => { envoi: EnvoiMusique; apres: Musique };
-export type Moteur = {
+type Moteur = {
 	agir: (envoi: EnvoiMusique) => Promise<Fait>; /** Ce que le moteur a en ce moment. */ lire: () => Promise<Musique>;
 	/** Se tient quand l'état du moteur, relu, est arrivé à l'écran. */ relire: () => Promise<void>;
 };

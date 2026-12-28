@@ -13,7 +13,7 @@ const SENS = {
 	retablir: { viser: aRetablir, rien: RIEN_A_RETABLIR, dit: retabli },
 };
 
-export type Annulation = {
+type Annulation = {
 	/** null : la dernière action de toutes. */
 	annuler: (action: Id | null, ensuite?: () => void) => void;
 	/** Refait une action annulée. */

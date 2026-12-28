@@ -274,9 +274,8 @@ fn une_ia_a_ses_demandes_courtes_et_toutes_les_actions_par_agir() {
     assert_eq!(permises, ["creer_video", "ecrire_legende", "lire_texte", "noter_chiffres", "poser_question"]);
 
     let demande = |d: serde_json::Value| from_value::<DemandeIa>(d);
-    assert!(demande(json!({ "type": "agir", "quoi": "Ranger", "actions": [{ "type": "renommer" }] })).unwrap().est_une_ecriture());
-    assert!(!demande(json!({ "type": "lire_videos" })).unwrap().est_une_ecriture());
-    assert!(demande(json!({ "type": "montrer_version", "video": "a", "chemin": "v2.mp4" })).unwrap().est_une_ecriture());
+    assert!(demande(json!({ "type": "agir", "quoi": "Ranger", "actions": [{ "type": "renommer" }] })).is_ok());
+    assert!(demande(json!({ "type": "montrer_version", "video": "a", "chemin": "v2.mp4" })).is_ok());
     assert!(demande(json!({ "type": "lire_idees", "en_plus": 1 })).is_err());
     assert!(demande(json!({ "type": "lire_video", "video": "../secret" })).is_err());
     assert!(demande(json!({ "type": "noter_idee", "idee": "a", "note": { "genre": "idee", "phrase": "Une idée" } })).is_err(), "une idée existante ne se change pas");

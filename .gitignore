@@ -14,3 +14,7 @@ ecrans/public/licences.txt
 
 # Fabriqués par outils/programmes/fabriquer.sh.
 crates/appli/programmes/
+
+# Gardés sur l'ordinateur de l'auteur, demandé par lui le 28/12/2026.
+CLAUDE.md
+SECURITY.md

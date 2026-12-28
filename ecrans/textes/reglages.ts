@@ -27,7 +27,7 @@ export const AIDE_ETAPES = dit('Chaque vidéo suit une liste. À la dernière é
 export const NOM_LISTE = dit('Nom de la liste');
 export const nomEtapeSaisie = (rang: number): string => dit`Nom de l'étape ${rang}`;
 export const POUR_SORTIR = dit('Pour en sortir');
-export const RIEN_A_AVOIR = dit('Rien');
+const RIEN_A_AVOIR = dit('Rien');
 export const EXIGENCES: Record<Exigence, string> = { video: dit('La vidéo'), script: dit('Le script'), couverture: dit('La couverture'), legende: dit('La légende'), musique: dit('La musique'), aucun_retour: dit('Aucun retour ouvert'), controle: dit('Le contrôle passé') };
 export const exigences = (liste: Exigence[]): string => liste.map((une, rang) => (rang === 0 ? EXIGENCES[une] : EXIGENCES[une].toLowerCase())).join(dit(', ')) || RIEN_A_AVOIR;
 export const monter = (nom: string): string => dit`Monter ${nom}`;

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { decoder, lireMorceau, piquer } from './ondes.ts';
 
 /** pics null et panne faux : le son se lit encore. */
-export type EtatOnde = { pics: number[] | null; dureeS: number; panne: boolean };
+type EtatOnde = { pics: number[] | null; dureeS: number; panne: boolean };
 const RIEN: EtatOnde = { pics: null, dureeS: 0, panne: false };
 const GARDEES = 50;
 const connues = new Map<string, EtatOnde>();

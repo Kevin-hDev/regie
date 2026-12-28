@@ -58,7 +58,7 @@ type Options = {
 	regler?: (etat: VideoDetail) => void; reponses?: Parameters<typeof banc>[1]; refus?: { [T in Action['type']]?: Erreur };
 };
 /** `etat` : la vidéo telle que la prochaine lecture la rendra. Son contrôle se recompte à chaque lecture. */
-export type Controlee = Banc & { etat: VideoDetail; dire: () => Promise<void>; envois: <T extends Action['type']>(type: T) => Extract<Action, { type: T }>[] };
+type Controlee = Banc & { etat: VideoDetail; dire: () => Promise<void>; envois: <T extends Action['type']>(type: T) => Extract<Action, { type: T }>[] };
 
 export async function controlee(page: Page, { points = avec(), controle = {}, comptes = [CUISINE], lecons = [], forme, onglet = 'controle', manque = false, regler, reponses = {}, refus = {} }: Options = {}): Promise<Controlee> {
 	const etat = detail(forme);

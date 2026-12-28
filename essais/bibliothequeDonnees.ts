@@ -36,7 +36,7 @@ export function element(rang: number, autre: Partial<ElementVu> = {}): ElementVu
 
 export const rayonDe = (rayon: Rayon, nombre: number): ElementVu[] => Array.from({ length: nombre }, (_, rang) => element(rang, { rayon, id: `${rayon[0]}${rang}` }));
 
-export const CC_BY: LicenceNotee = { licence: 'cc_by', version_cc: '4.0', precision: '', fin: null };
+const CC_BY: LicenceNotee = { licence: 'cc_by', version_cc: '4.0', precision: '', fin: null };
 
 /** La fiche complète d'un élément de la liste. */
 export function fiche(vu: ElementVu, autre: Partial<Element> = {}, suite: Partial<Omit<ElementDetail, 'vu' | 'element'>> = {}): ElementDetail {

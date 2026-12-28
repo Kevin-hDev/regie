@@ -29,6 +29,8 @@ Une appli fabriquée avant ne sait pas se mettre à jour : son bouton ouvre la p
 npm version 1.0.0 --no-git-tag-version && cargo update --workspace --offline
 ```
 
+   Dans `CHANGELOG.md`, donne ce numéro et la date du jour à la partie « Unreleased », et laisse une partie « Unreleased » vide au-dessus.
+
 2. **Les contrôles**, tous verts : voir « Vérifier » dans [architecture.md](architecture.md).
 3. **L'installateur Mac** : `outils/livrer-mac.sh`.
 4. **L'installateur Windows** : pousse le même commit sur la branche `windows-essai`, puis prends `installateur-windows` sur la page du passage.
