@@ -31,6 +31,7 @@ mod icone;
 mod langue;
 mod medias_fenetre;
 mod mise_a_jour;
+mod navigateur;
 #[cfg(target_os = "macos")]
 mod notifications;
 #[cfg(windows)]
@@ -47,6 +48,7 @@ mod reseau;
 mod sommeil;
 /// Public pour l'essai de la vraie fenêtre (tests/theme.rs).
 pub mod theme;
+mod unique;
 mod veilleur;
 mod xml;
 
@@ -102,14 +104,9 @@ pub fn donnees() -> Option<PathBuf> {
 
 pub fn lancer(depart: Depart) -> tauri::Result<()> {
     regie_langues::parler(langue::de_l_ordinateur());
+    let contexte = contexte();
     #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
-    let mut appli = tauri::Builder::default()
-        // En premier : une seconde ouverture ne doit rien démarrer d'autre.
-        .plugin(tauri_plugin_single_instance::init(|appli, arguments, _| {
-            if arguments.iter().all(|a| Depart::lu(Some(a.as_ref())) == Depart::Utilisateur) {
-                demarrage::ramener(appli);
-            }
-        }))
+    let mut appli = unique::garder(tauri::Builder::default(), &contexte.config().identifier)
         .plugin(tauri_plugin_dialog::init())
         .register_asynchronous_uri_scheme_protocol("regie", medias_fenetre::recevoir)
         .invoke_handler(tauri::generate_handler![commandes::agir, commandes::choisir_dossier, commandes::choisir_fichiers, commandes::montrer, commandes::glisser, commandes::ouvrir_lien, commandes::connecter_instagram, commandes::fermer_connexion])
@@ -130,7 +127,7 @@ pub fn lancer(depart: Depart) -> tauri::Result<()> {
             WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) => depot::recevoir(fenetre.app_handle(), paths.clone()),
             _ => {}
         })
-        .build(contexte())?;
+        .build(contexte)?;
     // Ni icône dans le Dock, ni premier plan pris à ce que fait l'utilisateur. Dès maintenant : `setup` ne passe qu'une fois Régie devant.
     #[cfg(target_os = "macos")]
     if depart != Depart::Utilisateur {

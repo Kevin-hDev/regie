@@ -89,10 +89,10 @@ fn lien(adresse: &str) -> Result<Url, Erreur> {
 }
 
 #[tauri::command]
-pub(crate) async fn ouvrir_lien(adresse: String) -> Result<(), Erreur> {
+pub(crate) async fn ouvrir_lien(appli: AppHandle, adresse: String) -> Result<(), Erreur> {
     a_part(move || {
         let url = lien(&adresse)?;
-        tauri_plugin_opener::open_url(url.as_str(), None::<&str>).map_err(|_| refus(CodeErreur::Interne, dit!("Le navigateur n'a pas pu être ouvert. Copie l'adresse à la main.")))
+        crate::navigateur::ouvrir(&appli, url.as_str()).then_some(()).ok_or_else(|| refus(CodeErreur::Interne, dit!("Le navigateur n'a pas pu être ouvert. Copie l'adresse à la main.")))
     })
     .await
 }

@@ -90,7 +90,8 @@ fn ouvrir(appli: &AppHandle, depart: Depart) -> Result<(), Erreur> {
     let regie = Regie::ouvrir(lieux, programmes, env!("CARGO_PKG_VERSION"))?;
     let mut regie = crate::coffre::brancher(crate::reseau::brancher(crate::corbeille::brancher(regie)));
     regie = regie.avec_ordinateur(Arc::new(ordinateur));
-    regie = regie.avec_navigateur(Box::new(|adresse| tauri_plugin_opener::open_url(adresse, None::<&str>).is_ok()));
+    let fenetres = appli.clone();
+    regie = regie.avec_navigateur(Box::new(move |adresse| crate::navigateur::ouvrir(&fenetres, adresse)));
     // Introuvable, la porte des IA le dira à qui voudra l'ouvrir.
     if let Ok(programme) = std::env::current_exe() {
         regie = regie.avec_programme_ia(programme);
