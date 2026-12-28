@@ -1,8 +1,6 @@
-# Fabrique l'installateur Windows. Se lance à la main, ou en poussant la branche `windows-essai`.
-# Les actions sont figées par leur commit : une étiquette peut changer de contenu.
+# Provisoire : un seul essai, pour savoir pourquoi il échoue. Remplacé par le passage complet ensuite.
 name: Installateur Windows
 on:
-  workflow_dispatch:
   push:
     branches: [windows-essai]
 permissions:
@@ -10,100 +8,31 @@ permissions:
 concurrency:
   group: windows
   cancel-in-progress: true
-
 jobs:
-  ffmpeg:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - id: garde
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            crates/appli/programmes
-            outils/programmes/licences
-          key: ffmpeg-windows-${{ hashFiles('outils/programmes/fabriquer.sh', 'outils/programmes/prendre.sh', 'outils/programmes/sources.txt') }}
-      - if: steps.garde.outputs.cache-hit != 'true'
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq mingw-w64 libz-mingw-w64-dev nasm ninja-build pkg-config
-          outils/programmes/fabriquer.sh "$RUNNER_TEMP/fabrique"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ffmpeg-windows
-          path: |
-            crates/appli/programmes
-            outils/programmes/licences
-          retention-days: 7
-
-  appli:
-    needs: ffmpeg
+  essai:
     runs-on: windows-2025
-    timeout-minutes: 90
+    timeout-minutes: 45
     defaults:
       run:
-        shell: bash
+        shell: pwsh
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          cache: npm
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            target
-          key: rust-windows-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
-          restore-keys: rust-windows-${{ hashFiles('Cargo.lock') }}-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ffmpeg-windows
-      - name: Fabriquer l'écoute
-        run: outils/programmes/fabriquer.sh "$RUNNER_TEMP/fabrique"
-      - run: npm ci
-      - run: npm test
-        id: ecrans
-        continue-on-error: true
-      - name: Essais du moteur
-        id: moteur
-        continue-on-error: true
+      - run: cargo test --locked -p regie-commandes --lib --no-run
+      - name: Quatre fois le meme essai
         run: |
-          mkdir -p "$RUNNER_TEMP/livres"
-          for f in crates/appli/programmes/*.exe; do cp "$f" "$RUNNER_TEMP/livres/$(basename "$f" -x86_64-pc-windows-msvc.exe).exe"; done
-          export PATH="$RUNNER_TEMP/livres:$PATH"
-          cargo test --locked --workspace --no-fail-fast
-      # Avec une corbeille d'1 Mo : Windows efface d'ordinaire pour de bon ce qui n'y tient pas.
-      - name: La vraie corbeille, puis un fichier trop gros pour elle
-        id: corbeille
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          cargo test --locked -p regie-appli vraie_corbeille -- --ignored
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $volume = (Get-Volume -DriveLetter ($env:TEMP[0])).UniqueId -replace '^.*(\{.+\}).*$', '$1'
-          $cle = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\BitBucket\Volume\$volume"
-          New-Item -Path $cle -Force | Out-Null
-          Set-ItemProperty -Path $cle -Name MaxCapacity -Value 1 -Type DWord
-          Set-ItemProperty -Path $cle -Name NukeOnDelete -Value 0 -Type DWord
-          cargo test --locked -p regie-appli trop_gros_pour_la_corbeille -- --ignored --nocapture
-          exit $LASTEXITCODE
-      - name: Fabriquer l'installateur
-        run: npx --no-install tauri build --config crates/appli/tauri.livraison.conf.json --bundles nsis -- --locked
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: installateur-windows
-          path: target/release/bundle/nsis/*.exe
-          retention-days: 7
-      # Gardé même quand un essai échoue : tout recompiler prend l'essentiel du temps.
-      - if: always()
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            target
-          key: rust-windows-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
-      # L'installateur se fabrique même quand un essai échoue, pour pouvoir l'essayer ; la fabrication, elle, reste rouge.
-      - if: steps.moteur.outcome != 'success' || steps.corbeille.outcome != 'success' || steps.ecrans.outcome != 'success'
-        run: exit 1
+          function Libre { [math]::Round((Get-PSDrive C).Free / 1GB, 1) }
+          function Essai($go, $quoi) {
+            Write-Output "== $quoi, fichier de $go Go, libre $(Libre) Go"
+            $env:GO_ESSAI = "$go"
+            cargo test --locked -p regie-commandes --lib -- --nocapture --exact essais::copie::fermer_pendant_une_copie_vers_l_atelier_l_arrete_et_ne_laisse_rien 2>&1 | Out-String -Stream | Select-String "pose|avancee|ferme :|rendu|Erreur|test result|left|right"
+            Write-Output "libre ensuite : $(Libre) Go"
+          }
+          Write-Output "TEMP $env:TEMP, protection : $((Get-MpComputerStatus -ErrorAction SilentlyContinue).RealTimeProtectionEnabled)"
+          Essai 20 "disque large"
+          Essai 2 "disque large"
+          $plein = "$env:TEMP\plein.bin"
+          fsutil file createnew $plein ([int64]((Get-PSDrive C).Free - 20.3GB))
+          Essai 20 "presque plein"
+          Essai 2 "presque plein"
+          Remove-Item $plein
+          exit 0

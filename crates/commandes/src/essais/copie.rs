@@ -102,17 +102,23 @@ fn les_restes_d_un_arret_brutal_ne_sont_pas_des_videos_et_finissent_par_partir()
 fn fermer_pendant_une_copie_vers_l_atelier_l_arrete_et_ne_laisse_rien() {
     let banc = Banc::sans_source();
     banc.poser("bureau/long.mp4", "", 1);
-    // Assez long pour que la copie dure encore ; le trou ne pèse rien sur le disque.
-    fs::File::options().write(true).open(banc.chemin("bureau/long.mp4")).unwrap().set_len(20 * 1024 * 1024 * 1024).unwrap();
+    // Assez long pour que la copie dure encore. Pas plus : sous Windows, un fichier vide prend toute sa place sur le disque.
+    fs::File::options().write(true).open(banc.chemin("bureau/long.mp4")).unwrap().set_len(std::env::var("GO_ESSAI").unwrap().parse::<u64>().unwrap() << 30).unwrap();
+    let depart = std::time::Instant::now();
+    eprintln!("fichier pose");
     let recu = banc.ecouter();
     std::thread::scope(|fils| {
         let copie = fils.spawn(|| copier(&banc, &["bureau/long.mp4"]));
         while !matches!(recu.recv().unwrap(), regie_formats::Evenement::Travail { travail } if matches!(travail.etat, EtatTravail::EnCours { part } if part > 0.0)) {}
+        eprintln!("premiere avancee : {:?}", depart.elapsed());
         assert_eq!(noms(&banc).len(), 1);
         let debut = std::time::Instant::now();
         banc.regie.fermer();
         assert!(debut.elapsed().as_secs() < 5);
-        assert_eq!(copie.join().unwrap().unwrap_err().code, CodeErreur::Arrete);
+        eprintln!("ferme : {:?}", depart.elapsed());
+        let erreur = copie.join().unwrap().unwrap_err();
+        assert_eq!(erreur.code, CodeErreur::Arrete, "{erreur:?}");
+        eprintln!("rendu : {erreur:?}");
     });
     assert!(noms(&banc).is_empty());
 }
