@@ -62,6 +62,26 @@ fn revenir_puis_annuler_ce_retour() {
     assert_eq!(titres(&banc), ["Neuf", "Vidéo 2"]);
 }
 
+/// Un fichier que l'ordinateur ne laisse pas remplacer : le retour se refuse en entier, et Régie sert toujours.
+#[cfg(unix)]
+#[test]
+fn un_dossier_en_lecture_seule_ne_bloque_pas_regie() {
+    let (mut banc, faite, _) = change();
+    let avant = banc.notes();
+    let fiches = banc.chemin(NOTES).join("fiches");
+    super::fabrique::droits(&fiches, 0o555);
+    let rendu = code(revenir(&banc, &faite));
+    let (apres, vus) = (banc.notes(), titres(&banc));
+    banc.relancer();
+    let rouverte = titres(&banc);
+    super::fabrique::droits(&fiches, 0o755);
+    assert_eq!(rendu, CodeErreur::Disque);
+    assert_eq!(apres, avant);
+    assert_eq!((vus, rouverte), (vec!["Neuf".to_owned(), "Vidéo 2".to_owned()], vec!["Neuf".to_owned(), "Vidéo 2".to_owned()]));
+    revenir(&banc, &faite).unwrap();
+    assert_eq!(titres(&banc).len(), 3);
+}
+
 /// Coupé n'importe où : l'atelier est celui d'avant ou celui de la sauvegarde, jamais un mélange. Que Régie soit rouverte, ou que le disque réponde de nouveau.
 #[test]
 fn coupe_a_chaque_pas_il_se_finit() {

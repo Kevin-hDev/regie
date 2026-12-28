@@ -1,21 +1,30 @@
 //! Copier « Données de Régie » dans un dossier au nom caché, qui ne prend son vrai nom qu'une fois entier.
-use crate::atelier::PRINCIPAL;
+use crate::atelier::{D_ELLE, PRINCIPAL};
 use crate::ecriture::{effacer, est_temporaire, nom_a_cote, nommer_dossier, pas, remettre_au_disque, retirer_temporaire};
-use crate::erreurs::disque;
+use crate::erreurs::{disque, refus};
+use crate::identite;
+use crate::pose::place;
 use crate::sources::Trace;
-use crate::{identite, verrou};
-use regie_formats::Erreur;
+use regie_formats::bornes::{SAUVEGARDE_FICHIERS, SAUVEGARDE_OCTETS};
+use regie_formats::{CodeErreur, Erreur};
+use regie_langues::dit;
 use std::collections::BTreeMap;
 use std::fs::{self, File};
-use std::io::{self, ErrorKind};
+use std::io::{self, BufRead, BufReader, ErrorKind, Read};
 use std::path::{Path, PathBuf};
 use walkdir::{DirEntry, WalkDir};
 
-/// Les vrais fichiers d'un dossier, par chemin séparé par des « / ». Un lien ou un tube n'en est pas un : ni copié, ni effacé.
+/// Les vrais fichiers que Régie écrit, par chemin séparé par des « / ». Un lien ou un tube n'en est pas un : ni copié, ni effacé.
+/// Pas plus que ce que quelqu'un a posé à côté : illisible, il arrêterait toutes les sauvegardes.
 pub(super) fn fichiers(racine: &Path) -> Result<BTreeMap<String, Trace>, Erreur> {
     let a_garder = |e: &DirEntry| {
         let nom = e.file_name().to_string_lossy();
-        e.depth() == 0 || nom != verrou::NOM && !est_temporaire(&nom)
+        match e.depth() {
+            0 => true,
+            // Sans regarder la casse : un disque de Mac ou de Windows ouvre « Fiches » quand Régie demande « fiches ».
+            1 => D_ELLE.iter().chain([&PRINCIPAL]).any(|a_elle| nom.eq_ignore_ascii_case(a_elle)),
+            _ => !est_temporaire(&nom),
+        }
     };
     let mut trouves = BTreeMap::new();
     for entree in WalkDir::new(racine).follow_links(false).follow_root_links(false).into_iter().filter_entry(a_garder) {
@@ -29,8 +38,15 @@ pub(super) fn fichiers(racine: &Path) -> Result<BTreeMap<String, Trace>, Erreur>
         if let Some(etages) = etages.filter(|_| infos.is_file()) {
             trouves.insert(etages.join("/"), Trace::new(&infos));
         }
+        if trouves.len() > SAUVEGARDE_FICHIERS {
+            return Err(trop_gros());
+        }
     }
     Ok(trouves)
+}
+
+fn trop_gros() -> Erreur {
+    refus(CodeErreur::DemandeInvalide, dit!("Le dossier « Données de Régie » est trop gros pour être sauvegardé. Retires-en les gros fichiers qui ne viennent pas de Régie, puis recommence."))
 }
 
 pub(super) struct Copie {
@@ -49,11 +65,16 @@ impl Copie {
     /// Copie ce qui a changé depuis le passage d'avant, et retire ce qui est parti.
     pub(super) fn passer(&mut self) -> Result<(), Erreur> {
         let mut voulus = fichiers(&self.depuis)?;
+        if voulus.values().map(|trace| trace.octets).fold(0, u64::saturating_add) > SAUVEGARDE_OCTETS {
+            return Err(trop_gros());
+        }
         for parti in self.faits.keys().filter(|f| !voulus.contains_key(*f)) {
             effacer(&self.a_cote.join(parti)).map_err(disque)?;
         }
+        let a_copier: Vec<_> = voulus.iter().filter(|(chemin, trace)| trace.fraiche() || self.faits.get(*chemin) != Some(trace)).collect();
+        place::verifier(&[(&self.a_cote, a_copier.iter().map(|(_, trace)| trace.octets).sum())])?;
         let mut disparus = Vec::new();
-        for (chemin, _) in voulus.iter().filter(|(chemin, trace)| trace.fraiche() || self.faits.get(*chemin) != Some(trace)) {
+        for (chemin, _) in a_copier {
             let copie = self.a_cote.join(chemin);
             if copier(&self.depuis.join(chemin), &copie).map_err(disque)?.is_none() {
                 effacer(&copie).map_err(disque)?;
@@ -86,7 +107,7 @@ impl Drop for Copie {
 
 /// Rien : il a disparu entre-temps. Morceau par morceau : un gros fichier posé là par l'utilisateur ne remplit pas la mémoire.
 fn copier(de: &Path, vers: &Path) -> io::Result<Option<File>> {
-    let mut lu = match File::open(de) {
+    let lu = match File::open(de) {
         Err(panne) if panne.kind() == ErrorKind::NotFound => return Ok(None),
         ouvert => ouvert?,
     };
@@ -95,7 +116,10 @@ fn copier(de: &Path, vers: &Path) -> io::Result<Option<File>> {
     }
     pas()?;
     let mut neuf = File::create(vers)?;
-    io::copy(&mut lu, &mut neuf)?;
+    // Un fichier qui grossit sans fin pendant qu'on le copie ne remplit pas le disque.
+    if io::copy(&mut lu.take(SAUVEGARDE_OCTETS + 1), &mut neuf)? > SAUVEGARDE_OCTETS {
+        return Err(ErrorKind::FileTooLarge.into());
+    }
     remettre_au_disque(&neuf)?;
     Ok(Some(neuf))
 }
@@ -116,9 +140,28 @@ pub(super) fn remplacer(de: &Path, chemin: &Path) -> io::Result<File> {
     pose
 }
 
+/// Le même contenu, lu morceau par morceau.
+pub(super) fn pareils(un: &Path, autre: &Path) -> io::Result<bool> {
+    let (un, autre) = (File::open(un)?, File::open(autre)?);
+    if un.metadata()?.len() != autre.metadata()?.len() {
+        return Ok(false);
+    }
+    let (mut un, mut autre) = (BufReader::new(un), BufReader::new(autre));
+    loop {
+        let (a, b) = (un.fill_buf()?, autre.fill_buf()?);
+        let lus = a.len().min(b.len());
+        if lus == 0 || a[..lus] != b[..lus] {
+            return Ok(a.is_empty() && b.is_empty());
+        }
+        un.consume(lus);
+        autre.consume(lus);
+    }
+}
+
 #[cfg(test)]
 mod essais {
     use super::*;
+    use crate::verrou;
 
     #[test]
     fn le_second_passage_reprend_tout_ce_qui_a_change() {

@@ -19,6 +19,8 @@ const RAYONS: [(Rayon, &str); 3] = [(Rayon::Musique, "Musiques"), (Rayon::Bruita
 /// Ce que la boîte à outils fabrique d'un fichier qui ne vient d'aucune source. Créé seulement là.
 pub(crate) const SORTIES: &str = "Sorties";
 pub(crate) const PRINCIPAL: &str = "atelier.json";
+/// Tout ce que Régie écrit dans ses données, à côté du fichier principal. Un dossier de plus s'ajoute ici : sinon il ne se sauvegarde pas.
+pub(crate) const D_ELLE: [&str; 9] = ["automations", "bibliotheque", "couvertures", "fiches", "historique", "idees", "paroles", "questions", "textes"];
 
 /// Le dossier d'une vidéo, dans l'ordre où on la fabrique : les chiffres le gardent dans le Finder et dans l'Explorateur.
 pub(crate) const SCRIPT: &str = "1 Script";

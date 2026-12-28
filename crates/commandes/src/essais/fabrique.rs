@@ -149,3 +149,9 @@ pub(super) fn sans_figer(banc: &Banc, demande: Value, tube: &Path) -> Result<Rep
         })
     })
 }
+
+#[cfg(unix)]
+pub(super) fn droits(chemin: &Path, mode: u32) {
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(chemin, fs::Permissions::from_mode(mode)).unwrap();
+}

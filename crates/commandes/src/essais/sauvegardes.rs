@@ -218,6 +218,47 @@ fn un_lien_n_est_pas_suivi() {
     assert!(banc.chemin(NOTES).join("dehors.txt").is_symlink());
 }
 
+/// Ce que l'utilisateur, ou celui qui lui a donné ce dossier, a posé à côté : ni copié, ni effacé, et illisible il n'arrête rien.
+#[cfg(unix)]
+#[test]
+fn seul_ce_que_regie_ecrit_est_copie() {
+    let banc = Banc::pret();
+    banc.poser_fiches(1);
+    banc.poser("Regie/Données de Régie/perso/journal.txt", "à moi", 1);
+    banc.poser("Regie/Données de Régie/note.txt", "à moi", 1);
+    let ferme = banc.chemin(NOTES).join("ferme");
+    fs::create_dir(&ferme).unwrap();
+    super::fabrique::droits(&ferme, 0o000);
+    let faite = banc.sauvegarder();
+    let copie = banc.dossier_des_sauvegardes().join(&faite);
+    let mut dedans = noms(&copie);
+    dedans.retain(|nom| !["atelier.json", "fiches", "historique"].contains(&nom.as_str()));
+    assert_eq!(dedans, [""; 0]);
+    banc.ok(json!({ "type": "revenir_a_sauvegarde", "nom": faite }));
+    super::fabrique::droits(&ferme, 0o755);
+    assert!(ferme.is_dir() && banc.chemin(NOTES).join("perso/journal.txt").is_file() && banc.chemin(NOTES).join("note.txt").is_file());
+}
+
+#[cfg(unix)]
+#[test]
+fn trop_grosse_ou_sans_place_elle_se_refuse_avant_de_copier() {
+    use crate::pose::place::essai::place_libre;
+    let banc = Banc::pret();
+    banc.poser_fiches(2);
+    banc.sauvegarder();
+    let avant = banc.photo("ordi/sauvegardes");
+    place_libre(Some(10));
+    assert_eq!(code(banc.agir(json!({ "type": "sauvegarder" }))), CodeErreur::Disque);
+    place_libre(None);
+    assert_eq!(banc.photo("ordi/sauvegardes"), avant);
+    // Creux : il annonce sa taille sans occuper le disque.
+    let gros = banc.chemin(NOTES).join("bibliotheque/gros.wav");
+    fs::create_dir_all(gros.parent().unwrap()).unwrap();
+    fs::File::create(&gros).unwrap().set_len(regie_formats::bornes::SAUVEGARDE_OCTETS).unwrap();
+    assert_eq!(code(banc.agir(json!({ "type": "sauvegarder" }))), CodeErreur::DemandeInvalide);
+    assert_eq!(banc.photo("ordi/sauvegardes"), avant);
+}
+
 #[test]
 fn ni_le_menage_ni_le_deplacement_n_y_touchent() {
     let banc = Banc::pret();

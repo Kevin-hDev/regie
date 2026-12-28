@@ -39,6 +39,9 @@ pub const CACHE_GO_MAX: u8 = 50;
 pub const SAUVEGARDES: u8 = 7;
 pub const SAUVEGARDES_MIN: u8 = 1;
 pub const SAUVEGARDES_MAX: u8 = 60;
+/// Ce que Régie écrit pour elle est du texte, et quelques preuves d'achat : au-delà, ce sont des fichiers posés là par quelqu'un.
+pub const SAUVEGARDE_OCTETS: u64 = 10 * 1024 * 1024 * 1024;
+pub const SAUVEGARDE_FICHIERS: usize = 200_000;
 pub const JOURNAL_OCTETS: u64 = 5 * 1024 * 1024;
 /// Douze heures : au-delà, une seconde donnée par un écran est une erreur.
 pub const INSTANT_MAX_S: f64 = 43_200.0;

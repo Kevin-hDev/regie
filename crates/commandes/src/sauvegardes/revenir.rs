@@ -1,5 +1,5 @@
 //! Revenir à une sauvegarde. L'état d'avant est sauvegardé, puis le retour est noté ; après, coupé n'importe où, il se refait en entier.
-use super::copier::{fichiers, remplacer};
+use super::copier::{fichiers, pareils, remplacer};
 use super::ranger::{liste, relatif};
 use super::{commencer, dans_l_exemple, finir, ouvert, tour};
 use crate::atelier::{lire_fiche_atelier, PRINCIPAL};
@@ -36,14 +36,17 @@ pub(crate) fn revenir(regie: &Regie, vers: &str) -> Result<Demarrage, Erreur> {
     sans_travail(regie)?;
     let avant = finir(etat, donnees, &atelier, commencee, MotifSauvegarde::Retour)?;
     noter(etat, donnees, Some(RetourEnCours { atelier: atelier.id, vers: vers.into(), avant }))?;
-    reprendre(etat, donnees)?;
+    if let Some(panne) = reprendre(etat, donnees)? {
+        return Err(panne);
+    }
     demarrage(etat, &regie.lieux, &regie.version_appli)
 }
 
 /// Finit un retour noté, depuis le début. Rien s'il n'y en a pas, ou s'il est celui d'un autre atelier.
-pub(crate) fn reprendre(etat: &mut Etat, donnees: &Path) -> Result<(), Erreur> {
-    let Some(note) = etat.reglages.retour.clone() else { return Ok(()) };
-    let Some(atelier) = etat.atelier.as_mut().filter(|atelier| atelier.fiche.id == note.atelier) else { return Ok(()) };
+/// Rend ce qui a empêché d'aller au bout, quand c'est l'état d'avant qui a repris sa place.
+pub(crate) fn reprendre(etat: &mut Etat, donnees: &Path) -> Result<Option<Erreur>, Erreur> {
+    let Some(note) = etat.reglages.retour.clone() else { return Ok(None) };
+    let Some(atelier) = etat.atelier.as_mut().filter(|atelier| atelier.fiche.id == note.atelier) else { return Ok(None) };
     let dossier = morceau(donnees, &relatif(&note.atelier), Sorte::Dossier)?;
     // Ce que l'état d'avant a gardé peut s'effacer. Le reste, ajouté depuis la coupure par un autre ordinateur, ne reviendrait jamais.
     let gardes: BTreeSet<_> = if liste(&dossier)?.contains(&note.avant) {
@@ -52,6 +55,7 @@ pub(crate) fn reprendre(etat: &mut Etat, donnees: &Path) -> Result<(), Erreur> {
         BTreeSet::new()
     };
     let mut faite = false;
+    let mut empeche = None;
     for nom in [&note.vers, &note.avant] {
         let voulus = match entiere(&dossier, nom, &note.atelier) {
             Ok(voulus) => voulus,
@@ -59,7 +63,14 @@ pub(crate) fn reprendre(etat: &mut Etat, donnees: &Path) -> Result<(), Erreur> {
             // Disparue ou abîmée depuis la coupure : l'état d'avant, plutôt qu'un mélange des deux.
             Err(_) => continue,
         };
-        remettre_en_place(&dossier.join(nom), &voulus, &atelier.racine, |de_trop| *nom == note.avant || gardes.contains(de_trop))?;
+        if let Err(panne) = remettre_en_place(&dossier.join(nom), &voulus, &atelier.racine, |de_trop| *nom == note.avant || gardes.contains(de_trop)) {
+            // Un fichier verrouillé le restera : sans ce demi-tour, plus aucune action ne passerait. Le disque absent, lui, refuse les deux.
+            if *nom == note.avant || empeche.is_some() {
+                return Err(panne);
+            }
+            empeche = Some(panne);
+            continue;
+        }
         // La mémoire d'abord : la note partie, plus rien ne dirait qu'elle est en retard.
         atelier.relire()?;
         faite = true;
@@ -71,7 +82,7 @@ pub(crate) fn reprendre(etat: &mut Etat, donnees: &Path) -> Result<(), Erreur> {
     }
     noter(etat, donnees, None)?;
     etat.annonces.extend([Evenement::Atelier, Evenement::Videos { videos: None }]);
-    Ok(())
+    Ok(empeche)
 }
 
 fn noter(etat: &mut Etat, donnees: &Path, retour: Option<RetourEnCours>) -> Result<(), Erreur> {
@@ -133,7 +144,12 @@ fn versions_connues(racine: &Path) -> Result<(), Erreur> {
 fn remettre_en_place(sauvegarde: &Path, voulus: &BTreeSet<String>, racine: &Path, effacable: impl Fn(&str) -> bool) -> Result<(), Erreur> {
     let mut dernier = None;
     for chemin in voulus {
-        dernier = Some(remplacer(&sauvegarde.join(chemin), &morceau(racine, chemin, Sorte::Fichier)?).map_err(disque)?);
+        let (neuf, place) = (sauvegarde.join(chemin), morceau(racine, chemin, Sorte::Fichier)?);
+        match remplacer(&neuf, &place) {
+            // Verrouillé, mais déjà comme il doit être.
+            Err(panne) if panne.kind() == ErrorKind::PermissionDenied && pareils(&neuf, &place).is_ok_and(|pareils| pareils) => {}
+            pose => dernier = Some(pose.map_err(disque)?),
+        }
     }
     // Un disque exFAT rend les accents décomposés : comparés tels quels, un fichier remis à l'instant passerait pour de trop.
     let remis: BTreeSet<_> = voulus.iter().map(|chemin| compose(chemin)).collect();
