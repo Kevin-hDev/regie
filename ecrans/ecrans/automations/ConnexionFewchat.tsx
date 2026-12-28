@@ -34,8 +34,8 @@ export function ConnexionFewchat({ fewchat: { possible, adresse, connexion, lu_l
 			<section>
 				<Titre>{fr(T.FEWCHAT.titre)}</Titre>
 				<p>{fr(T.FEWCHAT.texte)}</p>
-				<div><Bouton onClick={connecter}>{T.FEWCHAT.connecter}</Bouton></div>
-				<p className="discret petit">{fr(T.FEWCHAT.range)}</p>
+				<div><Bouton enCours={enRoute} onClick={connecter}>{T.FEWCHAT.connecter}</Bouton></div>
+				<p className="discret petit" role="status">{fr(enRoute ? T.FEWCHAT.lecture : T.FEWCHAT.range)}</p>
 			</section>
 		);
 	}

@@ -70,6 +70,7 @@ export const FEWCHAT = {
 	sansMotDePasse: dit('Écris le mot de passe, ou continue avec Instagram.'),
 	fenetre: dit("Connecte-toi dans la fenêtre qui s'ouvre. Pour abandonner, ferme-la."),
 	lecture: dit('Régie lit tes automations une par une, compte environ une minute pour cent.'),
+	fermable: dit('Tu peux fermer cette fenêtre, la connexion continue.'),
 };
 export const luLe = (le: string, maintenant: Instant): string => dit`Lu ${moment(le, maintenant)}.`;
 export const jusquAu = (fin: string, finie: boolean): string => (finie ? dit`Connexion terminée le ${jour(fin)}.` : dit`Connecté jusqu'au ${jour(fin)}.`);
