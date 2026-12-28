@@ -92,7 +92,8 @@ test('2 000 vidéos : ouvrir, choisir, classer, filtrer, changer d’affichage, 
 		await page.locator('.apercu .bouton-menu').click();
 		await noter(`changer d'étape (${etape})`, () => page.getByRole('menuitemradio', { name: etape }).click(), `document.querySelector('.apercu .bouton-menu').textContent === '${etape}'`);
 	}
-	await noter('ouvrir une vidéo', () => page.locator('.ligne-video').nth(5).dblclick(), "document.querySelector('.volet-retours .ecrire') !== null");
+	// Son volet, quel qu'il soit : celui qui s'ouvre dépend de l'étape, et la sixième n'a pas toujours la même.
+	await noter('ouvrir une vidéo', () => page.locator('.ligne-video').nth(5).dblclick(), "document.querySelector('[role=tabpanel].volet')?.childElementCount > 0");
 	await noter('revenir à la liste', () => page.getByRole('button', { name: 'Précédent', exact: true }).click(), "document.querySelectorAll('.ligne-video').length > 10");
 	const compte = "Number(document.querySelector('.outils p').textContent.replace(/\\D/g, ''))";
 	await page.getByRole('button', { name: 'Filtres' }).click();
