@@ -1,7 +1,7 @@
 //! Critère 8 : la couverture que Régie fabrique s'annule et se rétablit, et ne prend jamais la place d'une image de l'utilisateur.
 use super::historique::{actions, basculer, dernier, forger};
 use super::*;
-use crate::couvertures::{borner, garder, Version};
+use crate::couvertures::{borner, garder_neuve, Version};
 use crate::historique::Defaire;
 use crate::reperes::{empreinte, repere};
 use regie_formats::{CodeErreur, Fabrique, Piece, Role};
@@ -14,7 +14,7 @@ pub(super) fn fabriquer(banc: &Banc, id: &Id, image: &str, element: Option<&str>
     let atelier = etat.atelier(&banc.regie.lieux.donnees).unwrap();
     let mut fiche = atelier.video(id).unwrap().clone();
     let element = element.map(|e| Id::try_from(e.to_owned()).unwrap());
-    let neuve = Version { empreinte: garder(&atelier.racine, id, image.as_bytes()).unwrap(), element: element.clone() };
+    let neuve = Version { empreinte: garder_neuve(&atelier.racine, id, image.as_bytes()).unwrap(), element: element.clone() };
     let mut fabrique = fiche.fabriques.remove(&Role::Couverture).unwrap_or(Fabrique { chemin: LIEU.into(), empreintes: Vec::new(), depart: None, reglages: String::new(), element: None, le: maintenant() });
     let ancienne = fabrique.empreintes.last().map(|e| Version { empreinte: e.clone(), element: fabrique.element.clone() });
     fabrique.empreintes.push(neuve.empreinte.clone());

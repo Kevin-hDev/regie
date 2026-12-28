@@ -1,6 +1,6 @@
 //! Des phrases aux sous-titres : où ça se coupe, combien de temps ça reste, et ce que le fichier en dit.
 use crate::paroles::en_sous_titres;
-use regie_formats::bornes::{SOUS_TITRE_LIGNES, SOUS_TITRE_LIGNE_CARACTERES, SOUS_TITRE_MAX_S, SOUS_TITRE_MIN_S};
+use regie_formats::bornes::{SOUS_TITRE_LIGNES, SOUS_TITRE_LIGNE_CARACTERES, SOUS_TITRE_LIGNE_MIN, SOUS_TITRE_MAX_S, SOUS_TITRE_MIN_S};
 use regie_formats::{FormatSousTitres, Id, MotDit, Phrase};
 
 /// Chaque mot dure `pas` secondes, sans pause ; « | » en marque une d'une seconde.
@@ -32,10 +32,14 @@ fn relire(srt: &str) -> Vec<(f64, f64, Vec<&str>)> {
 }
 
 fn titres(phrases: &[Phrase]) -> Vec<(f64, f64, Vec<String>)> {
-    let srt = en_sous_titres(phrases, FormatSousTitres::Srt);
+    titres_de(phrases, SOUS_TITRE_LIGNE_CARACTERES)
+}
+
+fn titres_de(phrases: &[Phrase], ligne: u8) -> Vec<(f64, f64, Vec<String>)> {
+    let srt = en_sous_titres(phrases, FormatSousTitres::Srt, ligne);
     let lus = relire(&srt);
     for (rang, (de, a, lignes)) in lus.iter().enumerate() {
-        assert!(!lignes.is_empty() && lignes.len() <= SOUS_TITRE_LIGNES && lignes.iter().all(|l| (1..=SOUS_TITRE_LIGNE_CARACTERES).contains(&l.chars().count())), "{lignes:?}");
+        assert!(!lignes.is_empty() && lignes.len() <= SOUS_TITRE_LIGNES && lignes.iter().all(|l| (1..=usize::from(ligne)).contains(&l.chars().count())), "{lignes:?}");
         // Le temps d'être vu, quoi qu'il arrive après lui.
         assert!(a - de >= 0.299 && a - de <= SOUS_TITRE_MAX_S + 1e-9, "{de} {a}");
         assert!(lus.get(rang + 1).is_none_or(|suivant| suivant.0 >= *a), "se chevauchent : {rang}");
@@ -49,13 +53,13 @@ fn textes(phrases: &[Phrase]) -> Vec<String> {
 
 #[test]
 fn le_fichier_srt_au_signe_pres() {
-    let srt = en_sous_titres(&[phrase(1.25, 0.5, "Bonjour à tous."), phrase(3725.0, 0.5, "La suite & <fin>")], FormatSousTitres::Srt);
+    let srt = en_sous_titres(&[phrase(1.25, 0.5, "Bonjour à tous."), phrase(3725.0, 0.5, "La suite & <fin>")], FormatSousTitres::Srt, SOUS_TITRE_LIGNE_CARACTERES);
     assert_eq!(srt, "1\n00:00:01,250 --> 00:00:02,750\nBonjour à tous.\n\n2\n01:02:05,000 --> 01:02:07,000\nLa suite & <fin>\n\n");
 }
 
 #[test]
 fn le_fichier_vtt_au_signe_pres() {
-    let vtt = en_sous_titres(&[phrase(1.25, 0.5, "a & b <i> --> c")], FormatSousTitres::Vtt);
+    let vtt = en_sous_titres(&[phrase(1.25, 0.5, "a & b <i> --> c")], FormatSousTitres::Vtt, SOUS_TITRE_LIGNE_CARACTERES);
     assert_eq!(vtt, "WEBVTT\n\n1\n00:00:01.250 --> 00:00:04.250\na &amp; b &lt;i&gt; --&gt; c\n\n");
 }
 
@@ -122,4 +126,14 @@ fn rien_ne_se_perd_dans_un_long_discours() {
         let discours: Vec<Phrase> = mots.chunks(50).enumerate().map(|(rang, m)| phrase(rang as f64 * 50.0 * pas, pas, &m.join(" "))).collect();
         assert_eq!(textes(&discours).join(" ").replace(" / ", " "), mots.join(" "), "{pas}");
     }
+}
+
+/// Une vidéo verticale demande des lignes courtes : rien ne se perd, tout se coupe plus souvent.
+#[test]
+fn des_lignes_plus_courtes_gardent_tous_les_mots() {
+    let dites = [phrase(0.0, 0.3, "Une ligne courte se lit d'un coup d'œil, même au milieu d'une image verticale très chargée.")];
+    let mots = |ligne: u8| titres_de(&dites, ligne).into_iter().flat_map(|(_, _, l)| l).collect::<Vec<_>>().join(" ");
+    assert!(titres_de(&dites, 20).len() > titres_de(&dites, SOUS_TITRE_LIGNE_CARACTERES).len());
+    assert_eq!(mots(20), mots(SOUS_TITRE_LIGNE_CARACTERES));
+    assert_eq!(mots(SOUS_TITRE_LIGNE_MIN), mots(SOUS_TITRE_LIGNE_CARACTERES));
 }

@@ -35,4 +35,4 @@
 .vignette img { width: 100%; height: 100%; object-fit: contain; }
 .planche figcaption { font-size: var(--texte-mini); text-align: center; }
 .zones-cachees { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.zones-cachees i { position: absolute; border: var(--trait) solid var(--manque); background: repeating-linear-gradient(45deg, var(--manque-trait) 0 var(--trait-point), var(--voile) var(--trait-point) var(--anneau), transparent var(--anneau) var(--e5)); }
+.zones-cachees i { position: absolute; border: var(--trait) solid var(--manque); background: repeating-linear-gradient(45deg, var(--manque-trait) 0 var(--trait-point), var(--voile-image) var(--trait-point) var(--anneau), transparent var(--anneau) var(--e5)); }

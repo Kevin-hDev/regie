@@ -5,7 +5,7 @@
 .apercu-couverture > .fond { object-fit: cover; filter: blur(var(--e6)); transform: scale(1.15); }
 .apercu-couverture > p { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--e4); padding: var(--e4); color: var(--encre-2); overflow-wrap: anywhere; }
 .apercu-couverture[data-vide] { border: var(--trait-point) dashed var(--manque-trait); }
-.zone-grille { position: absolute; outline: var(--trait-point) dashed var(--encre-forte); outline-offset: calc(-1 * var(--trait-point)); box-shadow: 0 0 0 100vmax var(--voile); }
+.zone-grille { position: absolute; outline: var(--trait-point) dashed var(--blanc); outline-offset: calc(-1 * var(--trait-point)); box-shadow: 0 0 0 100vmax var(--voile-image); }
 .departs { display: grid; gap: var(--e3); width: min(100%, 22em); }
 .departs .bouton { width: 100%; }
 .images-bibliotheque { display: grid; gap: var(--e4); width: 100%; }

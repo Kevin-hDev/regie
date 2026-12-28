@@ -50,7 +50,7 @@ const RESEAUX: [Reseau; 2] = [Reseau::Tiktok, Reseau::Instagram];
 fn compte() -> Compte {
     let limites = |reseau: Reseau| (reseau, Limites { taille: Some(Taille { largeur: 540, hauteur: 960 }), ..reseau.limites(Modele::VideoCourte) });
     let modele = CompteType::de(Modele::VideoCourte);
-    Compte { id: nouvel_id(), nom: dit!("Potager au balcon").into(), reseaux: RESEAUX.map(limites).into(), autre: String::new(), son: modele.son, fige_s: modele.fige_s }
+    Compte { id: nouvel_id(), nom: dit!("Potager au balcon").into(), reseaux: RESEAUX.map(limites).into(), autre: String::new(), son: modele.son, fige_s: modele.fige_s, heure: None }
 }
 
 /// Prête à publier : ce qui se regarde l'a été. Le titre des radis est là dès la première image ; leurs phrases du bas, elles, passent bien sous les boutons.

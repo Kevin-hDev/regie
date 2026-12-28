@@ -12,7 +12,7 @@ import { decimale } from '../../langue/ponctuation.ts';
 export const changerCompte = (comptes: Compte[], id: string, change: (compte: Compte) => Compte): Compte[] => comptes.map((compte) => (compte.id === id ? change(compte) : compte));
 
 export const nouveauCompte = (id: string, nom: string, { reseaux, son, fige_s }: CompteType, coches: Reseau[]): Compte =>
-	({ id, nom, reseaux: Object.fromEntries(coches.map((reseau) => [reseau, reseaux[reseau]!])), autre: '', son, fige_s });
+	({ id, nom, reseaux: Object.fromEntries(coches.map((reseau) => [reseau, reseaux[reseau]!])), autre: '', son, fige_s, heure: null });
 
 const sens = ({ largeur, hauteur }: Taille) => Math.sign(largeur - hauteur);
 

@@ -30,7 +30,7 @@ const noms = (listes: ListeEtapes[]) => listes[0].etapes.map(({ nom }) => nom);
 test('les dossiers : absent, retrouver, relire, ajouter, retirer et annuler', async ({ page }) => {
 	const erreurs = suivreErreurs(page);
 	const demandes = await banc(page);
-	await page.goto('/#/reglages');
+	await page.goto('/#/reglages/dossiers');
 	const dossiers = page.getByRole('region', { name: 'Mes dossiers de vidéos' });
 	await expect(dossiers.getByRole('listitem').filter({ hasText: 'Vieux disque' })).toContainText('Absent de cet ordinateur');
 	await capture(page, 'reglages-haut');
@@ -54,7 +54,7 @@ test('les dossiers : absent, retrouver, relire, ajouter, retirer et annuler', as
 
 test('les étapes : renommer, ajouter, réordonner au clavier et à la souris, exigences, listes', async ({ page }) => {
 	const demandes = await banc(page);
-	await page.goto('/#/reglages');
+	await page.goto('/#/reglages/videos');
 	const etapes = page.getByRole('region', { name: 'Étapes' });
 	// Un nom de classe partagé avec le lecteur vidéo en avait fait un trait sur toute la hauteur.
 	expect((await etapes.locator('.liste-tete').boundingBox())!.height).toBeLessThan(100);
@@ -103,7 +103,7 @@ test('au clavier, une étape menée au bord garde le clavier sur la flèche qui 
 		change = false;
 		return [{ nom: 'message', donnees: { type: 'atelier' } }];
 	});
-	await page.goto('/#/reglages');
+	await page.goto('/#/reglages/videos');
 	const etapes = page.getByRole('region', { name: 'Étapes' });
 	const bouton = (nom: string) => etapes.getByRole('button', { name: nom });
 	await bouton('Monter Script').press('Enter');
@@ -116,7 +116,7 @@ test('au clavier, une étape menée au bord garde le clavier sur la flèche qui 
 
 test('retirer une étape occupée : la phrase de Régie s’affiche', async ({ page }) => {
 	await banc(page, { refus: { changer_listes: { code: 'demande_invalide', message: 'Impossible : 3 vidéos sont encore à une étape que tu retires. Classe-les à une autre étape, puis recommence.', reessayable: false } } });
-	await page.goto('/#/reglages');
+	await page.goto('/#/reglages/videos');
 	const retirer = page.getByRole('button', { name: "Retirer l'étape Finition" });
 	await retirer.press('Enter');
 	await expect(page.getByRole('alert')).toContainText('3 vidéos sont encore à une étape');
@@ -125,19 +125,25 @@ test('retirer une étape occupée : la phrase de Régie s’affiche', async ({ p
 	await sansFauteGrave(page);
 });
 
-test('historique, dossier de Régie et fiches mises de côté, en bas de page', async ({ page }) => {
+test('historique, dossier de Régie et fiches mises de côté', async ({ page }) => {
 	const demandes = await banc(page, { complet: atelier({ sources: SOURCES, exemple: true }), fiches: { illisibles: ['videos/abimee.json'], conflits: ['videos/copie (conflit).json'] } });
-	await page.goto('/#/reglages');
+	await page.goto('/#/reglages/version');
 	const historique = page.getByRole('region', { name: 'Historique' });
 	// Le moteur en rend cent de chaque main : l'écran les montre toutes.
 	await expect(historique.getByRole('listitem')).toHaveCount(PASSEES.length);
 	await expect(historique.getByRole('listitem').filter({ hasText: 'Dossier de vidéos ajouté' }).getByRole('button')).toHaveCount(0);
 	await historique.getByRole('button', { name: 'Annuler : Étape changée (1)', exact: true }).click();
 	await expect.poll(() => demandes.at(-1)).toEqual({ type: 'annuler', action: 'h0' });
-	const regie = page.getByRole('region', { name: 'Le dossier de Régie' });
-	await regie.scrollIntoViewIfNeeded();
-	await expect(regie).toContainText('videos/abimee.json');
 	await expect(page.getByRole('region', { name: 'À propos' })).toContainText('Version 0.1.0');
+	await capture(page, 'reglages-version');
+	await sansFauteGrave(page);
+	await page.goto('/#/reglages/dossiers');
+	const regie = page.getByRole('region', { name: 'Le dossier de Régie' });
+	// L'exemple ne prend pas de vrai dossier : rien n'invite à en ajouter un.
+	await expect(regie).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Ajouter un dossier' })).toHaveCount(0);
+	await expect(regie).toContainText('videos/abimee.json');
+	await regie.scrollIntoViewIfNeeded();
 	await capture(page, 'reglages-bas');
 	await sansFauteGrave(page);
 	await expect(regie.getByRole('button', { name: 'Le déplacer' })).toHaveCount(0);
@@ -147,7 +153,7 @@ test('historique, dossier de Régie et fiches mises de côté, en bas de page', 
 
 test('le dossier de Régie se déplace, et l’avis le remet où il était', async ({ page }) => {
 	const demandes = await banc(page, { complet: atelier({ sources: SOURCES, lieu: '/Documents/Régie' }) });
-	await page.goto('/#/reglages');
+	await page.goto('/#/reglages/dossiers');
 	const regie = page.getByRole('region', { name: 'Le dossier de Régie' });
 	await regie.getByRole('button', { name: 'Le déplacer' }).click();
 	await expect.poll(() => demandes.at(-1)).toEqual({ type: 'deplacer_atelier', lieu: '/Films/Autres' });
@@ -161,7 +167,7 @@ test('le dossier de Régie se déplace, et l’avis le remet où il était', asy
 
 test('un endroit refusé se dit à côté du bouton', async ({ page }) => {
 	await banc(page, { refus: { deplacer_atelier: REFUS.autreDisque } });
-	await page.goto('/#/reglages');
+	await page.goto('/#/reglages/dossiers');
 	const regie = page.getByRole('region', { name: 'Le dossier de Régie' });
 	await regie.getByRole('button', { name: 'Le déplacer' }).click();
 	await expect(regie.getByRole('alert')).toContainText('sur un autre disque');
@@ -170,12 +176,13 @@ test('un endroit refusé se dit à côté du bouton', async ({ page }) => {
 test('à 640 de large, états vides, et historique en erreur', async ({ page }) => {
 	await page.setViewportSize({ width: 640, height: 700 });
 	await banc(page, { complet: atelier({ sources: [] }), historique: [] });
-	await page.goto('/#/reglages');
+	await page.goto('/#/reglages/dossiers');
 	await expect(page.getByText('Aucun dossier.')).toBeVisible();
-	await expect(page.getByText("Rien pour l'instant.")).toBeAttached();
 	await expect(page.getByRole('region', { name: 'Le dossier de Régie' })).not.toContainText('mises de côté');
 	await capture(page, 'reglages-640-vide');
 	await sansFauteGrave(page);
+	await page.goto('/#/reglages/version');
+	await expect(page.getByText("Rien pour l'instant.")).toBeVisible();
 	await page.unrouteAll();
 	await banc(page, { refus: { historique: REFUS.disqueMuet } });
 	await page.reload();
@@ -190,7 +197,7 @@ test('entre 2 et 12 étapes : au bord, la commande disparaît', async ({ page })
 	const liste = (id: string, nombre: number) => ({ id, nom: id, etapes: Array.from({ length: nombre }, (_, rang) => ({ id: `${id}${rang}`, nom: `${id} ${rang + 1}`, exigences: [] })) });
 	const complet = atelier();
 	await banc(page, { complet: { ...complet, fiche: { ...complet.fiche, listes: [liste('Courte', 2), liste('Longue', 12)] } } });
-	await page.goto('/#/reglages');
+	await page.goto('/#/reglages/videos');
 	const etapes = page.getByRole('region', { name: 'Étapes' });
 	await expect(etapes.getByRole('button', { name: /^Retirer l'étape Longue/ })).toHaveCount(12);
 	await expect(etapes.getByRole('button', { name: /^Retirer l'étape Courte/ })).toHaveCount(0);
@@ -199,7 +206,7 @@ test('entre 2 et 12 étapes : au bord, la commande disparaît', async ({ page })
 
 test('« Le contrôle passé » se demande à la sortie d’une étape, au clavier', async ({ page }) => {
 	const demandes = await banc(page);
-	await page.goto('/#/reglages');
+	await page.goto('/#/reglages/videos');
 	await page.getByRole('region', { name: 'Étapes' }).getByRole('button', { name: /^Pour en sortir \(Finition\)/ }).press('Enter');
 	await page.getByRole('menuitemcheckbox', { name: 'Le contrôle passé' }).press('Enter');
 	await expect.poll(() => changees(demandes).length).toBe(1);

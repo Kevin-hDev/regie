@@ -2,7 +2,7 @@
 import { Bouton } from '../../composants/Bouton.tsx';
 import { chezLesVoisines, garderClavier } from '../../composants/clavier.ts';
 import { Groupe } from '../../composants/Groupe.tsx';
-import { lien } from '../../coquille/route.ts';
+import { lienReglages } from '../reglages/categories.ts';
 import { useAnnulation } from '../../donnees/useAnnulation.ts';
 import type { ActionPassee } from '../../plateforme/contrat/ActionPassee.ts';
 import { TOUT_VOIR } from '../../textes/accueil.ts';
@@ -20,7 +20,7 @@ export function ElleAFait({ actions, maintenant }: { actions: ActionPassee[]; ma
 	const faites = faitParLIa(actions, maintenant).slice(0, LIGNES);
 	if (faites.length === 0) return null;
 	return (
-		<Groupe nom={ELLE_A_FAIT} memoire="accueil-par-l-ia" action={<a className="tout-voir" href={lien('reglages')}>{TOUT_VOIR}</a>}>
+		<Groupe nom={ELLE_A_FAIT} memoire="accueil-par-l-ia" action={<a className="tout-voir" href={lienReglages('version')}>{TOUT_VOIR}</a>}>
 			<ul className="dernieres a-confirmer" aria-label={ELLE_A_FAIT}>
 				{faites.map(({ id, quoi, le, annulable }) => (
 					<li key={id}>

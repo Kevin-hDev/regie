@@ -108,8 +108,8 @@ impl Atelier {
 
     /// Termine ce qu'une coupure a laissé, puis relit tout.
     pub(crate) fn relire(&mut self) -> Result<(), Erreur> {
-        // Ceux-là ne servent que plus tard : un atelier piégé se refuse tout de suite. Les autres se lisent ici même.
-        for dossier in ["historique", "textes", "couvertures", "paroles"] {
+        // Certains ne servent que plus tard : un atelier piégé se refuse tout de suite.
+        for dossier in D_ELLE {
             morceau(&self.racine, dossier, Sorte::Dossier)?;
         }
         morceau(self.lieu(), MES_VIDEOS, Sorte::Dossier)?;

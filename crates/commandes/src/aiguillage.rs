@@ -2,7 +2,7 @@
 use regie_langues::dit;
 use crate::etat::Etat;
 use crate::erreurs::refus;
-use crate::{automations, bibliotheque, comptes, controle, couverture, demarrage, emplacement, envoi, exemple, fewchat, historique, idees, lecons, legendes, medias, menage, metricool, mise_a_jour, modele_ecoute, musique, outils, paroles, questions, porte_ia, pose, recherche, retours, sorties, sources, textes, versions, videos, vues, Regie};
+use crate::{automations, bibliotheque, comptes, controle, couverture, demarrage, emplacement, envoi, exemple, fewchat, historique, idees, lecons, legendes, medias, menage, metricool, mise_a_jour, modele_ecoute, musique, outils, paroles, questions, porte_ia, pose, preferences, recherche, retours, sauvegardes, sorties, sources, textes, versions, videos, vues, Regie};
 use regie_formats::{Action, CodeErreur, Erreur, Evenement, Fait, Reponse, Role};
 
 /// Les actions qui lisent des dossiers ou attendent un travail prennent elles-mêmes le verrou, le temps qu'il faut.
@@ -70,8 +70,16 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::RevoirPublications {} => Reponse::RevoirPublications(metricool::revoir(regie)?),
         Action::Langue {} => Reponse::Langue(regie_langues::courante()),
         Action::ChangerLangue { langue } => Reponse::ChangerLangue(crate::reglages::changer_langue(regie, langue)?),
+        Action::Preferences {} => Reponse::Preferences(preferences::voir(regie)?),
+        Action::ChangerPreference { preference } => Reponse::ChangerPreference(preferences::changer(regie, preference)?),
+        Action::OuvrirAuDemarrage { oui } => Reponse::OuvrirAuDemarrage(preferences::ouvrir_au_demarrage(regie, oui)?),
+        Action::DemanderNotifications {} => Reponse::DemanderNotifications(preferences::demander_notifications(regie)?),
+        Action::Sauvegardes {} => Reponse::Sauvegardes(sauvegardes::voir(regie)?),
+        Action::Sauvegarder {} => Reponse::Sauvegarder(sauvegardes::sauvegarder(regie)?),
+        Action::RevenirASauvegarde { nom } => Reponse::RevenirASauvegarde(sauvegardes::revenir(regie, &nom)?),
         Action::Version {} => Reponse::Version(versions::voir(regie)?),
         Action::ChercherVersions { oui } => Reponse::ChercherVersions(versions::regler(regie, oui)?),
+        Action::DemanderVersion {} => Reponse::DemanderVersion(versions::demander(regie)?),
         Action::MettreAJour {} => Reponse::MettreAJour(mise_a_jour::lancer(regie)?),
         Action::Envoi {} => Reponse::Envoi(regie.envois.voir()),
         Action::FermerEnvoi {} => Reponse::FermerEnvoi(regie.envois.fermer()?),
@@ -84,6 +92,7 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
     let (lieux, version) = (&regie.lieux, regie.version_appli.as_str());
     let donnees = &lieux.donnees;
     let sources = etat.sources();
+    let siennes = porte_ia::droits::siennes_seulement(&etat.reglages.preferences);
     let reponse = match action {
         Action::Demarrage {} => Reponse::Demarrage(demarrage::demarrage(etat, lieux, version)?),
         Action::ChoisirAtelier { lieu, modele } => Reponse::ChoisirAtelier(emplacement::choisir_atelier(etat, lieux, &lieu, modele)?),
@@ -107,10 +116,10 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::ChoisirMusique { video, choix, deja } => Reponse::ChoisirMusique(musique::choisir(etat.atelier(donnees)?, &video, choix, deja)?),
         Action::ChangerMusique { video, pistes, geste } => Reponse::ChangerMusique(musique::changer(etat.atelier(donnees)?, &video, pistes, geste)?),
         Action::Historique { video } => Reponse::Historique(historique::liste(etat.atelier(donnees)?, &sources, video.as_ref())?),
-        Action::Annuler { action } => Reponse::Annuler(historique::annuler(etat.atelier(donnees)?, &sources, action, |lot| regie.travaux.arreter_lot(lot))?),
-        Action::Retablir { action } => Reponse::Retablir(historique::retablir(etat.atelier(donnees)?, &sources, action)?),
+        Action::Annuler { action } => Reponse::Annuler(historique::annuler(etat.atelier(donnees)?, &sources, action, siennes, |lot| regie.travaux.arreter_lot(lot))?),
+        Action::Retablir { action } => Reponse::Retablir(historique::retablir(etat.atelier(donnees)?, &sources, action, siennes)?),
         Action::RevenirA { video, action } => {
-            let revenue = historique::revenir_a(etat.atelier(donnees)?, &sources, &video, action.as_ref());
+            let revenue = historique::revenir_a(etat.atelier(donnees)?, &sources, &video, action.as_ref(), siennes);
             // Arrêtée en route, elle a pu changer des choses avant.
             etat.annonces.extend([Evenement::Atelier, Evenement::Idees, Evenement::Videos { videos: Some(vec![video]) }]);
             revenue?;
@@ -210,7 +219,15 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         | Action::RevoirPublications {}
         | Action::Langue {}
         | Action::ChangerLangue { .. }
+        | Action::Preferences {}
+        | Action::ChangerPreference { .. }
+        | Action::OuvrirAuDemarrage { .. }
+        | Action::DemanderNotifications {}
+        | Action::Sauvegardes {}
+        | Action::Sauvegarder {}
+        | Action::RevenirASauvegarde { .. }
         | Action::Version {}
+        | Action::DemanderVersion {}
         | Action::MettreAJour {}
         | Action::ChercherVersions { .. } => return Err(refus(CodeErreur::Interne, dit!("Régie n'a pas pu faire cette action. Relance-la, puis recommence."))),
     };

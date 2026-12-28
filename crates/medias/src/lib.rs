@@ -3,7 +3,7 @@
 pub mod plage;
 mod programmes;
 
-pub use programmes::trouver;
+pub use programmes::{curl, trouver, trouver_installe};
 
 use std::fs::{self, File};
 use std::io::{self, Read, Seek, SeekFrom};

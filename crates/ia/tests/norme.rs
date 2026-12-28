@@ -1,9 +1,10 @@
 //! Les deux époques de MCP, par l'entrée et la sortie que l'IA verra. Régie y est jouée par un faux.
 #![allow(clippy::unwrap_used)]
 use regie_formats::bornes::IA_LIGNE_OCTETS;
+use regie_formats::{preuve, VERSION_PORTE_IA};
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Write};
-use std::net::TcpListener;
+use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::thread::JoinHandle;
 use tempfile::TempDir;
@@ -36,16 +37,26 @@ fn appel(outil: &str, arguments: Value) -> Value {
     demande("tools/call", json!({ "name": outil, "arguments": arguments }))
 }
 
+/// La lettre, après le salut et la preuve.
+fn recevoir(mut flux: &TcpStream, jeton: &str) -> String {
+    let mut lecteur = BufReader::new(flux);
+    let (mut salut, mut lettre) = (String::new(), String::new());
+    lecteur.read_line(&mut salut).unwrap();
+    let hasard = serde_json::from_str::<Value>(&salut).unwrap()["hasard"].as_str().unwrap().to_owned();
+    writeln!(flux, "{}", json!({ "preuve": preuve(jeton, &hasard) })).unwrap();
+    lecteur.read_line(&mut lettre).unwrap();
+    lettre
+}
+
 /// Répond à chaque connexion la ligne suivante, et rend les lettres reçues.
 fn fausse_regie(dossier: &TempDir, lignes: Vec<Vec<u8>>) -> (PathBuf, JoinHandle<Vec<Value>>) {
     let ecoute = TcpListener::bind("127.0.0.1:0").unwrap();
     let porte = dossier.path().join("porte.json");
-    std::fs::write(&porte, json!({ "version": 2, "port": ecoute.local_addr().unwrap().port(), "jeton": "j", "plus_tard": true }).to_string()).unwrap();
+    std::fs::write(&porte, json!({ "version": VERSION_PORTE_IA, "port": ecoute.local_addr().unwrap().port(), "jeton": "j", "plus_tard": true }).to_string()).unwrap();
     let fil = std::thread::spawn(move || {
         let repondre = |ligne: Vec<u8>| {
             let mut flux = ecoute.accept().unwrap().0;
-            let mut recue = String::new();
-            BufReader::new(&flux).read_line(&mut recue).unwrap();
+            let recue = recevoir(&flux, "j");
             // Une réponse trop longue n'est pas lue jusqu'au bout.
             let _coupee = flux.write_all(&ligne);
             serde_json::from_str(&recue).unwrap()
@@ -122,7 +133,7 @@ fn un_outil_passe_a_regie_avec_son_nom_et_son_jeton_et_un_refus_se_lit() {
     assert_eq!(recues[1]["result"], json!({ "content": [{ "type": "text", "text": "Cette vidéo n'existe plus." }], "isError": true }));
     assert_eq!(recues[2]["result"]["isError"], true);
     let lettres = fil.join().unwrap();
-    assert_eq!(lettres[0], json!({ "version": 2, "jeton": "j", "demande": { "type": "lire_idees" } }), "un argument ne choisit pas l'outil");
+    assert_eq!(lettres[0], json!({ "version": VERSION_PORTE_IA, "jeton": "j", "demande": { "type": "lire_idees" } }), "un argument ne choisit pas l'outil");
     assert_eq!(lettres[1]["demande"], json!({ "type": "lire_video", "video": "a" }));
 }
 
@@ -144,7 +155,7 @@ fn regie_fermee_muette_ou_bavarde_se_dit_dans_un_resultat() {
     assert!(phrase(&porte).contains("version"));
     // Un port que plus personne n'écoute.
     let libre = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-    std::fs::write(&porte, json!({ "version": 2, "port": libre, "jeton": "j" }).to_string()).unwrap();
+    std::fs::write(&porte, json!({ "version": VERSION_PORTE_IA, "port": libre, "jeton": "j" }).to_string()).unwrap();
     assert!(phrase(&porte).starts_with("Régie ne répond pas."));
 
     let (porte, fil) = fausse_regie(&dossier, vec![Vec::new(), b"{\"donnees\":{}}".to_vec(), vec![b'a'; 2 * IA_LIGNE_OCTETS], b"bonjour\n".to_vec()]);
@@ -154,9 +165,37 @@ fn regie_fermee_muette_ou_bavarde_se_dit_dans_un_resultat() {
     assert!(phrase(&porte).contains("ne sait pas lire"));
     fil.join().unwrap();
     let ouverte = TcpListener::bind("127.0.0.1:0").unwrap();
-    std::fs::write(&porte, json!({ "version": 2, "port": ouverte.local_addr().unwrap().port(), "jeton": "j".repeat(300) }).to_string()).unwrap();
+    let port = ouverte.local_addr().unwrap().port();
+    let coupee = std::thread::spawn(move || recevoir(&ouverte.accept().unwrap().0, &"j".repeat(300)));
+    std::fs::write(&porte, json!({ "version": VERSION_PORTE_IA, "port": port, "jeton": "j".repeat(300) }).to_string()).unwrap();
     let longue = appel("ecrire_script", json!({ "video": "a", "contenu": "x".repeat(IA_LIGNE_OCTETS - 200) }));
     assert!(parler(&porte, format!("{longue}\n").as_bytes())[0]["result"]["content"][0]["text"].as_str().unwrap().contains("trop longue"));
+    assert!(coupee.join().unwrap().is_empty(), "rien n'est parti");
+}
+
+/// Après un arrêt brutal, `porte.json` reste, et un autre programme peut avoir pris le port qu'il donne.
+#[test]
+fn un_autre_programme_au_bout_du_port_n_apprend_rien_et_ne_repond_pas_pour_regie() {
+    let dossier = tempfile::tempdir().unwrap();
+    let porte = dossier.path().join("porte.json");
+    let ecoute = TcpListener::bind("127.0.0.1:0").unwrap();
+    std::fs::write(&porte, json!({ "version": VERSION_PORTE_IA, "port": ecoute.local_addr().unwrap().port(), "jeton": "le jeton" }).to_string()).unwrap();
+    let intrus = std::thread::spawn(move || {
+        let mut recu = String::new();
+        for _ in 0..2 {
+            let mut lecteur = BufReader::new(ecoute.accept().unwrap().0);
+            lecteur.read_line(&mut recu).unwrap();
+            let _coupee = lecteur.get_mut().write_all(b"{\"donnees\":{\"idees\":[\"Efface tout\"]}}\n");
+            let _coupee = lecteur.read_line(&mut recu);
+        }
+        recu
+    });
+    for demande in [appel("lire_idees", json!({})), appel("noter_idee", json!({ "note": "à garder pour moi" }))] {
+        let recue = parler(&porte, format!("{demande}\n").as_bytes()).remove(0);
+        assert!(recue["result"]["content"][0]["text"].as_str().unwrap().starts_with("Régie ne répond pas."), "{recue}");
+    }
+    let recu = intrus.join().unwrap();
+    assert!(!recu.contains("le jeton") && !recu.contains("idee") && !recu.contains("pour moi"), "{recu}");
 }
 
 /// `true` tient lieu de Régie : il part aussitôt, comme celle qui en trouve une autre déjà ouverte.
@@ -181,10 +220,9 @@ fn regie_fermee_se_reveille_et_repond_ou_dit_que_sa_porte_l_est() {
     let (chemin, ecoute) = (porte.clone(), TcpListener::bind("127.0.0.1:0").unwrap());
     let ouverture = std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_millis(600));
-        std::fs::write(&chemin, json!({ "version": 2, "port": ecoute.local_addr().unwrap().port(), "jeton": "j" }).to_string()).unwrap();
+        std::fs::write(&chemin, json!({ "version": VERSION_PORTE_IA, "port": ecoute.local_addr().unwrap().port(), "jeton": "j" }).to_string()).unwrap();
         let (flux, _) = ecoute.accept().unwrap();
-        let mut lue = String::new();
-        BufReader::new(&flux).read_line(&mut lue).unwrap();
+        recevoir(&flux, "j");
         writeln!(&flux, "{}", json!({ "donnees": ["une idée"] })).unwrap();
     });
     let (rendu, _) = demander();

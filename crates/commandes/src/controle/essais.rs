@@ -19,7 +19,7 @@ fn fiche() -> Fiche {
 
 fn compte(nom: &str) -> Compte {
     let CompteType { reseaux, son, fige_s, .. } = CompteType::de(Modele::VideoCourte);
-    Compte { id: id(nom), nom: nom.into(), reseaux: reseaux.into_iter().filter(|(r, _)| matches!(r, Reseau::Tiktok | Reseau::Instagram)).collect(), autre: String::new(), son, fige_s }
+    Compte { id: id(nom), nom: nom.into(), reseaux: reseaux.into_iter().filter(|(r, _)| matches!(r, Reseau::Tiktok | Reseau::Instagram)).collect(), autre: String::new(), son, fige_s, heure: None }
 }
 
 fn regles(comptes: Vec<Compte>, lecons: Value) -> Regles {

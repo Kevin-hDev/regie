@@ -1,6 +1,7 @@
 //! La place de Régie sur le disque : la choisir, la retrouver, en changer.
 use regie_langues::dit;
 use crate::atelier::{self, choisi, est_un_atelier, vide, NOM};
+use crate::chemins::dedans;
 use crate::demarrage::vue;
 use crate::ecriture::pas;
 use crate::erreurs::{disque, refus};
@@ -41,7 +42,7 @@ fn suivre(reglages: &mut ReglagesOrdinateur, neuf: &Path, siennes: &[Source]) {
     let Some(ancien) = reglages.atelier.as_ref().map(PathBuf::from) else { return };
     for (_, lieu) in reglages.sources.iter_mut().filter(|(id, _)| siennes.iter().any(|s| s.id == **id)) {
         let Ok(reste) = Path::new(lieu).strip_prefix(&ancien) else { continue };
-        let la = neuf.join(reste);
+        let Ok(la) = dedans(neuf, reste) else { continue };
         if let Some(texte) = la.to_str().filter(|_| la.is_dir() && !Path::new(lieu).is_dir()) {
             *lieu = texte.to_owned();
         }

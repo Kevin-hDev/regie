@@ -3,9 +3,10 @@ use super::appliquer::{appliquer, Inscription};
 use super::dehors::Dehors;
 use super::dossiers::Lieu;
 use super::liste::passee;
-use super::verifier::{annulable, encore_vide, intact, place_libre, Relu};
+use super::verifier::{a_cet_atelier, annulable, encore_vide, intact, place_libre, Relu};
 use super::{Changement, Defaire, Entree};
 use crate::atelier::{lire_fiche_atelier, Atelier};
+use crate::auteur::auteur;
 use crate::chemins::lire_morceau;
 use crate::couvertures::{self, Version};
 use crate::erreurs::{change_ailleurs, ranger_plus_tard, refus, trop_recent};
@@ -13,12 +14,13 @@ use crate::etat::Sources;
 use crate::fiches::{self, Rangee};
 use crate::horloge::id_date;
 use crate::paroles::Geste;
+use crate::porte_ia::droits::refuse;
 use crate::reperes::{empreinte, repere};
 use crate::sources::dans_le_nuage;
 use crate::textes::versions;
 use regie_langues::dit;
 use regie_formats::bornes::TEXTE_OCTETS;
-use regie_formats::{ActionPassee, CodeErreur, Erreur, Fiche, Id, Piece, VERSION_ATELIER};
+use regie_formats::{ActionPassee, Auteur, CodeErreur, DroitIa, Erreur, Fiche, Id, Piece, VERSION_ATELIER};
 
 fn choisie() -> &'static str {
     dit!("Tu as choisi cette couverture depuis. Annule d'abord ce choix, puis recommence.")
@@ -26,16 +28,27 @@ fn choisie() -> &'static str {
 
 /// Ce qu'il faut ranger une fois l'action basculée : la version rendue est redevenue le fichier lui-même.
 enum Rendue {
-    Texte { video: Id, chemin: String, version: Id },
+    /// `texte` : son empreinte.
+    Texte { video: Id, chemin: String, version: Id, texte: String },
     Couverture(Id),
 }
 
-pub(super) fn basculer(atelier: &mut Atelier, sources: &Sources, lieu: Lieu, mut entree: Entree) -> Result<ActionPassee, Erreur> {
+/// Une IA à qui l'utilisateur ne laisse pas défaire ses gestes à lui (`siennes`) ne touche qu'à ce qu'une IA a fait, et ne rétablit
+/// que ce qu'une IA a annulé.
+pub(super) fn permise(entree: &Entree, siennes: bool) -> bool {
+    let dernier_geste = if entree.annulee.is_some() { entree.annulee_par.unwrap_or_default() } else { entree.par };
+    !siennes || dernier_geste == Auteur::Ia
+}
+
+pub(super) fn basculer(atelier: &mut Atelier, sources: &Sources, lieu: Lieu, mut entree: Entree, siennes: bool) -> Result<ActionPassee, Erreur> {
     if atelier.fiche.version > VERSION_ATELIER {
         return Err(trop_recent());
     }
+    if !permise(&entree, siennes) {
+        return Err(refuse(DroitIa::Annuler));
+    }
     if !annulable(atelier, sources, &entree, &mut Relu::rien()) {
-        return Err(if entree.defaire.iter().any(|d| choisie_depuis(atelier, d)) { refus(CodeErreur::DemandeInvalide, choisie()) } else { change_ailleurs() });
+        return Err(pas_annulable(atelier, &entree));
     }
     let relu = &mut Relu::rien();
     let (mut changements, mut couverture, mut dehors, mut inverse, mut rendue) = (Vec::new(), None, Vec::new(), Vec::new(), None);
@@ -59,8 +72,8 @@ pub(super) fn basculer(atelier: &mut Atelier, sources: &Sources, lieu: Lieu, mut
                 let gardee = versions::garder(atelier, &video, &chemin, &actuel)?;
                 let quitte = empreinte(&actuel);
                 dehors.push(Dehors { cible, avant: Some(quitte.clone()), apres: Some(voulu.clone()), garde: Some(garde) });
-                inverse.push(Defaire::Texte { video: video.clone(), chemin: chemin.clone(), version: gardee, apres: voulu, avant: vec![quitte] });
-                rendue = Some(Rendue::Texte { video, chemin, version });
+                inverse.push(Defaire::Texte { video: video.clone(), chemin: chemin.clone(), version: gardee, apres: voulu.clone(), avant: vec![quitte] });
+                rendue = Some(Rendue::Texte { video, chemin, version, texte: voulu });
             }
             Defaire::Cree { video, chemin, .. } => {
                 let cible = encore_vide(atelier, sources, &video, &chemin, relu).ok_or_else(change_ailleurs)?;
@@ -86,14 +99,28 @@ pub(super) fn basculer(atelier: &mut Atelier, sources: &Sources, lieu: Lieu, mut
     }
     entree.defaire = inverse;
     entree.annulee = entree.annulee.is_none().then(id_date);
+    entree.annulee_par = entree.annulee.is_some().then(auteur);
     let passee = passee(&entree, true);
     appliquer(atelier, changements, Inscription::Bascule { lieu, entree, dehors })?;
     ranger_plus_tard(match &rendue {
-        Some(Rendue::Texte { video, chemin, version }) => versions::borner(atelier, video, chemin, Some(version)),
+        Some(Rendue::Texte { video, chemin, version, texte }) => {
+            let signee = versions::signer(atelier, video, chemin, versions::est_d_une_ia(version), texte);
+            signee.and_then(|()| versions::borner(atelier, video, chemin, Some(version)))
+        }
         Some(Rendue::Couverture(video)) => couvertures::borner(atelier, video, None),
         None => Ok(()),
     });
     Ok(passee)
+}
+
+fn pas_annulable(atelier: &Atelier, entree: &Entree) -> Erreur {
+    if entree.defaire.iter().any(|d| choisie_depuis(atelier, d)) {
+        return refus(CodeErreur::DemandeInvalide, choisie());
+    }
+    if entree.defaire.iter().any(|d| matches!(d, Defaire::Atelier { avant, .. } if !a_cet_atelier(atelier, avant))) {
+        return refus(CodeErreur::DemandeInvalide, dit!("Cette action vient d'un autre dossier ou d'une version plus récente de Régie. L'annuler abîmerait ce dossier : rien n'a changé. Mets Régie à jour, puis recommence."));
+    }
+    change_ailleurs()
 }
 
 fn choisie_depuis(atelier: &Atelier, morceau: &Defaire) -> bool {
@@ -135,5 +162,5 @@ fn rendre_la_couverture(atelier: &mut Atelier, sources: &Sources, changements: &
         }
     }
     let empreinte_de = |v: Option<&Version>| v.map(|v| v.empreinte.clone());
-    Ok(Dehors { cible, avant: empreinte_de(actuelle), apres: empreinte_de(voulue), garde: voulue.map(|v| couvertures::chemin(video, &v.empreinte)) })
+    Ok(Dehors { cible, avant: empreinte_de(actuelle), apres: empreinte_de(voulue), garde: voulue.map(|v| couvertures::place(&atelier.racine, video, &v.empreinte)) })
 }

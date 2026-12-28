@@ -14,7 +14,7 @@ fn adresse(etat: EtatTravail) -> String {
     adresse
 }
 
-fn avec_un_film(programmes: Programmes) -> Banc {
+pub(super) fn avec_un_film(programmes: Programmes) -> Banc {
     let banc = Banc::avec(programmes);
     banc.poser("clips/lac/film.mp4", media("film.mp4"), 1);
     banc.poser("clips/lac/script.txt", "Le lac", 1);

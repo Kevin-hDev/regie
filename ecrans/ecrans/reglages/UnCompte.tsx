@@ -13,6 +13,7 @@ import * as T from '../../textes/comptes.ts';
 import { nomReseau } from '../../textes/controle.ts';
 import { RESEAUX, fr } from '../../textes/francais.ts';
 import { basculerReseau, changerCompte } from './modifierComptes.ts';
+import { HeureHabituelle } from './HeureHabituelle.tsx';
 import { ReglerReseau } from './ReglerReseau.tsx';
 import { ReglerSon } from './ReglerSon.tsx';
 import { Saisie } from './Saisie.tsx';
@@ -38,6 +39,7 @@ export function UnCompte({ compte, ajouter }: { compte: Compte; /** Où va le cl
 			</div>
 			{ouvert && <ul className="rangees reglages-compte">
 				<li><p aria-hidden>{T.NOM}</p><Saisie nom={T.NOM} valeur={compte.nom} refus={refus} quand={(nom) => modifier((actuel) => ({ ...actuel, nom }))} /></li>
+				<HeureHabituelle heure={compte.heure} refus={refus} quand={(heure) => modifier((actuel) => ({ ...actuel, heure }))} />
 				{(Object.keys(RESEAUX) as Reseau[]).map((reseau) => {
 					const limites = compte.reseaux[reseau];
 					const nom = nomReseau(reseau, compte);

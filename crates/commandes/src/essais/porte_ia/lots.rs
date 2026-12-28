@@ -203,3 +203,35 @@ fn fermer_la_porte_arrete_le_lot_en_route() {
         assert!(a_la_fermeture < ids.len());
     });
 }
+
+/// Elle en fait une avant un grand changement, et y revient, sauf si l'utilisateur a décoché la case.
+#[test]
+fn une_ia_sauvegarde_et_revient_si_l_utilisateur_le_permet() {
+    let (porte, ids) = nombreuses(1);
+    let faite = porte.lire(agir("Sauvegarder", vec![json!({ "type": "sauvegarder" })]));
+    let nom = faite["actions"][0]["donnees"]["sauvegardes"][0]["nom"].clone();
+    porte.ok(legende(&ids[0], "Enfin"));
+    let revenir = agir("Revenir", vec![json!({ "type": "revenir_a_sauvegarde", "nom": nom })]);
+    let refuser = |droits: Value| porte.ok(json!({ "type": "changer_preference", "preference": { "nom": "refus_ia", "valeur": droits } }));
+    refuser(json!(["sauvegardes"]));
+    let lot = porte.lire(revenir.clone());
+    assert!(lot.to_string().contains("revenir à une sauvegarde"), "{lot}");
+    assert_eq!(legendes(&porte, &ids), [Some("Enfin".into())]);
+    refuser(json!([]));
+    porte.lire(revenir);
+    assert_eq!(legendes(&porte, &ids), [None]);
+}
+
+/// L'envoi se ferme au bout de dix minutes : l'utilisateur doit le savoir ouvert, et seulement quand il l'est.
+#[test]
+fn un_envoi_prepare_par_une_ia_s_annonce_et_un_envoi_refuse_non() {
+    let porte = Porte::ouverte(Banc::avec_deux_films());
+    let annonces = || porte.annonces.lock().unwrap().iter().filter(|a| matches!(a, Evenement::EnvoiParIa)).count();
+    let envoi = |chemin: &str| json!({ "type": "ouvrir_envoi", "fichiers": [{ "type": "source", "source": "s", "chemin": chemin }], "legende_de": null });
+    let absent = porte.lire(agir("Envoyer un film absent", vec![envoi("absent.mp4")]));
+    assert!(absent["actions"][0]["refus"].is_string(), "{absent}");
+    assert_eq!(annonces(), 0);
+    porte.lire(agir("Envoyer un film", vec![envoi("lac.mp4")]));
+    assert_eq!(annonces(), 1);
+    porte.ok(json!({ "type": "fermer_envoi" }));
+}

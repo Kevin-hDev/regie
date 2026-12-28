@@ -1,0 +1,93 @@
+/* Le thème clair : les couleurs seules, theme.css garde tout le reste. La fenêtre dit lequel vaut (crates/appli/src/theme.rs).
+   Le texte y passe 4,5 pour 1 sur chacun des fonds. */
+@media (prefers-color-scheme: light) {
+	:root {
+		color-scheme: light;
+
+		--scene: #e9e9ed;
+		--fond: #fff;
+		--pistes: #f3f3f5;
+		--volet: #fff;
+		--feuille: #fff;
+		--cadre: rgba(236, 236, 240, .74);
+		--cadre-opaque: #ececef;
+		--verre: rgba(120, 120, 128, .1);
+		--verre-avis: rgba(255, 255, 255, .94);
+		--opaque: #ececef;
+		--vide-image: #f2f2f5;
+		--voile: rgba(0, 0, 0, .24);
+		--voile-image: rgba(0, 0, 0, .6);
+		--ailleurs: .68;
+
+		--encre: rgba(0, 0, 0, .86);
+		--encre-2: rgba(0, 0, 0, .64);
+		--encre-3: rgba(0, 0, 0, .58);
+		--encre-forte: #000;
+		--encre-choisie: rgba(0, 0, 0, .86);
+
+		--filet: rgba(0, 0, 0, .1);
+		--filet-fort: rgba(0, 0, 0, .22);
+		--rayure: rgba(0, 0, 0, .028);
+		--survol: rgba(0, 0, 0, .05);
+		--choisi: rgba(0, 0, 0, .09);
+		--champ: rgba(0, 0, 0, .055);
+		--bouton: rgba(0, 0, 0, .07);
+		--bouton-survol: rgba(0, 0, 0, .11);
+		--bouton-appui: rgba(0, 0, 0, .17);
+		--capsule-choisie: #fff;
+		--rail: rgba(0, 0, 0, .16);
+		--curseur: rgba(0, 0, 0, .26);
+
+		--accent: #007aff;
+		--accent-fort-survol: #0064c2;
+		--accent-texte: #005bb8;
+		--accent-anneau: rgba(0, 122, 255, .6);
+		--manque: #9a4b00;
+		--manque-trait: rgba(190, 95, 0, .7);
+		--fait: #1a7a34;
+		--version-claire: #ffb61f;
+		--version-foncee: #d96c00;
+		--erreur: #c62822;
+		--onde: #77777d;
+		--onde-voix: #1f8f3d;
+		--fond-voix: rgba(31, 143, 61, .13);
+
+		--trait-panneau: rgba(0, 0, 0, .13);
+		--ombre-verre: inset 0 0 0 .5px rgba(0, 0, 0, .1);
+		--ombre-bouton: inset 0 0 0 .5px rgba(0, 0, 0, .08);
+		--ombre-choisie: 0 0 0 .5px rgba(0, 0, 0, .1), 0 1px 2px rgba(0, 0, 0, .16);
+		--ombre-flottante: 0 0 0 .5px rgba(0, 0, 0, .18), 0 10px 34px rgba(0, 0, 0, .22);
+		--ombre-poignee: 0 0 0 .5px rgba(0, 0, 0, .14), 0 1px 3px rgba(0, 0, 0, .3);
+	}
+
+	/* Posé sur le bleu du choix : les encres redeviennent blanches. */
+	.liste > li[data-vif], .menu button:is(:hover, :focus-visible) {
+		--encre: rgba(255, 255, 255, .88);
+		--encre-2: rgba(255, 255, 255, .88);
+		--encre-3: rgba(255, 255, 255, .88);
+		--encre-forte: #fff;
+		--encre-choisie: rgba(255, 255, 255, .88);
+		--accent-texte: #fff;
+		--manque: #fff;
+		--erreur: #fff;
+		--fait: #fff;
+		--champ: rgba(255, 255, 255, .16);
+		--filet-fort: rgba(255, 255, 255, .5);
+	}
+
+	/* Le mot dit se surligne dans le texte même : du blanc n'y paraîtrait pas. */
+	.mot { --capsule-choisie: rgba(0, 0, 0, .12); }
+
+	/* À la place d'une vidéo qui ne se lit pas : un message et ses boutons, du thème, sur un voile blanc. */
+	.sans-copie { --voile-image: rgba(255, 255, 255, .88); }
+
+	/* Un son en plein écran : son texte est foncé, le fond du navigateur est noir. */
+	.cadre.son:fullscreen { background: var(--scene); }
+
+	/* Posé sur une image, claire ou foncée : les couleurs du thème sombre. */
+	.zones-cachees, .point-image {
+		--encre: rgba(255, 255, 255, .92);
+		--manque: #ff9f45;
+		--manque-trait: rgba(255, 159, 69, .65);
+	}
+}

@@ -26,7 +26,9 @@ pub(crate) fn modifier(atelier: &mut Atelier, video: &Id, retour: &Id, texte: Op
     changer(atelier, video, dit!("Retour modifié"), |fiche| {
         let rang = rang(fiche, retour)?;
         let cible = &mut fiche.retours[rang];
-        cible.texte = texte.unwrap_or_else(|| std::mem::take(&mut cible.texte));
+        if let Some(texte) = texte.filter(|texte| *texte != cible.texte) {
+            (cible.texte, cible.par) = (texte, auteur());
+        }
         cible.etat = etat.unwrap_or(cible.etat);
         if reponse.is_some() {
             (cible.reponse, cible.reponse_par) = (reponse, auteur());

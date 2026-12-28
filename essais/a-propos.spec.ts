@@ -14,20 +14,23 @@ const REFUS: Erreur = { code: 'introuvable', message: "Ce fichier n'est plus là
 
 async function reglages(page: Page, depart: VersionVue = AUCUNE) {
 	const etat = { vue: depart, licences: true, refus: null as Erreur | null };
+	const pannes: { demander_version?: Erreur } = {};
 	const gestes: unknown[] = [];
 	const joue = await banc(page, {
 		version: () => etat.vue,
+		demander_version: () => etat.vue,
+		mettre_a_jour: { id: 'maj-1', genre: 'mise_a_jour', video: null, etat: { type: 'en_attente' } },
 		chercher_versions: ({ oui }: { oui: boolean }) => (etat.vue = { ...etat.vue, chercher: oui }),
-	});
+	}, pannes);
 	await page.route('**/geste', (route) => {
 		gestes.push(route.request().postDataJSON());
 		return etat.refus ? route.fulfill({ status: 400, json: etat.refus }) : route.fulfill({ json: null });
 	});
 	await page.route('**/licences.txt', (route) => (etat.licences ? route.fulfill({ contentType: 'text/plain; charset=utf-8', body: TEXTE }) : route.fulfill({ status: 404, body: '' })));
-	await page.goto('/#/reglages');
+	await page.goto('/#/reglages/version');
 	const zone = (name: string) => page.getByRole('region', { name, exact: true });
 	const aPropos = zone('À propos');
-	return { ...joue, etat, gestes, aPropos, journal: zone('Journal'), zones: zone('Texte caché par les boutons'), interrupteur: aPropos.getByRole('switch', { name: 'Prévenir quand une nouvelle version sort' }) };
+	return { ...joue, etat, pannes, gestes, aPropos, journal: zone('Journal'), zones: zone('Texte caché par les boutons'), interrupteur: aPropos.getByRole('switch', { name: 'Chercher les nouvelles versions' }) };
 }
 
 const bouton = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -35,17 +38,17 @@ const bouton = (page: Page, name: string) => page.getByRole('button', { name, ex
 test('les trois sections et leurs textes', async ({ page }) => {
 	const erreurs = suivreErreurs(page);
 	const { zones, journal, aPropos } = await reglages(page);
+	await page.goto('/#/reglages/comptes');
 	await expect(zones).toContainText('te montre ce qu\'ils cachent, dans le contrôle de chaque vidéo.');
 	await expect(zones.getByRole('listitem').filter({ hasText: 'TikTok' })).toContainText(/Relevé le \d+/);
 	await expect(zones).toContainText('regarde ta vidéo dans leur appli.');
+	await page.goto('/#/reglages/version');
 	await expect(journal).toContainText('ni nom de fichier, ni dossier, ni texte à toi');
 	await expect(aPropos).toContainText('Régie est gratuite, et son code est ouvert à tous sous licence MIT.');
 	await expect(aPropos).toContainText('Version 0.1.0');
 	await expect(aPropos).toContainText('Rien ne s\'installe tout seul.');
 	await expect(aPropos.locator('.bandeau')).toHaveCount(0);
-	// Le journal puis « À propos » ferment la page, après l'historique.
-	await expect(page.locator('.reglages > section > h2')).toContainText(['Texte caché', 'Historique', 'Journal', 'À propos']);
-	await expect(page.locator('.reglages > section').last()).toHaveAttribute('aria-label', 'À propos');
+	await expect(page.locator('.reglages > section > h2')).toHaveText(['Historique', 'Journal', 'À propos']);
 	await aPropos.scrollIntoViewIfNeeded();
 	await capture(page, 'a-propos');
 	await sansFauteGrave(page);
@@ -71,6 +74,29 @@ test('une version plus récente : le bandeau et sa page', async ({ page }) => {
 	await expect(page.locator('.avis')).toHaveCount(0);
 	await aPropos.getByRole('button', { name: 'Voir la page' }).click();
 	await expect.poll(() => gestes).toEqual([{ geste: 'ouvrir_lien', adresse: PAGE }]);
+});
+
+test('chercher maintenant : à jour, en panne, puis une version à installer', async ({ page }) => {
+	const { aPropos, etat, pannes, demandes } = await reglages(page, { ...AUCUNE, chercher: false });
+	const chercher = bouton(page, 'Chercher maintenant');
+	const compte = (type: string) => demandes.filter((une) => une.type === type).length;
+	await chercher.press('Enter');
+	await expect(page.locator('.avis')).toContainText('Régie est déjà à jour.');
+	await expect(chercher).toBeFocused();
+	pannes.demander_version = { code: 'interne', message: "Régie n'a pas pu joindre GitHub.", reessayable: true };
+	await chercher.click();
+	await expect(page.locator('.avis[data-erreur]')).toContainText('joindre GitHub');
+	delete pannes.demander_version;
+	etat.vue = { ...SORTIE, chercher: false, installable: true };
+	await chercher.click();
+	await expect(aPropos.locator('.bandeau')).toContainText('La version 0.2.0 est sortie.');
+	expect(compte('demander_version')).toBe(3);
+	await aPropos.scrollIntoViewIfNeeded();
+	await capture(page, 'chercher-maintenant');
+	await sansFauteGrave(page);
+	await aPropos.getByRole('button', { name: 'Installer', exact: true }).click();
+	await expect.poll(() => compte('mettre_a_jour')).toBe(1);
+	await expect(page.locator('.nouvelle-version')).toBeVisible();
 });
 
 test('le journal se montre, et un refus se dit', async ({ page }) => {

@@ -25,7 +25,7 @@ async function reglages(page: Page, depart: Compte[], refus: Parameters<typeof b
 		changer_comptes: ({ comptes }: { comptes: Compte[] }) => { garde.comptes = comptes; void joue.annoncer({ type: 'atelier' }); return { action: 'c1' }; },
 		annuler: { id: 'c1', le: '2026-05-31T10:00:00Z', quoi: 'Compte retiré', video: null, par: 'utilisateur', annulable: false, annulee: true },
 	}, refus);
-	await page.goto('/#/reglages');
+	await page.goto('/#/reglages/comptes');
 	await expect(section(page)).toBeVisible();
 	return { ...joue, garde };
 }
@@ -101,7 +101,9 @@ test('renommer, et deux réseaux basculés coup sur coup : aucun ne défait l’
 	await nom.fill('Cuisine du midi');
 	await nom.press('Enter');
 	await expect(groupe(page, 'Cuisine du midi')).toBeVisible();
-	await expect(groupe(page, 'Cuisine du midi').getByRole('textbox')).toBeFocused();
+	await expect(groupe(page, 'Cuisine du midi').getByRole('textbox', { name: 'Nom du compte' })).toBeFocused();
+	await page.keyboard.press('Tab');
+	await expect(groupe(page, 'Cuisine du midi').getByRole('textbox', { name: 'Heure de sortie habituelle' })).toBeFocused();
 	await page.keyboard.press('Tab');
 	await expect(interrupteur(page, 'Cuisine du midi', 'TikTok')).toBeFocused();
 	const avant = envois(demandes).length;

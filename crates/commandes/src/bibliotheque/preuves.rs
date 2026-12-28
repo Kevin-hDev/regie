@@ -9,6 +9,7 @@ use crate::ecriture::retirer_temporaire;
 use crate::erreurs::refus;
 use crate::historique::en_suspens;
 use crate::horloge::{maintenant, nouvel_id};
+use crate::cache::Cache;
 use crate::medias::empreinte_lue;
 use crate::programmes::Echec;
 use crate::sources::{dupliquer, Depart};
@@ -78,7 +79,7 @@ fn copier(regie: &Regie, suivi: &Suivi<'_>, chantier: &mut Chantier, (racine, el
     let empreinte = calcul.finalize().iter().map(|o| format!("{o:02x}")).collect::<String>();
     let extension: String = depart.nom.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).filter(|e| e.len() <= EXTENSION && e.bytes().all(|o| o.is_ascii_alphanumeric())).unwrap_or_default();
     let fichier = if extension.is_empty() { identifiant(&empreinte)?.to_string() } else { format!("{}.{extension}", identifiant(&empreinte)?) };
-    let intacte = |place| est_intacte(regie, place, &empreinte, depart.trace.octets, suivi.arret);
+    let intacte = |place| est_intacte(&regie.medias.cache, place, &empreinte, depart.trace.octets, suivi.arret);
     let pose = intacte(dans(racine, &dossier_des_preuves(&element.id), &fichier))?;
     let mut intactes = Vec::new();
     for connue in element.preuves.iter().filter(|p| p.empreinte == empreinte) {
@@ -93,9 +94,10 @@ fn copier(regie: &Regie, suivi: &Suivi<'_>, chantier: &mut Chantier, (racine, el
     Ok(Copie { nom, fichier, empreinte, octets: depart.trace.octets, a_cote: (!pose).then_some(a_cote), intactes })
 }
 
-fn est_intacte(regie: &Regie, place: Result<PathBuf, Erreur>, attendue: &str, octets: u64, arret: &AtomicBool) -> Result<bool, Erreur> {
+/// Là, sur cet ordinateur, et son contenu est bien celui attendu.
+pub(super) fn est_intacte(cache: &Cache, place: Result<PathBuf, Erreur>, attendue: &str, octets: u64, arret: &AtomicBool) -> Result<bool, Erreur> {
     let Some(la) = present(place, octets).filter(|p| !p.en_ligne) else { return Ok(false) };
-    match empreinte_lue(&regie.medias.cache, &la.chemin, la.trace, arret) {
+    match empreinte_lue(cache, &la.chemin, la.trace, arret) {
         Ok(lue) => Ok(lue == attendue),
         Err(Echec::Arrete) => Err(crate::programmes::arrete()),
         // Illisible : elle sera remplacée.

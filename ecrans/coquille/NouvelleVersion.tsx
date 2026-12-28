@@ -1,31 +1,22 @@
 // Au-dessus des réglages : la version sortie, installée d'un clic. Rien quand Régie est à jour.
 import { X } from 'lucide-react';
-import { useEffect } from 'react';
 import { useAvis } from '../composants/Avis.tsx';
 import { BoutonIcone } from '../composants/Bouton.tsx';
 import { Infobulle } from '../composants/Infobulle.tsx';
 import { useLecture } from '../donnees/useLecture.ts';
-import { useTravail } from '../donnees/useTravail.ts';
 import { usePlateforme } from '../plateforme/contexte.tsx';
 import { enErreur } from '../plateforme/plateforme.ts';
 import { EN_ATTENTE, GENRES, arreter as nomArret } from '../textes/coquille.ts';
 import { fr } from '../textes/francais.ts';
 import * as T from '../textes/nouvelleVersion.ts';
 import { IconeVersion } from './IconeVersion.tsx';
-
-/** Demandée d'ici : son échec se dit, même quand la barre s'est refermée entre-temps. */
-let demandee = false;
+import { useInstallation } from './useInstallation.ts';
 
 export function NouvelleVersion() {
 	const { donnees: vue } = useLecture({ type: 'version' });
-	const { etat, enRoute, erreur, lancer, arreter } = useTravail('mise_a_jour', null);
+	const { etat, enRoute, installer, arreter } = useInstallation();
 	const plateforme = usePlateforme();
 	const dire = useAvis();
-	useEffect(() => {
-		if (erreur === null || !demandee) return;
-		demandee = false;
-		dire(erreur, { erreur: true });
-	}, [erreur, dire]);
 	const numero = vue?.nouvelle ?? null;
 	// Finie, Régie est en train de se fermer.
 	const partie = enRoute || etat?.type === 'fini';
@@ -34,8 +25,7 @@ export function NouvelleVersion() {
 	const cliquer = () => {
 		if (partie) return;
 		if (!vue.installable) return void plateforme.ouvrirLien(vue.page).catch((cause: unknown) => dire(enErreur(cause).message, { erreur: true }));
-		demandee = true;
-		lancer({ type: 'mettre_a_jour' });
+		installer();
 	};
 	const texte = partie ? (part < 1 ? T.recoit : T.prete) : vue.installable ? T.installer : T.voir;
 	return (

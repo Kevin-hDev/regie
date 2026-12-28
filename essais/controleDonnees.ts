@@ -15,7 +15,7 @@ import { demarrage } from './bancJoue.ts';
 import { ATELIER, banc, detail, type Banc, type Forme } from './videoDonnees.ts';
 
 const LIMITES = { taille: { largeur: 1080, hauteur: 1920 }, duree_min_s: 3, duree_max_s: 180, legende_max: 2200 };
-export const compte = (id: string, nom: string, reseaux: Reseau[] = ['tiktok', 'instagram'], suite: Partial<Compte> = {}): Compte => ({ id, nom, reseaux: Object.fromEntries(reseaux.map((reseau) => [reseau, LIMITES])), autre: '', son: { lufs: -14, ecart: 1, crete_max_db: -1 }, fige_s: 1.5, ...suite });
+export const compte = (id: string, nom: string, reseaux: Reseau[] = ['tiktok', 'instagram'], suite: Partial<Compte> = {}): Compte => ({ id, nom, reseaux: Object.fromEntries(reseaux.map((reseau) => [reseau, LIMITES])), autre: '', son: { lufs: -14, ecart: 1, crete_max_db: -1 }, fige_s: 1.5, heure: null, ...suite });
 export const CUISINE = compte('c', 'Cuisine du soir');
 const PAS_MESURE: PointControle['constats'] = [{ type: 'pas_mesure' }];
 /** `pour` : rien ne se décide sur ce qui n'est pas mesuré. */

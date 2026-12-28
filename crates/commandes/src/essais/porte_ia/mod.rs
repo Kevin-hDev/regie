@@ -6,6 +6,7 @@ mod attaques;
 mod claude;
 mod degats;
 mod dossier;
+mod droits;
 mod ecritures;
 mod interrupteur;
 mod lectures;
@@ -16,7 +17,7 @@ mod reprises;
 
 use super::*;
 use regie_formats::{AdressePorte, Evenement, PorteIaVue, RetourIa, VERSION_PORTE_IA};
-use std::io::{Read, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -104,15 +105,28 @@ impl Porte {
     }
 }
 
+const SALUT: &str = "{\"hasard\":\"un hasard\"}\n";
+
 fn relier(port: u16) -> TcpStream {
     let flux = TcpStream::connect(("127.0.0.1", port)).unwrap();
     flux.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
     flux
 }
 
+/// Relié, la preuve de Régie déjà reçue.
+fn saluer(port: u16) -> TcpStream {
+    let mut flux = relier(port);
+    flux.write_all(SALUT.as_bytes()).unwrap();
+    BufReader::new(&flux).read_line(&mut String::new()).unwrap();
+    flux
+}
+
 /// Tout ce que la porte répond à ces octets avant de fermer.
 fn envoyer(port: u16, octets: &[u8]) -> Vec<u8> {
-    let mut flux = relier(port);
+    ecouter_apres(saluer(port), octets)
+}
+
+fn ecouter_apres(mut flux: TcpStream, octets: &[u8]) -> Vec<u8> {
     // La porte peut fermer avant d'avoir tout reçu : c'est ce que certains essais attendent.
     let _coupee = flux.write_all(octets);
     let mut recu = Vec::new();

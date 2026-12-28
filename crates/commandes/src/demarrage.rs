@@ -41,5 +41,5 @@ pub(crate) fn demarrage(etat: &mut Etat, lieux: &Lieux, version_appli: &str) -> 
     }
     let propose = etat.autorisations.ajouter(&[lieux.personnel.join(NOM)])?.remove(0);
     let modeles = Modele::TOUS.iter().flat_map(|&modele| etapes::listes(modele).into_iter().map(move |liste| ModeleVu { modele, liste })).collect();
-    Ok(Demarrage { version_appli: version_appli.into(), atelier_perdu: note.filter(|_| !present), atelier: atelier_vu, propose, modeles, illisibles, conflits, exemple_garde })
+    Ok(Demarrage { version_appli: version_appli.into(), atelier_perdu: note.filter(|_| !present), atelier: atelier_vu, propose, modeles, illisibles, conflits, exemple_garde, sauvegarde_ratee: etat.sauvegarde_ratee.clone().filter(|_| etat.reglages.exemple.is_none()) })
 }

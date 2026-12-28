@@ -5,7 +5,7 @@ import { Bouton } from '../../../composants/Bouton.tsx';
 import { Menu } from '../../../composants/Menu.tsx';
 import { AvanceeTravail, BoutonTravail } from '../../../composants/SuiviTravail.tsx';
 import { Message, Zone } from '../../../composants/Zone.tsx';
-import type { Lu } from '../../../donnees/useLecture.ts';
+import { useLecture, type Lu } from '../../../donnees/useLecture.ts';
 import type { SuiviTravail } from '../../../donnees/useTravail.ts';
 import type { Id } from '../../../plateforme/contrat/Id.ts';
 import type { Langue } from '../../../plateforme/contrat/Langue.ts';
@@ -18,7 +18,10 @@ import { Modele } from './Modele.tsx';
 type Props = { video: Id; outil: Lu<'outil_ecoute'>; empeche: SansEcoute | null; travail: SuiviTravail; /** Referme sans rien lancer. null : cette vidéo n'a pas encore de paroles. */ renoncer: (() => void) | null };
 
 export function Ecouter({ video, outil: { donnees: outil, etat, reessayer }, empeche, travail, renoncer }: Props) {
-	const [langue, setLangue] = useState<Langue | null>(null);
+	// Rien de choisi ici : la langue parlée d'habitude.
+	const [choisie, setLangue] = useState<Langue | null>();
+	const habituelle = useLecture({ type: 'preferences' }).donnees?.preferences.langue_parlee ?? null;
+	const langue = choisie === undefined ? habituelle : choisie;
 	const { enRoute } = travail;
 	const refermer = renoncer !== null && !enRoute && <Bouton onClick={renoncer}>{RENONCER}</Bouton>;
 	if (empeche !== null && !enRoute) return <Message icone={VolumeX} texte={T.sansEcoute(empeche)} action={refermer} />;

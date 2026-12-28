@@ -6,7 +6,7 @@ use std::time::Instant;
 const DEMANDE: &str = r#"{"type":"lire_idees"}"#;
 
 fn lettre(jeton: &str) -> String {
-    format!("{{\"version\":2,\"jeton\":\"{jeton}\",\"demande\":{DEMANDE}}}\n")
+    format!("{{\"version\":{VERSION_PORTE_IA},\"jeton\":\"{jeton}\",\"demande\":{DEMANDE}}}\n")
 }
 
 #[test]
@@ -21,7 +21,7 @@ fn sans_le_jeton_personne_n_obtient_un_mot_et_la_porte_sert_la_suivante() {
         lettre(&jeton[..31]),
         lettre(&jeton.to_uppercase()),
         lettre(&jeton).replace("\"jeton\":\"", "\"jeton\":\"\",\"jeton\":\""),
-        lettre(&jeton).replace("\"version\":2", "\"version\":2,\"plus\":1"),
+        lettre(&jeton).replace("{\"version\"", "{\"plus\":1,\"version\""),
         format!("{{\"demande\":{DEMANDE}}}\n"),
         "GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n".into(),
         navigateur,
@@ -31,11 +31,27 @@ fn sans_le_jeton_personne_n_obtient_un_mot_et_la_porte_sert_la_suivante() {
     ];
     for essai in &essais {
         assert!(envoyer(port, essai.as_bytes()).is_empty(), "{:.60}", essai);
+        assert!(ecouter_apres(relier(port), essai.as_bytes()).is_empty(), "à la place du salut : {:.60}", essai);
     }
     assert_eq!(porte.vue().derniere_le, None, "aucune n'a compté comme une demande");
     let journal = fs::read_to_string(porte.chemin("ordi/journal.jsonl")).unwrap();
     assert!(!journal.contains(&jeton) && !journal.contains("ia_"), "{journal}");
     assert!(!envoyer(port, lettre(&jeton).as_bytes()).is_empty());
+}
+
+/// Sans quoi un autre programme, sur le port d'une Régie disparue, recevrait la demande et y répondrait.
+#[test]
+fn regie_prouve_qu_elle_a_le_jeton_sans_le_dire() {
+    let porte = Porte::ouverte(Banc::pret());
+    let AdressePorte { port, jeton, .. } = porte.adresse();
+    let preuve = |salut: &str| String::from_utf8(ecouter_apres(relier(port), salut.as_bytes())).unwrap();
+    let rendue = preuve("{\"hasard\":\"a\"}\n\n");
+    assert_eq!(rendue, format!("{{\"preuve\":\"{}\"}}\n", regie_formats::preuve(&jeton, "a")));
+    assert_ne!(rendue, preuve("{\"hasard\":\"b\"}\n\n"));
+    assert!(!rendue.contains(&jeton));
+    assert!(preuve(&format!("{{\"hasard\":\"{}\"}}\n\n", "a".repeat(200))).is_empty(), "trop long");
+    // Un salut et sa lettre dans le même envoi : rien ne se perd entre les deux.
+    assert!(preuve(&format!("{SALUT}{}", lettre(&jeton))).contains("donnees"));
 }
 
 #[test]
@@ -81,7 +97,7 @@ fn muette_ou_goutte_a_goutte_une_connexion_rend_la_place() {
     let AdressePorte { port, jeton, .. } = porte.adresse();
     let mut flux = relier(port);
     flux.set_read_timeout(Some(Duration::from_secs(30))).unwrap();
-    flux.write_all(lettre(&jeton).as_bytes()).unwrap();
+    flux.write_all(format!("{SALUT}{}", lettre(&jeton)).as_bytes()).unwrap();
     let mut recu = String::new();
     flux.read_to_string(&mut recu).unwrap();
     assert!(recu.contains("donnees"), "{recu}");

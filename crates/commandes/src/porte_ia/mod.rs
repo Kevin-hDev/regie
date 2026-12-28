@@ -3,6 +3,7 @@ mod a_faire;
 mod branchement;
 pub(crate) mod claude;
 mod demandes;
+pub(crate) mod droits;
 mod ecoute;
 mod ecritures;
 mod lectures;
@@ -22,6 +23,7 @@ use ecoute::Ecoute;
 use regie_langues::dit;
 use regie_formats::{AdressePorte, Branchement, Erreur, Evenement, PorteIaVue, ReglagesOrdinateur, VERSION_PORTE_IA};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 use std::time::{Duration, Instant};
 
@@ -53,6 +55,8 @@ pub(crate) struct PorteIa {
     regie: OnceLock<Weak<Regie>>,
     /// Pris avant `etat`, jamais après. Le fil de l'écoute ne le prend pas : fermer la porte l'attend.
     place: Mutex<Place>,
+    /// Le numéro de la porte ouverte. Il change quand elle se ferme : un lot venu d'une porte fermée ne reprend pas dans la suivante.
+    numero: AtomicU64,
     derniere_le: Mutex<Option<String>>,
     /// La même, sur l'horloge qui ne recule pas ; d'abord, l'ouverture de la porte.
     passage: Mutex<Option<Instant>>,
@@ -141,8 +145,9 @@ fn installer(regie: &Regie) -> Result<Ouverte, String> {
     let (branchement, reglage) = branchement::pour(programme, &chemin, &claude::dossier(&regie.lieux.donnees))?;
     claude::ecrire_le_plugin(regie, &reglage).map_err(|panne| disque(panne).message)?;
     let jeton = hasard();
-    let (faible, attendue) = (faible.clone(), empreinte(jeton.as_bytes()));
-    let ecoute = Ecoute::ouvrir(move |ligne| demandes::repondre(&*faible.upgrade()?, &attendue, ligne)).map_err(|_| impossible())?;
+    let (faible, attendue, porte) = (faible.clone(), empreinte(jeton.as_bytes()), regie.porte_ia.numero.load(Ordering::SeqCst));
+    let secret = jeton.clone();
+    let ecoute = Ecoute::ouvrir(move |salut| demandes::prouver(&secret, salut), move |ligne| demandes::repondre(&*faible.upgrade()?, &attendue, porte, ligne)).map_err(|_| impossible())?;
     let adresse = AdressePorte { version: VERSION_PORTE_IA, port: ecoute.port(), jeton };
     if let Err(panne) = serde_json::to_vec(&adresse).map_err(Into::into).and_then(|octets| ecrire_secret(&chemin, &octets)) {
         ecoute.fermer(Instant::now() + FERMETURE_MAX);
@@ -154,6 +159,7 @@ fn installer(regie: &Regie) -> Result<Ouverte, String> {
 
 fn condamner(regie: &Regie, place: &mut Place, echeance: Instant) {
     if let Some(ouverte) = place.ouverte.take() {
+        regie.porte_ia.numero.fetch_add(1, Ordering::SeqCst);
         retirer_l_adresse(regie);
         ouverte.ecoute.fermer(echeance);
     }

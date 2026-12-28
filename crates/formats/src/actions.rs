@@ -1,4 +1,4 @@
-use crate::{ChampElement, Chiffres, ChoixMusique, Cible, CleFewchat, Compte, Consigne, ContenuAutomation, Decoupe, DepartCouverture, EtatRetour, Etape, FormatSousTitres, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Outil, Passage, Piste, Point, Rayon, Reseau, Reste, Role, Sujet, Verdict};
+use crate::{ChampElement, Chiffres, ChoixMusique, Cible, CleFewchat, Compte, Consigne, ContenuAutomation, Decoupe, DepartCouverture, Etape, EtatRetour, FormatSousTitres, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Outil, Passage, Piste, Point, Preference, Rayon, Reseau, Reste, Role, Sujet, Verdict};
 use regie_langues::LangueAppli;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -246,9 +246,27 @@ pub enum Action {
     /// « fr », « en », « es », « it », « ru » ou « zh-Hant ». La fenêtre se recharge aussitôt : à la demande de l'utilisateur seulement.
     ChangerLangue { langue: LangueAppli },
 
+    // Les habitudes de l'utilisateur sur cet ordinateur
+    /// À lire avant d'écouter une vidéo ou de lui donner une date : elles disent la langue parlée et les réglages choisis.
+    Preferences {},
+    ChangerPreference { preference: Preference },
+    /// L'ordinateur ouvrira Régie quand il s'allume, ou plus.
+    OuvrirAuDemarrage { oui: bool },
+    /// Fait apparaître la question de l'ordinateur, s'il ne l'a pas encore posée.
+    DemanderNotifications {},
+
+    // Les sauvegardes des données de Régie, sur cet ordinateur : textes, retours, dates, idées. Pas les vidéos.
+    Sauvegardes {},
+    /// Régie en fait déjà une par jour : à demander avant un grand changement. Les plus anciennes demandées partent.
+    Sauvegarder {},
+    /// Remet tout comme ce jour-là. L'état d'avant est sauvegardé d'abord : y revenir annule. À la demande de l'utilisateur seulement.
+    RevenirASauvegarde { nom: String },
+
     // Les versions de Régie
     Version {},
     ChercherVersions { oui: bool },
+    /// Demande tout de suite à GitHub s'il y a une nouvelle version, et attend sa réponse. Régie le fait déjà seule, une fois par heure.
+    DemanderVersion {},
     /// Télécharge et vérifie la nouvelle version, attend la fin des autres travaux, puis Régie se ferme, se met à jour et se rouvre.
     MettreAJour {},
 

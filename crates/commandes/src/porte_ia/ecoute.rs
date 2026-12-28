@@ -1,5 +1,5 @@
-//! L'écoute de la porte : sur cet ordinateur seulement, une connexion à la fois, une ligne reçue, une ligne rendue. Ne connaît pas Régie.
-use regie_formats::bornes::{IA_LECTURE_S, IA_LIGNE_OCTETS};
+//! L'écoute de la porte : sur cet ordinateur seulement, une connexion à la fois, un salut et sa preuve, puis une ligne reçue, une ligne rendue. Ne connaît pas Régie.
+use regie_formats::bornes::{IA_LECTURE_S, IA_LIGNE_OCTETS, IA_SALUT_OCTETS};
 use std::io::{self, BufRead, BufReader, ErrorKind, Read, Write};
 use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -34,8 +34,8 @@ pub(crate) struct Ecoute {
 }
 
 impl Ecoute {
-    /// `repondre` rend la ligne à envoyer. `None` : la connexion se ferme sans un mot.
-    pub(crate) fn ouvrir(repondre: impl Fn(&[u8]) -> Option<Vec<u8>> + Send + 'static) -> io::Result<Self> {
+    /// `prouver` reçoit le salut, `repondre` la demande ; chacun rend la ligne à envoyer. `None` : la connexion se ferme sans un mot.
+    pub(crate) fn ouvrir(prouver: impl Fn(&[u8]) -> Option<Vec<u8>> + Send + 'static, repondre: impl Fn(&[u8]) -> Option<Vec<u8>> + Send + 'static) -> io::Result<Self> {
         let porte = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
         let port = porte.local_addr()?.port();
         let arret = Arc::<Arret>::default();
@@ -45,7 +45,7 @@ impl Ecoute {
             let _fil = fil;
             // Reprise après `_fil`, donc lâchée avant : qui apprend la fin du fil trouve le port déjà rendu.
             let porte = porte;
-            servir(&porte, &vu, repondre);
+            servir(&porte, &vu, prouver, repondre);
         })?;
         Ok(Self { port, arret, fini })
     }
@@ -68,7 +68,7 @@ impl Ecoute {
     }
 }
 
-fn servir(porte: &TcpListener, arret: &Arret, repondre: impl Fn(&[u8]) -> Option<Vec<u8>>) {
+fn servir(porte: &TcpListener, arret: &Arret, prouver: impl Fn(&[u8]) -> Option<Vec<u8>>, repondre: impl Fn(&[u8]) -> Option<Vec<u8>>) {
     loop {
         let flux = porte.accept();
         if arret.demande.load(SeqCst) {
@@ -76,7 +76,7 @@ fn servir(porte: &TcpListener, arret: &Arret, repondre: impl Fn(&[u8]) -> Option
         }
         match flux {
             // Une demande qui fait paniquer ne ferme pas la porte aux suivantes. Une connexion ratée ne regarde qu'elle.
-            Ok((flux, _)) => match catch_unwind(AssertUnwindSafe(|| traiter(&flux, arret, &repondre))) {
+            Ok((flux, _)) => match catch_unwind(AssertUnwindSafe(|| traiter(&flux, arret, &prouver, &repondre))) {
                 Ok(Ok(())) => {}
                 Ok(Err(panne)) => eprintln!("porte des IA, connexion perdue : {:?}", panne.kind()),
                 Err(_) => eprintln!("porte des IA, demande abandonnée"),
@@ -90,11 +90,11 @@ fn servir(porte: &TcpListener, arret: &Arret, repondre: impl Fn(&[u8]) -> Option
     }
 }
 
-fn traiter(flux: &TcpStream, arret: &Arret, repondre: impl Fn(&[u8]) -> Option<Vec<u8>>) -> io::Result<()> {
+fn traiter(flux: &TcpStream, arret: &Arret, prouver: impl Fn(&[u8]) -> Option<Vec<u8>>, repondre: impl Fn(&[u8]) -> Option<Vec<u8>>) -> io::Result<()> {
     *arret.attendue() = Some(flux.try_clone()?);
     // Relu une fois la connexion rangée : un arrêt venu juste avant ne l'a pas vue.
     // Se taire ou raccrocher avant d'avoir montré un jeton n'est pas une panne : un inconnu en remplirait les traces.
-    let ligne = if arret.demande.load(SeqCst) { None } else { lire(flux).unwrap_or(None) };
+    let ligne = if arret.demande.load(SeqCst) { None } else { recevoir(flux, prouver).unwrap_or(None) };
     *arret.attendue() = None;
     match ligne {
         Some(ligne) if !arret.demande.load(SeqCst) => match repondre(&ligne) {
@@ -105,14 +105,22 @@ fn traiter(flux: &TcpStream, arret: &Arret, repondre: impl Fn(&[u8]) -> Option<V
     }
 }
 
+/// La demande, qui ne vient qu'une fois la preuve rendue.
+fn recevoir(flux: &TcpStream, prouver: impl Fn(&[u8]) -> Option<Vec<u8>>) -> io::Result<Option<Vec<u8>>> {
+    let mut lecteur = BufReader::new(AvantEcheance::dans(flux));
+    let Some(preuve) = lire(&mut lecteur, IA_SALUT_OCTETS)?.and_then(|salut| prouver(&salut)) else { return Ok(None) };
+    AvantEcheance::dans(flux).write_all(&preuve)?;
+    lire(&mut lecteur, IA_LIGNE_OCTETS)
+}
+
 /// `None` : l'autre bout s'est tu avant la fin de la ligne, ou elle dépasse la limite.
-fn lire(flux: &TcpStream) -> io::Result<Option<Vec<u8>>> {
+fn lire(lecteur: &mut impl BufRead, octets: usize) -> io::Result<Option<Vec<u8>>> {
     let mut ligne = Vec::new();
-    BufReader::new(AvantEcheance::dans(flux)).take(IA_LIGNE_OCTETS as u64 + 1).read_until(b'\n', &mut ligne)?;
+    lecteur.take(octets as u64 + 1).read_until(b'\n', &mut ligne)?;
     Ok((ligne.pop() == Some(b'\n')).then_some(ligne))
 }
 
-/// Le délai vaut pour toute la ligne : octet par octet, une connexion garderait sinon la seule place.
+/// Le délai vaut pour tout ce qui se lit : octet par octet, une connexion garderait sinon la seule place.
 struct AvantEcheance<'a> {
     flux: &'a TcpStream,
     fin: Instant,

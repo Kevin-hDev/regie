@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { choisirLangue } from './langue/choisir.ts';
 import { creerPlateforme, FournirPlateforme } from './plateforme/contexte.tsx';
 import './theme/theme.css';
+import './theme/clair.css';
 import './theme/base.css';
 
 const plateforme = creerPlateforme();

@@ -1,5 +1,6 @@
 // Dates et durées, à l'heure de l'ordinateur.
 import { dit, langue, lieu, virgule } from '../langue/dire.ts';
+import { cycleHeure } from '../langue/usages.ts';
 import { fr } from './francais.ts';
 import { ajouterJours } from './jours.ts';
 
@@ -12,7 +13,7 @@ const JOUR_COURT = format({ weekday: 'short' });
 const JOUR_LONG = format({ weekday: 'long', day: 'numeric', month: 'long' });
 const MOIS = format({ month: 'long', year: 'numeric' });
 const CLE = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' });
-const HEURE = format({ hour: 'numeric', minute: '2-digit', hourCycle: langue() === 'en' ? 'h12' : 'h23' });
+const HEURE = format({ hour: 'numeric', minute: '2-digit', hourCycle: cycleHeure() });
 
 export type Instant = string | number | Date;
 const date = (instant: Instant) => new Date(instant);
@@ -29,11 +30,11 @@ export const jourCourt = ecrire(JOUR_COURT);
 export const jourLong = ecrire(JOUR_LONG);
 export const mois = ecrire(MOIS);
 
-/** « 15 h 07 », et « 3:07 PM » en anglais, « 15:07 » ailleurs. */
+/** « 15 h 07 » en français, « 15:07 » ailleurs, « 3:07 PM » sur 12 heures. */
 export function heure(instant: Instant): string {
 	if (!estInstant(instant)) return dit('heure inconnue');
 	const ecrite = HEURE.format(date(instant));
-	if (langue() !== 'fr') return ecrite;
+	if (langue() !== 'fr' || cycleHeure() === 'h12') return ecrite;
 	const [heures, minutes] = ecrite.split(':');
 	return `${Number(heures)}\u00a0h\u00a0${minutes}`;
 }

@@ -6,7 +6,23 @@ import { etirer } from './etirer.ts';
 const FREQUENCE = 48_000;
 const GARDES = 6;
 export const BARRES = 260;
+/** Vingt minutes décodées tiennent dans 460 Mo : au-delà, un seul son fermerait la fenêtre. */
+export const DECODE_MAX_S = 1_200;
+
+/** La durée que le fichier annonce, lue sans le décoder. */
+function dureeAnnoncee(adresse: string): Promise<number> {
+	const son = new Audio();
+	return new Promise<number>((rendre, refuser) => {
+		son.onloadedmetadata = () => rendre(son.duration);
+		son.onerror = () => refuser(new Error('Son illisible'));
+		son.preload = 'metadata';
+		son.src = adresse;
+	}).finally(() => { son.onerror = null; son.removeAttribute('src'); });
+}
+
 export async function decoder(adresse: string, arret?: AbortSignal): Promise<AudioBuffer> {
+	const dureeS = await dureeAnnoncee(adresse);
+	if (!(dureeS <= DECODE_MAX_S)) throw new Error(`Son trop long pour être décodé (${dureeS} s)`);
 	return new OfflineAudioContext(2, 1, FREQUENCE).decodeAudioData(await lireOctets(adresse, arret));
 }
 

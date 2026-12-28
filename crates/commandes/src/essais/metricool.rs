@@ -82,7 +82,9 @@ pub(super) struct Scene {
 
 fn revenir(retour: &str, questions: &str) -> String {
     let (hote, chemin) = retour.strip_prefix("http://").unwrap().split_once('/').unwrap();
-    let mut ligne = TcpStream::connect(("127.0.0.1", hote.split_once(':').unwrap().1.parse().unwrap())).unwrap();
+    // Comme un navigateur : `localhost` se cherche en IPv6 d'abord.
+    let place = if hote.starts_with("localhost") { "::1" } else { "127.0.0.1" };
+    let mut ligne = TcpStream::connect((place, hote.split_once(':').unwrap().1.parse().unwrap())).unwrap();
     write!(ligne, "GET /{chemin}?{questions} HTTP/1.1\r\nHost: {hote}\r\n\r\n").unwrap();
     let mut page = String::new();
     ligne.read_to_string(&mut page).unwrap();
@@ -173,7 +175,7 @@ fn l_accord_se_donne_dans_le_navigateur_et_pour_lire_seulement() {
     assert!(recu.try_iter().any(|e| e == Evenement::Metricool));
     let ouvertes = scene.ouvertes.lock().unwrap().clone();
     let [adresse] = &ouvertes[..] else { unreachable!("{ouvertes:?}") };
-    assert!(adresse.starts_with("https://app.metricool.com/oauth/authorize?response_type=code&client_id=client-1&redirect_uri=http%3A%2F%2Flocalhost%3A"), "{adresse}");
+    assert!(adresse.starts_with("https://app.metricool.com/oauth/authorize?response_type=code&client_id=client-1&redirect_uri=http%3A%2F%2F127.0.0.1%3A"), "{adresse}");
     assert!(adresse.contains("scope=mcp%3Aread&") && adresse.contains("code_challenge_method=S256") && !adresse.contains("write"), "{adresse}");
     let entrees = scene.lu("entrees");
     assert!(entrees.contains("grant_type=authorization_code&code=mon-code") && entrees.contains("code_verifier=") && !entrees.contains("write"));
@@ -208,11 +210,11 @@ fn un_refus_un_navigateur_ferme_ou_un_droit_d_ecrire_ne_connectent_rien() {
 }
 
 #[test]
-fn metricool_qui_refuse_le_nom_de_l_ordinateur_recoit_son_numero() {
+fn metricool_qui_refuse_le_numero_de_l_ordinateur_recoit_son_nom() {
     let scene = Scene::neuve();
     scene.poser("code_inscription", "400");
     assert!(scene.connecter().unwrap().connecte);
-    assert!(scene.ouvertes.lock().unwrap()[0].contains("redirect_uri=http%3A%2F%2F127.0.0.1%3A"));
+    assert!(scene.ouvertes.lock().unwrap()[0].contains("redirect_uri=http%3A%2F%2Flocalhost%3A"));
 }
 
 #[test]

@@ -7,7 +7,8 @@ import { Bouton } from '../../../composants/Bouton.tsx';
 import { Etat } from '../../../composants/Etat.tsx';
 import { Interrupteur } from '../../../composants/Interrupteur.tsx';
 import { Menu } from '../../../composants/Menu.tsx';
-import { aller, lien } from '../../../coquille/route.ts';
+import { aller } from '../../../coquille/route.ts';
+import { lienReglages } from '../../reglages/categories.ts';
 import { aSonTour } from '../../../donnees/envois.ts';
 import { useAction } from '../../../donnees/useAction.ts';
 import { useAnnulation } from '../../../donnees/useAnnulation.ts';
@@ -46,7 +47,7 @@ export function PourQui({ video, note, controle, comptes }: Props) {
 		<section aria-labelledby={id} data-cle="compte" tabIndex={-1}>
 			<h3 id={id}>{fr(T.POUR_QUI)}</h3>
 			{point && point.etat !== 'bon' && <Constats point={point} compte={compte} />}
-			{comptes.length === 0 && <div className="boutons"><Bouton icone={Settings} onClick={() => aller(lien('reglages'))}>{T.VERS_REGLAGES}</Bouton></div>}
+			{comptes.length === 0 && <div className="boutons"><Bouton icone={Settings} onClick={() => aller(lienReglages('comptes'))}>{T.VERS_REGLAGES}</Bouton></div>}
 			{comptes.length === 1 && compte && <p className="discret nom-compte">{fr(compte.nom)}</p>}
 			{comptes.length > 1 && <Menu nom={T.COMPTE} texte={compte?.nom ?? T.CHOISIR_COMPTE} sections={[{ unSeul: true, entrees: comptes.map((un) => ({ cle: un.id, texte: un.nom, coche: un.id === compte?.id, faire: () => destiner(() => ({ compte: un.id, sans: [] })) })) }]} />}
 			{compte && reseaux.length === 0 && <p className="discret">{fr(T.SANS_RESEAU_AU_COMPTE)}</p>}

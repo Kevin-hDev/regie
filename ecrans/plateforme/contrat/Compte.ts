@@ -15,4 +15,8 @@ autre: string, son: RegleSon,
 /**
  * À partir de combien de secondes un passage figé se marque sur la règle du temps. null : jamais.
  */
-fige_s: number | null, };
+fige_s: number | null, 
+/**
+ * L'heure à laquelle ses vidéos sortent d'habitude, `HH:MM` sur 24 heures. null : aucune.
+ */
+heure: string | null, };

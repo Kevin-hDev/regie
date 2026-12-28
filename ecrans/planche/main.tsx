@@ -6,6 +6,7 @@ import { Etats } from './Etats.tsx';
 import { Listes } from './Listes.tsx';
 import { Medias } from './Medias.tsx';
 import '../theme/theme.css';
+import '../theme/clair.css';
 import '../theme/base.css';
 import './planche.css';
 

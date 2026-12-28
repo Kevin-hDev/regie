@@ -1,5 +1,5 @@
 .case { display: grid; place-items: center; width: var(--commande); height: var(--commande); flex: none; border-radius: var(--rayon); }
-.case i { display: grid; place-items: center; width: var(--e8); height: var(--e8); border-radius: var(--rayon-petit); background: var(--champ); box-shadow: inset 0 0 0 var(--trait) var(--filet-fort); color: var(--encre-forte); }
+.case i { display: grid; place-items: center; width: var(--e8); height: var(--e8); border-radius: var(--rayon-petit); background: var(--champ); box-shadow: inset 0 0 0 var(--trait) var(--filet-fort); color: var(--blanc); }
 .case i .icone { opacity: 0; }
 :is(.case[aria-checked='true'], .case[aria-checked='mixed'], [aria-selected='true'] > .case) i { background: var(--accent-fort); box-shadow: none; }
 :is(.case[aria-checked='true'], .case[aria-checked='mixed'], [aria-selected='true'] > .case) i .icone { opacity: 1; }

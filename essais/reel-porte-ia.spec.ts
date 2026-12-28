@@ -34,7 +34,7 @@ test('une IA se branche, répond à un retour, se voit, s’annule, et ne passe 
 	await reel.agir<'ajouter_retour'>({ type: 'ajouter_retour', video, instant_s: 0.5, texte: 'Couper le début', point: null });
 	const retourId = (await reel.fiche('Pain')).retours[0]!.id;
 
-	await page.goto(`${reel.adresse}/#/reglages`);
+	await page.goto(`${reel.adresse}/#/reglages/ia`);
 	const section = page.getByRole('region', { name: 'Connecter une IA' });
 	const interrupteur = section.getByRole('switch', { name: 'Laisser une IA se connecter' });
 	await interrupteur.click();
@@ -60,7 +60,7 @@ test('une IA se branche, répond à un retour, se voit, s’annule, et ne passe 
 		await expect(reponse).toHaveCount(0);
 		expect((await reel.fiche('Pain')).retours[0]).toMatchObject({ reponse: null, etat: 'ouvert' });
 
-		await page.evaluate(() => { location.hash = '#/reglages'; });
+		await page.evaluate(() => { location.hash = '#/reglages/ia'; });
 		await interrupteur.click();
 		await expect(section.locator('pre')).toHaveCount(0);
 		const refuse = await ia.outil('lire_idees', {});

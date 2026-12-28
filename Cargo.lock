@@ -2379,6 +2379,8 @@ version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9df9128cbbfef73cda168416ccf7f837b62737d748333bfe9ab71c245d76613e"
 dependencies = [
+ "bitflags 2.13.2",
+ "block2",
  "objc2",
  "objc2-foundation",
 ]
@@ -2824,13 +2826,15 @@ checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
 name = "regie-appli"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
+ "block2",
  "dirs",
  "dunce",
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",
+ "objc2-user-notifications",
  "regie-commandes",
  "regie-formats",
  "regie-ia",
@@ -2850,7 +2854,7 @@ dependencies = [
 
 [[package]]
 name = "regie-banc"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "dunce",
  "http-body-util",
@@ -2867,7 +2871,7 @@ dependencies = [
 
 [[package]]
 name = "regie-commandes"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "base64 0.22.1",
  "crc32fast",
@@ -2887,37 +2891,40 @@ dependencies = [
  "uuid",
  "walkdir",
  "winapi-util",
+ "windows",
 ]
 
 [[package]]
 name = "regie-dit"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "regie-formats"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "regie-langues",
  "serde",
  "serde_json",
+ "sha2",
  "ts-rs",
 ]
 
 [[package]]
 name = "regie-ia"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "regie-formats",
  "serde_json",
  "tempfile",
+ "uuid",
 ]
 
 [[package]]
 name = "regie-langues"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "regie-dit",
  "serde",
@@ -2926,15 +2933,17 @@ dependencies = [
 
 [[package]]
 name = "regie-medias"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
+ "dunce",
  "percent-encoding",
+ "rustix",
  "tempfile",
 ]
 
 [[package]]
 name = "regie-telephone"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "base64 0.22.1",
  "hyper",

@@ -64,7 +64,7 @@ test('classer un lot, trier, filtrer, changer d’étape en colonnes, annuler de
 	await capture(page, 'reel-colonnes');
 	await sansFauteGrave(page);
 
-	await page.goto(`${reel.adresse}/#/reglages`);
+	await page.goto(`${reel.adresse}/#/reglages/version`);
 	const historique = page.getByRole('region', { name: 'Historique' });
 	await expect(historique.getByRole('listitem').first()).toBeVisible();
 	await historique.scrollIntoViewIfNeeded();
@@ -103,24 +103,22 @@ test('changer ses étapes se voit dans la liste et l’historique, et s’annule
 	const erreurs = suivreErreurs(page);
 	await quatre(reel);
 	await reel.agir<'classer'>({ type: 'classer', videos: [await reel.id('Pain')], etape: { type: 'en_cours', liste: 'video-courte', etape: 'script' } });
-	await page.goto(`${reel.adresse}/#/reglages`);
+	await page.goto(`${reel.adresse}/#/reglages/videos`);
 	const etapes = page.getByRole('region', { name: 'Étapes' });
-	const historique = page.getByRole('region', { name: 'Historique' });
-	await expect(historique.getByRole('listitem').first()).toBeVisible();
-	const nombre = await historique.getByRole('listitem').count();
 	const nom = etapes.getByRole('textbox', { name: "Nom de l'étape 2" });
 	await expect(nom).toHaveValue('Script');
 	await nom.fill('Écriture');
 	await nom.press('Enter');
 	await expect(avis(page)).toContainText('Étapes modifiées.');
-	await expect(historique.getByRole('listitem')).toHaveCount(nombre + 1);
 	await capture(page, 'reel-reglages');
 	await sansFauteGrave(page);
+	await page.goto(`${reel.adresse}/#/reglages/version`);
+	await expect(page.getByRole('region', { name: 'Historique' }).getByRole('listitem').first()).toContainText('Étapes');
 	await page.goto(`${reel.adresse}/#/videos/finir`);
 	await expect(ligne(page, 'Pain')).toContainText('Écriture');
 
 	// Une étape encore occupée ne se retire pas ; une étape vide, si, et l'annulation la rend.
-	await page.goto(`${reel.adresse}/#/reglages`);
+	await page.goto(`${reel.adresse}/#/reglages/videos`);
 	const retirer = (etape: string) => bouton(page, `Retirer l'étape ${etape}`);
 	await retirer('Écriture').click();
 	await expect(etapes.getByRole('alert')).toContainText('1 vidéo est encore à une étape que tu retires');

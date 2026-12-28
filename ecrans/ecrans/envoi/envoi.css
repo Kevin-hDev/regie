@@ -1,7 +1,7 @@
 /* Au moins 240 px : en dessous, un téléphone peine à le lire. */
 .code-scanner { width: max(240px, var(--menu-l)); height: max(240px, var(--menu-l)); justify-self: center; }
-.code-scanner .fond { fill: var(--encre-forte); }
-.code-scanner path { fill: var(--scene); }
+.code-scanner .fond { fill: var(--blanc); }
+.code-scanner path { fill: var(--noir); }
 .adresse { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e4); }
 .depannage ul { display: grid; gap: var(--e3); margin-top: var(--e3); }
 .depannage > .bouton { justify-self: start; }

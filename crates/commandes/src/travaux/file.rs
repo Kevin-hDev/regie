@@ -1,10 +1,10 @@
 //! La file des travaux : qui attend, qui tourne, qui a fini. Un seul à la fois par genre.
 use regie_langues::dit;
 use super::ferme;
-use crate::auteur::{lot, Lot};
+use crate::auteur::{auteur, lot, Lot};
 use crate::erreurs::refus;
 use crate::horloge::nouvel_id;
-use regie_formats::{CodeErreur, Erreur, EtatTravail, GenreTravail, Id, Travail};
+use regie_formats::{Auteur, CodeErreur, Erreur, EtatTravail, GenreTravail, Id, Travail};
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -16,6 +16,7 @@ const EN_ROUTE_MAX: usize = 100;
 pub(super) struct Place {
     pub travail: Travail,
     pub arret: Arc<AtomicBool>,
+    pub par: Auteur,
     /// Celui dont l'annulation l'arrête.
     lot: Option<Lot>,
     /// Quand sa progression a été annoncée.
@@ -61,7 +62,7 @@ impl Registre {
         self.verifier(1)?;
         let travail = Travail { id: nouvel_id(), genre, video, etat: EtatTravail::EnAttente };
         let arret = Arc::new(AtomicBool::new(false));
-        self.places.push_back(Place { travail: travail.clone(), arret: Arc::clone(&arret), lot: lot(), dit: None, cle, a_part });
+        self.places.push_back(Place { travail: travail.clone(), arret: Arc::clone(&arret), par: auteur(), lot: lot(), dit: None, cle, a_part });
         self.vivants += 1;
         Ok((travail, arret))
     }

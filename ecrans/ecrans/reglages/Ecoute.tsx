@@ -4,6 +4,7 @@ import { Bandeau, Zone } from '../../composants/Zone.tsx';
 import { useLecture } from '../../donnees/useLecture.ts';
 import { PAROLES_ET_SOUS_TITRES, SANS_PROGRAMME } from '../../textes/paroles.ts';
 import { Modele } from '../video/paroles/Modele.tsx';
+import { HabitudesParoles } from './HabitudesParoles.tsx';
 
 export function Ecoute() {
 	const { donnees: outil, etat, reessayer } = useLecture({ type: 'outil_ecoute' });
@@ -14,6 +15,7 @@ export function Ecoute() {
 				{outil?.programme === false && <Bandeau icone={Unplug} texte={SANS_PROGRAMME} />}
 				{outil && <Modele outil={outil} />}
 			</Zone>
+			<HabitudesParoles />
 		</section>
 	);
 }

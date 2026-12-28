@@ -3,7 +3,7 @@
 /* `:where` : la rayure cède au survol et au choix. */
 .liste:where(:not(.virtuelle)) > li:where(:nth-child(odd)), .liste:where(.virtuelle) > li:where([data-impair]) { background: var(--rayure); }
 .liste > li:hover { background: var(--survol); }
-.liste > li[data-vif] { background: var(--ligne); color: var(--encre-forte); }
+.liste > li[data-vif] { background: var(--ligne); color: var(--blanc); }
 .liste > li[data-vif] .discret { color: var(--encre-choisie); }
 .liste > li:focus-visible, .grille > li:focus-visible { outline-offset: calc(-1 * var(--e1)); }
 .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--affiche-grille), 1fr)); gap: var(--e8) var(--e7); padding: var(--e8) var(--e9); }

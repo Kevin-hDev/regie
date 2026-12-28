@@ -6,6 +6,7 @@ mod auteur;
 mod automations;
 mod autorisations;
 mod bibliotheque;
+mod branchements;
 mod cache;
 mod chemins;
 mod cibles;
@@ -45,16 +46,20 @@ mod mise_a_jour;
 mod modele_ecoute;
 mod musique;
 mod noms;
+mod nouvelles;
+mod ordinateur;
 mod outils;
 mod paroles;
 mod porte_ia;
 mod pose;
+mod preferences;
 mod programmes;
 mod recherche;
 mod reconnaitre;
 mod reglages;
 mod reperes;
 mod retours;
+mod sauvegardes;
 mod sorties;
 mod sources;
 mod telechargement;
@@ -83,6 +88,8 @@ pub use menage::{Corbeille, PanneCorbeille};
 use modele_ecoute::Modele;
 pub use mise_a_jour::Installateur;
 pub use modele_ecoute::ModeleAttendu;
+pub use nouvelles::{Nouvelle, Nouvelles};
+pub use ordinateur::Ordinateur;
 pub use reconnaitre::extensions;
 use regie_formats::bornes::ENVOI_S;
 use regie_formats::{Action, Cible, CodeErreur, Erreur, Evenement, Id, Reponse};
@@ -129,8 +136,11 @@ pub struct Regie {
     corbeille: Option<Corbeille>,
     coffre: Option<Box<dyn Coffre>>,
     navigateur: Option<Navigateur>,
+    ordinateur: Option<Arc<dyn Ordinateur>>,
     /// La copie de Metricool, une écriture à la fois. Pris avant `etat`.
     metricool: Mutex<()>,
+    /// Une sauvegarde ou un retour à la fois. Pris avant `etat`.
+    sauvegardes: Mutex<()>,
     envois: Arc<Envois>,
     relecture: sources::Relecture,
     reseau: Option<Arc<AdresseLocale>>,
@@ -156,55 +166,14 @@ impl Regie {
         }
         mise_a_jour::ranger(&lieux.donnees);
         exemple::reprendre(&lieux.donnees, &mut reglages, &journal);
-        let etat = Etat { ferme: false, autorisations: Default::default(), reglages, atelier: None, annonces: Vec::new() };
+        let cache_octets = reglages.preferences.cache_octets();
+        let etat = Etat { ferme: false, autorisations: Default::default(), reglages, atelier: None, sauvegarde_ratee: None, annonces: Vec::new() };
         let annonces = Arc::new(Annonces::default());
         let travaux = Arc::new(Travaux::new(Arc::clone(&annonces), Arc::clone(&journal)));
-        let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces)));
+        let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces), cache_octets));
         let modele = Arc::new(Modele::new(ModeleAttendu::default(), &lieux.donnees, Arc::clone(&medias), Arc::clone(&annonces)));
         let envois = Arc::new(Envois::new(Arc::clone(&annonces), Duration::from_secs(ENVOI_S)));
-        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), relecture: Default::default(), menage: Arc::default(), corbeille: None, coffre: None, navigateur: None, metricool: Mutex::default(), envois, reseau: None, porte_ia: Default::default(), versions: Default::default(), installateur: None })
-    }
-
-    /// Un autre modèle que celui de Régie : minuscule, pour les essais et le banc. Aucune action ne le permet.
-    pub fn avec_modele(mut self, attendu: ModeleAttendu) -> Self {
-        self.modele = Arc::new(Modele::new(attendu, &self.lieux.donnees, Arc::clone(&self.medias), Arc::clone(&self.annonces)));
-        self
-    }
-
-    /// Sans elle, Régie refuse de jeter : elle n'efface jamais à la place.
-    pub fn avec_corbeille(mut self, corbeille: Corbeille) -> Self {
-        self.corbeille = Some(corbeille);
-        self
-    }
-
-    /// Sans lui, Régie ne se connecte ni à Fewchat ni à Metricool : elle n'écrit jamais une clé dans un fichier.
-    pub fn avec_coffre(mut self, coffre: Box<dyn Coffre>) -> Self {
-        self.coffre = Some(coffre);
-        self
-    }
-
-    /// Celui de l'utilisateur. Sans lui, Régie ne se connecte pas à Metricool.
-    pub fn avec_navigateur(mut self, navigateur: Navigateur) -> Self {
-        self.navigateur = Some(navigateur);
-        self
-    }
-
-    /// Sans lui, Régie refuse d'ouvrir la page du téléphone.
-    pub fn avec_reseau(mut self, reseau: AdresseLocale) -> Self {
-        self.reseau = Some(Arc::new(reseau));
-        self
-    }
-
-    /// Le programme de Régie, que l'IA lance avec `--ia`. Sans lui, la porte ne s'ouvre pas.
-    pub fn avec_programme_ia(mut self, programme: PathBuf) -> Self {
-        self.porte_ia.programme = Some(programme);
-        self
-    }
-
-    /// Sans lui, Régie renvoie à la page de la nouvelle version.
-    pub fn avec_installateur(mut self, installateur: Installateur) -> Self {
-        self.installateur = Some(Arc::new(installateur));
-        self
+        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), relecture: Default::default(), menage: Arc::default(), corbeille: None, coffre: None, navigateur: None, ordinateur: None, metricool: Mutex::default(), sauvegardes: Mutex::default(), envois, reseau: None, porte_ia: Default::default(), versions: Default::default(), installateur: None })
     }
 
     /// Une fois l'oreille posée : rouvre la porte des IA si l'utilisateur l'a laissée ouverte.
@@ -233,7 +202,7 @@ impl Regie {
         self.journal.noter(Ligne { op: &op, evenement: "debut", action: Some(&nom), detail: None });
         erreurs::detail();
         erreurs::remis();
-        let resultat = action.verifier().and_then(|()| aiguillage::aiguiller(self, action));
+        let resultat = action.verifier().and_then(|()| porte_ia::droits::verifier(self, &action)).and_then(|()| aiguillage::aiguiller(self, action));
         let (evenement, detail) = match &resultat {
             Ok(_) => ("fin", erreurs::remis()),
             Err(e) => ("echec", Some(format!("{:?} {:?}", e.code, erreurs::detail()))),
@@ -269,6 +238,24 @@ impl Regie {
         let sources = etat.sources();
         let atelier = etat.atelier(&self.lieux.donnees)?;
         sources.fichier(atelier.video(video)?, chemin)
+    }
+
+    /// La sauvegarde du jour, si elle manque. À appeler de temps en temps, hors du fil des écrans. Vrai : elle vient d'être faite.
+    pub fn sauvegarder_du_jour(&self) -> Result<bool, Erreur> {
+        let faite = sauvegardes::du_jour(self);
+        sauvegardes::noter(self, faite.as_ref().err());
+        etat::diffuser(&self.etat, &self.annonces);
+        faite
+    }
+
+    /// Fermer la fenêtre laisse Régie tourner. Faux aussi une fois Régie fermée.
+    pub fn reste_ouverte(&self) -> bool {
+        self.etat().is_ok_and(|etat| etat.reglages.preferences.rester_ouverte)
+    }
+
+    /// Sombre aussi une fois Régie fermée.
+    pub fn theme(&self) -> regie_formats::Theme {
+        self.etat().map(|etat| etat.reglages.preferences.theme).unwrap_or_default()
     }
 
     /// Une seule oreille : la dernière posée.

@@ -463,3 +463,69 @@ exec /usr/bin/curl "$@""#);
     assert_eq!(connecter(SECRET).unwrap_err().code, CodeErreur::DemandeInvalide);
     assert_eq!(*recues.lock().unwrap(), ["GET /admin/automations HTTP/1.1", "GET /admin/automations HTTP/1.1", "GET /admin/flows/7 HTTP/1.1", "GET /admin/flows/8 HTTP/1.1"]);
 }
+
+/// Un trousseau qui note si un travail était déjà inscrit quand on lui a demandé la clé.
+#[derive(Clone, Default)]
+struct Guette(FauxCoffre, Arc<Mutex<Option<std::sync::mpsc::Receiver<regie_formats::Evenement>>>>, Arc<Mutex<Vec<bool>>>);
+
+impl Coffre for Guette {
+    fn garder(&self, quoi: Secret, secret: &str) -> Result<(), PanneCoffre> {
+        self.0.garder(quoi, secret)
+    }
+    fn lire(&self, quoi: Secret) -> Result<Option<String>, PanneCoffre> {
+        if let Some(recu) = &*self.1.lock().unwrap() {
+            self.2.lock().unwrap().push(recu.try_iter().any(|e| matches!(e, regie_formats::Evenement::Travail { .. })));
+        }
+        self.0.lire(quoi)
+    }
+    fn oublier(&self, quoi: Secret) -> Result<(), PanneCoffre> {
+        self.0.oublier(quoi)
+    }
+}
+
+#[test]
+fn la_cle_et_l_adresse_se_lisent_dans_le_meme_travail() {
+    let Scene { banc: Banc { dossier, regie }, coffre } = Scene::neuve();
+    regie.fermer();
+    drop(regie);
+    let guette = Guette(coffre.clone(), Arc::default(), Arc::default());
+    let regie = Scene::ouvrir(dossier.path(), &coffre).avec_coffre(Box::new(guette.clone()));
+    let scene = Scene { banc: Banc { dossier, regie }, coffre };
+    scene.connecter("mon-fewchat.exemple.test").unwrap();
+    *guette.1.lock().unwrap() = Some(scene.banc.ecouter());
+    scene.relire().unwrap();
+    assert_eq!(*guette.2.lock().unwrap(), [true]);
+}
+
+#[test]
+fn des_listes_qui_nomment_sans_cesse_d_autres_automations_ne_font_pas_demander_sans_fin() {
+    let scene = Scene::neuve();
+    let des = |de: u64| (de..de + 600).chain([7, 1001]).collect::<Vec<_>>();
+    scene.poser("admin_flows_7", &page(7, "Le guide", "live", graphe(), &des(1001)));
+    scene.poser("admin_flows_1001", &page(1001, "Une autre", "live", graphe(), &des(2001)));
+    scene.connecter("mon-fewchat.exemple.test").unwrap();
+    assert_eq!(scene.lu("appels").matches("/admin/flows/").count(), 500);
+}
+
+#[test]
+fn trop_de_texte_arrete_la_lecture_en_route() {
+    let scene = Scene::neuve();
+    let bouton = json!({ "id": "b", "title": "Ouvrir", "url": format!("https://exemple.test/{}", "a".repeat(1_900)) });
+    let bulle = json!({ "text": "x", "buttons": vec![bouton; 13] });
+    let mut long = graphe();
+    long["nodes"][1]["data"]["bubbles"] = json!(vec![bulle; 20]);
+    let toutes: Vec<u64> = (1..=200).collect();
+    scene.poser("admin_automations", "<a href=\"/admin/automations\">x</a><a class=\"nm\" href=\"/admin/flows/1\">x</a>");
+    scene.poser("admin_flows_1", &page(1, "Le guide", "live", long, &toutes));
+    for numero in 2..=200 {
+        let lien = scene.banc.dossier.path().join(format!("admin_flows_{numero}"));
+        if lien.exists() {
+            fs::remove_file(&lien).unwrap();
+        }
+        std::os::unix::fs::symlink("admin_flows_1", lien).unwrap();
+    }
+    let panne = scene.connecter("mon-fewchat.exemple.test").unwrap_err();
+    assert_eq!(panne.message, "Tes automations contiennent trop de texte en tout pour Régie.");
+    let demandes = scene.lu("appels").matches("/admin/flows/").count();
+    assert!(demandes < 180, "{demandes}");
+}

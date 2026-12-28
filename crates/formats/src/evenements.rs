@@ -23,9 +23,15 @@ pub enum Evenement {
     PorteIa,
     /// Tout ce qui est à l'écran est à redire dans l'autre langue.
     Langue,
+    /// Une habitude a changé, ou ce que l'ordinateur permet.
+    Preferences,
+    /// Une sauvegarde de plus, ou de moins.
+    Sauvegardes,
     /// Un numéro plus récent vient d'être lu.
     Version,
     /// Une IA vient d'écrire : de quoi le dire, et l'annuler.
     ParIa { quoi: String, video: Option<Id>, action: Id },
+    /// Une IA vient de préparer un envoi : lui seul peut scanner le code.
+    EnvoiParIa,
     Travail { travail: Travail },
 }

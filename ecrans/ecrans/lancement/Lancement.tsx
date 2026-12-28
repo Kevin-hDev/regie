@@ -17,6 +17,7 @@ import { AtelierPerdu } from './AtelierPerdu.tsx';
 import { ajouterSource, type Source } from './attente.ts';
 import { Cartes } from './Cartes.tsx';
 import { ExamenSource, useExamen } from './ExamenSource.tsx';
+import { MenuLangue } from './MenuLangue.tsx';
 import './lancement.css';
 
 function PasDossier({ lieu, depart, retour, autre, continuer }: { lieu: string; depart: Source | null; retour: () => void; autre: () => void; continuer: (source: Source) => void }) {
@@ -84,7 +85,8 @@ export function Lancement() {
 
 	return (
 		<>
-			<header className="outils" data-tauri-drag-region />
+			{/* Au premier pas seulement : la page se relit en changeant de langue, et les choix des pas suivants seraient à refaire. */}
+			<header className="outils" data-tauri-drag-region>{pas === 1 && demarrage.donnees && atelier === null && <MenuLangue />}</header>
 			<main className="defile lancement" tabIndex={-1} aria-label={TITRES.lancement}>
 				{atelier !== null ? <AtelierPerdu lieu={atelier} reessayer={demarrage.reessayer} /> : (
 					<div className="pas" data-pas={pas}>

@@ -65,6 +65,12 @@ impl Scene {
         v
     }
 
+    /// Le bouton « Chercher maintenant ».
+    fn demander(&self) -> Result<VersionVue, regie_formats::Erreur> {
+        let Reponse::DemanderVersion(v) = self.regie.agir(action(json!({ "type": "demander_version" })))? else { unreachable!() };
+        Ok(v)
+    }
+
     fn appels(&self) -> Vec<String> {
         fs::read_to_string(self.faux("appels")).unwrap_or_default().lines().map(str::to_owned).collect()
     }
@@ -114,6 +120,34 @@ fn jamais_deux_demandes_dans_la_meme_heure() {
         scene.lancement();
         assert_eq!(scene.appels().len(), 3 + rang);
     }
+}
+
+#[test]
+fn demandee_elle_part_dans_l_heure_et_meme_eteinte() {
+    let scene = Scene::neuve(&sorti("0.1.0"));
+    scene.lancement();
+    fs::write(scene.faux("reponse"), sorti("0.2.0")).unwrap();
+    scene.regie.agir(action(json!({ "type": "chercher_versions", "oui": false }))).unwrap();
+    let vue = scene.demander().unwrap();
+    assert_eq!((vue.chercher, vue.nouvelle.as_deref(), scene.appels().len()), (false, Some("0.2.0"), 2));
+    // Elle compte comme la demande de l'heure.
+    scene.regie.agir(action(json!({ "type": "chercher_versions", "oui": true }))).unwrap();
+    scene.lancement();
+    assert_eq!(scene.appels().len(), 2);
+}
+
+#[test]
+fn demandee_son_echec_dit_pourquoi() {
+    let scene = Scene::neuve(&sorti("0.2.0"));
+    scene.demander().unwrap();
+    fs::write(scene.faux("reponse"), "").unwrap();
+    let muette = scene.demander().unwrap_err();
+    assert!(muette.reessayable && muette.message.contains("sans numéro de version"), "{}", muette.message);
+    fs::write(scene.faux("echoue"), "").unwrap();
+    let coupee = scene.demander().unwrap_err();
+    assert!(coupee.reessayable && coupee.message.contains("n'a pas pu joindre GitHub"), "{}", coupee.message);
+    assert_eq!(scene.vue().nouvelle.as_deref(), Some("0.2.0"));
+    assert_eq!(scene.journal().matches("version_non_lue").count(), 2);
 }
 
 #[test]

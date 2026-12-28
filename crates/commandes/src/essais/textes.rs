@@ -1,6 +1,7 @@
 //! Points 3 et 6 : codages, fins de ligne, versions, texte changé ailleurs.
 use super::*;
 use crate::horloge::AVANCE_MS;
+use crate::reperes::empreinte;
 use regie_formats::{CodeErreur, TexteEcrit, TexteLu};
 
 fn lire(banc: &Banc, id: &Id, chemin: &str) -> TexteLu {
@@ -90,6 +91,55 @@ fn enregistrer_un_texte_ne_change_que_son_contenu() {
     setxattr(&fichier, "com.apple.ResourceFork", &vec![1; 2 * 1024 * 1024], XattrFlags::empty()).unwrap();
     fs::set_permissions(&fichier, fs::Permissions::from_mode(0o400)).unwrap();
     assert!(taper("encore après"), "un attribut perdu sans trace");
+}
+
+/// Un autre compte de l'ordinateur ne lit pas ailleurs ce que l'utilisateur garde pour lui : ni une version, ni une sauvegarde.
+#[cfg(unix)]
+#[test]
+fn les_copies_d_un_texte_prive_restent_privees() {
+    use std::os::unix::fs::PermissionsExt;
+    let (banc, id) = pret(b"secret");
+    fabrique::droits(&banc.chemin("videos/v0/s.txt"), 0o600);
+    let empreinte = lire(&banc, &id, "v0/s.txt").empreinte;
+    ecrire(&banc, &id, "changé", &empreinte).unwrap();
+    banc.ok(json!({ "type": "sauvegarder" }));
+    let copies: Vec<_> = walkdir::WalkDir::new(banc.chemin("")).into_iter().map(Result::unwrap).filter(|e| fs::read(e.path()).is_ok_and(|o| o == b"secret")).collect();
+    assert_eq!(copies.len(), 2, "la version et sa sauvegarde");
+    for copie in copies {
+        assert_eq!(copie.metadata().unwrap().permissions().mode() & 0o777, 0o600, "{:?}", copie.path());
+    }
+}
+
+/// Celui à qui l'utilisateur a interdit ce texte ne le lit pas davantage une fois récrit.
+#[cfg(any(target_os = "macos", windows))]
+#[test]
+fn un_texte_recrit_garde_sa_liste_d_acces() {
+    let (banc, id) = pret(b"avant");
+    let fichier = banc.chemin("videos/v0/s.txt");
+    let lancer = |programme: &str, arguments: &[&str]| {
+        let rendu = std::process::Command::new(programme).args(arguments).output().unwrap();
+        assert!(rendu.status.success(), "{rendu:?}");
+        String::from_utf8_lossy(&rendu.stdout).into_owned()
+    };
+    let nom = fichier.to_str().unwrap();
+    #[cfg(target_os = "macos")]
+    let liste = || {
+        // La première ligne porte le poids et l'heure.
+        lancer("/bin/ls", &["-le", nom]).lines().skip(1).map(str::to_owned).collect::<Vec<_>>()
+    };
+    #[cfg(target_os = "macos")]
+    lancer("/bin/chmod", &["+a", "everyone deny execute", nom]);
+    // Sans héritage, puis interdit aux invités : les deux doivent suivre.
+    #[cfg(windows)]
+    let liste = || lancer("icacls", &[nom]);
+    #[cfg(windows)]
+    lancer("icacls", &[nom, "/inheritance:d", "/deny", "*S-1-5-32-546:(R)"]);
+    let avant = liste();
+    assert!(!avant.is_empty());
+    let empreinte = lire(&banc, &id, "v0/s.txt").empreinte;
+    ecrire(&banc, &id, "après", &empreinte).unwrap();
+    assert_eq!(fs::read(&fichier).unwrap(), "après".as_bytes());
+    assert_eq!(liste(), avant);
 }
 
 #[test]
@@ -193,4 +243,31 @@ fn seuls_les_textes_se_lisent_et_les_autres_fichiers_ne_bougent_pas() {
     ecrire(&banc, &id, "script neuf", &lu.empreinte).unwrap();
     assert_eq!(fs::read(banc.chemin("videos/v0/film.mp4")).unwrap(), b"image");
     assert_eq!(fs::read_dir(banc.chemin("videos/v0")).unwrap().count(), 2);
+}
+
+/// Entre la lecture et le remplacement, un autre programme enregistre le même fichier : son texte reste, et rien ne se note.
+#[test]
+fn un_texte_enregistre_ailleurs_pendant_l_ecriture_n_est_pas_remplace() {
+    let banc = Banc::pret();
+    let id = banc.poser_fiches(1).remove(0);
+    let fichier = banc.chemin("videos/v0/s.txt");
+    fs::write(&fichier, "un").unwrap();
+    let ecrire = |contenu: &str, lue: &str| banc.ok(json!({ "type": "ecrire_texte", "video": id, "chemin": "v0/s.txt", "contenu": contenu, "empreinte": empreinte(lue.as_bytes()) }));
+    let ailleurs = |texte: &'static str| {
+        let fichier = fichier.clone();
+        crate::textes::AVANT_D_ECRIRE.set(Some(Box::new(move || fs::write(fichier, texte).unwrap())));
+    };
+    let historique = || super::historique::actions(&banc, Some(&id)).into_iter().map(|a| (a.id, a.annulable)).collect::<Vec<_>>();
+    ailleurs("d'ailleurs");
+    let rendu = ecrire("deux", "un");
+    assert!(matches!(&rendu, Reponse::EcrireTexte(TexteEcrit::ChangeAilleurs { sur_le_disque, empreinte: e }) if sur_le_disque == "d'ailleurs" && *e == empreinte(b"d'ailleurs")), "{rendu:?}");
+    assert_eq!((fs::read_to_string(&fichier).unwrap().as_str(), historique()), ("d'ailleurs", vec![]));
+    // La suite d'une action : elle redevient ce qu'elle était.
+    ecrire("deux", "d'ailleurs");
+    let avant = historique();
+    ailleurs("encore d'ailleurs");
+    ecrire("trois", "deux");
+    assert_eq!(fs::read_to_string(&fichier).unwrap(), "encore d'ailleurs");
+    fs::write(&fichier, "deux").unwrap();
+    assert_eq!((historique(), avant.len()), (avant, 1));
 }

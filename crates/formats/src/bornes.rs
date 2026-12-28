@@ -22,17 +22,32 @@ pub const ATELIER_OCTETS: u64 = 32 * 1024 * 1024;
 /// Une action notée avant d'être faite. Tout ce que Régie écrit dans l'atelier y tient, donc se relit.
 /// 5 000 vidéos à cinquante retours chacune en demandent 300 Mo.
 pub const ACTION_OCTETS: u64 = 512 * 1024 * 1024;
+/// Les valeurs qu'une action lue peut tenir : une valeur vide pèse trois octets sur le disque, et dix fois plus en mémoire.
+/// 5 000 vidéos à cinquante retours chacune en demandent moins de la moitié.
+pub const ACTION_VALEURS: usize = 10_000_000;
 pub const VERSIONS_PAR_TEXTE: usize = 20;
 /// Par vidéo, et autant pour ce qui touche plusieurs vidéos, l'atelier ou la bibliothèque.
 pub const ACTIONS_ANNULABLES: usize = 100;
-/// Un lot d'une IA ne compte que pour une action : ce qu'un dossier garde en tout, quand elle n'envoie que des lots.
+/// Un lot d'une IA ne compte que pour une action : ce qu'un dossier garde en tout de chacun, quand elle n'envoie que des lots.
+/// Ce qu'elle retire se compte à part, une action à la fois.
 pub const ACTIONS_PAR_DOSSIER: usize = 1_000;
 /// Les dernières vidéos touchées, qui gardent leur historique. Celles d'un même lot n'en font qu'une.
 pub const HISTORIQUES_VIDEOS: usize = 12;
+/// Celles où seule une IA a agi, et a retiré quelque chose.
+pub const HISTORIQUES_VIDEOS_RETRAITS: usize = 100;
 /// Ce que pèsent ensemble les actions montrées, sans compter la plus récente.
 pub const HISTORIQUE_OCTETS: u64 = 128 * 1024 * 1024;
 pub const DEPOT_FICHIERS: usize = 500;
-pub const CACHE_OCTETS: u64 = 5 * 1024 * 1024 * 1024;
+/// Ce que Régie garde de ce qu'elle sait refaire, en Go.
+pub const CACHE_GO: u8 = 5;
+pub const CACHE_GO_MIN: u8 = 1;
+pub const CACHE_GO_MAX: u8 = 50;
+pub const SAUVEGARDES: u8 = 7;
+pub const SAUVEGARDES_MIN: u8 = 1;
+pub const SAUVEGARDES_MAX: u8 = 60;
+/// Ce que Régie écrit pour elle est du texte, et quelques preuves d'achat : au-delà, ce sont des fichiers posés là par quelqu'un.
+pub const SAUVEGARDE_OCTETS: u64 = 10 * 1024 * 1024 * 1024;
+pub const SAUVEGARDE_FICHIERS: usize = 200_000;
 pub const JOURNAL_OCTETS: u64 = 5 * 1024 * 1024;
 /// Douze heures : au-delà, une seconde donnée par un écran est une erreur.
 pub const INSTANT_MAX_S: f64 = 43_200.0;
@@ -109,7 +124,9 @@ pub const PHRASES_MAX: usize = 20_000;
 pub const PHRASE_CARACTERES: usize = 1_000;
 /// Un sous-titre : deux lignes de 42 caractères, l'usage de la télévision.
 pub const SOUS_TITRE_LIGNES: usize = 2;
-pub const SOUS_TITRE_LIGNE_CARACTERES: usize = 42;
+/// Au départ, et au plus.
+pub const SOUS_TITRE_LIGNE_CARACTERES: u8 = 42;
+pub const SOUS_TITRE_LIGNE_MIN: u8 = 16;
 pub const SOUS_TITRE_MIN_S: f64 = 1.0;
 pub const SOUS_TITRE_MAX_S: f64 = 7.0;
 /// Ce que Régie retient d'un fichier qu'elle a refait plusieurs fois, pour le reconnaître après une annulation.
@@ -162,6 +179,8 @@ pub const ENVOI_S: u64 = 600;
 
 /// Une ligne de la porte des IA, dans chaque sens.
 pub const IA_LIGNE_OCTETS: usize = 1_000_000;
+/// Le salut et sa preuve, qui viennent avant elle.
+pub const IA_SALUT_OCTETS: usize = 200;
 pub const IA_VIDEOS_PAGE: usize = 100;
 /// Retours ouverts rendus d'un coup.
 pub const IA_RETOURS_MAX: usize = 200;

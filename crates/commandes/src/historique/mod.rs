@@ -7,6 +7,8 @@ mod dossiers;
 mod intention;
 mod liste;
 mod paroles;
+mod places;
+mod retrait;
 mod revenir;
 mod verifier;
 
@@ -22,10 +24,11 @@ use crate::auteur::{auteur, lot, Lot};
 use crate::chemins::{morceau, Sorte};
 use crate::couvertures::Version;
 use crate::erreurs::disque;
-use crate::horloge::{id_date, maintenant};
+use crate::horloge::{age_ms, id_date, maintenant};
 use crate::paroles::Geste;
 use crate::reperes::empreinte;
 use appliquer::{appliquer, Inscription};
+use intention::{executer, Ecriture, Intention};
 use regie_formats::bornes::HISTORIQUE_OCTETS;
 use regie_formats::{Auteur, Automation, Element, Erreur, Fiche, FicheAtelier, Id, Idee, Paroles, Phrase, Piece, Question};
 use serde::{Deserialize, Serialize};
@@ -121,13 +124,19 @@ pub(crate) struct Entree {
     /// Quand elle a été annulée, tant qu'elle l'est.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub annulee: Option<Id>,
+    /// Qui l'a annulée. Rien : une version de Régie qui ne le notait pas.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub annulee_par: Option<Auteur>,
+    /// Une IA a retiré quelque chose, et l'état d'avant n'est plus qu'ici : les autres actions d'une IA ne la font pas oublier.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub retire: bool,
     /// Toujours en dernier : le reste se lit sans lui (`dossiers::tete`), et il peut peser des centaines de Mo.
     pub defaire: Vec<Defaire>,
 }
 
 impl Entree {
     pub(crate) fn nouvelle(quoi: impl Into<String>, video: Option<Id>, defaire: Vec<Defaire>) -> Self {
-        Self { version: VERSION_ENTREE, id: id_date(), le: maintenant(), quoi: quoi.into(), video, par: auteur(), lot: lot(), annulee: None, defaire }
+        Self { version: VERSION_ENTREE, id: id_date(), le: maintenant(), quoi: quoi.into(), video, par: auteur(), lot: lot(), annulee: None, annulee_par: None, retire: false, defaire }
     }
 }
 
@@ -155,29 +164,42 @@ pub(crate) fn noter_reperes(atelier: &mut Atelier, changements: Vec<Changement>)
     appliquer(atelier, changements, Inscription::Aucune).map(drop)
 }
 
-/// La dernière action, si la suivante peut la prolonger : ni annulée, ni suivie d'annulées qu'une nouvelle action oublierait,
-/// ni d'un autre lot, dont l'annulation emporterait la suite.
+/// Des frappes d'affilée ne font qu'une action, tant que la première n'a pas cet âge.
+const REGROUPEES_MS: u64 = 60_000;
+
+/// La dernière action, si la suivante peut la prolonger : de la même main, il y a moins d'une minute, ni annulée, ni suivie
+/// d'annulées qu'une nouvelle action oublierait, ni d'un autre lot, dont l'annulation emporterait la suite.
 pub(crate) fn derniere(atelier: &Atelier) -> Result<Option<Entree>, Erreur> {
-    let Some(lieu) = dossiers::lieux(&atelier.racine, None)?.into_iter().next() else { return Ok(None) };
+    let mut datees = dossiers::lieux(&atelier.racine, None)?.into_iter().filter_map(|lieu| Some((age_ms(&lieu.id)?, lieu)));
+    let Some((_, lieu)) = datees.next().filter(|(age, _)| *age < REGROUPEES_MS) else { return Ok(None) };
     if !dossiers::annulees(&atelier.racine, lieu.video.as_ref())?.is_empty() {
         return Ok(None);
     }
-    Ok(liste::entree(&atelier.racine, &lieu).filter(|e| e.lot == lot()))
+    Ok(liste::entree(&atelier.racine, &lieu).filter(|e| e.lot == lot() && e.par == auteur()))
 }
 
 /// La dernière action d'une IA qui répond à `voulue` : de quoi l'annoncer, et l'annuler.
 pub(crate) fn derniere_d_une_ia(atelier: &Atelier, voulue: impl Fn(&Entree) -> bool) -> Result<Option<Entree>, Erreur> {
-    let lieux = dossiers::lieux(&atelier.racine, None)?;
-    let les_siennes = lieux.iter().filter(|lieu| dossiers::de_l_ia(&atelier.racine, lieu));
-    Ok(les_siennes.filter_map(|lieu| liste::entree(&atelier.racine, lieu)).find(voulue))
+    // Datée du futur, ou sans date, aucune ne vient d'être faite.
+    let les_siennes = dossiers::lieux(&atelier.racine, None)?.into_iter().filter(|lieu| age_ms(&lieu.id).is_some() && dossiers::de_l_ia(&atelier.racine, lieu));
+    let trouvee = liste::entrees(&atelier.racine, les_siennes, HISTORIQUE_OCTETS).map(|(_, e)| e).find(voulue);
+    Ok(trouvee)
 }
 
-/// Les récritures de ce texte par une IA depuis que l'utilisateur y a touché, `max` au plus ; la dernière d'abord.
-pub(crate) fn recritures_d_une_ia(atelier: &Atelier, video: &Id, chemin: &str, max: usize) -> Result<Vec<Entree>, Erreur> {
-    let touche = |e: &Entree| e.annulee.is_none() && e.defaire.iter().any(|d| matches!(d, Defaire::Texte { video: v, chemin: c, .. } if v == video && c == chemin));
+/// Ce qu'une IA a refait de ce texte ou de cette couverture (`touche`) depuis que l'utilisateur y a touché, `max` au plus ; la
+/// dernière d'abord.
+pub(crate) fn recritures_d_une_ia(atelier: &Atelier, video: &Id, max: usize, touche: impl Fn(&Defaire) -> bool) -> Result<Vec<Entree>, Erreur> {
     let lieux = dossiers::lieux(&atelier.racine, Some(video))?.into_iter();
-    let recritures = liste::entrees(&atelier.racine, lieux, HISTORIQUE_OCTETS).map(|(_, e)| e).filter(touche);
+    let recritures = liste::entrees(&atelier.racine, lieux, HISTORIQUE_OCTETS).map(|(_, e)| e).filter(|e| e.annulee.is_none() && e.defaire.iter().any(&touche));
     Ok(recritures.take_while(|e| e.par == Auteur::Ia).take(max).collect())
+}
+
+/// Deux actions qui se suivent n'en font plus qu'une, à la place de la première. `defaire` vide : ensemble, elles n'ont rien changé.
+/// D'un seul bloc : coupé au milieu, ni l'une ni l'autre ne s'annulerait plus.
+pub(crate) fn fondre(atelier: &Atelier, premiere: Entree, seconde: &Entree, defaire: Vec<Defaire>) -> Result<(), Erreur> {
+    let lieux = [&premiere, seconde].map(dossiers::Lieu::de);
+    let fondue = if defaire.is_empty() { None } else { Some(json(&Entree { le: seconde.le.clone(), defaire, ..premiere })?) };
+    executer(atelier, Intention::new(vec![Ecriture::d_historique(&lieux[0], fondue), Ecriture::d_historique(&lieux[1], None)], Vec::new()))
 }
 
 pub(crate) fn reecrire(atelier: &Atelier, entree: &Entree) -> Result<(), Erreur> {

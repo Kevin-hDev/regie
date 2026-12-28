@@ -71,6 +71,7 @@ export const sonDePiste = (rang: number, coupee: boolean): string => (coupee ? d
 export const NOUVELLE_PISTE = dit('Dépose ici pour une nouvelle piste');
 export const etendue = (titre: string, debut: string, fin: string): string => dit`${titre}, de ${debut} à ${fin}`;
 export const SANS_ONDE = dit('Onde illisible');
+export const TROP_LONG_ICI = dit('Trop long pour être écouté ici');
 
 export const OUTILS = dit('Outils de montage');
 export const COUPER = dit('Couper ici');

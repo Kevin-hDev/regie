@@ -2,19 +2,20 @@
 use regie_langues::dit;
 use super::{fabriquer, Depart};
 use crate::atelier::Atelier;
+use crate::auteur::auteur;
 use crate::bibliotheque::fichier;
 use crate::chemins::{lire_borne, reel, resoudre_dans};
-use crate::couvertures::{self, Version};
+use crate::couvertures::{self, Version, GARDEES};
 use crate::erreurs::{change_ailleurs, disque, fichier_introuvable, ranger_plus_tard, refus};
 use crate::etat::diffuser;
 use crate::fabriques::origine::Origine;
 use crate::fabriques::{Fabrication, Neuve, COUVERTURE};
-use crate::historique::{inscrire, Changement, Defaire, Entree};
+use crate::historique::{self, inscrire, Changement, Defaire, Entree};
 use crate::pose::fiche::depart as sans_la_musique;
 use crate::reconnaitre::compose;
 use crate::reperes::{empreinte, repere};
 use crate::Regie;
-use regie_formats::{CodeErreur, DepartCouverture, Erreur, Evenement, Fabrique, Fait, Fiche, GenreTravail, Id, Piece, Rayon, Repere, Role};
+use regie_formats::{Auteur, CodeErreur, DepartCouverture, Erreur, Evenement, Fabrique, Fait, Fiche, GenreTravail, Id, Piece, Rayon, Repere, Role};
 use std::fs::File;
 use std::io::Write;
 use std::path::PathBuf;
@@ -70,6 +71,26 @@ fn a_remplacer(fiche: &Fiche) -> Option<Fabrique> {
     fiche.fabriques.get(&Role::Couverture).filter(|f| !couvertures::choisie(fiche, &f.chemin)).cloned()
 }
 
+/// Une IA garde ses dix dernières couvertures d'affilée : au-delà, les deux plus anciennes qui se suivent n'en font plus qu'une.
+/// Leurs images s'effacent aussi au-delà de dix : une étape sans la sienne arrêterait « Annuler » avant la couverture de l'utilisateur.
+/// L'image entre les deux s'oublie ; pas la même refaite par l'utilisateur, à laquelle « Annuler » doit revenir.
+fn fondre(atelier: &Atelier, video: &Id) -> Result<(), Erreur> {
+    let siennes = historique::recritures_d_une_ia(atelier, video, GARDEES, |d| matches!(d, Defaire::Couverture { .. }))?;
+    if siennes.len() < GARDEES {
+        return Ok(());
+    }
+    for paire in siennes.windows(2).rev() {
+        let [seconde, premiere] = paire else { continue };
+        let ([Defaire::Couverture { chemin: la, avant: milieu, apres: derniere, .. }], [Defaire::Couverture { chemin, avant, apres, devinee, .. }]) = (&seconde.defaire[..], &premiere.defaire[..]) else { continue };
+        if la != chemin || milieu != apres || apres.as_ref().is_some_and(|v| couvertures::est_a_l_utilisateur(&atelier.racine, video, &v.empreinte)) {
+            continue;
+        }
+        let ensemble = Defaire::Couverture { video: video.clone(), chemin: chemin.clone(), avant: avant.clone(), apres: derniere.clone(), devinee: devinee.clone() };
+        return historique::fondre(atelier, premiere.clone(), seconde, if avant == derniere { Vec::new() } else { vec![ensemble] });
+    }
+    Ok(())
+}
+
 impl Demande {
     fn faire(&self, regie: &Regie, arret: &AtomicBool) -> Result<Option<Id>, Erreur> {
         let Origine { atelier, racine, video } = &self.origine;
@@ -79,7 +100,11 @@ impl Demande {
         let avant = ancienne.as_ref().and_then(|a| Some((a, lire_borne(&resoudre_dans(racine, &a.chemin).ok()?, couvertures::OCTETS).ok()?)));
         let avant = avant.map(|(a, octets)| (a, empreinte(&octets), octets)).filter(|(a, lue, _)| a.empreintes.contains(lue));
         let avant = avant.map(|(a, lue, octets)| couvertures::garder(atelier, video, &octets).map(|_| Version { element: a.element.clone().filter(|_| a.empreintes.last() == Some(&lue)), empreinte: lue })).transpose()?;
-        let neuve = Version { empreinte: couvertures::garder(atelier, video, &jpeg)?, element: self.element.clone() };
+        let ancienne = ancienne.map(|mut a| {
+            couvertures::faire_place(atelier, video, &mut a.empreintes);
+            a
+        });
+        let neuve = Version { empreinte: couvertures::garder_neuve(atelier, video, &jpeg)?, element: self.element.clone() };
         let fabrication = Fabrication { racine, depart: &self.video, terminaison: COUVERTURE, ancienne: ancienne.as_ref() };
         let en_cours = fabrication.commencer()?;
         File::create_new(en_cours.chemin()).and_then(|mut f| f.write_all(&jpeg)).map_err(disque)?;
@@ -113,6 +138,9 @@ impl Demande {
         let devinee = montree.filter(|p| !p.choisi && compose(&p.chemin) != compose(&chemin));
         // La même image au même endroit : il n'y a rien à rendre.
         let defaire = if avant == apres { Vec::new() } else { vec![Defaire::Couverture { video: video.clone(), chemin, avant, apres: apres.clone(), devinee }] };
+        if auteur() == Auteur::Ia {
+            fondre(atelier, video)?;
+        }
         let action = inscrire(atelier, Entree::nouvelle(dit!("Couverture fabriquée"), Some(video.clone()), defaire), vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))])?;
         ranger_plus_tard(couvertures::borner(atelier, video, apres.as_ref().map(|v| v.empreinte.as_str())));
         Ok(action)

@@ -3,8 +3,9 @@ import { test } from 'node:test';
 
 // L'essai vaut pour l'heure de Paris, quelle que soit celle de l'ordinateur. Avant de charger les textes : ils la retiennent en s'ouvrant.
 process.env.TZ = 'Europe/Paris';
-const { ajouterJours, ajouterMois, deplacerAu, estJour, instantDe, jourVoisin, joursAffiches, lundiDe } = await import('./jours.ts');
+const { ajouterJours, ajouterMois, deplacerAu, estJour, instantDe, jourVoisin, joursAffiches, debutDeSemaine } = await import('./jours.ts');
 const { cleJour } = await import('./temps.ts');
+const { suivreUsages } = await import('../langue/usages.ts');
 
 test('un jour écrit de travers n’en est pas un', () => {
 	for (const texte of ['2026-02-31', '2026-13-01', '2026-1-1', 'demain', '', null, '9999-01-01']) assert.equal(estJour(texte), false, String(texte));
@@ -23,7 +24,7 @@ test('une semaine a sept jours, même quand l’heure change', () => {
 	assert.deepEqual(joursAffiches('2027-03-28', 'semaine'), ['2027-03-22', '2027-03-23', '2027-03-24', '2027-03-25', '2027-03-26', '2027-03-27', '2027-03-28']);
 	assert.equal(joursAffiches('2026-10-25', 'semaine').length, 7);
 	assert.equal(ajouterJours('2027-03-27', 1), '2027-03-28');
-	assert.equal(lundiDe('2026-12-27'), '2026-12-21');
+	assert.equal(debutDeSemaine('2026-12-27'), '2026-12-21');
 });
 
 test('un mois plus loin, le 31 devient le dernier jour', () => {
@@ -57,4 +58,15 @@ test('une heure que l’heure d’été saute n’existe pas ce jour-là', () =>
 test('déplacer à une heure que l’heure d’été saute ne se fait pas : elle glisserait d’une heure sans le dire', () => {
 	assert.equal(deplacerAu('2027-03-27T01:30:00Z', '2027-03-28'), null);
 	assert.equal(deplacerAu('2027-03-27T00:30:00Z', '2027-03-28'), '2027-03-28T00:30:00Z');
+});
+
+test('la semaine commence le jour choisi : calendrier, Début et Fin', () => {
+	for (const [premier_jour, attendu] of [['dimanche', '2026-12-20'], ['samedi', '2026-12-19'], ['lundi', '2026-12-21']] as const) {
+		suivreUsages({ premier_jour, format_heure: 'selon_la_langue' });
+		assert.equal(debutDeSemaine('2026-12-24'), attendu);
+		assert.equal(jourVoisin('2026-12-24', 'Home'), attendu);
+		assert.equal(jourVoisin('2026-12-24', 'End'), ajouterJours(attendu, 6));
+		assert.equal(joursAffiches('2026-12-24', 'semaine')[0], attendu);
+	}
+	suivreUsages({ premier_jour: 'selon_la_langue', format_heure: 'selon_la_langue' });
 });

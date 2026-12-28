@@ -1,8 +1,7 @@
 //! Le seul endroit qui lance un programme : arguments en liste, sortie et durée bornées, jamais laissé derrière.
-use regie_langues::dit;
-use crate::erreurs::{disque, refus};
+use crate::medias::POINTS_MAX;
 use crate::Programmes;
-use regie_formats::{CodeErreur, Erreur};
+use regie_formats::Erreur;
 use std::io::{self, ErrorKind, Read, Write};
 use std::path::Path;
 use std::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command, Stdio};
@@ -12,10 +11,14 @@ use std::sync::{Arc, Mutex};
 use std::thread::Builder;
 use std::time::{Duration, Instant};
 
-/// Avant chaque fichier que FFmpeg ouvre, le second compris : le réseau fermé, et la liste de ce qu'on sait lire. Hors de la liste,
+mod echec;
+use echec::absent;
+pub(crate) use echec::{arrete, curl_absent, whisper_absent, Echec};
+
+/// Avant chaque fichier que FFmpeg ouvre : le réseau fermé, et la liste de ce qu'on sait lire. Hors de la liste,
 /// ce qui fait ouvrir d'autres fichiers que celui qu'on donne : les listes de lecture (« concat », « hls »), quel que soit leur nom,
 /// et les séries d'images (« image2 », choisi pour une image nommée « a%d.png »).
-pub(crate) const ENTREE_SURE: [&str; 4] = [
+const ENTREE_SURE: [&str; 4] = [
     "-protocol_whitelist",
     "file,pipe",
     "-format_whitelist",
@@ -26,41 +29,6 @@ const PLAINTES_MAX: usize = 64 * 1024;
 const MORCEAU: usize = 64 * 1024;
 /// Le temps qu'un arrêt peut mettre à être vu.
 const REGARD: Duration = Duration::from_millis(50);
-
-#[derive(Debug)]
-pub(crate) enum Echec {
-    Arrete,
-    /// Pas installé, ou désinstallé depuis le démarrage : ne dit rien du fichier.
-    Absent,
-    /// Le programme n'a pas su faire : fichier qu'il ne lit pas, ou réponse démesurée.
-    Refuse,
-    /// Arrêté parce qu'il n'en finissait pas : le disque est peut-être lent, le fichier n'y est peut-être pour rien.
-    TropLong,
-    Disque(io::Error),
-}
-
-impl Echec {
-    /// `phrase` : ce qu'on dit quand le programme n'a pas su faire.
-    pub(crate) fn dire(self, phrase: &str) -> Erreur {
-        match self {
-            Self::Arrete => arrete(),
-            Self::Absent => absent(),
-            Self::Refuse => refus(CodeErreur::FichierIllisible, phrase),
-            Self::TropLong => refus(CodeErreur::FichierIllisible, dit!("C'était trop long, Régie a arrêté. Si le fichier est sur un disque lent ou en réseau, copie-le sur cet ordinateur, puis recommence.")),
-            Self::Disque(panne) => disque(panne),
-        }
-    }
-}
-
-impl From<io::Error> for Echec {
-    fn from(panne: io::Error) -> Self {
-        Self::Disque(panne)
-    }
-}
-
-pub(crate) fn arrete() -> Erreur {
-    refus(CodeErreur::Arrete, dit!("Arrêté. Relance-le quand tu veux."))
-}
 
 impl Programmes {
     pub(crate) fn ffmpeg(&self) -> Result<Command, Erreur> {
@@ -83,25 +51,20 @@ impl Programmes {
     }
 }
 
-pub(crate) fn whisper_absent() -> Erreur {
-    refus(CodeErreur::ProgrammeAbsent, dit!("Il manque whisper.cpp, le programme qui écoute les paroles. Il vient avec Régie : réinstalle-la."))
-}
-
-pub(crate) fn curl_absent() -> Erreur {
-    refus(CodeErreur::ProgrammeAbsent, dit!("Il manque curl, le programme qui télécharge. Choisis le modèle parmi tes fichiers, ou installe curl, puis relance Régie."))
-}
-
-fn absent() -> Erreur {
-    refus(CodeErreur::ProgrammeAbsent, dit!("Il manque FFmpeg, le programme qui lit et convertit les vidéos. Il vient avec Régie : réinstalle-la."))
-}
-
 fn commande(programme: Option<&Path>) -> Option<Command> {
     programme.map(Command::new)
 }
 
 fn preparer(mut commande: Command) -> Command {
-    commande.args(["-v", "error"]).args(ENTREE_SURE);
+    commande.args(["-v", "error"]);
+    devant_une_entree(&mut commande);
     commande
+}
+
+/// Ces réglages ne valent que pour l'entrée qui les suit : la préparation les pose devant la première, et chaque entrée
+/// suivante venue d'un fichier les reprend ici. La borne des points : un petit fichier peut demander une image de plusieurs Go.
+pub(crate) fn devant_une_entree(commande: &mut Command) {
+    commande.args(ENTREE_SURE).args(["-max_pixels", &POINTS_MAX.to_string()]);
 }
 
 /// Tué et attendu dès qu'on le lâche, quelle que soit la sortie prise.

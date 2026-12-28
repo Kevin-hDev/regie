@@ -2,7 +2,7 @@
 import { dit, lieu } from '../langue/dire.ts';
 import { etatDe, type Sortie } from '../donnees/sorties.ts';
 import { fr } from './francais.ts';
-import { ajouterJours, lundiDe, midi, type Jour, type Periode } from './jours.ts';
+import { ajouterJours, debutDeSemaine, midi, type Jour, type Periode } from './jours.ts';
 import { ETATS, nombreSorties, nomsReseaux } from './sorties.ts';
 import { heure, jourLong, mois } from './temps.ts';
 
@@ -20,9 +20,9 @@ const SEMAINE_AN = new Intl.DateTimeFormat(lieu(), { day: 'numeric', month: 'sho
 /** « décembre 2026 », « 15–21 juin », « 28 déc. 2026 – 3 janv. 2027 » : l'année d'une semaine, quand ce n'est pas celle en cours. */
 export function nomPeriode(jour: Jour, periode: Periode, aujourdhui: Jour): string {
 	if (periode === 'mois') return mois(midi(jour));
-	const [lundi, dimanche] = [lundiDe(jour), ajouterJours(lundiDe(jour), 6)];
-	const cetteAnnee = [lundi, dimanche].every((un) => un.slice(0, 4) === aujourdhui.slice(0, 4));
-	return fr((cetteAnnee ? SEMAINE : SEMAINE_AN).formatRange(midi(lundi), midi(dimanche)));
+	const [debut, fin] = [debutDeSemaine(jour), ajouterJours(debutDeSemaine(jour), 6)];
+	const cetteAnnee = [debut, fin].every((un) => un.slice(0, 4) === aujourdhui.slice(0, 4));
+	return fr((cetteAnnee ? SEMAINE : SEMAINE_AN).formatRange(midi(debut), midi(fin)));
 }
 
 /** Le bouton d'un jour, lu par un lecteur d'écran. */

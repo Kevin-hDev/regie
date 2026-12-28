@@ -28,7 +28,7 @@ export async function ilManque(page: Page, ...points: [string, string][]): Promi
 }
 
 export async function creerCompte(page: Page, reel: VraiBanc, nom = 'Cuisine du soir'): Promise<void> {
-	await page.goto(`${reel.adresse}/#/reglages`);
+	await page.goto(`${reel.adresse}/#/reglages/comptes`);
 	await bouton(page, 'Ajouter un compte').click();
 	const feuille = page.getByRole('dialog', { name: 'Ajouter un compte' });
 	await feuille.getByRole('textbox', { name: 'Nom du compte' }).fill(nom);

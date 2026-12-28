@@ -4,7 +4,7 @@ use crate::erreurs::{disque, refus};
 use crate::travaux::Suivi;
 use regie_formats::{CodeErreur, Erreur};
 use std::io::{ErrorKind, Read, Write};
-use std::net::{Ipv4Addr, TcpListener, TcpStream};
+use std::net::{Ipv4Addr, Ipv6Addr, TcpListener, TcpStream};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
@@ -18,21 +18,25 @@ const DEMANDE_MAX: usize = 8 * 1024;
 const CODE_CARACTERES: usize = 4_000;
 
 pub(super) struct Retour {
-    ecoute: TcpListener,
-    port: u16,
+    ecoutes: Vec<TcpListener>,
+    /// Où l'utilisateur peut revenir, dans l'ordre où les proposer : certains services n'acceptent que le numéro, d'autres que le nom.
+    pub adresses: Vec<String>,
 }
 
 impl Retour {
     pub(super) fn ouvrir() -> Result<Self, Erreur> {
         let ecoute = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).map_err(disque)?;
-        ecoute.set_nonblocking(true).map_err(disque)?;
         let port = ecoute.local_addr().map_err(disque)?.port();
-        Ok(Self { ecoute, port })
-    }
-
-    /// Le nom d'abord : certains services n'acceptent que lui, d'autres que le numéro.
-    pub(super) fn adresses(&self) -> [String; 2] {
-        ["localhost", "127.0.0.1"].map(|hote| format!("http://{hote}:{}{CHEMIN}", self.port))
+        let (mut ecoutes, mut hotes) = (vec![ecoute], vec!["127.0.0.1"]);
+        // Un navigateur cherche `localhost` en IPv6 d'abord. Sans cette place, un autre compte de l'ordinateur y entendrait la réponse.
+        if let Ok(ecoute) = TcpListener::bind((Ipv6Addr::LOCALHOST, port)) {
+            ecoutes.push(ecoute);
+            hotes.push("localhost");
+        }
+        for ecoute in &ecoutes {
+            ecoute.set_nonblocking(true).map_err(disque)?;
+        }
+        Ok(Self { ecoutes, adresses: hotes.iter().map(|hote| format!("http://{hote}:{port}{CHEMIN}")).collect() })
     }
 
     /// Le code que Metricool a confié au navigateur. Une réponse sans le bon `etat` ne compte pas, et n'arrête pas l'attente.
@@ -40,13 +44,13 @@ impl Retour {
         let depart = Instant::now();
         while depart.elapsed() < ATTENTE {
             suivi.continuer()?;
-            match self.ecoute.accept() {
-                Ok((ligne, _)) => {
+            match self.ecoutes.iter().find_map(|ecoute| ecoute.accept().ok()) {
+                Some((ligne, _)) => {
                     if let Some(reponse) = recevoir(ligne, etat) {
                         return reponse;
                     }
                 }
-                Err(_) => sleep(PAUSE),
+                None => sleep(PAUSE),
             }
         }
         Err(refus(CodeErreur::Occupe, dit!("Régie n'a pas reçu ta réponse dans le navigateur. Recommence quand tu veux.")))

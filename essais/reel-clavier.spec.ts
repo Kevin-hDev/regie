@@ -57,7 +57,7 @@ test('ce qui disparaît sous le clavier le passe à son voisin', async ({ page, 
 	await retour('Troisième').getByRole('button', { name: 'Marquer comme fait' }).press('Enter');
 	await expect(actions('Troisième')).toBeFocused();
 
-	await page.goto(`${reel.adresse}/#/reglages`);
+	await page.goto(`${reel.adresse}/#/reglages/videos`);
 	const retirer = (etape: string) => bouton(page, `Retirer l'étape ${etape}`);
 	const nomEtape = (rang: number) => page.getByRole('textbox', { name: `Nom de l'étape ${rang}`, exact: true });
 	await retirer('Finition').press('Enter');
@@ -71,14 +71,19 @@ test('ce qui disparaît sous le clavier le passe à son voisin', async ({ page, 
 	await bouton(page, 'Retirer la liste Nouvelle liste').press('Enter');
 	await expect(bouton(page, 'Retirer la liste Nouvelle liste')).toHaveCount(0);
 	await expect(page.getByRole('group', { name: 'Vidéo courte' }).locator(':focus')).toHaveCount(1);
+	await page.goto(`${reel.adresse}/#/reglages/dossiers`);
 	await bouton(page, 'Retirer Films de Régie').press('Enter');
 	await expect(bouton(page, 'Retirer Films de Régie')).toHaveCount(0);
 	await expect(page.getByRole('region', { name: 'Mes dossiers de vidéos' }).locator(':focus')).toHaveCount(1);
+	await page.goto(`${reel.adresse}/#/reglages/version`);
 	const annuler = page.getByRole('region', { name: 'Historique' }).getByRole('button', { name: /^Annuler.*Dossier de vidéos retiré/ });
 	await annuler.press('Enter');
+	await expect(annuler).toHaveCount(0);
+	const retablir = page.getByRole('region', { name: 'Historique' }).getByRole('button', { name: /^Rétablir.*Dossier de vidéos retiré/ });
+	await expect(retablir).toBeFocused();
+	await expect(page.getByRole('region', { name: 'Historique' }).getByRole('listitem').first()).toContainText('annulée');
+	await page.goto(`${reel.adresse}/#/reglages/dossiers`);
 	await expect(bouton(page, 'Retirer Films de Régie')).toHaveCount(1);
-	// Rien d'autre à annuler juste à côté : le clavier reste dans l'écran.
-	await expect(page.locator('main:focus, main :focus')).toHaveCount(1);
 });
 
 test('classer au clavier : la vidéo s’en va, le clavier reste dans la liste', async ({ page, reel }) => {

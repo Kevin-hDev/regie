@@ -1,7 +1,7 @@
 .capsule { display: flex; align-items: center; gap: var(--trait); height: var(--capsule-haut); padding: var(--e1); border-radius: var(--rond); background: var(--verre); box-shadow: var(--ombre-verre); flex: none; max-width: 100%; }
 .capsule button { display: flex; align-items: center; justify-content: center; gap: var(--e2); height: var(--capsule-dedans); min-width: var(--capsule-haut); padding: 0 var(--e5); border-radius: var(--rond); font-weight: 500; color: var(--encre-2); }
 .capsule button:hover { color: var(--encre); }
-.capsule button[data-choisi] { background: var(--capsule-choisie); color: var(--encre-forte); }
+.capsule button[data-choisi] { background: var(--capsule-choisie); color: var(--encre-forte); box-shadow: var(--ombre-choisie); }
 .capsule button:focus-visible { border-radius: var(--rond); outline-offset: calc(-1 * var(--e1)); }
 .capsule.pleine { width: 100%; }
 .capsule.pleine button { flex: 1 1 auto; padding: 0 var(--e2); font-size: var(--texte-petit); }

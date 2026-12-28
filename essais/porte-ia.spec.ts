@@ -22,19 +22,21 @@ async function reglages(page: Page, depart: PorteIaVue = FERMEE, refus: { porte_
 		claude_code: () => etat.claude,
 		brancher_claude: ({ branche }: { branche: boolean }) => (etat.claude = branche ? 'branche' : 'a_brancher'),
 	}, refus);
-	await page.goto('/#/reglages');
+	await page.goto('/#/reglages/ia');
 	const section = page.getByRole('region', { name: 'Connecter une IA' });
 	const interrupteur = section.getByRole('switch', { name: 'Laisser une IA se connecter' });
 	return { ...joue, etat, section, interrupteur };
 }
 
-test('fermée : on lit ce qu’elle peut avant d’ouvrir, et il n’y a rien à copier', async ({ page }) => {
+test('fermée : on lit ce qu’elle pourra faire avant d’ouvrir, et il n’y a rien à copier', async ({ page }) => {
 	const erreurs = suivreErreurs(page);
 	const { section, interrupteur } = await reglages(page);
 	await expect(interrupteur).toHaveAttribute('aria-checked', 'false');
-	await expect(section.getByRole('group', { name: 'Elle peut' }).getByRole('listitem')).toHaveCount(6);
-	await expect(section.getByRole('group', { name: 'Elle peut' })).toContainText('tes notes comprises');
-	await expect(section.getByRole('group', { name: 'Elle ne peut pas' }).getByRole('listitem')).toHaveCount(4);
+	const droits = page.getByRole('region', { name: 'Ce que tu permets à ton IA' });
+	await expect(droits.getByRole('checkbox')).toHaveCount(12);
+	await expect(droits.getByRole('group', { name: 'Toujours permis, porte ouverte' }).getByRole('listitem')).toHaveCount(4);
+	await expect(droits).toContainText('tes notes comprises');
+	await expect(droits.getByRole('group', { name: 'Toujours à toi' }).getByRole('listitem')).toHaveCount(5);
 	await expect(section.locator('pre')).toHaveCount(0);
 	await expect(section).not.toContainText('se réveille');
 	await section.scrollIntoViewIfNeeded();
@@ -147,7 +149,7 @@ test('tout au clavier, et rien ne défile de côté en fenêtre étroite', async
 
 test('une IA écrit : l’avis, le dernier remplace le précédent, et « Annuler » vise son action', async ({ page }) => {
 	const joue = await banc(page, { porte_ia: FERMEE, annuler: { id: 'a7', quoi: 'Idée notée' } });
-	await page.goto('/#/reglages');
+	await page.goto('/#/reglages/ia');
 	await expect(page.getByRole('region', { name: 'Connecter une IA' })).toBeVisible();
 	await joue.annoncer({ type: 'par_ia', quoi: 'Retour modifié', video: 'v1', action: 'a6' });
 	const avis = page.locator('.avis');

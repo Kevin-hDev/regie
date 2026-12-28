@@ -1,4 +1,5 @@
 //! Ce qui attend dans l'atelier, le plus pressé d'abord. Chaque ligne nomme le guide qui dit comment la faire : une IA seule sait par où continuer.
+use super::droits;
 use super::lectures::{imprevue, manque};
 use crate::horloge::instant;
 use crate::Regie;
@@ -132,6 +133,10 @@ pub(super) fn lire(regie: &Regie) -> Result<Value, Erreur> {
     let (attendent, repondues): (Vec<&Question>, Vec<&Question>) = questions.iter().partition(|q| q.attend());
     let montrer = |questions: &[&Question]| questions.iter().take(QUESTIONS_MONTREES).map(|q| question(q)).collect::<Vec<_>>();
     let mut lu = json!({ "reponses_de_l_utilisateur": montrer(&repondues), "questions_en_attente": montrer(&attendent), "a_faire": liste.lignes });
+    let refus: Vec<_> = regie.etat()?.reglages.preferences.refus_ia.iter().map(|droit| droits::nom(*droit)).collect();
+    if !refus.is_empty() {
+        lu["l_utilisateur_ne_te_laisse_pas"] = json!(refus);
+    }
     if let Some(langue) = autre_langue(regie_langues::courante()) {
         lu["langue_de_l_utilisateur"] = json!(format!("L'utilisateur lit Régie en {langue} : écris-lui dans cette langue. Les guides nomment les pages et les boutons en français ; il les voit traduits."));
     }

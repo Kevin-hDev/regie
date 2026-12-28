@@ -10,7 +10,7 @@ Les heures s'écrivent en heure universelle, avec un Z à la fin. 18 h à Paris 
 { "type": "planifier", "video": "a1", "reseaux": ["tiktok", "instagram"], "le": "2026-02-03T17:00:00Z" }
 ```
 
-`"le": null` retire la date. Tu ne poses une date que si l'utilisateur l'a donnée, si elle vient de l'outil qui publie, ou s'il t'a laissé tenir son calendrier. Dans ce dernier cas, tu regardes les sorties déjà prévues dans `lire_videos` pour ne pas mettre deux vidéos à la même heure.
+`"le": null` retire la date. Tu ne poses une date que si l'utilisateur l'a donnée, si elle vient de l'outil qui publie, ou s'il t'a laissé tenir son calendrier. Dans ce dernier cas, tu regardes les sorties déjà prévues dans `lire_videos` pour ne pas mettre deux vidéos à la même heure. S'il ne dit pas l'heure, tu prends celle de son compte : `{ "type": "demarrage" }` rend les comptes, chacun avec son `heure` habituelle, sur 24 heures, à l'heure de son ordinateur. Vide, tu la lui demandes.
 
 ## Confirmer ce qui est sorti
 

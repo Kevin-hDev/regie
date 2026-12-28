@@ -1,4 +1,4 @@
-// La porte des IA : l'interrupteur, ce qu'elle permet, et de quoi brancher une IA.
+// La porte des IA : l'interrupteur, et de quoi brancher une IA. Ce qu'elle a le droit de faire : `DroitsIa`.
 import { useQueryClient } from '@tanstack/react-query';
 import { useAvis } from '../../composants/Avis.tsx';
 import { Interrupteur } from '../../composants/Interrupteur.tsx';
@@ -13,16 +13,6 @@ import * as T from '../../textes/porteIa.ts';
 import { cleJour, heure, jourHeure } from '../../textes/temps.ts';
 import { ACopier } from './ACopier.tsx';
 import { ClaudeCode } from './ClaudeCode.tsx';
-
-function Droits({ titre, droits, note }: { titre: string; droits: string[]; note?: string }) {
-	return (
-		<div role="group" aria-label={titre}>
-			<h3>{titre}</h3>
-			<ul>{droits.map((droit) => <li key={droit}>{fr(droit)}</li>)}</ul>
-			{note && <p className="discret petit">{fr(note)}</p>}
-		</div>
-	);
-}
 
 export function ConnecterIa() {
 	const { donnees: vue, etat, reessayer } = useLecture({ type: 'porte_ia' });
@@ -46,10 +36,6 @@ export function ConnecterIa() {
 					<>
 						<p>{fr(T.PHRASE)}</p>
 						<Interrupteur nom={T.LAISSER} valeur={vue.ouverte} quand={basculer} />
-						<div className="droits">
-							<Droits titre={T.ELLE_PEUT} droits={T.PEUT} note={T.TES_NOTES_COMPRISES} />
-							<Droits titre={T.ELLE_NE_PEUT_PAS} droits={T.NE_PEUT_PAS} />
-						</div>
 						{vue.empechee !== null && <Bandeau texte={vue.empechee} />}
 						{vue.branchement && (
 							<>

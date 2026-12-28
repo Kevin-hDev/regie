@@ -6,6 +6,7 @@ use super::fabriquer::fabriquer;
 use super::faire::{Contexte, Source};
 use crate::cibles::Choisi;
 use crate::erreurs::{disque, refus};
+use crate::pose::place::octets_max;
 use crate::travaux::Suivi;
 use regie_formats::{CodeErreur, Erreur, Genre, Rangement};
 use std::path::PathBuf;
@@ -89,7 +90,7 @@ pub(super) fn alleger(contexte: &Contexte, choisi: &Choisi, source: &Source, nom
         let mut total = vise as f64 * 8.0 * PART_UTILE / source.mesures.duree_s;
         for _ in 0..ESSAIS {
             let voulu = recette(choisi, source, total);
-            conduire(&contexte.medias.programmes, &Ouvrage { entree: &choisi.chemin, arguments: &voulu, sortie, duree_s: Some(source.mesures.duree_s) }, suivi)?;
+            conduire(&contexte.medias.programmes, &Ouvrage { entree: &choisi.chemin, arguments: &voulu, sortie, duree_s: Some(source.mesures.duree_s), octets_max: octets_max(vise) }, suivi)?;
             let pese = sortie.metadata().map_err(disque)?.len();
             if pese <= vise {
                 return Ok(());

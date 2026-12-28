@@ -4,6 +4,7 @@ use super::faire::{Recette, Source};
 use crate::cibles::Choisi;
 use crate::erreurs::refus;
 use crate::medias::filtre;
+use crate::pose::place::octets_max;
 use regie_formats::{Allegement, CodeErreur, Erreur, Genre};
 
 /// Points carrés et côtés pairs, comme H.264 et les lecteurs l'attendent.
@@ -88,5 +89,6 @@ pub(super) fn recette(choisi: &Choisi, source: &Source, comment: Allegement) -> 
         }
         (_, None) => return Err(refus(CodeErreur::FichierIllisible, dit!("Cette vidéo n'a pas d'image."))),
     };
-    Ok(Recette { arguments, besoin: plafond(source, force) })
+    let besoin = plafond(source, force);
+    Ok(Recette { arguments, besoin, octets_max: octets_max(besoin) })
 }

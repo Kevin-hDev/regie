@@ -38,11 +38,20 @@ pub(super) fn comptes(comptes: &[Compte]) -> Result<(), Erreur> {
         if !entre(son.lufs, LUFS_MIN, LUFS_MAX) || !entre(son.ecart, LUFS_ECART_MIN, LUFS_ECART_MAX) || !entre(son.crete_max_db, CRETE_MIN_DB, CRETE_MAX_DB) {
             return Err(refus(&dit!("Volume de {LUFS_MIN} à {LUFS_MAX} LUFS, à {LUFS_ECART_MAX} près au plus, et crête de {CRETE_MIN_DB} à {CRETE_MAX_DB} dB.")));
         }
+        if !compte.heure.as_deref().is_none_or(heure) {
+            return Err(refus(dit!("Une heure s'écrit 18:30, de 00:00 à 23:59.")));
+        }
         if !compte.fige_s.is_none_or(fige) {
             return Err(refus(&dit!("Un passage figé se signale à partir de {FIGE_MIN_S} à {FIGE_MAX_S} secondes.")));
         }
     }
     Ok(())
+}
+
+/// `HH:MM`, sur 24 heures.
+fn heure(texte: &str) -> bool {
+    let nombre = |ici: &str, max: u8| ici.len() == 2 && ici.bytes().all(|c| c.is_ascii_digit()) && ici.parse::<u8>().is_ok_and(|n| n <= max);
+    texte.split_once(':').is_some_and(|(heures, minutes)| nombre(heures, 23) && nombre(minutes, 59))
 }
 
 pub(super) fn consigne(consigne: &Consigne) -> Result<(), Erreur> {

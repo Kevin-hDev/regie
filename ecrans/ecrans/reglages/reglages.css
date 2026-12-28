@@ -1,4 +1,21 @@
-.reglages { display: grid; gap: var(--e10); max-width: 46rem; margin: 0 auto; padding: var(--e8); }
+.page-reglages { container-type: inline-size; }
+.reglages-cote-a-cote { display: grid; grid-template-columns: 13rem minmax(0, 46rem); justify-content: center; align-items: start; gap: var(--e8); padding: var(--e8); }
+.reglages { display: grid; gap: var(--e10); }
+.categories { position: sticky; top: var(--e8); display: grid; gap: var(--e1); }
+.categories a { display: flex; align-items: center; gap: var(--e4); min-height: var(--ligne-barre); padding: var(--e2) var(--e4); border-radius: var(--rayon); font-weight: 500; color: inherit; text-decoration: none; }
+.categories a .icone { flex: none; color: var(--encre-2); }
+.categories a:hover { background: var(--survol); }
+.categories a[aria-current] { background: var(--choisi); }
+.categories a[aria-current] .icone { color: var(--encre-forte); }
+.categories-menu { display: none; }
+@container (max-width: 60em) {
+	.reglages-cote-a-cote { grid-template-columns: minmax(0, 46rem); }
+	.categories { display: none; }
+	.categories-menu { display: flex; }
+}
+.choix-reglage { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2) var(--e4); }
+.choix-reglage > p { flex-basis: 100%; }
+.taille-texte output { min-width: 3.5em; text-align: center; font-weight: 600; }
 .reglages > section { display: grid; gap: var(--e5); }
 .reglages > section > .bouton-menu { justify-self: start; }
 .rangees > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e4); padding: var(--e3) var(--e6); border-radius: var(--rayon); }
@@ -32,6 +49,12 @@
 .porte-ia .droits { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--e8); }
 .porte-ia [role='group'] { display: grid; align-content: start; gap: var(--e3); }
 .porte-ia ul { list-style: disc; padding-inline-start: var(--e8); }
+.porte-ia [role='group'] + [role='group'], .porte-ia [role='group'] + .droits { margin-block-start: var(--e4); }
+/* L'explication s'aligne sur le nom de la case, pas sur son carré. */
+.porte-ia .cases { display: grid; gap: var(--e4); list-style: none; padding: 0; }
+.porte-ia .cases > li { display: grid; justify-items: start; }
+.porte-ia .cases p { padding-inline-start: calc(var(--e3) + var(--e8) + var(--e4)); }
+.porte-ia .cases .case { height: auto; min-height: var(--commande); text-align: start; }
 .porte-ia .a-copier { margin: 0; border: var(--trait) solid var(--filet); border-radius: var(--rayon); padding: var(--e4); background: var(--vide-image); font: inherit; font-size: var(--texte-petit); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 .licences { margin: 0; font: inherit; font-size: var(--texte-petit); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 @media (max-width: 600px) {

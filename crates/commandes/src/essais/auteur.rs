@@ -38,6 +38,23 @@ fn la_marque_va_a_l_historique_a_la_reponse_et_au_releve() {
 }
 
 #[test]
+fn un_retour_recrit_par_une_ia_porte_sa_marque() {
+    let banc = Banc::pret();
+    let id = banc.poser_fiches(1).remove(0);
+    banc.retour(&id, "Trop lent").unwrap();
+    let retour = banc.fiche(&id).retours[0].id.clone();
+    let recrire = |texte: &str| {
+        banc.ok(json!({ "type": "modifier_retour", "video": id, "retour": retour, "texte": texte, "etat": null, "reponse": null }));
+        banc.fiche(&id).retours[0].par
+    };
+    let de_l_ia = |texte: &str| {
+        let _ia = au_nom_de_l_ia(None);
+        recrire(texte)
+    };
+    assert_eq!([de_l_ia("Trop lent"), de_l_ia("Trop vite"), recrire("Trop vite"), recrire("Trop lent")], [Auteur::Utilisateur, Auteur::Ia, Auteur::Ia, Auteur::Utilisateur]);
+}
+
+#[test]
 fn la_marque_ne_sort_ni_du_fil_ni_de_la_demande_meme_apres_une_panique() {
     let rate = std::panic::catch_unwind(|| {
         let _ia = au_nom_de_l_ia(None);

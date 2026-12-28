@@ -51,6 +51,8 @@ pub struct Demarrage {
     pub conflits: Vec<String>,
     /// Où sont les fichiers que l'utilisateur avait mis dans l'exemple avant de le quitter. null s'il n'y en a jamais eu.
     pub exemple_garde: Option<String>,
+    /// Pourquoi la dernière sauvegarde du jour n'a pas pu se faire. null dès qu'une autre réussit.
+    pub sauvegarde_ratee: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]

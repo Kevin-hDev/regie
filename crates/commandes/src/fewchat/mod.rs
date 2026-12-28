@@ -100,10 +100,13 @@ fn ranger(regie: &Regie, coffre: &dyn Coffre, secret: &str, copie: &CopieFewchat
 pub(crate) fn relire(regie: &Regie) -> Result<AutomationsVues, Erreur> {
     let coffre = coffre(regie)?;
     let deconnecte = || refus(CodeErreur::Introuvable, dit!("Fewchat n'est pas connecté."));
-    let CopieFewchat { adresse, connexion, .. } = lire_copie(regie)?.ok_or_else(deconnecte)?;
-    let secret = coffre.lire(Secret::Fewchat).map_err(|_| refus(CodeErreur::Interne, trousseau()))?;
-    let secret = secret.ok_or_else(|| refus(CodeErreur::Introuvable, dit!("La connexion à Fewchat n'est plus dans ton ordinateur. Connecte Fewchat à nouveau.")))?;
-    let copie = regie.travaux.sur_place(GenreTravail::Automations, |suivi| lire(regie, adresse, connexion, &secret, suivi))?;
+    // L'adresse et la clé se lisent ensemble, à notre tour : une connexion à un autre Fewchat ne change pas l'une sans l'autre.
+    let copie = regie.travaux.sur_place(GenreTravail::Automations, |suivi| {
+        let CopieFewchat { adresse, connexion, .. } = lire_copie(regie)?.ok_or_else(deconnecte)?;
+        let secret = coffre.lire(Secret::Fewchat).map_err(|_| refus(CodeErreur::Interne, trousseau()))?;
+        let secret = secret.ok_or_else(|| refus(CodeErreur::Introuvable, dit!("La connexion à Fewchat n'est plus dans ton ordinateur. Connecte Fewchat à nouveau.")))?;
+        lire(regie, adresse, connexion, &secret, suivi)
+    })?;
     {
         let _etat = regie.etat()?;
         // Déconnecté ou connecté ailleurs pendant la lecture : elle ne revient pas dessus.
@@ -150,7 +153,7 @@ fn lire(regie: &Regie, adresse: String, connexion: ConnexionFewchat, secret: &st
     let acces = Acces { regie, adresse: &adresse, cle: Some((&connexion, secret)), arret: suivi.arret };
     let premiere = premiere(&acces)?;
     let mut restantes: BTreeSet<u64> = premiere.into_iter().collect();
-    let (mut vues, mut automations) = (BTreeSet::new(), Vec::new());
+    let (mut vues, mut automations, mut octets) = (BTreeSet::new(), Vec::new(), 0);
     while let Some(numero) = restantes.pop_first() {
         if depart.elapsed() > EN_TOUT {
             return Err(refus(CodeErreur::Occupe, dit!("Fewchat répond trop lentement, Régie a arrêté. Recommence plus tard.")));
@@ -159,7 +162,14 @@ fn lire(regie: &Regie, adresse: String, connexion: ConnexionFewchat, secret: &st
         // Partie depuis que la liste a été lue.
         let Some(html) = acces.page(&format!("/admin/flows/{numero}"))? else { continue };
         let lue = page::automation(&html).ok_or_else(demande::pas_fewchat)?;
-        restantes.extend(lue.toutes.iter().filter(|n| !vues.contains(*n)).take(AUTOMATIONS_MAX.saturating_sub(vues.len())));
+        let libre = AUTOMATIONS_MAX.saturating_sub(vues.len() + restantes.len());
+        let neuves: BTreeSet<u64> = lue.toutes.iter().copied().filter(|n| !vues.contains(n) && !restantes.contains(n)).take(libre).collect();
+        restantes.extend(neuves);
+        // Refusé dès que ça dépasse, sans attendre d'avoir tout lu et tout gardé.
+        octets = serde_json::to_vec(&lue.contenu).map_or(u64::MAX, |texte| octets.saturating_add(texte.len() as u64));
+        if octets > AUTOMATIONS_OCTETS {
+            return Err(trop_de_texte());
+        }
         automations.push(AutomationLue { numero, contenu: lue.contenu });
         suivi.avancer(vues.len() as f64 / (vues.len() + restantes.len()) as f64);
     }
@@ -206,10 +216,14 @@ fn lire_copie(regie: &Regie) -> Result<Option<CopieFewchat>, Erreur> {
     Ok(copie)
 }
 
+fn trop_de_texte() -> Erreur {
+    refus(CodeErreur::Plein, dit!("Tes automations contiennent trop de texte en tout pour Régie."))
+}
+
 fn ecrire_copie(regie: &Regie, copie: &CopieFewchat) -> Result<(), Erreur> {
     let octets = serde_json::to_vec_pretty(copie).map_err(|e| disque(e.into()))?;
     if octets.len() as u64 > AUTOMATIONS_OCTETS {
-        return Err(refus(CodeErreur::Plein, dit!("Tes automations contiennent trop de texte en tout pour Régie.")));
+        return Err(trop_de_texte());
     }
     ecrire(&chemin(regie), &octets).map_err(disque)
 }

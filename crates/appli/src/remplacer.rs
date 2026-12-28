@@ -1,4 +1,5 @@
 //! Sur le Mac : la nouvelle appli prend la place de l'ancienne d'un seul geste, pendant que Régie tourne encore.
+use crate::Depart;
 use rustix::fs::{access, renameat_with, Access, RenameFlags, CWD};
 use rustix::process::{test_kill_process, Pid};
 use std::ffi::OsString;
@@ -17,11 +18,14 @@ pub(crate) fn fichier(numero: &str) -> String {
     format!("Regie_{numero}_macos_aarch64.tar.gz")
 }
 
-/// L'appli qui contient ce programme. Aucune, quand il a été lancé seul.
-fn paquet() -> Option<PathBuf> {
+/// Ce programme, dans son appli. Aucun, quand il a été lancé seul.
+pub(crate) fn programme() -> Option<PathBuf> {
     let programme = dunce::canonicalize(std::env::current_exe().ok()?).ok()?;
-    let paquet = programme.ancestors().nth(3)?;
-    paquet.join("Contents/Info.plist").is_file().then(|| paquet.to_owned())
+    programme.ancestors().nth(3)?.join("Contents/Info.plist").is_file().then_some(programme)
+}
+
+fn paquet() -> Option<PathBuf> {
+    Some(programme()?.ancestors().nth(3)?.to_owned())
 }
 
 /// Au passage, l'ancienne appli mise de côté par la dernière mise à jour s'efface : plus rien ne s'en sert.
@@ -35,12 +39,15 @@ pub(crate) fn possible() -> bool {
 }
 
 /// L'échange, ou rien : au moindre écart, l'appli en place n'a pas bougé. Rend de quoi la rouvrir.
-pub(crate) fn installer(fichier: &Path, numero: &str, rouvrir: bool) -> io::Result<Option<Command>> {
+pub(crate) fn installer(fichier: &Path, numero: &str, rouvrir: Option<Depart>) -> io::Result<Option<Command>> {
     let paquet = paquet().ok_or(io::ErrorKind::NotFound)?;
     echanger(fichier, numero, &paquet)?;
-    Ok(rouvrir.then(|| {
+    Ok(rouvrir.map(|depart| {
         let mut commande = Command::new("/usr/bin/open");
         commande.arg("-n").arg(&paquet).args(["--args", crate::APRES, &std::process::id().to_string()]);
+        if depart == Depart::Ordinateur {
+            commande.arg(crate::AU_DEMARRAGE);
+        }
         commande
     }))
 }

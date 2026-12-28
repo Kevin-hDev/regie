@@ -184,3 +184,18 @@ fn une_reponse_incomplete_ne_change_rien() {
     assert_eq!(table.lire(&[]).action, None);
     assert_eq!(table.prevue(0, Reseau::Tiktok), Some(le));
 }
+
+/// Seul le début d'un fichier de légende compte : au-delà de ce qu'un réseau accepte, rien ne se compare.
+#[test]
+fn un_fichier_de_legende_demesure_n_est_compare_que_sur_son_debut() {
+    let scene = Scene::neuve();
+    scene.connecter().unwrap();
+    let videos = scene.banc.poser_fiches(1);
+    let fin = "Le lac au petit matin, sans un bruit, avant tout le monde.";
+    let dossier = scene.banc.fiche(&videos[0]).dossier;
+    scene.banc.poser(&format!("videos/{dossier}/legende.txt"), format!("{}{fin}", "a".repeat(6_000)), 1);
+    scene.banc.ok(json!({ "type": "designer", "video": videos[0], "role": "legende", "chemin": format!("{dossier}/legende.txt") }));
+    scene.rendre("publications", json!({ "data": [billet(1, &dans(30 * HEURE), fin, &[("tiktok", "PENDING", "")])] }));
+    scene.lire().unwrap();
+    assert!(scene.banc.fiche(&videos[0]).sorties.is_empty());
+}

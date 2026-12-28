@@ -75,7 +75,7 @@ fn un_fichier_reste_mais_abime_n_est_pas_repris() {
     let mut abime = son(1);
     abime[100] ^= 1;
     fs::write(&place, &abime).unwrap();
-    assert_eq!(banc.musique(1), id);
+    banc.ajouter_elements("musique", &["sons/air 1.wav"]);
     let element = &banc.elements()[&id];
     assert_eq!(fs::read(banc.chemin(&format!("Regie/Bibliothèque/Musiques/{}", element.fichier))).unwrap(), son(1));
 }
@@ -197,4 +197,19 @@ fn le_nom_range_marche_partout_et_le_titre_reste_le_sien() {
     let elements = banc.elements();
     assert_eq!((elements[&ajout.ajoutes[0]].fichier.as_str(), elements[&ajout.ajoutes[1]].fichier.as_str()), ("_AUX.jpg", "Vue _03d _ soir_.jpg"));
     assert_eq!(elements[&ajout.ajoutes[1]].titre, "Vue %03d : soir?");
+}
+
+/// Même taille, autre contenu : ce n'est pas lui. L'original se garde.
+#[test]
+fn un_fichier_range_change_sans_changer_de_taille_n_est_pas_dit_deja_la() {
+    let banc = Banc::sans_source();
+    let id = banc.musique(1);
+    let place = banc.chemin("Regie/Bibliothèque/Musiques/air 1.wav");
+    let mut abime = son(1);
+    abime[100] ^= 1;
+    fs::write(&place, &abime).unwrap();
+    banc.ajouter_elements("musique", &["sons/air 1.wav"]);
+    let element = &banc.elements()[&id];
+    assert_eq!(fs::read(banc.chemin(&format!("Regie/Bibliothèque/Musiques/{}", element.fichier))).unwrap(), son(1));
+    assert_eq!(fs::read(&place).unwrap(), abime);
 }

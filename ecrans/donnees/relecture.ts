@@ -83,11 +83,19 @@ export function relire(client: QueryClient, evenement: Evenement): void {
 		case 'version':
 			invalider('version');
 			return;
+		case 'preferences':
+			invalider('preferences');
+			return;
+		case 'sauvegardes':
+			// Le démarrage dit si celle du jour a échoué.
+			for (const cle of ['sauvegardes', 'demarrage']) invalider(cle);
+			return;
 		// La page se relit tout entière (langue/choisir.ts).
 		case 'langue':
 			return;
 		// L'avis s'affiche ailleurs ; ce qui a changé s'annonce à part.
 		case 'par_ia':
+		case 'envoi_par_ia':
 			return;
 		case 'travail':
 			client.setQueryData<Travail[]>(['travaux'], (avant) => avant && ajouterTravail(avant, evenement.travail));

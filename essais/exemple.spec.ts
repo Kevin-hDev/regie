@@ -65,7 +65,7 @@ test("hors de l'exemple, l'accueil n'en parle pas ; les réglages disent toujour
 	await page.goto('/');
 	await expect(page.getByText('Modifiées récemment')).toBeVisible();
 	await expect(page.getByText(PHRASE)).toHaveCount(0);
-	await page.goto('/#/reglages');
+	await page.goto('/#/reglages/dossiers');
 	const regie = page.getByRole('region', { name: 'Le dossier de Régie' });
 	await expect(regie).toContainText(GARDE);
 	await expect(regie.getByRole('button', { name: "Quitter l'exemple" })).toHaveCount(0);

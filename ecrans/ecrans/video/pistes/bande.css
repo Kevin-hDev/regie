@@ -50,7 +50,7 @@ p.dans-rail button { pointer-events: auto; }
 .ligne-volume svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ligne-volume polyline { fill: none; stroke: var(--encre-forte); stroke-width: 1.5; }
 .point-volume { position: absolute; width: var(--prise); height: var(--prise); margin: calc(var(--prise) / -2); display: grid; place-items: center; touch-action: none; border-radius: var(--rond); pointer-events: auto; }
-.point-volume i { width: var(--e5); height: var(--e5); border-radius: var(--rond); background: var(--encre-forte); box-shadow: var(--ombre-poignee); }
+.point-volume i { width: var(--e5); height: var(--e5); border-radius: var(--rond); background: var(--blanc); box-shadow: var(--ombre-poignee); }
 @media (max-width: 600px) {
 	/* Tout descend sous les pistes : rien ne bouge au-dessus. */
 	.piste.nouvelle { position: static; }

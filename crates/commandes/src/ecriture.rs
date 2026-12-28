@@ -16,13 +16,26 @@ pub(crate) fn pas() -> io::Result<()> {
 }
 
 pub(crate) fn ecrire(chemin: &Path, contenu: &[u8]) -> io::Result<()> {
-    poser(chemin, contenu, &neuf(), jusqu_au_disque)?;
-    // Le fichier est en place, entier : dire « raté » ferait recommencer, ou croire perdu, ce qui est écrit.
+    poser(chemin, contenu, jusqu_au_disque)?;
+    en_place(chemin);
+    Ok(())
+}
+
+/// Un dossier rempli à côté prend son nom : personne ne le voit à moitié. Sous Windows, un antivirus qui en lit un fichier l'empêche.
+pub(crate) fn nommer_dossier(a_cote: &Path, chemin: &Path) -> io::Result<()> {
+    pas()?;
+    fs::rename(a_cote, chemin)?;
+    en_place(chemin);
+    Ok(())
+}
+
+/// Ce qui vient d'être renommé est entier : dire « raté » ferait recommencer, ou croire perdu, ce qui est écrit.
+#[cfg_attr(not(unix), allow(unused_variables))]
+fn en_place(chemin: &Path) {
     #[cfg(unix)]
     if let Err(panne) = rendre_le_nom_durable(chemin) {
         remettre(panne.kind());
     }
-    Ok(())
 }
 
 /// Le contenu est sur le disque, mais son nouveau nom vit dans le dossier : une panne de courant peut encore le perdre.
@@ -39,17 +52,13 @@ fn rendre_le_nom_durable(chemin: &Path) -> io::Result<()> {
 
 /// Pour un lot dont le contenu est déjà noté ailleurs. Rien n'est sûr avant `sync_all` sur le dernier fichier rendu.
 pub(crate) fn ecrire_du_lot(chemin: &Path, contenu: &[u8]) -> io::Result<File> {
-    poser(chemin, contenu, &neuf(), remettre_au_disque)
+    poser(chemin, contenu, remettre_au_disque)
 }
 
-/// Lisible de l'utilisateur seul, dès sa naissance. L'ancien part d'abord : ses droits passeraient au nouveau.
+/// L'ancien part d'abord : ses droits passeraient au nouveau.
 pub(crate) fn ecrire_secret(chemin: &Path, contenu: &[u8]) -> io::Result<()> {
     effacer(chemin)?;
-    #[cfg_attr(not(unix), allow(unused_mut))]
-    let mut prive = neuf();
-    #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(&mut prive, 0o600);
-    poser(chemin, contenu, &prive, jusqu_au_disque).map(drop)
+    ecrire(chemin, contenu)
 }
 
 /// Attend que le disque vide son cache. Sauf dans les essais : aucun ne coupe le courant, et la suite y passerait une minute de plus.
@@ -81,19 +90,26 @@ pub(crate) fn est_temporaire(nom: &str) -> bool {
     nom.starts_with('.') && nom.ends_with(TEMPORAIRE)
 }
 
-fn neuf() -> OpenOptions {
+/// Pour créer un fichier que l'utilisateur est seul à lire, dès sa naissance : il porte peut-être le texte d'un fichier privé.
+/// `identite::recopier` lui rend ensuite les droits de celui qu'il remplace.
+pub(crate) fn prive() -> OpenOptions {
     let mut options = File::options();
-    options.read(true).write(true).create_new(true);
+    options.read(true).write(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    // Lire, écrire, et changer la liste d'accès, ce que Windows ne permet pas de lui-même.
+    #[cfg(windows)]
+    std::os::windows::fs::OpenOptionsExt::access_mode(&mut options, 0x8000_0000 | 0x4000_0000 | 0x0004_0000);
     options
 }
 
-fn poser(chemin: &Path, contenu: &[u8], options: &OpenOptions, synchroniser: fn(&File) -> io::Result<()>) -> io::Result<File> {
+fn poser(chemin: &Path, contenu: &[u8], synchroniser: fn(&File) -> io::Result<()>) -> io::Result<File> {
     let dossier = chemin.parent().ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?;
     fs::create_dir_all(dossier)?;
     // Le point en tête : une copie laissée par une coupure n'est jamais prise pour un vrai fichier.
     let a_cote = nom_a_cote(dossier);
     let resultat = (|| {
-        let mut fichier = options.open(&a_cote)?;
+        let mut fichier = prive().create_new(true).open(&a_cote)?;
         if let Err(panne) = pas() {
             fichier.write_all(&contenu[..contenu.len() / 2])?;
             return Err(panne);

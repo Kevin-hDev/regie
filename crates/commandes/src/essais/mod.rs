@@ -1,4 +1,5 @@
 //! Essais sans écran, dans des dossiers temporaires. « Un autre ordinateur » : le fichier changé à la main.
+mod actions_recues;
 mod adresses;
 mod annulation;
 mod atelier;
@@ -26,6 +27,7 @@ mod couvertures;
 mod creer_ailleurs;
 mod creer_video;
 mod emplacement;
+mod dates_du_futur;
 mod detail;
 mod entrees;
 mod envoi;
@@ -51,6 +53,8 @@ mod menage_restes;
 #[cfg(unix)]
 mod metricool;
 #[cfg(unix)]
+mod metricool_bornes;
+#[cfg(unix)]
 mod metricool_fiches;
 #[cfg(unix)]
 mod metricool_liens;
@@ -59,8 +63,11 @@ mod metricool_morceaux;
 #[cfg(unix)]
 mod mise_a_jour;
 mod musique;
+mod nouvelles;
 mod onde;
 mod outils;
+#[cfg(unix)]
+mod outils_bornes;
 mod outils_limites;
 mod outils_recettes;
 mod outils_refus;
@@ -70,6 +77,7 @@ mod paroles;
 mod pesee;
 #[cfg(unix)]
 mod pieges;
+mod places_ia;
 pub(crate) mod plateau;
 mod porte_ia;
 mod pose;
@@ -80,10 +88,13 @@ mod pose_heure;
 mod pose_refus;
 mod poser;
 mod poser_pendant;
+mod preferences;
 mod recherche;
 mod relecture;
 mod relecture_seule;
 mod retablir;
+mod sauvegardes;
+mod sauvegardes_retour;
 mod sorties;
 mod sources;
 mod sources_fabriques;

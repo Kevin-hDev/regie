@@ -140,7 +140,7 @@ impl Medias {
     pub(crate) fn tirer_vignette(&self, image: &Image, arret: &AtomicBool) -> Result<PathBuf, Echec> {
         let tirer = |entree: &str, sortie: &Path| {
             let mut commande = self.programmes.ffmpeg().map_err(|_| Echec::Absent)?;
-            commande.args(lecteur(&image.chemin)).args(["-max_pixels", &POINTS_MAX.to_string(), "-i"]).arg(&image.chemin);
+            commande.args(lecteur(&image.chemin)).arg("-i").arg(&image.chemin);
             commande.args(["-filter_complex", &format!("[{entree}]{FILTRE}"), "-frames:v", "1", "-c:v", "png", "-f", "image2pipe"]).arg(sortie);
             executer(commande, DUREE_MAX, arret, |_| {})?;
             if sortie.metadata().is_ok_and(|m| m.len() > 0) { Ok(()) } else { Err(Echec::Refuse) }

@@ -11,11 +11,12 @@ use std::fs::File;
 use std::io::Write;
 
 pub(crate) fn exporter(regie: &Regie, video: &Id, format: FormatSousTitres, lieu: &str) -> Result<Exporte, Erreur> {
-    let (dossier, atelier, titre) = {
+    let (dossier, atelier, titre, ligne) = {
         let mut etat = regie.etat()?;
         let dossier = etat.autorisations.exiger(lieu)?;
+        let ligne = etat.reglages.preferences.sous_titres_caracteres;
         let atelier = etat.atelier(&regie.lieux.donnees)?;
-        (dossier, atelier.racine.clone(), atelier.video(video)?.titre.clone())
+        (dossier, atelier.racine.clone(), atelier.video(video)?.titre.clone(), ligne)
     };
     if !dossier.is_dir() {
         return Err(refus(CodeErreur::DemandeInvalide, dit!("Choisis un dossier où ranger les sous-titres.")));
@@ -28,6 +29,6 @@ pub(crate) fn exporter(regie: &Regie, video: &Id, format: FormatSousTitres, lieu
     };
     emporter(&regie.travaux, &dossier, &format!("{titre}.{extension}"), |a_cote, _| {
         let mut fichier = File::create_new(a_cote).map_err(disque)?;
-        fichier.write_all(ecrire(&phrases, format).as_bytes()).and_then(|()| remettre_au_disque(&fichier)).map_err(disque)
+        fichier.write_all(ecrire(&phrases, format, ligne).as_bytes()).and_then(|()| remettre_au_disque(&fichier)).map_err(disque)
     })
 }

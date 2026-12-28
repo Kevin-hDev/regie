@@ -104,7 +104,7 @@ fn d_une_image(programmes: &Programmes, image: &Path, forme: (u32, u32), arret: 
 fn composer(programmes: &Programmes, image: &Path, entete: &Entete, forme: (u32, u32), arret: &AtomicBool) -> Result<Vec<u8>, Echec> {
     let droite = if couchee(programmes, image, entete, arret)? { (entete.hauteur, entete.largeur) } else { (entete.largeur, entete.hauteur) };
     let mut commande = programmes.ffmpeg().map_err(|_| Echec::Absent)?;
-    commande.args(["-f", entete.format.lecteur(), "-max_pixels", &POINTS_MAX.to_string(), "-i"]).arg(image);
+    commande.args(["-f", entete.format.lecteur(), "-i"]).arg(image);
     let filtres = filtres(droite, forme);
     // Un JPEG n'a pas de transparence ; les autres se posent sur du blanc, sinon elle sortirait noire.
     let sur_blanc = match entete.format {
@@ -135,7 +135,7 @@ fn filtres(droite: (u32, u32), forme: (u32, u32)) -> String {
 /// Prise téléphone debout : FFmpeg la redresse, et sa largeur devient sa hauteur.
 fn couchee(programmes: &Programmes, image: &Path, entete: &Entete, arret: &AtomicBool) -> Result<bool, Echec> {
     let mut commande = programmes.ffprobe().map_err(|_| Echec::Absent)?;
-    commande.args(["-f", entete.format.lecteur(), "-max_pixels", &POINTS_MAX.to_string(), "-read_intervals", "%+#1"]);
+    commande.args(["-f", entete.format.lecteur(), "-read_intervals", "%+#1"]);
     commande.args(["-show_entries", "frame=width:frame_side_data=rotation", "-of", "default=nw=1", "-i"]).arg(image);
     let mut dit = Vec::new();
     executer(commande, DUREE_MAX, arret, |morceau| dit.extend_from_slice(&morceau[..morceau.len().min(4096_usize.saturating_sub(dit.len()))]))?;
