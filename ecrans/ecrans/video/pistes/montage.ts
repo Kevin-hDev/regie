@@ -105,7 +105,7 @@ export function rogner<P extends Piste>(pistes: P[], id: Id, bord: 'debut' | 'fi
 	const max = Math.min(fin - minS, ...voisines.filter((autre) => autre.fin > fin).map((autre) => autre.debut - minS));
 	const debut_s = auPas(borner(instantS, min, Math.max(min, max)), pas);
 	const decalage = debut_s - debut;
-	return rendre({ debut_s, depart_s: auPas(Math.max(0, partie.depart_s + decalage * partie.vitesse), DEPART), duree_s: partie.duree_s === null ? null : auPas(fin - debut_s, pas), volume: recouper(partie.volume, decalage) });
+	return rendre({ debut_s, depart_s: auPas(Math.max(0, partie.depart_s + decalage * partie.vitesse), DEPART), duree_s: partie.duree_s === null ? null : auPas(partie.duree_s - decalage, pas), volume: recouper(partie.volume, decalage) });
 }
 
 /** Deux parties qui se suivent, sans rien changer au son. Celle de droite est choisie. */
@@ -127,7 +127,7 @@ export function couper<P extends Piste>(pistes: P[], id: Id, instantS: number, c
 	return { pistes: enPlace(pistes, id, () => [gauche, droite]), choisi: droite.id };
 }
 
-/** La copie suit l'original ; s'il va jusqu'à la fin de la vidéo, elle va dans une nouvelle piste, là où en est la lecture. */
+/** La copie suit l'original, sur une autre piste si la place y est prise ; s'il va jusqu'à la fin de la vidéo, sur une nouvelle, là où en est la lecture. */
 export function dupliquer<P extends Piste>(pistes: P[], id: Id, instantS: number, cadre: Cadre<P>, neuf = nouvelId()): Resultat<P> {
 	const { pas, partiesMax } = reglagesDe(cadre);
 	const ici = trouver(pistes, id);
@@ -136,7 +136,10 @@ export function dupliquer<P extends Piste>(pistes: P[], id: Id, instantS: number
 	const { piste, partie } = ici;
 	const { fin } = etendueDe(partie, cadre);
 	const suit = fin <= dernierDebut(cadre);
-	return poser(pistes, suit ? [piste] : [], { ...partie, id: neuf, debut_s: auPas(suit ? fin : borner(instantS, 0, dernierDebut(cadre)), pas) }, cadre, nouvelId());
+	const copie = { ...partie, id: neuf, debut_s: auPas(suit ? fin : borner(instantS, 0, dernierDebut(cadre)), pas) };
+	const prise = (la: number) => pistes[la].parties.some((autre) => { const [a, b] = [copie, autre].map((un) => etendueDe(un, { ...cadre, dureeS: Infinity })); return Math.min(a.fin, b.fin) - Math.max(a.debut, b.debut) > pas / 2 + 1e-9; });
+	const libres = [piste, ...pistes.keys()].filter((la) => pistes[la].coupee === pistes[piste].coupee && !prise(la));
+	return poser(pistes, suit ? libres : [], copie, cadre, nouvelId());
 }
 
 export const supprimer = <P extends Piste>(pistes: P[], id: Id): EtatPistes<P> => sansVides({ pistes: sansPartie(pistes, id), choisi: null });

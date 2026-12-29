@@ -18,6 +18,11 @@ test('un son se pose sur la première piste libre de sa sorte, sinon sur une nou
 	assert.deepEqual(ouPoser(montage, son(4), 0.5, [], 0).son?.piste, null);
 	assert.equal(pisteLibre(montage, 'voix', 0, 1), null, 'une piste coupée ne se prend pas');
 });
+test('une musique posée après la fin part du début : là-bas, elle ne s’entendrait pas', () => {
+	assert.deepEqual([14.8, 15, 40].map((t) => ouPoser(montage, son(180), t, [], 0).instantS), [14.8, 0, 0]);
+	assert.equal(ouPoser(montage, son(2, 'voix'), 40, [], 0).instantS, 40, 'une voix, elle, fait durer le montage');
+	assert.equal(ouPoser(montageJoue({ plans: [], pistes: [] }), son(180), 5, [], 0).instantS, 5, 'seule, elle aussi');
+});
 test('un son tombe sur une image, colle à l’aimant voisin et ne dépasse pas la fin du montage', () => {
 	assert.equal(ouPoser(montage, son(1), 6.017, [], 0).instantS, 181 / 30);
 	assert.equal(ouPoser(montage, son(1), 9.9, [10], 0.2).instantS, 10);

@@ -131,6 +131,8 @@ test('une autre vitesse : la courbe de volume reste sur les mêmes images', () =
 	const [change] = reglerPlan('a', aVitesse(2))(avec) as ChangementMontage[];
 	assert.ok(change.quoi === 'poser_plan');
 	assert.deepEqual([change.plan.duree_s, change.plan.volume], [2, [{ t: 0.5, db: 0 }, { t: 1.5, db: -12 }]]);
+	// 0,92 × 1,25 fait 1,1500000000000001 : le moteur lirait 1,15, et compterait une image de moins à 50 images par seconde.
+	assert.equal(aVitesse(1)({ ...montage.plans[0], vitesse: 1.25, duree_s: 0.92 }).duree_s, 1.15);
 });
 
 test('détacher le son d’un plan accéléré est refusé : une voix ne se joue qu’à la vitesse 1', () => {

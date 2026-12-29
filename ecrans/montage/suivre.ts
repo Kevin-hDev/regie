@@ -41,7 +41,7 @@ export function voixMenante(montage: Montage): boolean {
 	});
 }
 
-/** Ce qui tient en entier entre ces deux images. */
+/** Ce qui tient en entier entre ces deux images. Un son posé pile à la fin des plans n'est pas dans le dernier, même si rien n'en dépasse. */
 export function dedans(montage: Montage, de: number, a: number): Set<Id> {
 	const ips = montage.format.images_par_s;
 	const mesuree = dureeMesuree(montage);
@@ -50,5 +50,5 @@ export function dedans(montage: Montage, de: number, a: number): Set<Id> {
 		...montage.pistes.flatMap(({ parties }) => parties).map((son) => ({ ...son, fin_s: finDe(son, mesuree(son.morceau), finS) })),
 		...montage.dessus.map((un) => ({ ...un, fin_s: un.debut_s + un.duree_s })),
 	];
-	return new Set(fins.filter(({ debut_s, fin_s }) => imageDe(debut_s, ips) >= de && imageDe(fin_s, ips) <= a).map(({ id }) => id));
+	return new Set(fins.filter(({ debut_s, fin_s }) => imageDe(debut_s, ips) >= de && imageDe(debut_s, ips) < a && imageDe(fin_s, ips) <= a).map(({ id }) => id));
 }

@@ -4,7 +4,7 @@ import type { AjoutMontage } from '../../../plateforme/contrat/AjoutMontage.ts';
 import type { Id } from '../../../plateforme/contrat/Id.ts';
 import type { Montage } from '../../../plateforme/contrat/Montage.ts';
 import type { Rayon } from '../../../plateforme/contrat/Rayon.ts';
-import { coupeProche, imageDe, instantDe, limiteDe } from '../../../montage/temps.ts';
+import { coupeProche, departDuSon, imageDe, instantDe, limiteDe } from '../../../montage/temps.ts';
 import { cibles } from './gestes.ts';
 
 export type Apporte = { nom: string; ajout: AjoutMontage } & ({ genre: 'plan' } | { genre: 'son'; sorte: Rayon; dureeS: number });
@@ -23,7 +23,7 @@ export function pisteLibre(montage: Montage, sorte: Rayon, debutS: number, finS:
 export function ouPoser(montage: Montage, apporte: Apporte, t: number, aimants: number[], seuilS: number): Place {
 	if (apporte.genre === 'plan') return { instantS: coupeProche(montage, t).place, son: null };
 	const ips = montage.format.images_par_s;
-	const instantS = instantDe(imageDe(Math.max(0, coller(t, aimants, seuilS)), ips), ips);
 	const { sorte, dureeS } = apporte;
+	const instantS = departDuSon(montage, sorte, instantDe(imageDe(Math.max(0, coller(t, aimants, seuilS)), ips), ips));
 	return { instantS, son: { sorte, piste: pisteLibre(montage, sorte, instantS, instantS + dureeS), finS: Math.max(instantS, Math.min(limiteDe(montage, sorte), instantS + dureeS)) } };
 }

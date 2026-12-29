@@ -1,8 +1,10 @@
 //! Le montage d'une vidéo : le créer, le montrer, le changer, le reprendre. Son fichier et la règle de ce qui bouge sont à côté.
 mod ajouter;
 mod apporter;
+mod cadence;
 mod changer;
 mod copies;
+mod demeler;
 mod dessus;
 mod entendre;
 pub(crate) mod export;

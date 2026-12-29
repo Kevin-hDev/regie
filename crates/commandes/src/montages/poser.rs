@@ -6,6 +6,7 @@ use super::temps::place;
 use crate::erreurs::refus;
 use crate::horloge::nouvel_id;
 use crate::pose::mixage::fin_de;
+use regie_formats::bornes::PARTIE_MIN_S;
 use regie_formats::{ChangementMontage, CodeErreur, ContenuDessus, Erreur, Genre, GesteMontage, Id, MediaMontage, Montage, Partie, Rayon, Volume};
 use regie_langues::dit;
 
@@ -39,6 +40,7 @@ pub(super) fn composer(avant: &Montage, ajoutes: Vec<Ajoute>, a_s: Option<f64>, 
         apres = appliquer(&apres, true, &faits[faits.len() - 1..])?;
     }
     for (media, rayon) in sons {
+        let a_s = depart_du_son(&apres, rayon, a_s);
         let (piste, neuve) = piste_libre(&apres, rayon, a_s, a_s + media.mesures.duree_s);
         let de = faits.len();
         if neuve {
@@ -62,6 +64,13 @@ fn piste_libre(montage: &Montage, rayon: Rayon, debut_s: f64, fin_s: f64) -> (Id
     let libre = |s: &Partie| fin_s <= s.debut_s + 1e-9 || debut_s >= fin_de(s.debut_s, s.duree_s, montage.reste_s(s), montage.duree_s()) - 1e-9;
     let piste = montage.pistes.iter().find(|p| p.sorte == rayon && !p.coupee && p.parties.iter().all(libre));
     piste.map_or_else(|| (nouvel_id(), true), |p| (p.id.clone(), false))
+}
+
+/// Une musique posée là où tout s'arrête ne s'entendrait pas : elle part du début. Seule, elle fait durer le montage et reste où
+/// on la pose. Le même calcul que `departDuSon`, dans la page.
+fn depart_du_son(montage: &Montage, rayon: Rayon, a_s: f64) -> f64 {
+    let seule = montage.plans.is_empty() && montage.dessus.is_empty() && montage.pistes.iter().all(|p| p.sorte == Rayon::Musique);
+    if rayon == Rayon::Musique && !seule && a_s + PARTIE_MIN_S > montage.duree_s() { 0.0 } else { a_s }
 }
 
 fn son(morceau: &Id, rayon: Rayon, debut_s: f64) -> Partie {

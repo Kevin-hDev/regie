@@ -54,6 +54,9 @@ export function limiteDe(montage: Montage, sorte: Rayon): number {
 	return sorte !== 'musique' || sansMusique(montage, mesuree) === 0 ? MONTAGE_MAX_S : dureeDe(montage, mesuree);
 }
 
+/** Où commence un son posé à `t` : une musique posée là où tout s'arrête ne s'entendrait pas, elle part du début. */
+export const departDuSon = (montage: Montage, sorte: Rayon, t: number): number => (sorte === 'musique' && t + PARTIE_MIN_S > limiteDe(montage, sorte) ? 0 : t);
+
 /** Celle que le moteur a mesurée. Un fichier inconnu ne dure rien. */
 export const dureeMesuree = (montage: Montage) => (id: Id): number => mediaDe(montage, id)?.mesures.duree_s ?? 0;
 

@@ -30,12 +30,14 @@ What changes in Régie from one version to the next, newest first. The layout fo
 - 51 transitions between shots, sorted by family (essentials, camera, light, digital, shapes, 3D, textures), each with an animated preview and a search box; a slow zoom in or out on a shot, light, contrast and saturation, and a speed from 0.5× to 2×.
 - Record your voice over an edit with your microphone.
 - Sound effects that come with Régie, your own fonts, and “Duplicate” to start a new video from one you already have.
+- In an edit, removing, moving or trimming a shot never hides a sound behind another: the two go on separate tracks. Music added after the end starts at the beginning, where you can hear it.
 - The disk cleanup shows how much the copies made for editing take, and lets you clear them. They're made again when you open the edit.
 - Your AI can duplicate a video to start a new one from it, place one of the 32 sound effects that now come with Régie, and add or remove your own fonts.
 
 ### Fixed
 
 - In a video, the handles that resize the tracks and the side panel sit on the edge they move.
+- Duplicating a sound in a video no longer covers the one after it: the copy goes on another track. Trimming the start of music that runs past the end of the video no longer shortens it.
 - In the calendar, the times on days of the previous and next month are easier to read.
 - The calendar no longer needs a function that the first releases of macOS 14 do not have.
 - While a notice with a button is on screen, ⌘Z (Ctrl+Z on Windows) undoes your last change instead of pressing that button.

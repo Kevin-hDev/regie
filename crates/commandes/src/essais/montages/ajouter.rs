@@ -74,8 +74,9 @@ fn trois_videos_et_un_son_entrent_d_un_geste_et_se_preparent_seuls() {
     let posees: Vec<&Id> = vu.montage.plans.iter().skip(1).map(|p| &p.media).collect();
     assert_eq!(posees, ["plan.mp4", "debout.mp4", "hlg.mp4"].map(|nom| &le_media(&vu, nom).id));
     assert_eq!((vu.montage.plans[1].duree_s, &vu.montage.plans[1].volume), (1.0, &regie_formats::Volume::Constant(0.0)));
+    // Le montage finit bien avant 100 s : la musique part du début, sans quoi on ne l'entendrait pas.
     let son = vu.montage.sons().next().unwrap();
-    assert_eq!((vu.montage.pistes[0].sorte, son.debut_s, &son.volume, son.fondu_fin_s), (Rayon::Musique, 100.0, &regie_formats::Volume::Constant(-19.0), 1.5));
+    assert_eq!((vu.montage.pistes[0].sorte, son.debut_s, &son.volume, son.fondu_fin_s), (Rayon::Musique, 0.0, &regie_formats::Volume::Constant(-19.0), 1.5));
     assert!(!atelier.scene.banc.chemin("videos/film/médias").exists());
     let copies = atelier.copies();
     atelier.preparer();

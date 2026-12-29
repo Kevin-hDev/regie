@@ -36,3 +36,20 @@ fn une_image_posee_sur_des_sons_ne_coupe_et_ne_deplace_rien() {
     assert!((apres.duree_s() - 6.0).abs() < 0.05, "{}", apres.duree_s());
     assert_eq!((&apres.pistes, phrases_vues(&apres)), (&avant.pistes, phrases_vues(&avant)));
 }
+
+/// La voix finit à 6 s : une musique posée là ne s'entendrait pas. Seule, elle fait durer le montage, et reste où on la pose.
+#[test]
+fn une_musique_posee_apres_la_fin_part_du_debut() {
+    let atelier = sons_seuls();
+    let air = atelier.poser_dedans("air.m4a", "-f lavfi -i sine=d=2 -c:a aac");
+    let poser = |a_s: f64| {
+        let avant: Vec<Id> = atelier.scene.montage().sons().map(|s| s.id.clone()).collect();
+        let montage = atelier.entrer(json!([air]), false, Some(a_s), None).montage;
+        let neuf = montage.sons().find(|s| !avant.contains(&s.id));
+        neuf.map(|s| s.debut_s)
+    };
+    assert_eq!([6.0, 9.0, 3.0].map(&poser), [Some(0.0), Some(0.0), Some(3.0)]);
+    let reste: Vec<Value> = atelier.scene.montage().sons().map(|s| json!({ "quoi": "retirer_son", "id": s.id })).collect();
+    atelier.scene.changer("retirer", json!(reste)).unwrap();
+    assert_eq!(poser(5.0), Some(5.0));
+}

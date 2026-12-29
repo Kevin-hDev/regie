@@ -23,14 +23,14 @@ export function rangVise(durees: number[], rang: number, debutS: number): number
 export function rogner(plan: Plan, bord: 'debut' | 'fin', ecartS: number, mediaS: number, ips: number): Plan {
 	const [longueur, min, ecart] = [imageDe(plan.duree_s, ips), plusCourt(ips), imageDe(ecartS, ips)];
 	if (bord === 'fin') {
-		const reste = Math.max(longueur, Math.floor((mediaS - plan.debut_s) * ips + 1e-6));
+		const reste = Math.max(longueur, Math.floor(((mediaS - plan.debut_s) / plan.vitesse) * ips + 1e-6));
 		const duree_s = instantDe(borner(longueur + ecart, min, reste), ips);
 		return { ...plan, duree_s, volume: recouper(plan.volume, 0, duree_s) };
 	}
 	const photo = mediaS === Infinity;
-	const passe = borner(ecart, photo ? -Infinity : -Math.floor(plan.debut_s * ips + 1e-6), longueur - min);
+	const passe = borner(ecart, photo ? -Infinity : -Math.floor((plan.debut_s / plan.vitesse) * ips + 1e-6), longueur - min);
 	const passeS = instantDe(passe, ips);
-	return { ...plan, debut_s: photo ? plan.debut_s : auPas(Math.max(0, plan.debut_s + passeS), 1e-6), duree_s: instantDe(longueur - passe, ips), volume: recouper(plan.volume, passeS) };
+	return { ...plan, debut_s: photo ? plan.debut_s : auPas(Math.max(0, plan.debut_s + passeS * plan.vitesse), 1e-6), duree_s: instantDe(longueur - passe, ips), volume: recouper(plan.volume, passeS) };
 }
 
 export const dureeDuFichier = (montage: Montage, media: Id): number => { const trouve = mediaDe(montage, media); return trouve === undefined || trouve.genre === 'image' ? Infinity : trouve.mesures.duree_s; };

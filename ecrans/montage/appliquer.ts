@@ -12,6 +12,7 @@ import type { Montage } from '../plateforme/contrat/Montage.ts';
 import type { Phrase } from '../plateforme/contrat/Phrase.ts';
 import type { Plan } from '../plateforme/contrat/Plan.ts';
 import type { Rayon } from '../plateforme/contrat/Rayon.ts';
+import { demeler } from './demeler.ts';
 import { bords, calee, dureeDe, dureeMesuree, finDuPlan, imageDe, instantDe, mediaDe, plusCourt } from './temps.ts';
 import { decaler, dedans, replacer, voixMenante } from './suivre.ts';
 
@@ -22,8 +23,11 @@ type Suite = Montage | Empechement;
 export function appliquer(montage: Montage, aimant: boolean, changements: ChangementMontage[]): Montage | Empechement {
 	let apres: Suite = montage;
 	for (const changement of changements) {
-		apres = changer(apres, aimant && !voixMenante(apres), changement);
+		const avant: Montage = apres;
+		const suivent = aimant && !voixMenante(avant);
+		apres = changer(avant, suivent, changement);
 		if (typeof apres === 'string') return apres;
+		if (suivent && (changement.quoi === 'poser_plan' || changement.quoi === 'retirer_plan')) apres = demeler(avant, apres);
 	}
 	const range = ranger(apres);
 	return refusDe(range) ?? range;
@@ -92,21 +96,26 @@ function changerLesPhrases(montage: Montage, media: Id, changer: (siennes: Phras
 /** Le plus long qu'un plan puisse durer, en images. Il s'arrête sur une image : sa fin tombe au plus une image après celle du fichier. */
 const auPlus = (ips: number, media: MediaMontage, { debut_s, vitesse }: Plan): number => (media.genre === 'image' ? Infinity : Math.floor(((media.mesures.duree_s - debut_s) / vitesse + 1e-9) * ips) + 1);
 
-/** Chaque plan finit à l'image la plus proche de son ancienne fin : arrondir les durées une à une décalerait peu à peu l'image du son. */
+/** Tout finit à l'image la plus proche de son ancienne fin : arrondir les durées décalerait l'image du son, et ouvrirait un trou entre deux moitiés. */
 function changerLeFormat(montage: Montage, format: FormatMontage): Montage {
 	const [avant, ips] = [montage.format.images_par_s, format.images_par_s];
 	const fins = bords(montage.plans, avant).slice(1);
+	const ici = (image: number) => imageDe(instantDe(image, avant), ips);
+	const recaler = <T extends { debut_s: number; duree_s: number | null }>(un: T): T => {
+		const [debut, longueur] = [imageDe(un.debut_s, avant), un.duree_s === null ? null : imageDe(un.duree_s, avant)];
+		return { ...un, debut_s: instantDe(ici(debut), ips), duree_s: longueur === null ? null : instantDe(Math.max(ici(debut + longueur) - ici(debut), plusCourt(ips)), ips) };
+	};
 	let place = 0;
 	const plans = montage.plans.map((plan, rang) => {
 		const media = mediaDe(montage, plan.media);
-		const voulu = imageDe(instantDe(fins[rang], avant), ips) - place;
+		const voulu = ici(fins[rang]) - place;
 		const images = Math.max(Math.min(voulu, media === undefined ? Infinity : auPlus(ips, media, plan)), plusCourt(ips));
 		place += images;
 		return { ...plan, duree_s: instantDe(images, ips) };
 	});
 	return {
-		...montage, format, plans, pistes: montage.pistes.map((piste) => ({ ...piste, parties: piste.parties.map((son) => caler(son, format)) })),
-		dessus: montage.dessus.map((un) => caler(un, format)),
+		...montage, format, plans, pistes: montage.pistes.map((piste) => ({ ...piste, parties: piste.parties.map(recaler) })),
+		dessus: montage.dessus.map(recaler),
 	};
 }
 

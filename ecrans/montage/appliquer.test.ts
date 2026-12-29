@@ -16,6 +16,7 @@ type Attendu = { id: string; place_s: number; debut_s: number; duree_s: number; 
 type Cas = {
 	nom: string; aimant: boolean; changements: ChangementMontage[]; refuse?: true; plans?: Attendu[]; sons?: Record<string, number>;
 	dessus?: Pick<Dessus, 'id' | 'debut_s' | 'duree_s'>[]; phrases?: Record<string, string[]>; hauteur?: number; duree_s?: number;
+	pistes?: Record<string, string[]>; durees?: Record<string, number>;
 };
 const { avant, cas } = vecteurs<{ avant: Montage; cas: Cas[] }>('vecteurs-changer.json');
 const [plan] = avant.plans;
@@ -24,8 +25,8 @@ const refus = (changements: ChangementMontage[], montage = avant) => appliquer(m
 const proche = (nom: string, valeur: number, attendue: number) => assert.ok(Math.abs(valeur - attendue) < 1e-9, `${nom} : ${valeur} ≠ ${attendue}`);
 
 test('chaque changement donne ce que donne le moteur', () => {
-	assert.ok(cas.length >= 73);
-	for (const { nom, aimant, changements, refuse, plans, sons, dessus = [], phrases = {}, hauteur = 0.18, duree_s: duree } of cas) {
+	assert.ok(cas.length >= 77);
+	for (const { nom, aimant, changements, refuse, plans, sons, dessus = [], phrases = {}, hauteur = 0.18, duree_s: duree, pistes, durees = {} } of cas) {
 		const copie = structuredClone(avant);
 		const rendu = appliquer(avant, aimant, changements);
 		assert.deepEqual(avant, copie, `${nom} : le montage de départ a bougé`);
@@ -45,6 +46,8 @@ test('chaque changement donne ce que donne le moteur', () => {
 		}
 		const parties = rendu.pistes.flatMap((piste) => piste.parties);
 		for (const [id, debut] of Object.entries(sons!)) proche(`${nom}, son ${id}`, parties.find((partie) => partie.id === id)!.debut_s, debut);
+		for (const [id, voulue] of Object.entries(durees)) proche(`${nom}, durée du son ${id}`, parties.find((partie) => partie.id === id)!.duree_s!, voulue);
+		if (pistes) assert.deepEqual(Object.fromEntries(rendu.pistes.map((piste) => [piste.id, piste.parties.map(({ id }) => id)])), pistes, nom);
 		assert.deepEqual(rendu.dessus.map(({ id }) => id), dessus.map(({ id }) => id), nom);
 		for (const [rang, { debut_s, duree_s }] of dessus.entries()) {
 			proche(`${nom}, début de ${rang}`, rendu.dessus[rang].debut_s, debut_s);

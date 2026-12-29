@@ -31,6 +31,15 @@ test('un bout s’arrête à la plus courte durée et au bout du fichier', () =>
 	assert.equal(rogner(plan, 'debut', 99, 8, 24).duree_s, 0.125);
 });
 
+test('un plan accéléré ou ralenti garde l’autre bout où il est, et va jusqu’au bout de son fichier', () => {
+	const vite = planJoue('p', 'm', { debut_s: 2, duree_s: 2, vitesse: 2 });
+	const debut = rogner(vite, 'debut', 1, 8, 30);
+	assert.deepEqual([debut.debut_s, debut.duree_s], [4, 1]);
+	assert.deepEqual([rogner(vite, 'debut', -99, 8, 30).debut_s, rogner(vite, 'debut', -99, 8, 30).duree_s], [0, 3]);
+	assert.equal(rogner(vite, 'fin', 99, 8, 30).duree_s, 3);
+	assert.equal(rogner({ ...vite, vitesse: 0.5 }, 'fin', 99, 8, 30).duree_s, 12);
+});
+
 test('une photo s’allonge des deux côtés', () => {
 	const photo = planJoue('p', 'photo', { duree_s: 3 });
 	assert.equal(rogner(photo, 'fin', 50, Infinity, 30).duree_s, 53);

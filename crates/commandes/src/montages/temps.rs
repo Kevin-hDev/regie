@@ -82,10 +82,11 @@ pub(super) fn voix_menante(montage: &Montage) -> bool {
     })
 }
 
-/// Ce qui tient en entier dans ce morceau du montage.
+/// Ce qui tient en entier dans ce morceau du montage. Un son posé pile à la fin des plans n'est pas dans le dernier, même si rien
+/// n'en dépasse.
 pub(super) fn dedans(montage: &Montage, de: i64, a: i64) -> HashSet<Id> {
     let (format, fin_s) = (montage.format, montage.fin_des_plans_s());
     let sons = montage.sons().map(|s| (&s.id, s.debut_s, fin_de(s.debut_s, s.duree_s, montage.reste_s(s), fin_s)));
     let dessus = montage.dessus.iter().map(|d| (&d.id, d.debut_s, d.debut_s + d.duree_s));
-    sons.chain(dessus).filter(|(_, debut_s, fin_s)| format.image_de(*debut_s) >= de && format.image_de(*fin_s) <= a).map(|(id, ..)| id.clone()).collect()
+    sons.chain(dessus).filter(|(_, debut_s, fin_s)| (de..a).contains(&format.image_de(*debut_s)) && format.image_de(*fin_s) <= a).map(|(id, ..)| id.clone()).collect()
 }

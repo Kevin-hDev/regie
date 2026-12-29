@@ -21,14 +21,18 @@ export async function ouvrirVivant(page: Page, depart: MontageVu = montageVu(), 
 		void joue.annoncer({ type: 'videos', videos: ['v1'] });
 		return { action, quoi: 'Montage' };
 	};
+	/** Un geste de plus dans l'historique. */
+	const inscrire = (apres: ReturnType<typeof appliquer>): string => {
+		if (typeof apres === 'string') throw new Error(`Le moteur joué refuse : ${apres}`);
+		const avant = etat.vu.montage;
+		poser(apres);
+		passe.push({ action: `a${passe.length + 1}`, avant, apres, annulee: false });
+		return passe.at(-1)!.action;
+	};
 	const joue = await ouvrirMontage(page, () => { etat.lectures += 1; return ouvert(etat.vu); }, {
 		changer_montage: ({ aimant, changements }: Geste) => {
-			const avant = etat.vu.montage;
-			const apres = appliquer(avant, aimant, changements);
-			if (typeof apres === 'string') throw new Error(`Le moteur joué refuse : ${apres}`);
-			poser(apres);
-			passe.push({ action: `a${passe.length + 1}`, avant, apres, annulee: false });
-			return { action: passe.at(-1)!.action, revision: etat.vu.montage.revision, modifie_le: '2026-03-04T10:21:00Z' };
+			const action = inscrire(appliquer(etat.vu.montage, aimant, changements));
+			return { action, revision: etat.vu.montage.revision, modifie_le: '2026-03-04T10:21:00Z' };
 		},
 		historique: () => passe.toReversed().map(({ action, annulee }) => ({ id: action, quoi: 'Montage', par: 'utilisateur', le: '2026-03-04T10:21:00Z', video: 'v1', annulee, annulable: true })),
 		annuler: ({ action }: { action: string }) => revenir(action, true),
@@ -44,7 +48,7 @@ export async function ouvrirVivant(page: Page, depart: MontageVu = montageVu(), 
 	});
 	const relire = () => joue.annoncer({ type: 'videos', videos: ['v1'] });
 	return {
-		...joue, etat, gestes, relire,
+		...joue, etat, gestes, relire, inscrire,
 		/** Une IA change le montage pendant que l'écran est ouvert. */
 		ailleurs: async (changer: (montage: Montage) => Montage, { annoncer = true } = {}) => { poser(changer(etat.vu.montage)); if (annoncer) await relire(); },
 	};

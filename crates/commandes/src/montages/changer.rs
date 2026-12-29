@@ -1,7 +1,9 @@
 //! Ce qu'un geste change au montage, et ce qui le suit. La même règle que `ecrans/montage/appliquer.ts` : la page montre le résultat
 //! sans attendre le moteur, et les deux lisent les mêmes vecteurs, posés à côté de ce fichier.
+use super::cadence::changer_le_format;
+use super::demeler::demeler;
 use super::dessus;
-use super::temps::{caler_le_dessus, caler_le_son, calee, decaler_le_reste, dedans, place, plus_court, replacer, voix_menante, Decalage};
+use super::temps::{caler_le_son, calee, decaler_le_reste, dedans, place, plus_court, replacer, voix_menante, Decalage};
 use super::volume::recouper;
 use crate::erreurs::refus;
 use regie_formats::{ChangementMontage, CodeErreur, Erreur, FormatMontage, Genre, Id, MediaMontage, Montage, Mouvement, OrigineMedia, Partie, PisteMontage, Plan, Rayon};
@@ -13,7 +15,12 @@ pub(crate) fn appliquer(montage: &Montage, aimant: bool, changements: &[Changeme
     let mut apres = montage.clone();
     changements.iter().try_for_each(|changement| {
         let suivent = aimant && !voix_menante(&apres);
-        changer(&mut apres, suivent, changement)
+        let avant = (suivent && matches!(changement, ChangementMontage::PoserPlan { .. } | ChangementMontage::RetirerPlan { .. })).then(|| apres.clone());
+        changer(&mut apres, suivent, changement)?;
+        if let Some(avant) = avant {
+            demeler(&avant, &mut apres);
+        }
+        Ok(())
     })?;
     ranger(&mut apres);
     apres.verifier()?;
@@ -191,22 +198,6 @@ fn poser_son(montage: &mut Montage, piste: &Id, voulu: &Partie) -> Result<(), Er
     montage.pistes.iter_mut().for_each(|p| p.parties.retain(|s| s.id != son.id));
     montage.pistes.iter_mut().find(|p| p.id == *piste).ok_or_else(plus_la)?.parties.push(son);
     Ok(())
-}
-
-/// Chaque plan finit à l'image la plus proche de son ancienne fin : arrondir les durées une à une décalerait peu à peu l'image du son.
-fn changer_le_format(montage: &mut Montage, format: FormatMontage) {
-    let ancien = std::mem::replace(&mut montage.format, format);
-    let (mut fin_avant, mut place) = (0, 0);
-    for plan in &mut montage.plans {
-        fin_avant += ancien.image_de(plan.duree_s);
-        let media = montage.medias.iter().find(|m| m.id == plan.media);
-        let au_plus = media.map_or(i64::MAX, |m| au_plus(format, m, plan));
-        let images = (format.image_de(ancien.instant_de(fin_avant)) - place).min(au_plus).max(plus_court(format));
-        plan.duree_s = format.instant_de(images);
-        place += images;
-    }
-    montage.pistes.iter_mut().flat_map(|p| &mut p.parties).for_each(|son| caler_le_son(format, son));
-    montage.dessus.iter_mut().for_each(|dessus| caler_le_dessus(format, dessus));
 }
 
 /// Les phrases n'y sont pas : elles partent avec leur média.

@@ -74,6 +74,8 @@ test('un bout se tire dans le son d’origine, et s’arrête avant de recouvrir
 	assert.equal(lue(rogner(pistes, 'a', 'fin', 0, cadre), 'a').duree_s, 0.1);
 	assert.equal(lue(rogner(pistes, 'a', 'fin', 99, cadre), 'a').duree_s, 29.9);
 	assert.equal(lue(rogner(pistes, 'b', 'debut', 0, cadre), 'b').debut_s, 30, 'son départ est déjà au début du son');
+	// La vidéo finit à 60 : le début tiré ne raccourcit pas ce qui se cache après elle.
+	assert.equal(lue(rogner([piste('p', partie('a', 50, 30))], 'a', 'debut', 55, cadre), 'a').duree_s, 25);
 	const b = lue(rogner(pistes, 'b', 'fin', 99, cadre), 'b');
 	assert.equal(b.duree_s, null, 'jusqu’au bout de la vidéo');
 	const court: Cadre = { dureeS: 60, dureeDe: () => 12 };
@@ -111,6 +113,8 @@ test('la copie suit l’original, ou va au trait quand il n’y a plus de place'
 	const suite = reussi(dupliquer([piste('p', partie('a', 5))], 'a', 40, cadre));
 	assert.deepEqual(suite.pistes[0].parties.map(({ debut_s }) => debut_s), [5, 15]);
 	assert.notEqual(suite.choisi, 'a');
+	const prise = reussi(dupliquer([piste('p', partie('a', 5), partie('b', 20)), piste('q', partie('c', 0, 5))], 'a', 40, cadre));
+	assert.deepEqual(places(prise).map((une) => une.split(' ').length), [2, 2], 'la suite est prise : la copie va sur l’autre piste');
 	const ailleurs = reussi(dupliquer([piste('p', partie('a', 5, null))], 'a', 40, cadre));
 	assert.deepEqual(ailleurs.pistes.map(({ parties }) => parties[0].debut_s), [5, 40]);
 });

@@ -25,6 +25,9 @@ struct Cas {
     #[serde(default)]
     sons: BTreeMap<String, f64>,
     #[serde(default)]
+    durees: BTreeMap<String, f64>,
+    pistes: Option<BTreeMap<String, Vec<String>>>,
+    #[serde(default)]
     dessus: Vec<Pose>,
     #[serde(default)]
     phrases: BTreeMap<String, Vec<String>>,
@@ -79,7 +82,7 @@ fn places(montage: &Montage) -> Vec<f64> {
 #[test]
 fn chaque_geste_deplace_ce_que_disent_les_vecteurs() {
     let vecteurs = vecteurs();
-    assert!(vecteurs.avant.verifier().is_ok() && vecteurs.cas.len() >= 73);
+    assert!(vecteurs.avant.verifier().is_ok() && vecteurs.cas.len() >= 77);
     for cas in vecteurs.cas {
         let rendu = appliquer(&vecteurs.avant, cas.aimant, &changements(cas.changements));
         assert_eq!(rendu.is_err(), cas.refuse, "{}", cas.nom);
@@ -95,6 +98,9 @@ fn chaque_geste_deplace_ce_que_disent_les_vecteurs() {
         }
         let sons: BTreeMap<_, _> = apres.sons().map(|s| (s.id.as_str().to_owned(), s.debut_s)).collect();
         assert!(sons.len() == cas.sons.len() && sons.iter().zip(&cas.sons).all(|(a, b)| a.0 == b.0 && pareil(*a.1, *b.1)), "{} : {sons:?}", cas.nom);
+        let durees = cas.durees.iter().all(|(id, voulue)| apres.sons().any(|s| s.id.as_str() == id && s.duree_s.is_some_and(|duree| pareil(duree, *voulue))));
+        let pistes: BTreeMap<_, Vec<_>> = apres.pistes.iter().map(|p| (p.id.to_string(), p.parties.iter().map(|s| s.id.to_string()).collect())).collect();
+        assert!(durees && cas.pistes.is_none_or(|voulues| pistes == voulues), "{} : {:?}", cas.nom, apres.pistes);
         let dessus = apres.dessus.iter().zip(&cas.dessus).all(|(a, b)| a.id.as_str() == b.id && pareil(a.debut_s, b.debut_s) && pareil(a.duree_s, b.duree_s));
         assert!(apres.dessus.len() == cas.dessus.len() && dessus, "{} : {:?}", cas.nom, apres.dessus);
         let phrases: BTreeMap<_, Vec<_>> = apres.sous_titres.medias.iter().map(|m| (m.media.to_string(), m.phrases.iter().map(|p| p.id.to_string()).collect())).collect();

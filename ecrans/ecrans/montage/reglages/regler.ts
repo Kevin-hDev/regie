@@ -11,6 +11,7 @@ import type { Proportions } from '../../../plateforme/contrat/Proportions.ts';
 import type { Rayon } from '../../../plateforme/contrat/Rayon.ts';
 import type { REFUS } from '../../../textes/pistesMontage.ts';
 import { modifier } from '../../video/pistes/montage.ts';
+import { auPas } from '../../video/pistes/volume.ts';
 import { surLesSons } from '../pistes/sonsDe.ts';
 
 /** Rien à changer, ou plus rien à régler : une liste vide. */
@@ -30,7 +31,8 @@ export const reglerPlan = (id: Id, change: (plan: Plan) => Partial<Plan>): Calcu
 export const aVitesse = (vitesse: number) => ({ vitesse: avant, duree_s, volume }: Plan) => {
 	const suivre = (s: number) => (s * avant) / vitesse;
 	const points = typeof volume === 'number' ? volume : volume.map((point) => ({ ...point, t: Math.round(suivre(point.t) * 1000) / 1000 }));
-	return { vitesse, duree_s: suivre(duree_s), volume: points };
+	// 0,92 × 1,25 traîne une trace de calcul que le moteur ne relit pas : à une demi-image près, il compterait une image de moins.
+	return { vitesse, duree_s: auPas(suivre(duree_s), 1e-6), volume: points };
 };
 export const reglerCadrage = (id: Id, change: (cadrage: CadragePlan) => Partial<CadragePlan>): Calcul => reglerPlan(id, ({ cadrage }) => ({ cadrage: { ...cadrage, ...change(cadrage) } }));
 
