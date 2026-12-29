@@ -6,7 +6,7 @@ export type Demande =
 	| { quoi: 'image'; images: number }
 	| { quoi: 'deplacer'; images: number; pistes: number }
 	| { quoi: 'zoom'; sens: Sens }
-	| { quoi: 'couper' | 'couperPartout' | 'enleverAvant' | 'enleverApres' | 'supprimer' | 'dupliquer' | 'aimant' | 'voirTout' | 'laisser' };
+	| { quoi: 'couper' | 'couperPartout' | 'enleverAvant' | 'enleverApres' | 'supprimer' | 'dupliquer' | 'aimant' | 'voirTout' | 'laisser' | 'exporter' };
 type Seule = Exclude<Demande['quoi'], 'image' | 'deplacer' | 'zoom'>;
 type Touche = Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>;
 
@@ -22,7 +22,8 @@ export function demandeDe(touche: Touche, surMac?: boolean): Demande | null {
 	if (metaKey || ctrlKey) {
 		if (altKey || !commandeTenue(touche, surMac)) return null;
 		if (lettre === 'b') return { quoi: shiftKey ? 'couperPartout' : 'couper' };
-		return lettre === 'd' && !shiftKey ? { quoi: 'dupliquer' } : null;
+		if (shiftKey) return null;
+		return lettre === 'd' ? { quoi: 'dupliquer' } : lettre === 'e' ? { quoi: 'exporter' } : null;
 	}
 	const fleche = FLECHES[key];
 	if (fleche !== undefined) {

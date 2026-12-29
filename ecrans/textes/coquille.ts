@@ -1,5 +1,6 @@
 // La fenêtre : barre latérale, commandes, travaux en cours, avis.
 import { dit } from '../langue/dire.ts';
+import type { EtatTravail } from '../plateforme/contrat/EtatTravail.ts';
 import type { GenreTravail } from '../plateforme/contrat/GenreTravail.ts';
 import type { SourceVue } from '../plateforme/contrat/SourceVue.ts';
 
@@ -29,6 +30,9 @@ export const GENRES: Record<GenreTravail, string> = { automations: dit('Lecture 
 export const EN_ATTENTE = dit('En attente');
 /** part : de 0 à 1, null tant qu'il attend. */
 export const travailEnCours = (nom: string, part: number | null): string => (part === null ? dit`${nom} : en attente` : dit`${nom} : ${Math.round(part * 100)} %`);
+export const partDe = (etat: EtatTravail): number | null => (etat.type === 'en_cours' ? etat.part : null);
+/** « 62 % », ou « En attente ». */
+export const avancee = (etat: EtatTravail): string => (etat.type === 'en_cours' ? dit`${Math.round(etat.part * 100)} %` : EN_ATTENTE);
 export const arreter = (nom: string): string => dit`Arrêter : ${nom}`;
 export const zoom = (palier: number): string => dit`Zoom ${palier} %`;
 export const annule = (quoi: string): string => dit`Annulé : ${quoi}`;

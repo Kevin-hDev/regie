@@ -1,0 +1,19 @@
+/* La feuille « Exporter » : l'image à gauche, les choix à droite ; l'un sous l'autre quand la place manque. */
+.export { display: grid; grid-template-columns: calc(170px * var(--zoom)) minmax(0, 1fr); gap: var(--e8); }
+.export > div { display: grid; gap: var(--e5); align-content: start; }
+.export figure { margin: 0; }
+.export figure > div { --haut: 40dvh; width: min(100%, var(--haut) * var(--format)); aspect-ratio: var(--format); margin-inline: auto; overflow: hidden; border-radius: var(--rayon); background: var(--vide-image); }
+.export canvas { display: block; width: 100%; height: 100%; }
+.export canvas[hidden] { display: none; }
+.export figcaption { padding-top: var(--e3); text-align: center; }
+.export .champ p { overflow-wrap: anywhere; }
+.ligne-export { display: flex; justify-content: space-between; gap: var(--e4); }
+.avertit { display: flex; gap: var(--e3); overflow-wrap: anywhere; }
+.avertit > .icone { margin-top: .15em; color: var(--manque); }
+.pied-export { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--e4); width: 100%; }
+.pied-export > .souci { flex: 1 0 100%; overflow-wrap: anywhere; }
+.pied-export > .discret { margin-inline-end: auto; }
+@media (max-width: 560px) {
+	.export { grid-template-columns: minmax(0, 1fr); }
+	.export figure > div { --haut: 22dvh; }
+}

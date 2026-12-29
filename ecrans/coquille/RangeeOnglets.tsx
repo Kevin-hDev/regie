@@ -4,12 +4,16 @@ import { useLayoutEffect, useRef, type KeyboardEvent, type WheelEvent } from 're
 import { flushSync } from 'react-dom';
 import { BoutonIcone } from '../composants/Bouton.tsx';
 import { Infobulle } from '../composants/Infobulle.tsx';
+import { Rondeau } from '../composants/Progres.tsx';
+import { exportEnCours } from '../donnees/relecture.ts';
 import { useLecture } from '../donnees/useLecture.ts';
+import { GENRES, avancee, partDe, travailEnCours } from '../textes/coquille.ts';
 import { fr } from '../textes/francais.ts';
 import { NOUVEL_ONGLET, ONGLETS, fermerOnglet } from '../textes/onglets.ts';
 import { avecCommande } from '../textes/raccourcis.ts';
 import { nommer } from './nomOnglet.ts';
 import { choisirOnglet, useOnglets } from './onglets.ts';
+import { idVideo, lireRoute, surUneVideo } from './route.ts';
 import { changerDeRang, useDeplacerOnglet } from './useDeplacerOnglet.ts';
 import { useGestesOnglets } from './useGestesOnglets.ts';
 import './onglets.css';
@@ -21,6 +25,7 @@ export function RangeeOnglets() {
 	const { onglets, choisi } = useOnglets();
 	const { ouvrir, fermer } = useGestesOnglets();
 	const videos = useLecture({ type: 'videos' }).donnees;
+	const travaux = useLecture({ type: 'travaux' }).donnees;
 	const atelier = useLecture({ type: 'demarrage' }).donnees?.atelier;
 	const liste = useRef<HTMLUListElement>(null);
 	const { enCours, prendreOnglet, styleDe } = useDeplacerOnglet(liste, onglets);
@@ -42,11 +47,15 @@ export function RangeeOnglets() {
 				{onglets.map((onglet, rang) => {
 					const { nom, icone: Icone, dossier } = nommer(onglet, videos, atelier);
 					const ouvert = onglet.id === choisi;
+					const { chemin } = lireRoute(onglet.adresse);
+					const sortie = surUneVideo(chemin) ? exportEnCours(travaux, idVideo(chemin)) : undefined;
+					const avance = sortie && travailEnCours(GENRES.export, partDe(sortie.etat));
 					return (
 						<li key={onglet.id} style={styleDe(rang)}>
-							<Infobulle texte={dossier === null ? nom : `${nom} · ${dossier}`} siCoupe>
+							<Infobulle texte={[nom, dossier, avance].filter(Boolean).join(' · ')} siCoupe>
 								<button type="button" aria-current={ouvert ? 'page' : undefined} onClick={() => choisirOnglet(onglet.id)} onPointerDown={(evenement) => prendreOnglet(evenement, onglet.id)} onKeyDown={(evenement) => surTouche(evenement, onglet.id, rang)}>
-									<Icone className="icone petite" aria-hidden /><span className="coupe">{fr(nom)}</span>{dossier !== null && <> <span className="coupe dossier">{dossier}</span></>}
+									{sortie ? <Rondeau part={partDe(sortie.etat)} /> : <Icone className="icone petite" aria-hidden />}<span className="coupe">{fr(nom)}</span>
+									{sortie ? <> <span className="lu-seulement">{fr(avance!)}</span>{sortie.etat.type === 'en_cours' && <span className="part" aria-hidden>{fr(avancee(sortie.etat))}</span>}</> : dossier !== null && <> <span className="coupe dossier">{dossier}</span></>}
 								</button>
 							</Infobulle>
 							{fermer !== null && <BoutonIcone icone={X} nom={fermerOnglet(nom)} touche={ouvert ? avecCommande('W') : undefined} onClick={() => fermerIci(onglet.id)} />}

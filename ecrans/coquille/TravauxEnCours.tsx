@@ -7,7 +7,7 @@ import { useLecture } from '../donnees/useLecture.ts';
 import { rouvrir } from '../ecrans/envoi/demande.ts';
 import { tourne } from '../donnees/relecture.ts';
 import { enErreur } from '../plateforme/plateforme.ts';
-import { EN_ATTENTE, GENRES, TRAVAUX, arreter } from '../textes/coquille.ts';
+import { GENRES, TRAVAUX, arreter, avancee } from '../textes/coquille.ts';
 import { fr } from '../textes/francais.ts';
 
 export function TravauxEnCours() {
@@ -23,7 +23,7 @@ export function TravauxEnCours() {
 					{/* Un envoi n'avance pas : il reste ouvert, et son nom rouvre sa feuille. */}
 					{genre === 'envoi' ? <Bouton genre="lien" onClick={rouvrir}>{GENRES[genre]}</Bouton> : <>
 						<span className="coupe">{fr(GENRES[genre])}</span>
-						<em>{fr(etat.type === 'en_cours' ? `${Math.round(etat.part * 100)} %` : EN_ATTENTE)}</em>
+						<em>{fr(avancee(etat))}</em>
 					</>}
 					<BoutonIcone icone={X} nom={arreter(GENRES[genre])} onClick={() => agir({ type: 'arreter_travail', travail: id }).catch((cause: unknown) => dire(enErreur(cause).message, { erreur: true }))} />
 				</li>

@@ -8,7 +8,7 @@ import type { Zoom } from './pistes/useZoom.ts';
 import { demandeDe, type Demande } from './touches.ts';
 import type { EtatMontage } from './useMontage.ts';
 
-type Entree = { montage: EtatMontage; lecteur: LecteurMontage; zoom: Zoom; gestes: Gestes };
+type Entree = { montage: EtatMontage; lecteur: LecteurMontage; zoom: Zoom; gestes: Gestes; exporter: () => void };
 /** Celles-là se répètent tant qu'on les tient ; les autres couperaient ou supprimeraient à la chaîne. */
 const SE_REPETENT: ReadonlySet<Demande['quoi']> = new Set(['image', 'deplacer', 'zoom']);
 
@@ -20,7 +20,7 @@ export function useTouchesMontage(entree: Entree): void {
 		let deplace = false;
 		const poser = () => { if (deplace) { deplace = false; ici.current.montage.faire('deplacer'); } };
 		const faire = (demande: Demande, repeat: boolean) => {
-			const { montage, lecteur, zoom, gestes } = ici.current;
+			const { montage, lecteur, zoom, gestes, exporter } = ici.current;
 			switch (demande.quoi) {
 				case 'image': lecteur.pause(); return lecteur.aller(lecteur.instant() + demande.images * lecteur.imageS);
 				// Refusé une fois, il ne se redit pas tant que la touche est tenue.
@@ -29,6 +29,7 @@ export function useTouchesMontage(entree: Entree): void {
 				case 'voirTout': return zoom.voirTout();
 				case 'aimant': return montage.basculerAimant();
 				case 'laisser': return montage.choisir(null);
+				case 'exporter': return exporter();
 				default: return gestes[demande.quoi]();
 			}
 		};

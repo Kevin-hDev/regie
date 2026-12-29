@@ -25,7 +25,7 @@ export function suivreErreurs(page: Page): string[] {
 export async function auClavier(page: Page, nom: string): Promise<void> {
 	const voulu = page.getByRole('button', { name: nom, exact: true });
 	await expect(voulu).toBeVisible();
-	for (let essai = 0; essai < 40 && !(await voulu.evaluate((element) => element === document.activeElement)); essai += 1) await page.keyboard.press('Tab');
+	for (let essai = 0; essai < 80 &&!(await voulu.evaluate((element) => element === document.activeElement)); essai += 1) await page.keyboard.press('Tab');
 	await expect(voulu).toBeFocused();
 	await page.keyboard.press('Enter');
 }

@@ -10,7 +10,9 @@ test('la commande est ⌘ sur Mac et Ctrl ailleurs, jamais l’autre', () => {
 		assert.deepEqual(demandeDe(touche('b', tenue), surMac), { quoi: 'couper' });
 		assert.deepEqual(demandeDe(touche('B', { ...tenue, shiftKey: true }), surMac), { quoi: 'couperPartout' });
 		assert.deepEqual(demandeDe(touche('d', tenue), surMac), { quoi: 'dupliquer' });
-		assert.equal(demandeDe(touche('b', autre), surMac), null);
+		assert.deepEqual(demandeDe(touche('e', tenue), surMac), { quoi: 'exporter' });
+		for (const lettre of ['D', 'E']) assert.equal(demandeDe(touche(lettre, { ...tenue, shiftKey: true }), surMac), null);
+		for (const lettre of ['b', 'e']) assert.equal(demandeDe(touche(lettre, autre), surMac), null);
 		assert.deepEqual(['+', '-', '0'].map((key) => demandeDe(touche(key, tenue), surMac)), [1, -1, 0].map((sens) => ({ quoi: 'zoom', sens })));
 	}
 });
@@ -33,5 +35,5 @@ test('les flèches avancent d’une image ou de cinq, et déplacent avec Alt', (
 test('une touche tenue avec une autre ne fait pas le geste de la première', () => {
 	assert.deepEqual(demandeDe(touche('Z', { shiftKey: true })), { quoi: 'voirTout' });
 	for (const seule of ['q', 'w', 'p', 'Delete']) for (const tenue of [{ metaKey: true }, { ctrlKey: true }, { altKey: true }, { shiftKey: true }]) assert.equal(demandeDe(touche(seule, tenue)), null, `${seule} ${JSON.stringify(tenue)}`);
-	assert.equal(demandeDe(touche('b')), null);
+	for (const lettre of ['b', 'e']) assert.equal(demandeDe(touche(lettre)), null);
 });

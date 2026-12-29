@@ -12,6 +12,8 @@ import { TROP_RECENT } from '../../textes/montage.ts';
 import { Ajouter } from './Ajouter.tsx';
 import { CadreDuPlan } from './CadreDuPlan.tsx';
 import { EtatsMontage } from './EtatsMontage.tsx';
+import { BoutonExport, useExport } from './export/BoutonExport.tsx';
+import { FeuilleExporter } from './export/FeuilleExporter.tsx';
 import { FeuilleAilleurs } from './FeuilleAilleurs.tsx';
 import { Lecteur } from './Lecteur.tsx';
 import { PistesVides } from './MontageVide.tsx';
@@ -38,6 +40,7 @@ function Ouvert({ recu, titre }: { recu: MontageVu; titre: string }) {
 	const apport = useApport(montage, lecteur.instant);
 	const depuis = useDepuisVolets(montage, lecteur.instant);
 	const volets = useVoletReglages(choisi);
+	const sortie = useExport(vu, lecteur);
 	usePlace(montage, lecteur);
 	useMenuAuClavier();
 	const vide = vu.montage.plans.length === 0 && vu.montage.pistes.every(({ parties }) => parties.length === 0);
@@ -51,14 +54,15 @@ function Ouvert({ recu, titre }: { recu: MontageVu; titre: string }) {
 		<main ref={volets.ecran} className="montage" tabIndex={-1} aria-label={titre} data-devant={volets.devant ?? undefined} onKeyDown={surTouche}>
 			<h1 className="lu-seulement">{titre}</h1>
 			{vu.lecture_seule && <Bandeau texte={TROP_RECENT} />}
-			<Ajouter montage={montage} apport={apport} instant={lecteur.instant} prendre={depuis.prendre} volets={volets} />
+			<Ajouter montage={montage} apport={apport} instant={lecteur.instant} prendre={depuis.prendre} volets={volets} exporter={volets.devant !== null && <BoutonExport sortie={sortie} dansRail />} />
 			<Lecteur montage={montage} lecteur={lecteur}>
 				{enEntier === null ? <CadreDuPlan montage={montage} lecteur={lecteur} /> : <Recadrer montage={montage} lecteur={lecteur} id={enEntier} />}
 			</Lecteur>
-			<Reglages montage={montage} lecteur={lecteur} recadrage={{ ouvert: enEntier !== null, basculer: () => recadrer(enEntier === null ? choisi : null) }} />
-			{vide ? <PistesVides /> : <PistesMontage montage={montage} lecteur={lecteur} retrouver={(media) => void apport.choisir(media)} depuis={depuis} />}
+			<Reglages montage={montage} lecteur={lecteur} recadrage={{ ouvert: enEntier !== null, basculer: () => recadrer(enEntier === null ? choisi : null) }} exporter={volets.devant === null && <BoutonExport sortie={sortie} />} />
+			{vide ? <PistesVides /> : <PistesMontage montage={montage} lecteur={lecteur} retrouver={(media) => void apport.choisir(media)} depuis={depuis} exporter={sortie.ouvrir} />}
 			{depuis.tirage && <p className="fantome" style={{ left: depuis.tirage.x, top: depuis.tirage.y }} aria-hidden>{depuis.tirage.objet.nom}</p>}
 			{apport.demande && <FeuilleAilleurs demande={apport.demande} apport={apport} />}
+			{sortie.ouverte && <FeuilleExporter vu={vu} titre={titre} instant={lecteur.instant()} />}
 		</main>
 	);
 }

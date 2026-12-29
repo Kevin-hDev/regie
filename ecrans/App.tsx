@@ -25,6 +25,7 @@ import { categorieDe } from './ecrans/reglages/categories.ts';
 import { Retours } from './ecrans/retours/Retours.tsx';
 import { Video } from './ecrans/video/Video.tsx';
 import { Montage } from './ecrans/montage/Montage.tsx';
+import { AvisExport } from './ecrans/montage/export/AvisExport.tsx';
 import { SuiviExport } from './ecrans/montage/export/SuiviExport.tsx';
 import { FeuilleEnvoi } from './ecrans/envoi/FeuilleEnvoi.tsx';
 import { EcranMenage } from './ecrans/menage/EcranMenage.tsx';
@@ -91,6 +92,7 @@ export function App() {
 			<Depot />
 			<FeuilleEnvoi />
 			<SuiviExport />
+			<AvisExport />
 		</>
 	);
 }

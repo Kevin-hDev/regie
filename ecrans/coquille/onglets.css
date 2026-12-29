@@ -22,5 +22,6 @@
 .onglets-fenetre li > button:first-child:focus-visible { outline-offset: calc(-1 * var(--anneau)); }
 .onglets-fenetre li:has(> .rond) > button:first-child { padding-inline-end: calc(var(--e10) + var(--e1)); }
 .onglets-fenetre .dossier { flex: 0 2 auto; font-weight: 400; color: var(--encre-2); }
+.onglets-fenetre .part { flex: none; margin-inline-start: auto; font-weight: 400; color: var(--encre-2); }
 .onglets-fenetre li > .rond { position: absolute; inset-block: 0; right: var(--e3); width: var(--e9); height: var(--e9); margin-block: auto; }
 .onglets-fenetre li > .rond .icone { width: var(--e6); height: var(--e6); }

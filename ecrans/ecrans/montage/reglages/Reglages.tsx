@@ -1,6 +1,6 @@
 // Le volet de réglages : ceux du plan ou du son choisi, ou ceux du montage quand rien ne l'est.
 import { AudioLines, Film, Image, Mic, Music, SlidersHorizontal } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useRelais } from '../../../composants/clavier.ts';
 import type { LecteurMontage } from '../../../montage/useLecteurMontage.ts';
 import { mediaDe } from '../../../montage/temps.ts';
@@ -16,7 +16,7 @@ import './volet.css';
 
 const ICONES = { voix: Mic, musique: Music, bruitage: AudioLines, image: AudioLines };
 
-export function Reglages({ montage, lecteur, recadrage }: { montage: EtatMontage; lecteur: LecteurMontage; recadrage: Recadrage }) {
+export function Reglages({ montage, lecteur, recadrage, exporter }: { montage: EtatMontage; lecteur: LecteurMontage; recadrage: Recadrage; exporter: ReactNode }) {
 	const { vu: { montage: ecrit, lecture_seule: fige }, choisi } = montage;
 	const zone = useRef<HTMLElement>(null);
 	const reglages = useReglages(montage);
@@ -30,8 +30,8 @@ export function Reglages({ montage, lecteur, recadrage }: { montage: EtatMontage
 		: [ICONES[cible.sorte], media?.nom, cible.sorte === 'image' ? T.PHOTO : T.SORTES[cible.sorte]];
 	const commun = { fige, reglages, instant: lecteur.instant };
 	return (
-		<section ref={zone} className="volet-reglages defile" aria-label={fr(T.REGLAGES)} {...useRelais(zone)}>
-			<header><Icone className="icone" aria-hidden /><h2 className="coupe">{nom}</h2><p className="discret">{fr(sorte)}</p></header>
+		<section ref={zone} className="volet-reglages defile" aria-label={fr(T.REGLAGES)} {...useRelais(zone, 'header ~ * button')}>
+			<header><Icone className="icone" aria-hidden /><div><h2 className="coupe">{nom}</h2><p className="discret">{fr(sorte)}</p></div>{exporter}</header>
 			{cible === null ? <ReglagesMontage {...commun} format={ecrit.format} />
 				: cible.genre === 'son' ? <ReglagesSon {...commun} cible={cible} coupee={ecrit.pistes.some(({ id, coupee }) => id === cible.piste && coupee)} />
 				: <ReglagesPlan {...commun} cible={cible} muets={ecrit.plans_muets} sansSon={media?.mesures.codec_son == null} onglet={onglet} changerOnglet={changerOnglet} recadrage={recadrage}

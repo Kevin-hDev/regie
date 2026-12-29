@@ -29,15 +29,15 @@ export type VuePistes = { montage: EtatMontage; lecteur: LecteurMontage; zoom: Z
 /** Un repère écrit tous les 80 pixels au plus serré, et aucun que le bord droit couperait. */
 const [ECART_PX, TEXTE_PX] = [80, 48];
 
-type Props = { montage: EtatMontage; lecteur: LecteurMontage; retrouver: (media: Id) => void; depuis: DepuisVolets };
-export function PistesMontage({ montage, lecteur, retrouver, depuis: { place, viser, viserDans } }: Props) {
+type Props = { montage: EtatMontage; lecteur: LecteurMontage; retrouver: (media: Id) => void; depuis: DepuisVolets; exporter: () => void };
+export function PistesMontage({ montage, lecteur, retrouver, depuis: { place, viser, viserDans }, exporter }: Props) {
 	const { vu, choisi, choisir } = montage;
 	const ecrit = vu.montage;
 	const { images_par_s: ips } = ecrit.format;
 	const zoom = useZoom({ lecteur, ips, tenu: montage.tenu, depart: echelleNotee(), noter: noterEchelle });
 	const reserve = useReserve(vu);
 	const gestes = useGestesMontage(montage, lecteur, zoom.montrer);
-	useTouchesMontage({ montage, lecteur, zoom, gestes });
+	useTouchesMontage({ montage, lecteur, zoom, gestes, exporter });
 	const auClavier = useClavierSuit(ecrit, choisi);
 	const [menu, setMenu] = useState<{ point: Point; id: Id } | null>(null);
 	const poses = useMemo(() => cibles(ecrit), [ecrit]);

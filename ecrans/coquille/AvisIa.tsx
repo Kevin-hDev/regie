@@ -16,8 +16,8 @@ export function AvisIa() {
 	const dire = useAvis();
 	useEffect(() => plateforme.ecouter((evenement) => {
 		if (evenement.type === 'par_ia') direAvecAnnuler(uneIa(evenement.quoi), evenement);
-		if (evenement.type === 'envoi_par_ia') dire(ENVOI_PREPARE, { geste: { nom: VOIR_LE_CODE, faire: rouvrir }, reste: true });
-		if (evenement.type === 'retour_par_ia') dire(RETOUR_FAIT, { geste: { nom: VOIR_LES_SAUVEGARDES, faire: () => aller(lienReglages('dossiers')) }, reste: true });
+		if (evenement.type === 'envoi_par_ia') dire(ENVOI_PREPARE, { gestes: [{ nom: VOIR_LE_CODE, faire: rouvrir }], reste: true });
+		if (evenement.type === 'retour_par_ia') dire(RETOUR_FAIT, { gestes: [{ nom: VOIR_LES_SAUVEGARDES, faire: () => aller(lienReglages('dossiers')) }], reste: true });
 	}), [plateforme, dire, direAvecAnnuler]);
 	return null;
 }

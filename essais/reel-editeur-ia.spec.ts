@@ -1,12 +1,10 @@
 // Une IA regarde un montage, du programme « --ia » à l'image posée : le vrai moteur, et la vraie page qui la dessine.
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, renameSync } from 'node:fs';
-import path from 'node:path';
-import { createInterface } from 'node:readline';
+import { PROGRAMME, brancher } from './iaBranchee.ts';
 import { expect } from './page.ts';
-import { test, type VraiBanc } from './vraiBanc.ts';
+import { test } from './vraiBanc.ts';
 
-const PROGRAMME = path.resolve('target/debug/regie');
 const [L, H, BANDE] = [360, 640, 48];
 
 const ffmpeg = (...args: string[]) => execFileSync('ffmpeg', ['-v', 'error', '-nostdin', '-y', ...args], { maxBuffer: 2 ** 26 });
@@ -16,24 +14,6 @@ const film = (source: string, duree: number, sortie: string) => ffmpeg('-f', 'la
 const points = (fichier: string, filtre: string) => ffmpeg('-i', fichier, '-vf', `${filtre}scale=in_color_matrix=${fichier.endsWith('.jpg') ? 'bt601' : 'bt709'}:out_range=pc:flags=accurate_rnd+full_chroma_int,format=rgb24`, '-frames:v', '1', '-f', 'rawvideo', '-');
 const psnr = (a: Buffer, b: Buffer) => { expect(a.length).toBe(b.length); return 10 * Math.log10(255 ** 2 / (a.reduce((s, v, i) => s + (v - b[i]!) ** 2, 0) / a.length)); };
 const taille = (fichier: string) => execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', fichier]).toString().trim();
-
-async function brancher(reel: VraiBanc) {
-	const { branchement } = await reel.agir<'ouvrir_porte_ia'>({ type: 'ouvrir_porte_ia', ouverte: true });
-	const { command, args } = JSON.parse(branchement!.reglage).mcpServers.regie as { command: string; args: string[] };
-	const processus = spawn(command, args, { stdio: ['pipe', 'pipe', 'inherit'] });
-	const lignes = createInterface(processus.stdout)[Symbol.asyncIterator]();
-	const dire = async (method: string, params: object) => {
-		processus.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method, params })}\n`);
-		return JSON.parse((await lignes.next()).value as string).result;
-	};
-	await dire('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'essai', version: '1' } });
-	const outil = async (name: string, args: object) => {
-		const rendu = await dire('tools/call', { name, arguments: args });
-		expect(rendu.isError, rendu.content[0].text).toBe(false);
-		return JSON.parse(rendu.content[0].text);
-	};
-	return { outil, fermer: () => processus.stdin.end() };
-}
 
 test('une IA demande trois instants d’un montage : la planche montre les trois images de la source', async ({ page, reel }) => {
 	test.setTimeout(90_000);
