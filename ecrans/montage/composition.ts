@@ -24,6 +24,8 @@ const DEPASSE = 0.35;
 const TRAINE = 1.5;
 /** Jusqu'où va la lueur, en part de la taille. */
 export const LUEUR = 0.5;
+/** Jusqu'où un mot trop long rapetisse son texte. Au-delà, une adresse sans espace deviendrait illisible : elle passe à la ligne. */
+const SERRE_MINI = 0.35;
 const GRAS = 700;
 const MAIGRE = 400;
 const MOT = /\S+/gu;
@@ -51,12 +53,11 @@ function mesureur({ gras, taille, police, interlettrage = 0 }: StyleTexte) {
 	return { c, ecart: interlettrage * taille };
 }
 
-/** Des mots montrés à quelques-uns s'écrivent si gros qu'un long ne tiendrait pas : ils rapetissent, au lieu de le couper en deux. */
-export function serrer<Style extends StyleTexte & { mots_affiches?: number | null }>(ecrit: string, style: Style, cadre: Cadre): Style {
-	if (!style.mots_affiches) return style;
+/** Un mot plus long que la ligne rapetisse son texte, au lieu d'être coupé en deux. */
+export function serrer<Style extends StyleTexte>(ecrit: string, style: Style, cadre: Cadre): Style {
 	const { c, ecart } = mesureur(style);
 	const [plusLong, place] = [Math.max(...insecables(casse(ecrit, style)).map((mot) => large(c, mot, ecart))), placeDuTexte(style, cadre)];
-	return plusLong <= place ? style : { ...style, taille: Math.floor((style.taille * place) / plusLong) };
+	return plusLong <= place ? style : { ...style, taille: Math.floor(style.taille * Math.max(place / plusLong, SERRE_MINI)) };
 }
 
 export function composer(ecrit: string, style: StyleTexte, cadre: Cadre): Compose {

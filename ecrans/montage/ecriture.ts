@@ -57,12 +57,12 @@ export function ecrire(texte: string, voulu: StyleEcrit, cadre: Cadre, vus?: num
 	peindreLesCadres(c, style, lignes, compose.fond.arrondi);
 	const { ombre, lueur } = style;
 	if (!ombre && !lueur) {
-		peindreLesLettres(c, style, lignes.flat(), ecart);
+		peindreLesLettres(c, style, lignes, ecart, neuve);
 		return c.canvas;
 	}
 	// À part : une ombre se prend sur les lettres et leur contour ensemble, sinon elle se verrait à travers eux.
 	const lettres = neuve();
-	peindreLesLettres(lettres, style, lignes.flat(), ecart);
+	peindreLesLettres(lettres, style, lignes, ecart, neuve);
 	c.resetTransform();
 	const enPoints = style.taille * points;
 	if (ombre) projeter(c, lettres.canvas, ombre.couleur, ombre.opacite, ombre.flou * enPoints, ombre.x * enPoints, ombre.y * enPoints);
@@ -106,8 +106,9 @@ function peindreLesCadres(c: Pinceau, { accent, taille, fond }: StyleEcrit, lign
 	c.globalAlpha = 1;
 }
 
-function peindreLesLettres(c: Pinceau, style: StyleEcrit, ecrits: Morceau[], ecart: number): void {
+function peindreLesLettres(c: Pinceau, style: StyleEcrit, lignes: Morceau[][], ecart: number, neuve: () => Pinceau): void {
 	const { contour, taille, accent } = style;
+	const ecrits = lignes.flat();
 	if (contour) {
 		c.lineJoin = 'round';
 		// La moitié du trait est sous les lettres.
@@ -119,22 +120,50 @@ function peindreLesLettres(c: Pinceau, style: StyleEcrit, ecrits: Morceau[], eca
 			tracer(c, un, ecart, (...ou) => c.strokeText(...ou));
 		});
 	}
-	for (const un of ecrits) agrandir(c, style, un, () => {
-		const remplir = () => tracer(c, un, ecart, (...ou) => c.fillText(...ou));
-		if (!accent?.couleur || un.dit < 1) {
-			c.fillStyle = encre(c, style, un);
-			remplir();
-		}
-		if (!accent?.couleur || un.dit === 0) return;
-		c.fillStyle = accent.couleur;
-		if (accent.reste && un.dit < 1) {
+	const remplir = (ou: Pinceau, un: Morceau, couleur: string) => {
+		ou.fillStyle = couleur;
+		tracer(ou, un, ecart, (...place) => ou.fillText(...place));
+	};
+	const nus = (ligne: Morceau[]) => ligne.filter(({ dit }) => !accent?.couleur || dit < 1);
+	if (style.degrade) peindreEnDegrade(c, neuve(), style, lignes.map(nus), remplir);
+	else for (const un of nus(ecrits)) agrandir(c, style, un, () => remplir(c, un, style.couleur));
+	if (!accent?.couleur) return;
+	const { couleur, reste } = accent;
+	for (const un of ecrits) if (un.dit > 0) agrandir(c, style, un, () => {
+		if (reste && un.dit < 1) {
 			// Le mot se remplit, de gauche à droite.
 			c.beginPath();
 			c.rect(un.x - taille, un.y - 2 * taille, taille + un.l * un.dit, 3 * taille);
 			c.clip();
 		} else c.globalAlpha *= un.dit;
-		remplir();
+		remplir(c, un, couleur);
 	});
+}
+
+/** Le dégradé se pose sur les lettres déjà peintes : écrit avec lui, un texte perd ses accents dans WebKit, qui le découpe à la hauteur que la police annonce. */
+function peindreEnDegrade(c: Pinceau, lettres: Pinceau, style: StyleEcrit, lignes: Morceau[][], remplir: (ou: Pinceau, un: Morceau, couleur: string) => void): void {
+	const { couleur, degrade, taille } = style;
+	for (const ligne of lignes) {
+		if (ligne.length === 0) continue;
+		for (const un of ligne) agrandir(lettres, style, un, () => remplir(lettres, un, couleur));
+		const [{ x, y }, dernier] = [ligne[0], ligne.at(-1)!];
+		const teinte = lettres.createLinearGradient(0, y - MAJUSCULE * taille, 0, y);
+		teinte.addColorStop(0, couleur);
+		teinte.addColorStop(1, degrade!);
+		lettres.save();
+		lettres.globalCompositeOperation = 'source-atop';
+		lettres.fillStyle = teinte;
+		lettres.fillRect(x - taille, y - 2 * taille, dernier.x + dernier.l - x + 2 * taille, 3 * taille);
+		lettres.resetTransform();
+		c.save();
+		c.resetTransform();
+		c.drawImage(lettres.canvas, 0, 0);
+		c.restore();
+		// La ligne suivante repart d'une toile vide : ses accents touchent les jambages de celle-ci.
+		lettres.globalCompositeOperation = 'source-over';
+		lettres.clearRect(0, 0, lettres.canvas.width, lettres.canvas.height);
+		lettres.restore();
+	}
 }
 
 /** Le même trait, à la taille et à l'opacité de ce mot. */
@@ -150,14 +179,6 @@ function agrandir(c: Pinceau, { accent, taille }: StyleEcrit, { x, y, l, vu, dit
 	}
 	peindre();
 	c.restore();
-}
-
-function encre(c: Pinceau, { couleur, degrade, taille }: StyleTexte, { y }: Morceau): string | CanvasGradient {
-	if (!degrade) return couleur;
-	const rendue = c.createLinearGradient(0, y - MAJUSCULE * taille, 0, y);
-	rendue.addColorStop(0, couleur);
-	rendue.addColorStop(1, degrade);
-	return rendue;
 }
 
 /** D'un trait ; avec un écart, lettre à lettre : `letterSpacing` manque au WebKit de macOS 14. */

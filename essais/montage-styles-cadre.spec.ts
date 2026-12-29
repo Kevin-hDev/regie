@@ -55,7 +55,7 @@ test('aucun style ne sort du cadre, en haut, en bas ni sur les côtés', async (
 	expect(sortis).toEqual([]);
 });
 
-test('des mots montrés à quelques-uns rapetissent au lieu d’être coupés ; les autres textes gardent leur taille', async ({ page }) => {
+test('un mot plus long que la ligne rapetisse son texte au lieu d’être coupé', async ({ page }) => {
 	await page.route('**/vide.html', (route) => route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><title>Essai</title>' }));
 	await page.goto('/vide.html');
 	const style = { ...STYLES_DE_SOUS_TITRES[0].style, police: 'inter', taille: 250, largeur: 0.9 };
@@ -69,7 +69,11 @@ test('des mots montrés à quelques-uns rapetissent au lieu d’être coupés ; 
 	expect(long.lignes).toBe(1);
 	expect(long.taille).toBeLessThan(250);
 	expect(await lire(1, 'semer')).toEqual({ taille: 250, lignes: 1 });
-	expect((await lire(null, 'consciencieusement')).taille).toBe(250);
+	expect(await lire(null, 'consciencieusement')).toEqual(long);
+	// Une adresse sans espace reste lisible : elle passe à la ligne plutôt que de rapetisser sans fin.
+	const adresse = await lire(null, 'exemple'.repeat(12));
+	expect(adresse.taille).toBeGreaterThan(80);
+	expect(adresse.lignes).toBeGreaterThan(1);
 	// Le chinois se coupe à chaque signe : une phrase entière ne rapetisse pas.
 	expect((await lire(3, '第二十五天，收成開始了')).taille).toBe(250);
 });

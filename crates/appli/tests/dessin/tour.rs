@@ -23,6 +23,17 @@ fn planche(finale: &Path, nom: &str, depart: usize) {
     assert!(rendu.success());
 }
 
+/// « É » en dégradé garde la couleur de son accent : le moteur de l'appli l'effaçait, et ne laissait que le contour sombre.
+fn accent_en_couleur(finale: &Path, rang: usize) {
+    const LARGEUR: usize = 720;
+    let filtre = format!("select=eq(n\\,{})", rang * IMAGES_PAR_PLAN + IMAGES_PAR_PLAN / 2);
+    let lu = Command::new("ffmpeg").args(["-v", "error", "-i"]).arg(finale).args(["-vf", &filtre, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]).output().unwrap();
+    let premiere = |est: fn(&[u8]) -> bool| lu.stdout.chunks_exact(3).position(est).map(|point| point / LARGEUR).unwrap();
+    let contour = premiere(|c| c[0] < 90 && c[1] < 30 && c[2] < 30);
+    let jaune = premiere(|c| c[0] > 220 && c[1] > 190 && c[2] < 140);
+    assert!(jaune - contour < 15, "accent sans couleur : contour à {contour}, couleur à {jaune}");
+}
+
 pub fn scene(regie: &Regie, dossier: &Path) {
     let film = filmer(regie, dossier, "potager", FILM);
     let sortes = transitions();
@@ -51,6 +62,7 @@ pub fn scene(regie: &Regie, dossier: &Path) {
     let etat = fini(regie, &lancer(regie, &film, "720p"));
     assert!(matches!(etat, EtatTravail::Fini { .. }), "{etat:?}");
     println!("{} transitions et {} styles exportés en {:.1?}", sortes.len(), styles.len(), depart.elapsed());
+    accent_en_couleur(&film.finale, styles.iter().position(|un| un["cle"] == "feu").unwrap());
     planche(&film.finale, "tour-transitions", 0);
     planche(&film.finale, "tour-styles", IMAGES_PAR_PLAN / 2);
 }

@@ -9,9 +9,10 @@ type Polices = typeof import('../ecrans/montage/chargerPolices.ts');
 const DE_BASE: StyleTexte = { police: 'inter', gras: true, taille: 64, couleur: '#ffffff', contour: null, fond: null, alignement: 'centre', largeur: 0.8 };
 const STYLES: Partial<StyleTexte>[] = [
 	{}, { gras: false, alignement: 'gauche' }, { contour: { couleur: '#000000', epaisseur: 0.12 } }, { fond: { couleur: '#000000', opacite: 0.6 }, taille: 56 },
-	{ police: 'caveat', taille: 120, contour: { couleur: '#c2185b', epaisseur: 0.3 }, fond: { couleur: '#ffcc00', opacite: 1 }, alignement: 'droite', largeur: 0.4 }, { taille: 400 },
+	{ police: 'caveat', taille: 120, contour: { couleur: '#c2185b', epaisseur: 0.3 }, fond: { couleur: '#ffcc00', opacite: 1 }, alignement: 'droite', largeur: 0.6 }, { taille: 130 },
 ];
-const TEXTES = ['Récolte dès que la boule sort un peu de la terre.', 'Semer\nen « mars » !', '第二十五天，收成開始了。', 'Anticonstitutionnellement'];
+// Aucun mot n'y dépasse la ligne : coupé autrefois, il rapetisse maintenant son texte (`montage-styles-cadre`).
+const TEXTES = ['Récolte dès que la boule sort un peu de la terre.', 'Semer\nen « mars » !', '第二十五天，收成開始了。', 'Arrosage'];
 
 test('chaque style d’avant s’écrit au point près comme avant, mot par mot compris', async ({ page }) => {
 	await page.route('**/vide.html', (route) => route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><title>Essai</title>' }));
