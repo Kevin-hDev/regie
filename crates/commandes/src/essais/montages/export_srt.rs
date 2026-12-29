@@ -58,14 +58,23 @@ fn le_srt_suit_la_video_et_n_est_ecrit_que_si_on_le_demande() {
     assert_eq!(srt, ["potager-finale-2.mp4", "potager-finale-2.srt", "potager-finale.mp4"]);
 }
 
-/// La vidéo est faite : ce qui manque à côté d'elle se dit, sans la perdre.
+/// Aucun geste n'efface un fichier de l'utilisateur. La vidéo est faite : ce qui manque à côté d'elle se dit, sans la perdre.
 #[test]
-fn un_srt_impossible_a_ecrire_se_dit_et_la_video_reste() {
+fn un_srt_a_l_utilisateur_garde_ses_octets_et_la_video_reste() {
     let atelier = atelier(SILENCE);
     sous_titre(&atelier);
-    fs::create_dir_all(atelier.place("jardin-finale.srt/occupé")).unwrap();
-    let EtatTravail::Echec { message } = exporter(&atelier, "jardin", json!({ "srt": true })) else { unreachable!() };
-    assert!(message.starts_with("La vidéo est exportée, mais pas le fichier de ses sous-titres. "), "{message}");
-    assert!(atelier.place("jardin-finale.mp4").is_file());
-    assert!(atelier.scene.banc.fiche(&atelier.scene.id).pieces.contains_key(&Role::Finale));
+    let place = atelier.place("jardin-finale.srt");
+    let gardee = |contenu: &str| {
+        fs::write(&place, contenu).unwrap();
+        let message = "La vidéo est exportée, mais pas le fichier de ses sous-titres. Il y a déjà un fichier « jardin-finale.srt » à toi à côté de cette vidéo. Renomme-le, puis recommence.";
+        assert_eq!(exporter(&atelier, "jardin", json!({ "srt": true })), EtatTravail::Echec { message: message.into() });
+        assert_eq!(fs::read_to_string(&place).unwrap(), contenu);
+        assert_eq!(atelier.restes(), ["jardin-finale.mp4", "jardin-finale.srt", "prise.mp4"]);
+        assert!(atelier.scene.banc.fiche(&atelier.scene.id).pieces.contains_key(&Role::Finale));
+    };
+    gardee("à moi");
+    fs::remove_file(&place).unwrap();
+    assert_eq!(exporter(&atelier, "jardin", json!({ "srt": true })), FINI);
+    // Écrit par Régie, puis corrigé à la main.
+    gardee(&fs::read_to_string(&place).unwrap().replace("radis", "navets"));
 }

@@ -373,6 +373,8 @@ fn une_fiche_ancienne_ou_plus_recente_se_lit() {
         "creee_le": "2026-12-25T03:00:00Z", "modifiee_le": "2026-12-25T03:00:00Z", "venu_du_futur": { "x": 1 }
     })).unwrap();
     assert!(fiche.retours.is_empty() && fiche.pieces.is_empty() && fiche.musique == Musique::default() && fiche.fabriques.is_empty() && fiche.controle == ControleNote::default() && fiche.lecons_vues.is_empty() && fiche.sorties.is_empty() && fiche.idee.is_none());
+    let finale: Fabrique = from_value(json!({ "chemin": "film-finale.mp4", "empreintes": ["a"], "le": "2026-12-25T03:00:00Z" })).unwrap();
+    assert!(finale.sous_titres.is_empty() && serde_json::to_value(&finale).unwrap().get("sous_titres").is_none());
     let atelier: FicheAtelier = from_value(json!({ "version": 1, "id": "a", "revision": 1, "listes": [], "cree_le": "2026-12-25T03:00:00Z" })).unwrap();
     assert!(atelier.comptes.is_empty() && atelier.lecons.is_empty());
 }

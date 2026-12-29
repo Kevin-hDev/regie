@@ -903,6 +903,7 @@
 	"Il manque « {} ». Retrouve-le dans le montage, puis recommence.": "Manca «{}». Ritrovalo nel montaggio, poi riprova.",
 	"« {} » a changé pendant l'écoute. Recommence quand il est fini.": "«{}» è cambiato durante l’ascolto. Riprova quando è finito.",
 	"La vidéo est exportée, mais pas le fichier de ses sous-titres. {}": "Il video è esportato, ma il file dei suoi sottotitoli no. {}",
+	"Il y a déjà un fichier « {} » à toi à côté de cette vidéo. Renomme-le, puis recommence.": "Accanto a questo video c’è già un tuo file chiamato «{}». Rinominalo, poi riprova.",
 	"Écriture des sous-titres": "Scrittura dei sottotitoli",
 	"Passage d'air": "Soffio",
 	"Bip de moniteur": "Bip di monitor",

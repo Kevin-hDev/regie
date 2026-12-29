@@ -15,7 +15,7 @@ pub(super) fn fabriquer(banc: &Banc, id: &Id, image: &str, element: Option<&str>
     let mut fiche = atelier.video(id).unwrap().clone();
     let element = element.map(|e| Id::try_from(e.to_owned()).unwrap());
     let neuve = Version { empreinte: garder_neuve(&atelier.racine, id, image.as_bytes()).unwrap(), element: element.clone() };
-    let mut fabrique = fiche.fabriques.remove(&Role::Couverture).unwrap_or(Fabrique { chemin: LIEU.into(), empreintes: Vec::new(), depart: None, reglages: String::new(), element: None, le: maintenant() });
+    let mut fabrique = fiche.fabriques.remove(&Role::Couverture).unwrap_or(Fabrique { chemin: LIEU.into(), empreintes: Vec::new(), sous_titres: Vec::new(), depart: None, reglages: String::new(), element: None, le: maintenant() });
     let ancienne = fabrique.empreintes.last().map(|e| Version { empreinte: e.clone(), element: fabrique.element.clone() });
     fabrique.empreintes.push(neuve.empreinte.clone());
     fabrique.element = element;

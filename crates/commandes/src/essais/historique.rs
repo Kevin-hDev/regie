@@ -100,7 +100,7 @@ fn poser_la_musique(banc: &Banc, id: &Id) {
     let mut etat = banc.regie.etat().unwrap();
     let atelier = etat.atelier(&banc.regie.lieux.donnees).unwrap();
     let mut fiche = atelier.video(id).unwrap().clone();
-    let fabrique = Fabrique { chemin: "v0/film-finale.mp4".into(), empreintes: vec![empreinte(b"son")], depart: None, reglages: String::new(), element: None, le: maintenant() };
+    let fabrique = Fabrique { chemin: "v0/film-finale.mp4".into(), empreintes: vec![empreinte(b"son")], sous_titres: Vec::new(), depart: None, reglages: String::new(), element: None, le: maintenant() };
     fiche.fabriques.insert(Role::Finale, fabrique);
     fiche.pieces.insert(Role::Finale, piece("v0/film-finale.mp4", false));
     noter_reperes(atelier, vec![Changement::Fiche(id.clone(), Some(Box::new(fiche)))]).unwrap();

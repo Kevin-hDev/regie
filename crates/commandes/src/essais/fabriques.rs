@@ -176,9 +176,12 @@ fn les_versions_retenues_les_noms_longs_et_les_noms_pris_sont_bornes() {
     atelier.simple("un");
     if let Some(fiche) = atelier.fiche.as_mut() {
         fiche.empreintes.splice(0..0, (0..FABRIQUE_VERSIONS).map(|i| format!("{i}")));
+        fiche.sous_titres.push("srt".into());
     }
     let deux = atelier.simple("deux");
     assert_eq!((deux.empreintes.len(), deux.empreintes.last()), (FABRIQUE_VERSIONS, Some(&empreinte(b"deux"))));
+    // Une musique posée refait la vidéo sans son `.srt` : il reste à Régie.
+    assert_eq!(deux.sous_titres, ["srt"]);
     // Refaite à l'identique : une seule fois dans la liste, à la fin.
     assert_eq!(atelier.simple("un").empreintes.iter().filter(|e| **e == empreinte(b"un")).count(), 1);
 

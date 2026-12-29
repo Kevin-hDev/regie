@@ -1,10 +1,11 @@
 //! Où va la vidéo exportée, et sous quel nom. Elle n'y paraît qu'entière et contrôlée ; la fiche est écrite avant.
+use super::srt;
 use crate::annonces::Annonces;
 use crate::atelier::Atelier;
 use crate::erreurs::disque;
 use crate::etat::{diffuser, Etat, Sources};
 use crate::fabriques::origine::Origine;
-use crate::fabriques::{EnCours, Fabrication, Neuve, FINALE};
+use crate::fabriques::{ajouter_version, EnCours, Fabrication, Neuve, FINALE};
 use crate::historique::{inscrire, Changement, Entree};
 use crate::medias::Medias;
 use crate::montages::a_remplacer;
@@ -61,14 +62,17 @@ impl Livraison {
         self.fabrication(None).commencer()
     }
 
-    /// Rend sa place, sous le nom qu'elle a pu prendre.
-    pub(super) fn installer(&self, en_cours: EnCours, empreinte: String, arret: &AtomicBool) -> Result<PathBuf, Erreur> {
+    /// `sous_titres` : le texte du `.srt` à poser ensuite à côté d'elle, sous le nom qu'elle a pu prendre.
+    pub(super) fn installer(&self, en_cours: EnCours, empreinte: String, sous_titres: Option<String>, arret: &AtomicBool) -> Result<(), Erreur> {
         let repere = repere(en_cours.chemin()).map_err(disque)?;
         let sources = crate::etat::ouvrir(&self.etat)?.sources();
         let ancienne = self.origine.rouvrir(&self.etat, &self.donnees, |atelier| Ok(self.remplacable(atelier, &sources)))?;
         let neuve = Neuve { empreinte, depart: self.depart.clone(), reglages: self.reglages.clone(), element: None };
         let mut notee = false;
-        let installee = self.fabrication(ancienne.as_ref()).installer(en_cours, neuve, &self.medias.cache, arret, |fabrique| {
+        let installee = self.fabrication(ancienne.as_ref()).installer(en_cours, neuve, &self.medias.cache, arret, |mut fabrique| {
+            if let Some(texte) = &sous_titres {
+                ajouter_version(&mut fabrique.sous_titres, crate::reperes::empreinte(texte.as_bytes()));
+            }
             self.origine.rouvrir(&self.etat, &self.donnees, |atelier| {
                 // Relu sous le verrou : l'annulation d'un lot, qui le tient aussi, ne passe pas entre les deux.
                 if arret.load(Ordering::Relaxed) { Err(arrete()) } else { self.noter(atelier, fabrique, &repere) }
@@ -81,7 +85,8 @@ impl Livraison {
             self.annonces.dire(Evenement::Videos { videos: Some(vec![self.origine.video.clone()]) });
         }
         diffuser(&self.etat, &self.annonces);
-        installee.map(|fabrique| self.origine.racine.join(fabrique.chemin))
+        let finale = installee?;
+        sous_titres.map_or(Ok(()), |texte| srt::poser(&self.origine.racine.join(&finale.chemin), &texte, &finale.sous_titres))
     }
 
     /// La version d'avant, si elle porte le nom demandé et qu'aucun montage ne la lit. Sinon la neuve prend un numéro.

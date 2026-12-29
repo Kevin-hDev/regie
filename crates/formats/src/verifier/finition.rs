@@ -76,7 +76,7 @@ pub(super) fn tient(fiche: &Fiche) -> bool {
     let pistes = &fiche.musique.pistes;
     let parties = || pistes.iter().flat_map(|p| &p.parties);
     let peu_de_points = parties().all(|p| matches!(&p.volume, Volume::Points(points) if points.len() <= POINTS_VOLUME_MAX) || matches!(p.volume, Volume::Constant(_)));
-    let courte = |f: &Fabrique| f.empreintes.len() <= FABRIQUE_VERSIONS && noms_courts(f.empreintes.iter().chain([&f.reglages, &f.le])) && chemins_courts(std::iter::once(&f.chemin).chain(&f.depart));
+    let courte = |f: &Fabrique| f.empreintes.len().max(f.sous_titres.len()) <= FABRIQUE_VERSIONS && noms_courts(f.empreintes.iter().chain(&f.sous_titres).chain([&f.reglages, &f.le])) && chemins_courts(std::iter::once(&f.chemin).chain(&f.depart));
     pistes.len() <= PISTES_MAX
         && parties().count() <= PARTIES_MAX
         && peu_de_points

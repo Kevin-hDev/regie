@@ -102,7 +102,7 @@ fn preparer(regie: &Regie, video: &Id, nom: &str, taille: TailleExport, images_p
 /// Sur le fil de l'essai : les coupures et la place d'essai ne valent que sur le leur.
 #[cfg(test)]
 pub(crate) fn sur_place(regie: &Regie, video: &Id, nom: &str) -> Result<(), Erreur> {
-    let export = preparer(regie, video, nom, TailleExport::P720, 30, QualiteExport::Legere, false)?;
+    let export = preparer(regie, video, nom, TailleExport::P720, 30, QualiteExport::Legere, true)?;
     regie.travaux.sur_place(GenreTravail::Export, |suivi| export.faire(suivi))
 }
 
@@ -148,7 +148,7 @@ impl Export {
         let voulue = ACoudre { image: &image, sons: &sons.pistes, morceaux: &sons.morceaux, parle: &sons.parle, duree_s, images, cadre, provisoires: &dossier.0, sortie: en_cours.chemin() };
         let posee = coudre(&medias.programmes, &voulue, etape(DESSIN.1, 0.99))?;
         suivi.noter("export_mesure", format!("{} × {}, {images} images, {:.1} s, {:.1} LUFS, {:.1} dB", cadre.0, cadre.1, posee.duree_s, posee.lufs, posee.crete_db));
-        self.livraison.installer(en_cours, posee.empreinte, suivi.arret).and_then(|finale| self.srt.map_or(Ok(()), |ligne| srt::ecrire(&self.ouvert.montage, &finale, ligne)))
+        self.livraison.installer(en_cours, posee.empreinte, self.srt.and_then(|ligne| srt::texte(&self.ouvert.montage, ligne)), suivi.arret)
     }
 
     /// Ce que la page reçoit, et les sons déjà prêts de chaque média.

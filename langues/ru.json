@@ -903,6 +903,7 @@
 	"Il manque « {} ». Retrouve-le dans le montage, puis recommence.": "Не хватает файла «{}». Найдите его в монтаже и повторите.",
 	"« {} » a changé pendant l'écoute. Recommence quand il est fini.": "Файл «{}» изменился во время распознавания. Повторите, когда он будет готов.",
 	"La vidéo est exportée, mais pas le fichier de ses sous-titres. {}": "Видео экспортировано, а файл его субтитров — нет. {}",
+	"Il y a déjà un fichier « {} » à toi à côté de cette vidéo. Renomme-le, puis recommence.": "Рядом с этим видео уже есть ваш файл «{}». Переименуйте его и повторите.",
 	"Écriture des sous-titres": "Создание субтитров",
 	"Passage d'air": "Свист",
 	"Bip de moniteur": "Сигнал монитора",

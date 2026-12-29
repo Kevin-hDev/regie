@@ -80,7 +80,7 @@ fn ce_qui_sert_dans_une_video_ne_se_retire_pas() {
     let piste = json!({ "id": "p", "coupee": true, "parties": [{ "id": "a", "morceau": posee, "debut_s": 0.0, "depart_s": 0.0, "duree_s": null, "vitesse": 1.0, "garder_hauteur": true, "volume": -12.0, "fondu_debut_s": 0.0, "fondu_fin_s": 0.0 }] });
     banc.ailleurs(&videos[0], |f| (f.musique.choix, f.musique.pistes) = (ChoixMusique::Ici, vec![serde_json::from_value(piste).unwrap()]));
     banc.ailleurs(&videos[1], |f| (f.musique.choix, f.musique.deja) = (ChoixMusique::DejaDedans, [dedans.clone(), posee.clone()].into()));
-    let fabrique = Fabrique { chemin: "couverture.jpg".into(), empreintes: Default::default(), depart: None, reglages: String::new(), element: Some(couverture.clone()), le: maintenant() };
+    let fabrique = Fabrique { chemin: "couverture.jpg".into(), empreintes: Default::default(), sous_titres: Vec::new(), depart: None, reglages: String::new(), element: Some(couverture.clone()), le: maintenant() };
     banc.ailleurs(&videos[2], |f| drop(f.fabriques.insert(Role::Couverture, fabrique)));
     banc.relancer();
     let avant = banc.photo("Regie/Données de Régie/bibliotheque");

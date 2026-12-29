@@ -122,7 +122,7 @@ fn la_version_finale_suit_le_montage() {
     scene.banc.citer(&scene.id, |fiche| {
         // Sans son dossier, seule la fiche répond.
         fiche.source = Id::try_from("absente".to_owned()).unwrap();
-        let finale = Fabrique { chemin: "finale.mp4".into(), empreintes: Vec::new(), depart: None, reglages: reglages_du_montage(&trace), element: None, le: maintenant() };
+        let finale = Fabrique { chemin: "finale.mp4".into(), empreintes: Vec::new(), sous_titres: Vec::new(), depart: None, reglages: reglages_du_montage(&trace), element: None, le: maintenant() };
         fiche.fabriques.insert(Role::Finale, finale);
     });
     let pose = || {

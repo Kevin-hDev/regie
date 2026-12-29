@@ -62,7 +62,7 @@ fn une_fiche_et_un_element_pleins_se_relisent() {
         (pleine.titre, pleine.dossier, pleine.creee_le, pleine.modifiee_le) = (court.clone(), chemin.clone(), court.clone(), court.clone());
         pleine.retours.iter_mut().for_each(|r| r.cree_le.clone_from(&court));
         pleine.pieces.values_mut().for_each(|p| (p.chemin, p.repere.bouts) = (chemin.clone(), court.clone()));
-        let fabrique = Fabrique { chemin: chemin.clone(), empreintes: vec![court.clone(); FABRIQUE_VERSIONS], depart: Some(chemin.clone()), reglages: court.clone(), element: Some(id("a".repeat(40))), le: court.clone() };
+        let fabrique = Fabrique { chemin: chemin.clone(), empreintes: vec![court.clone(); FABRIQUE_VERSIONS], sous_titres: vec![court.clone(); FABRIQUE_VERSIONS], depart: Some(chemin.clone()), reglages: court.clone(), element: Some(id("a".repeat(40))), le: court.clone() };
         pleine.fabriques = ROLES.map(|role| (role, fabrique.clone())).into();
         pleine.verifier().unwrap();
 

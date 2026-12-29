@@ -80,6 +80,33 @@ fn coupe_a_chaque_pas_puis_rouvert_tout_est_entier() {
     }
 }
 
+/// Le disque lâche entre la vidéo et son `.srt` : elle reste, l'échec se dit, et l'export suivant remplace celui d'avant.
+#[test]
+fn coupe_avant_le_srt_la_video_reste_et_le_suivant_le_refait() {
+    let atelier = Atelier::a_exporter(programmes());
+    let media = atelier.scene.montage().plans[0].media.clone();
+    let dire = |texte: &str| {
+        let phrase = json!({ "id": "a", "debut_s": 0.5, "fin_s": 1.5, "mots": [{ "debut_s": 0.5, "fin_s": 1.5, "texte": texte }], "corrigee": false });
+        atelier.scene.changer("sous_titres", json!([{ "quoi": "poser_phrases", "media": media, "phrases": [phrase] }])).unwrap();
+    };
+    let lu = || fs::read_to_string(atelier.place("jardin-finale.srt")).unwrap();
+    dire("Semis");
+    mener_ici(&atelier).unwrap();
+    let message = (0..60).find_map(|pas| {
+        // Finit d'abord ce que la coupure d'avant a laissé : ses écritures décaleraient les pas.
+        dire("Récolte");
+        coupure::apres(Some(pas));
+        let rendu = mener_ici(&atelier);
+        coupure::apres(None);
+        rendu.unwrap_err().message.strip_prefix("La vidéo est exportée, mais pas le fichier de ses sous-titres. ").map(str::to_owned)
+    }).unwrap();
+    assert!(!message.contains("à toi"), "{message}");
+    assert!(lu().contains("Semis"));
+    assert_eq!(atelier.restes(), ["jardin-finale.mp4", "jardin-finale.srt"]);
+    mener_ici(&atelier).unwrap();
+    assert!(lu().contains("Récolte"));
+}
+
 /// Ce qu'un arrêt brutal laisse à cet instant : le disque est photographié, l'export oublié, puis Régie rouverte sur la photo.
 fn tuer(mut atelier: Atelier, travail: &Id) -> Atelier {
     let photo = tempfile::tempdir().unwrap();
