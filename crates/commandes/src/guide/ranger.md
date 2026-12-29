@@ -50,6 +50,14 @@ Régie a son propre dossier : ses notes, « Mes vidéos » et « Bibliothèque �
 
 Les dossiers de vidéos ajoutés ne bougent pas. Pour revenir en arrière, tu redonnes l'ancien endroit : ce déplacement n'est pas dans l'historique. Vers un autre disque, Régie refuse, et c'est à la personne de le faire à la main.
 
+## Ajouter une police
+
+L'utilisateur peut écrire les textes de ses montages dans ses propres polices. `lire_polices` donne celles que Régie a déjà. Tu en ajoutes une avec son fichier .ttf, .otf ou .woff2, que Régie copie chez elle ; `retirer_police` l'enlève, et ça s'annule :
+
+```json
+{ "type": "ajouter_police", "lieu": "/Volumes/Disque/Polices/jardin.ttf" }
+```
+
 ## Un fichier a disparu ou changé de place
 
 - Un seul film manque : `lire_video` montre les fichiers encore là. S'il y en a un autre à montrer, tu utilises `montrer_version`.

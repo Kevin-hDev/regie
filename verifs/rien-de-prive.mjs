@@ -12,7 +12,7 @@ const REGLES = [
 	['lien de conversation', /claude\.ai\/(?:chat|code|artifact)/i],
 ];
 const MEDIA = /\.(?:mp4|mov|m4v|webm|mkv|avi|wmv|flv|mxf|3gp|mpe?g|m2?ts|wav|mp3|m4a|aac|flac|ogg|opus|wma|aiff?|png|jpe?g|webp|gif|hei[cf]|avif|tiff?|bmp|psd|pdf|zip|7z|tar|t?gz|dmg|exe)$/i;
-const MEDIAS_PERMIS = [/^exemple\//, /^docs\/images\//, /^crates\/appli\/icons\//, /^essais\/.*-snapshots\//];
+const MEDIAS_PERMIS = [/^exemple\//, /^docs\/images\//, /^crates\/appli\/icons\//, /^crates\/commandes\/bruitages\//, /^essais\/.*-snapshots\//];
 
 /** @returns {string[]} ce qui est privé dans ce fichier */
 export function chercher(nom, contenu, mots) {

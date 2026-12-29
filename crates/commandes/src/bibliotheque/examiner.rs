@@ -1,5 +1,6 @@
 //! Ce qui a le droit d'entrer dans la bibliothèque, et la phrase qui dit pourquoi le reste n'y entre pas.
 use regie_langues::dit;
+use crate::erreurs::refus;
 use crate::medias::{Image, Medias};
 use crate::programmes::Echec;
 use crate::reconnaitre::genre;
@@ -26,6 +27,16 @@ impl From<Erreur> for Refus {
 
 fn lui(phrase: impl Into<String>) -> Refus {
     Refus::Lui(phrase.into())
+}
+
+impl Refus {
+    /// Pour un fichier choisi seul : sa phrase suffit.
+    pub(super) fn seul(self) -> Erreur {
+        match self {
+            Self::Lui(phrase) => refus(CodeErreur::FichierIllisible, &phrase),
+            Self::Tous(erreur) => erreur,
+        }
+    }
 }
 
 pub(super) fn absent() -> Refus {

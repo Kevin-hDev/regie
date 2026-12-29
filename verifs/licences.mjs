@@ -5,7 +5,7 @@ import { basename, dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { POLICES } from '../ecrans/montage/polices.ts';
 
-const GROUPES = ['Régie', 'Programmes livrés', 'Polices', 'Logos', 'Transitions', 'Briques Rust', 'Briques JavaScript'];
+const GROUPES = ['Régie', 'Programmes livrés', 'Polices', 'Bruitages', 'Logos', 'Transitions', 'Briques Rust', 'Briques JavaScript'];
 const INTRO = 'Régie est faite avec les briques ci-dessous. Voici la liste, puis le texte de chaque licence.';
 const FICHIER_DE_LICENCE = /^(license|licence|copying|notice|unlicense|copyright)/i;
 const TRAIT = '-'.repeat(72);
@@ -86,6 +86,7 @@ function ecrire(racine) {
 	const briques = [
 		seul('Régie', 'Régie', 'MIT', join(racine, 'LICENSE')),
 		...POLICES.map(({ cle, nom }) => seul('Polices', nom, 'OFL-1.1', join(racine, `ecrans/public/polices/${cle}.txt`))),
+		{ groupe: 'Bruitages', nom: 'Bruitages livrés', licence: 'CC0-1.0', auteurs: [], textes: ['SOURCES.txt', 'CC0-1.0.txt'].map((f) => lire(join(racine, 'crates/commandes/bruitages', f))) },
 		seul('Logos', 'Simple Icons', 'CC0-1.0', join(racine, 'ecrans/composants/LICENCE-logos.txt')),
 		seul('Transitions', 'gl-transitions', 'MIT', join(racine, 'ecrans/montage/transitions/LICENSE')),
 		// Le dossier arrive avec les programmes livrés.

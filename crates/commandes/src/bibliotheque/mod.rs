@@ -1,6 +1,7 @@
 //! `bibliotheque/<id>.json` : la fiche d'un son ou d'une image. Elle s'écrit par `historique`, comme celle d'une vidéo.
 mod ajouter;
 mod alertes;
+mod apport;
 mod chantier;
 mod credit;
 mod dossier;
@@ -20,6 +21,7 @@ mod zip;
 
 pub(crate) use ajouter::ajouter;
 pub(crate) use alertes::{alertes, aujourd_hui};
+pub(crate) use apport::{lisible, Apport};
 pub(crate) use credit::credit;
 pub(crate) use exporter::exporter;
 pub(crate) use fichiers::{fichier, identifiant, present, sortir};

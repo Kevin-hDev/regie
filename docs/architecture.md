@@ -90,6 +90,7 @@ interface Plateforme {
 | `ecouter` | événement `regie` | `GET /evenements` (flux d'événements du navigateur) |
 | `media` | `convertFileSrc(adresse, 'regie')` | `/m/<jeton>`, avec plages d'octets |
 | l'image d'un export | `POST regie:export/<travail>?p=<place>&i=<image>`, de la fenêtre `main` seulement | la même adresse, 4 Mo au plus par envoi ; aucun chemin ne vient de la page. Les images qu'une IA demande d'un montage passent par la même route, dans une seconde réception : un export et une image avancent ensemble |
+| une prise de voix | `POST regie:prise/<prise>?p=<place>`, de la fenêtre `main` seulement | la même adresse, 4 Mo au plus par envoi. L'enregistrement attend dans `Lieux::donnees`, sous `prises/`, et n'entre dans la bibliothèque qu'une fois converti en WAV : abandonné, ou l'appli fermée, il n'en reste rien |
 | `choisirDossier` | commande `choisir_dossier` | `POST /choisir` : rend le dossier donné au lancement du banc (`--choix`) |
 | `choisirFichiers` | commande `choisir_fichiers { genre }` | `POST /choisir-fichiers` : rend les fichiers de ce genre posés dans le dossier de `--choix` |
 | `quandDepot` | événement de dépôt de Tauri, passé par `autoriser` | `POST /deposer`, appelé par les essais ; annoncé dans le flux d'événements |
@@ -133,6 +134,7 @@ idees/<id>.json          Idee : une idée ou une accroche ; 256 Ko au plus, et 6
 automations/<id>.json     Automation : une réponse automatique notée par l'IA ou l'utilisateur
 bibliotheque/<id>.json    Element : un son ou une image ; 1 Mo au plus, et 64 Mo pour tous
 bibliotheque/<id>/preuves/<fichier>
+polices/<nom>.ttf         celles de l'utilisateur, .otf et .woff2 aussi ; 30 Mo au plus chacune, 100 au plus. Retirées, elles sont notées dans `atelier.json` et leur fichier reste : ça s'annule
 couvertures/<video>/<empreinte>.jpg    les 10 dernières images fabriquées pour une vidéo, pour y revenir ; 10 de plus pour celles d'une IA (`-ia`)
 .verrou
 ```

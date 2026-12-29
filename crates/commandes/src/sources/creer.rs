@@ -90,7 +90,7 @@ pub(crate) fn creer(etat: &mut Etat, donnees: &Path, projet: Projet) -> Result<V
 }
 
 /// La source, et son emplacement réel.
-fn ou(etat: &mut Etat, donnees: &Path, voulue: Option<Id>) -> Result<(Source, PathBuf), Erreur> {
+pub(super) fn ou(etat: &mut Etat, donnees: &Path, voulue: Option<Id>) -> Result<(Source, PathBuf), Erreur> {
     let trouvee = match voulue {
         Some(id) => {
             let source = etat.atelier(donnees)?.fiche.sources.iter().find(|s| s.id == id).cloned();

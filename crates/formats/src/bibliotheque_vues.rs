@@ -153,3 +153,14 @@ pub struct MusiqueVue {
     pub depart: Option<String>,
     pub pose: EtatPose,
 }
+
+/// Un bruitage livré avec Régie. Il n'est dans la bibliothèque qu'une fois posé dans un montage.
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct BruitageLivre {
+    pub cle: String,
+    pub nom: String,
+    pub famille: String,
+    pub duree_s: f64,
+    pub adresse: String,
+}

@@ -20,7 +20,7 @@ use crate::sources::{relatif, Depart, Ecart};
 use crate::travaux::Suivi;
 use crate::Regie;
 use regie_formats::bornes::MEDIA_MAX_S;
-use regie_formats::{AjoutMontage, CodeErreur, Erreur, Evenement, Fiche, Genre, GenreTravail, Id, MediaMontage, Mesures, OrigineMedia, Rayon, Travail};
+use regie_formats::{AjoutMontage, CodeErreur, Erreur, Fiche, Genre, GenreTravail, Id, MediaMontage, Mesures, OrigineMedia, Rayon, Travail};
 use regie_langues::dit;
 use std::path::PathBuf;
 
@@ -45,6 +45,9 @@ struct Ajout {
 
 pub(crate) fn ajouter(regie: &Regie, video: Id, ajouts: Vec<AjoutMontage>, copier: bool, a_s: Option<f64>, remplace: Option<Id>) -> Result<Travail, Erreur> {
     regie.medias.programmes.ffmpeg().and(regie.medias.programmes.ffprobe())?;
+    if let ([AjoutMontage::Livre { cle }], None) = (ajouts.as_slice(), &remplace) {
+        return super::livre::poser(regie, video, cle, a_s);
+    }
     let ajout = Ajout::examiner(regie, video.clone(), ajouts, copier, a_s, remplace)?;
     regie.medias.travaux.lancer(GenreTravail::AjouterAuMontage, Some(video), None, move |suivi| ajout.faire(suivi).map(|()| None))
 }
@@ -143,11 +146,7 @@ impl Ajout {
         }
         inscrite?;
         drop(etat);
-        preparation.medias.annoncer(Evenement::Videos { videos: Some(vec![video.clone()]) });
-        // L'ajout est fait : une préparation qui ne part pas ne le défait pas, l'écran la redemandera.
-        if let Err(panne) = preparation.lancer(video, None) {
-            suivi.noter("preparation_non_lancee", format!("{:?}", panne.code));
-        }
+        preparation.dire_et_preparer(&video, suivi);
         Ok(())
     }
 }
@@ -158,6 +157,7 @@ fn indesignable() -> Erreur {
 
 fn trouve(atelier: &Atelier, racines: &[(Id, PathBuf)], ajout: AjoutMontage, lieu: Option<PathBuf>, se_pose: bool) -> Result<Trouve, Erreur> {
     let (source, chemin) = match ajout {
+        AjoutMontage::Livre { .. } => return Err(refus(CodeErreur::DemandeInvalide, dit!("Les bruitages de Régie se posent un par un. Glisse-en un seul sur les pistes."))),
         AjoutMontage::Element { element } => {
             // Sans place, un son de la bibliothèque repartirait aussitôt.
             if !se_pose {

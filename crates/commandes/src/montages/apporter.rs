@@ -4,7 +4,7 @@ use crate::ecriture::{effacer_les_restes, nom_a_cote, retirer_temporaire};
 use crate::erreurs::{disque, refus};
 use crate::sources::{cloner, nommer, Depart, MARQUE_MEDIAS, MEDIAS};
 use crate::travaux::Suivi;
-use regie_formats::{CodeErreur, Erreur};
+use regie_formats::{CodeErreur, Element, Erreur, Genre, MediaMontage, OrigineMedia};
 use regie_langues::dit;
 use std::fs::{self, File};
 use std::io::ErrorKind;
@@ -84,4 +84,10 @@ impl Apportes {
     pub(super) fn garder(&mut self) {
         self.garder = true;
     }
+}
+
+/// Un son de la bibliothèque, tel qu'un montage le garde.
+pub(in crate::montages) fn media_de(element: &Element) -> Result<MediaMontage, Erreur> {
+    let mesures = element.mesures.clone().ok_or_else(|| refus(CodeErreur::DemandeInvalide, dit!("Régie ne connaît pas la durée de ce son. Retire-le de la bibliothèque, ajoute-le de nouveau, puis recommence.")))?;
+    Ok(MediaMontage { id: element.id.clone(), origine: OrigineMedia::Bibliotheque {}, nom: element.titre.clone(), genre: Genre::Son, mesures })
 }

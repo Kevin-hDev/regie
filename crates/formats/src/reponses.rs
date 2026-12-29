@@ -117,6 +117,7 @@ pub enum Reponse {
     OublierFewchat(AutomationsVues),
     Rattacher(Fait),
     CreerVideo(VideoCreee),
+    DupliquerVideo(VideoCreee),
 
     Monter(Fait),
     LireMontage(MontageLu),
@@ -128,6 +129,14 @@ pub enum Reponse {
     ExporterMontage(Travail),
     CommencerExport(Box<ExportEnCours>),
     FinirExport(Fait),
+    CommencerPrise(PriseEnCours),
+    FinirPrise(Travail),
+    AbandonnerPrise(Fait),
+    /// Rangés par famille.
+    LireBruitagesLivres(Vec<BruitageLivre>),
+    LirePolices(Vec<PoliceVue>),
+    AjouterPolice(PoliceVue),
+    RetirerPolice(Fait),
 
     ExaminerFichier(FichierExamine),
     /// Dans l'ordre des fichiers donnés.

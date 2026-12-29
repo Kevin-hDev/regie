@@ -8,6 +8,8 @@ mod changer;
 mod connus;
 mod connus_ailleurs;
 mod coupures;
+mod dupliquer;
+mod livres;
 #[cfg(unix)]
 mod entendre;
 #[cfg(unix)]
@@ -28,6 +30,8 @@ mod nommer;
 mod paroles;
 mod premier_format;
 mod preparer;
+mod prise;
+mod prise_pannes;
 mod reprendre;
 mod retrouver;
 mod sons;

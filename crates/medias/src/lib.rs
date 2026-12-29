@@ -109,6 +109,9 @@ pub fn genre(chemin: &Path) -> &'static str {
         Some("png") => "image/png",
         Some("webp") => "image/webp",
         Some("gif") => "image/gif",
+        Some("ttf") => "font/ttf",
+        Some("otf") => "font/otf",
+        Some("woff2") => "font/woff2",
         _ => "application/octet-stream",
     }
 }

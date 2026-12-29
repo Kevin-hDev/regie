@@ -258,3 +258,11 @@ pub const IA_ACTIONS_LOT: usize = ACTIONS_ANNULABLES;
 pub const IA_LECTURE_S: u64 = 5;
 /// Le temps qu'une IA attend une image ; le relais en laisse le double.
 pub const IA_IMAGE_S: u64 = 30;
+
+/// Une prise de voix : trente minutes, et ce que la page envoie en tout.
+pub const PRISE_S: u32 = 1_800;
+pub const PRISE_OCTETS: u64 = 500 * 1024 * 1024;
+/// Les polices de l'utilisateur. Deux fois plus peuvent avoir été retirées, leur fichier restant pour que ça s'annule : toutes
+/// ensemble, elles tiennent dans une sauvegarde.
+pub const POLICE_OCTETS: u64 = 30 * 1024 * 1024;
+pub const POLICES_MAX: usize = 100;

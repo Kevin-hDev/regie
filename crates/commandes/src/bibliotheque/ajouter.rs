@@ -115,7 +115,7 @@ fn ranger(regie: &Regie, mut reception: Reception<'_>, arrivees: Vec<Arrivee>, m
     Ok(AjoutElements { action, ajoutes, deja_la, refuses })
 }
 
-fn inscrit(reception: &mut Reception<'_>, id: &Id, neuf: Neuf, nom: &str, pris: &Pris) -> Result<Element, Erreur> {
+pub(super) fn inscrit(reception: &mut Reception<'_>, id: &Id, neuf: Neuf, nom: &str, pris: &Pris) -> Result<Element, Erreur> {
     pas().map_err(disque)?;
     let range = match &neuf.place {
         Place::Restee(nom) => nom.clone(),

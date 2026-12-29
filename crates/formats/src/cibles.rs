@@ -32,4 +32,6 @@ pub enum AjoutMontage {
     Fichier { source: Id, chemin: String },
     /// Un son de la bibliothèque.
     Element { element: Id },
+    /// Un bruitage livré avec Régie, seul dans sa demande. La première fois, il entre dans la bibliothèque.
+    Livre { cle: Id },
 }

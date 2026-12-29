@@ -38,7 +38,7 @@ pub(super) fn ajouts(ajouts: &[AjoutMontage], a_s: Option<f64>, remplace: bool) 
     ajouts.iter().try_for_each(|ajout| match ajout {
         AjoutMontage::Lieu { lieu } => super::chemin(lieu),
         AjoutMontage::Fichier { chemin, .. } => super::chemin(chemin),
-        AjoutMontage::Element { .. } => Ok(()),
+        AjoutMontage::Element { .. } | AjoutMontage::Livre { .. } => Ok(()),
     })
 }
 

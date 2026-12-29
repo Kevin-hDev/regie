@@ -81,6 +81,7 @@ mod pesee;
 mod pieges;
 mod places_ia;
 pub(crate) mod plateau;
+mod polices;
 mod porte_ia;
 mod pose;
 mod pose_formats;

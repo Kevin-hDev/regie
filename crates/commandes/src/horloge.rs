@@ -36,10 +36,15 @@ pub(crate) fn relue(le: &str) -> Option<String> {
     instant.replace_nanosecond(0).ok()?.format(&Rfc3339).ok()
 }
 
-/// Le jour où tombe une date écrite par `date`, là où l'heure est décalée d'autant de secondes.
-pub(crate) fn jour(le: &str, decalage_s: i32) -> Option<Date> {
+/// Une date écrite par `date`, à l'heure d'un endroit décalé d'autant de secondes.
+pub(crate) fn ici(le: &str, decalage_s: i32) -> Option<OffsetDateTime> {
     let ici = UtcOffset::from_whole_seconds(decalage_s).unwrap_or(UtcOffset::UTC);
-    Some(OffsetDateTime::parse(le, &Rfc3339).ok()?.checked_to_offset(ici)?.date())
+    OffsetDateTime::parse(le, &Rfc3339).ok()?.checked_to_offset(ici)
+}
+
+/// Le jour où elle y tombe.
+pub(crate) fn jour(le: &str, decalage_s: i32) -> Option<Date> {
+    ici(le, decalage_s).map(OffsetDateTime::date)
 }
 
 pub(crate) fn date_de(instant: SystemTime) -> String {

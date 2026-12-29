@@ -66,6 +66,9 @@ pub struct FicheAtelier {
     pub comptes: Vec<Compte>,
     #[serde(default)]
     pub lecons: Vec<Lecon>,
+    /// Leur fichier reste dans le dossier des polices.
+    #[serde(default)]
+    pub polices_retirees: Vec<Id>,
     pub cree_le: String,
 }
 
@@ -74,4 +77,13 @@ impl FicheAtelier {
     pub fn version_voulue(&self) -> u32 {
         if self.sources.iter().any(Source::de_sons) { 2 } else { 1 }
     }
+}
+
+/// Une police que l'utilisateur a ajoutée. La page la lit à `adresse`, puis la nomme par sa clé dans les textes d'un montage.
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct PoliceVue {
+    pub cle: Id,
+    pub nom: String,
+    pub adresse: String,
 }

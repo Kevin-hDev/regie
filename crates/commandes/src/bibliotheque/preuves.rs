@@ -63,7 +63,7 @@ pub(crate) fn ajouter(regie: &Regie, id: &Id, lieux: &[String]) -> Result<Fait, 
 /// La réponse ne sait pas dire « celles-ci oui, celle-là non » : une seule de refusée, et aucune n'entre.
 fn dire(ecart: Refus, seul: bool) -> Erreur {
     match ecart {
-        Refus::Lui(phrase) if seul => refus(CodeErreur::FichierIllisible, &phrase),
+        ecart if seul => ecart.seul(),
         Refus::Lui(phrase) => refus(CodeErreur::FichierIllisible, &dit!("Aucune preuve n'a été ajoutée, à cause d'un de ces fichiers. {phrase}")),
         Refus::Tous(erreur) => erreur,
     }

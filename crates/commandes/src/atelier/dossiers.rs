@@ -20,7 +20,7 @@ const RAYONS: [(Rayon, &str); 4] = [(Rayon::Musique, "Musiques"), (Rayon::Bruita
 pub(crate) const SORTIES: &str = "Sorties";
 pub(crate) const PRINCIPAL: &str = "atelier.json";
 /// Tout ce que Régie écrit dans ses données, à côté du fichier principal. Un dossier de plus s'ajoute ici : sinon il ne se sauvegarde pas.
-pub(crate) const D_ELLE: [&str; 10] = ["automations", "bibliotheque", "couvertures", "fiches", "historique", "idees", "montages", "paroles", "questions", "textes"];
+pub(crate) const D_ELLE: [&str; 11] = ["automations", "bibliotheque", "couvertures", "fiches", "historique", "idees", "montages", "paroles", "polices", "questions", "textes"];
 
 /// Le dossier d'une vidéo, dans l'ordre où on la fabrique : les chiffres le gardent dans le Finder et dans l'Explorateur.
 pub(crate) const SCRIPT: &str = "1 Script";

@@ -73,3 +73,12 @@ pub struct SonVu {
     /// Celle de son volume au fil du temps.
     pub niveaux: String,
 }
+
+/// Une prise de voix qui s'enregistre. La page envoie ce que le micro rend, morceau après morceau, à `adresse` suivie de
+/// « ?p= » et de la place du morceau dans le fichier.
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct PriseEnCours {
+    pub prise: Id,
+    pub adresse: String,
+}

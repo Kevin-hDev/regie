@@ -13,5 +13,7 @@
 		<string>ru</string>
 		<string>zh-Hant</string>
 	</array>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Régie se sert du micro pour enregistrer ta voix dans un montage.</string>
 </dict>
 </plist>

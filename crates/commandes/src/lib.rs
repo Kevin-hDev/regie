@@ -7,6 +7,7 @@ mod automations;
 mod autorisations;
 mod bibliotheque;
 mod branchements;
+mod bruitages_livres;
 mod cache;
 mod chemins;
 mod cibles;
@@ -51,6 +52,7 @@ mod nouvelles;
 mod ordinateur;
 mod outils;
 mod paroles;
+mod polices;
 mod porte_ia;
 mod pose;
 mod preferences;
@@ -132,6 +134,7 @@ pub struct Regie {
     travaux: Arc<Travaux>,
     medias: Arc<Medias>,
     export: Arc<montages::export::Reception>,
+    prises: Arc<montages::prise::Prises>,
     /// Les images qu'une IA demande : à part, pour avancer pendant un export.
     vues: Arc<montages::export::Reception>,
     analyses: Arc<Analyses>,
@@ -170,7 +173,9 @@ impl Regie {
             journal.noter(Ligne { op: &horloge::nouvel_id(), evenement: "reglages_illisibles", action: None, detail: None });
         }
         mise_a_jour::ranger(&lieux.donnees);
-        ecriture::vider_les_provisoires(&montages::export::provisoires(&lieux.donnees));
+        for provisoires in [montages::export::provisoires, montages::prise::provisoires] {
+            ecriture::vider_les_provisoires(&provisoires(&lieux.donnees));
+        }
         exemple::reprendre(&lieux.donnees, &mut reglages, &journal);
         let cache_octets = reglages.preferences.cache_octets();
         let etat = Etat { ferme: false, autorisations: Default::default(), reglages, atelier: None, sons: Default::default(), sauvegarde_ratee: None, annonces: Vec::new() };
@@ -179,7 +184,7 @@ impl Regie {
         let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces), cache_octets));
         let modele = Arc::new(Modele::new(ModeleAttendu::default(), &lieux.donnees, Arc::clone(&medias), Arc::clone(&annonces)));
         let envois = Arc::new(Envois::new(Arc::clone(&annonces), Duration::from_secs(ENVOI_S)));
-        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, export: Arc::default(), vues: Arc::default(), analyses: Arc::default(), modele, outils: Arc::default(), relecture: Default::default(), menage: Arc::default(), corbeille: None, coffre: None, navigateur: None, ordinateur: None, metricool: Mutex::default(), sauvegardes: Mutex::default(), envois, reseau: None, porte_ia: Default::default(), versions: Default::default(), installateur: None })
+        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, export: Arc::default(), prises: Arc::default(), vues: Arc::default(), analyses: Arc::default(), modele, outils: Arc::default(), relecture: Default::default(), menage: Arc::default(), corbeille: None, coffre: None, navigateur: None, ordinateur: None, metricool: Mutex::default(), sauvegardes: Mutex::default(), envois, reseau: None, porte_ia: Default::default(), versions: Default::default(), installateur: None })
     }
 
     /// Une fois l'oreille posée : rouvre la porte des IA si l'utilisateur l'a laissée ouverte.
@@ -247,6 +252,11 @@ impl Regie {
         }
     }
 
+    /// Un morceau de ce que le micro rend, à sa place dans la prise.
+    pub fn recevoir_prise(&self, prise: &str, place: u64, octets: &[u8]) -> Result<(), Erreur> {
+        self.prises.recevoir(prise, place, octets)
+    }
+
     /// Fermer Régie le ferait perdre.
     pub fn exporte(&self) -> bool {
         self.travaux.en_route(regie_formats::GenreTravail::Export)
@@ -298,6 +308,7 @@ impl Regie {
         if !self.travaux.fermer(echeance) {
             self.journal.noter(Ligne { op: &horloge::nouvel_id(), evenement: "travaux_abandonnes", action: None, detail: None });
         }
+        self.prises.vider();
         self.medias.fermer(echeance);
         etat().atelier = None;
         if !deja {

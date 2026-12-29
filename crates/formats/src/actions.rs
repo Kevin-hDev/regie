@@ -230,6 +230,9 @@ pub enum Action {
         #[ts(as = "Option<bool>", optional)]
         montage: bool,
     },
+    /// Une autre vidéo, « Titre (copie) », à la première étape : le script, les légendes, le montage et les fichiers de son dossier
+    /// dont il se sert. La version finale, la couverture, les sorties et les retours restent à la première.
+    DupliquerVideo { video: Id },
 
     // Le montage
     /// La vidéo devient le premier plan, et la musique posée par Régie passe dans le montage. Ses fichiers ne bougent pas.
@@ -264,6 +267,17 @@ pub enum Action {
     CommencerExport { travail: Id, secours: bool },
     /// Toutes les images sont parties, ou `panne` dit pourquoi elles s'arrêtent là.
     FinirExport { travail: Id, images: u32, panne: Option<String> },
+    /// Le micro va s'ouvrir. Une seule prise à la fois : la précédente, si elle attend encore, est abandonnée.
+    CommencerPrise { video: Id },
+    /// Tout est envoyé : la prise entre en « Voix » dans la bibliothèque, et se pose à `a_s`. `remplace` : le son du montage dont
+    /// elle prend la place ; son fichier reste. Raté ou arrêté, on recommence avec la même prise, ou on l'abandonne.
+    FinirPrise { prise: Id, video: Id, a_s: f64, remplace: Option<Id> },
+    AbandonnerPrise { prise: Id },
+    LireBruitagesLivres {},
+    LirePolices {},
+    /// Copie ce fichier chez Régie. Déjà là, sous un autre nom même, elle n'est pas copiée deux fois.
+    AjouterPolice { lieu: String },
+    RetirerPolice { cle: Id },
 
     // La boîte à outils
     ExaminerFichier { fichier: Cible },

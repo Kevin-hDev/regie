@@ -4,7 +4,7 @@ use regie_medias::{envoi, repondre, Envoi};
 #[test]
 fn l_adresse_d_un_envoi_se_lit_et_rien_d_autre() {
     let lu = |chemin: &str, demande| envoi(chemin, Some(demande));
-    let voulu = |place, image| Some(Envoi { travail: "0a1b-2c".into(), place, image });
+    let voulu = |place, image| Some(Envoi::Export { travail: "0a1b-2c".into(), place, image });
     for chemin in ["/export/0a1b-2c", "/export%2F0a1b-2c"] {
         assert_eq!(lu(chemin, "p=0&i=1"), voulu(0, 1), "{chemin}");
     }
@@ -18,6 +18,20 @@ fn l_adresse_d_un_envoi_se_lit_et_rien_d_autre() {
         assert_eq!(lu("/export/0a1b-2c", demande), None, "{demande}");
     }
     assert_eq!(envoi("/export/0a1b-2c", None), None);
+}
+
+/// Les mêmes refus que pour une vidéo ; elle n'a pas d'images à compter.
+#[test]
+fn l_adresse_d_une_prise_ne_porte_que_sa_place() {
+    let voulu = |place| Some(Envoi::Prise { prise: "0a1b-2c".into(), place });
+    assert_eq!((envoi("/prise/0a1b-2c", Some("p=0")), envoi("/prise%2F0a1b-2c", Some("p=4194304"))), (voulu(0), voulu(4_194_304)));
+    for chemin in ["/prise", "/prise/", "/prise/..", "/prise/..%2F..", "/prise/a%2Fb", "/prise/a.wav", "/prise/A", "/prises/0a1b"] {
+        assert_eq!(envoi(chemin, Some("p=0")), None, "{chemin}");
+    }
+    for demande in ["", "p=", "p=-1", "p=+1", "p=0&i=1", "p=0&x=2", "p=0.5", "p=18446744073709551616"] {
+        assert_eq!(envoi("/prise/0a1b-2c", Some(demande)), None, "{demande}");
+    }
+    assert_eq!(envoi("/prise/0a1b-2c", None), None);
 }
 
 #[test]

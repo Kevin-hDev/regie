@@ -1,6 +1,7 @@
 //! Les dossiers de vidéos de l'utilisateur : les relever, les ajouter, les relire. Rien n'y est jamais écrit, sauf ce
 //! qu'il y copie et les vidéos qu'il y crée.
 mod ajouter;
+mod copie_video;
 mod copier;
 mod creer;
 mod depot;
@@ -21,6 +22,7 @@ mod sons;
 mod terrain;
 
 pub(crate) use ajouter::{ajouter, examiner};
+pub(crate) use copie_video::dupliquer_la_video;
 pub(crate) use copier::copier;
 pub(crate) use creer::{creer, Projet, SCRIPT};
 pub(crate) use depot::examiner as examiner_depot;

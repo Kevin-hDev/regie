@@ -117,6 +117,8 @@ impl FicheAtelier {
         let trop = self.listes.len() > LISTES_MAX || self.listes.iter().any(|l| l.etapes.len() > ETAPES_MAX) || self.sources.len() > SOURCES_MAX;
         if trop || self.sources.iter().any(|s| s.ignores.len() > IGNORES_MAX) {
             Err(refus(dit!("Il y a trop de listes, d'étapes ou de dossiers de vidéos. Retires-en, puis recommence.")))
+        } else if self.polices_retirees.len() > 2 * POLICES_MAX {
+            Err(refus(dit!("Trop de polices ont déjà été retirées. Ajoute à nouveau l'une d'elles, puis recommence.")))
         } else if !controle::tiennent(&self.comptes, &self.lecons) {
             Err(refus(dit!("Il y a trop de comptes ou d'erreurs à ne plus refaire, ou l'un d'eux est trop long. Retires-en, puis recommence.")))
         } else if noms_courts(noms) && chemins_courts(self.sources.iter().flat_map(|s| &s.ignores)) {
@@ -191,7 +193,7 @@ impl Action {
             Self::Vouloir { passage, .. } => controle::passage(passage),
             Self::EcrireLecon { consigne, .. } => controle::consigne(consigne),
             Self::CorrigerPhrase { avant, texte, .. } => paroles::correction(avant, texte),
-            Self::ExporterSousTitres { lieu, .. } | Self::ChoisirModele { lieu } => chemin(lieu),
+            Self::ExporterSousTitres { lieu, .. } | Self::ChoisirModele { lieu } | Self::AjouterPolice { lieu } => chemin(lieu),
             Self::Paroles { .. } | Self::Ecouter { .. } | Self::OutilEcoute {} | Self::TelechargerModele {} | Self::EffacerModele {} => Ok(()),
             Self::Planifier { reseaux, le, .. } => sorties::planifier(reseaux, le.as_deref()),
             Self::Constater { le, liens, .. } => sorties::constater(le.as_deref(), liens),
@@ -204,15 +206,14 @@ impl Action {
             Self::NoterAutomation { contenu, .. } => automations::contenu(contenu),
             Self::RetirerAutomations { automations } => automations::automations(automations),
             Self::ConnecterFewchat { adresse, cle } => automations::connexion(adresse, cle),
-            Self::Automations {} | Self::LireFewchat {} | Self::OublierFewchat {} => Ok(()),
             Self::CreerVideo { titre, lieu, .. } => nom(titre, dit!("Le titre")).and_then(|()| lieu.as_deref().map_or(Ok(()), chemin)),
-            Self::RetirerChiffres { .. } | Self::Chiffres {} | Self::Idees {} | Self::Questions {} | Self::Rattacher { .. } => Ok(()),
-            Self::Monter { .. } | Self::LireMontage { .. } | Self::ReprendreMontage { .. } | Self::PreparerMontage { .. } => Ok(()),
+            Self::Automations {} | Self::LireFewchat {} | Self::OublierFewchat {} | Self::RetirerChiffres { .. } | Self::Chiffres {} | Self::Idees {} | Self::Questions {} | Self::Rattacher { .. } => Ok(()),
+            Self::DupliquerVideo { .. } | Self::Monter { .. } | Self::LireMontage { .. } | Self::ReprendreMontage { .. } | Self::PreparerMontage { .. } => Ok(()),
             Self::ChangerMontage { changements, .. } => montage::changements(changements),
             Self::AjouterAuMontage { ajouts, a_s, remplace, .. } => montage::ajouts(ajouts, *a_s, remplace.is_some()),
             Self::ExporterMontage { nom: n, images_par_s, .. } => nom(n, dit!("Le nom du fichier")).and_then(|()| montage::cadence(*images_par_s)),
-            Self::EcrireSousTitres { .. } => Ok(()),
-            Self::CommencerExport { .. } => Ok(()),
+            Self::FinirPrise { a_s, .. } if !finition::entre(*a_s, 0.0, MONTAGE_MAX_S) => Err(refus(dit!("Cette seconde n'existe pas dans la vidéo."))),
+            Self::EcrireSousTitres { .. } | Self::CommencerExport { .. } | Self::CommencerPrise { .. } | Self::FinirPrise { .. } | Self::AbandonnerPrise { .. } => Ok(()),
             Self::FinirExport { panne, .. } => montage::panne(panne.as_deref()),
             Self::ExaminerFichier { fichier } => outils::cible(fichier),
             Self::Transformer { fichiers, outil } => outils::transformer(fichiers, outil),
@@ -225,7 +226,7 @@ impl Action {
             Self::RevenirASauvegarde { .. } => Err(refus(dit!("Cette sauvegarde n'existe pas. Choisis-en une dans la liste."))),
             Self::Metricool {} | Self::ConnecterMetricool {} | Self::LireMetricool {} | Self::OublierMetricool {} | Self::RevoirPublications {} => Ok(()),
             Self::Transformations {} | Self::ChercherMenage {} | Self::Menage {} | Self::ViderReste { .. } | Self::Envoi {} | Self::FermerEnvoi {} | Self::PorteIa {} | Self::OuvrirPorteIa { .. } | Self::ClaudeCode {} | Self::BrancherClaude { .. } | Self::Langue {} | Self::ChangerLangue { .. } | Self::Version {} | Self::DemanderVersion {} | Self::MettreAJour {} | Self::ChercherVersions { .. } => Ok(()),
-            Self::Analyser { .. } | Self::Planche { .. } | Self::Lecons {} | Self::RetirerLecon { .. } => Ok(()),
+            Self::Analyser { .. } | Self::Planche { .. } | Self::Lecons {} | Self::RetirerLecon { .. } | Self::LireBruitagesLivres {} | Self::LirePolices {} | Self::RetirerPolice { .. } => Ok(()),
         }
     }
 }

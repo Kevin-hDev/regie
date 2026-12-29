@@ -12,6 +12,7 @@ const METRICOOL: &str = "Seul l'utilisateur connecte ou déconnecte Metricool, �
 const FEWCHAT: &str = "Seul l'utilisateur connecte ou déconnecte Fewchat, à la page Automations : sa clé ne passe pas par toi. Tu peux noter ses automations avec noter_automation.";
 const REPONDRE: &str = "Seul l'utilisateur répond aux questions : une autre IA prendrait ta réponse pour la sienne. Si elle ne se pose plus, retire-la.";
 const DESSINER: &str = "Seule la fenêtre de Régie dessine les images d'un export. Demande-le avec exporter_montage, puis suis son travail.";
+const MICRO: &str = "Une prise de voix passe par le micro de l'utilisateur, et par lui seul. Tu peux ajouter un fichier de voix avec ajouter_au_montage.";
 
 enum Regle {
     Permis,
@@ -80,6 +81,7 @@ fn regle(regie: &Regie, action: &Action) -> Regle {
         Action::ConnecterFewchat { .. } | Action::OublierFewchat {} => ALui(FEWCHAT),
         Action::RepondreQuestion { .. } => ALui(REPONDRE),
         Action::CommencerExport { .. } | Action::FinirExport { .. } => ALui(DESSINER),
+        Action::CommencerPrise { .. } | Action::FinirPrise { .. } | Action::AbandonnerPrise { .. } => ALui(MICRO),
 
         // Ce que l'utilisateur a lancé est à lui ; une IA arrête toujours ce qu'une IA a lancé.
         Action::ArreterTravail { travail } if regie.travaux.de_l_utilisateur(travail) => Case(DroitIa::Annuler),
@@ -107,6 +109,8 @@ fn regle(regie: &Regie, action: &Action) -> Regle {
         | Action::Lecons {}
         | Action::Paroles { .. }
         | Action::LireMontage { .. }
+        | Action::LireBruitagesLivres {}
+        | Action::LirePolices {}
         | Action::PreparerMontage { .. }
         | Action::OutilEcoute {}
         | Action::Chiffres {}
@@ -138,6 +142,7 @@ fn regle(regie: &Regie, action: &Action) -> Regle {
         | Action::Renommer { .. }
         | Action::Designer { .. }
         | Action::CreerVideo { .. }
+        | Action::DupliquerVideo { .. }
         | Action::Monter { .. }
         | Action::Rattacher { .. }
         | Action::Juger { .. }
@@ -188,6 +193,7 @@ fn regle(regie: &Regie, action: &Action) -> Regle {
         | Action::RetirerPreuve { .. }
         | Action::RetirerReclamation { .. }
         | Action::RetirerLecon { .. }
+        | Action::RetirerPolice { .. }
         | Action::RetirerChiffres { .. }
         | Action::RetirerIdees { .. }
         | Action::RetirerAutomations { .. } => Case(DroitIa::Retirer),
@@ -204,6 +210,7 @@ fn regle(regie: &Regie, action: &Action) -> Regle {
         | Action::EssayerExemple { .. }
         | Action::QuitterExemple {}
         | Action::AjouterSource { .. }
+        | Action::AjouterPolice { .. }
         | Action::RetrouverSource { .. }
         | Action::RetirerSource { .. } => Case(DroitIa::Dossiers),
 

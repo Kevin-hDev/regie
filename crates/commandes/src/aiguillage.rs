@@ -2,7 +2,7 @@
 use regie_langues::dit;
 use crate::etat::Etat;
 use crate::erreurs::refus;
-use crate::{automations, bibliotheque, comptes, controle, couverture, demarrage, emplacement, envoi, exemple, fewchat, historique, idees, lecons, legendes, medias, menage, metricool, mise_a_jour, modele_ecoute, montages::{self, export}, musique, outils, paroles, questions, porte_ia, pose, preferences, recherche, retours, sauvegardes, sorties, sources, textes, versions, videos, vues, Regie};
+use crate::{automations, bibliotheque, bruitages_livres, comptes, controle, couverture, demarrage, emplacement, envoi, exemple, fewchat, historique, idees, lecons, legendes, medias, menage, metricool, mise_a_jour, modele_ecoute, montages::{self, export, prise}, musique, outils, paroles, questions, porte_ia, polices, pose, preferences, recherche, retours, sauvegardes, sorties, sources, textes, versions, videos, vues, Regie};
 use regie_formats::{Action, CodeErreur, Erreur, Evenement, Fait, Reponse, Role};
 
 /// Les actions qui lisent des dossiers ou attendent un travail prennent elles-mêmes le verrou, le temps qu'il faut.
@@ -44,6 +44,7 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::Paroles { video } => Reponse::Paroles(montages::voir_les_paroles(regie, &video)?),
         Action::Ecouter { video, langue } => Reponse::Ecouter(paroles::ecouter(regie, video, langue)?),
         Action::ExporterSousTitres { video, format, lieu } => Reponse::ExporterSousTitres(paroles::exporter(regie, &video, format, &lieu)?),
+        Action::DupliquerVideo { video } => Reponse::DupliquerVideo(sources::dupliquer_la_video(regie, &video)?),
         Action::Monter { video } => Reponse::Monter(montages::monter(regie, video)?),
         Action::LireMontage { video } => Reponse::LireMontage(montages::voir(regie, &video)?),
         Action::ReprendreMontage { video } => Reponse::ReprendreMontage(montages::reprendre(regie, video)?),
@@ -53,6 +54,12 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::ExporterMontage { video, nom, taille, images_par_s, qualite, srt } => Reponse::ExporterMontage(export::lancer(regie, video, &nom, taille, images_par_s, qualite, srt)?),
         Action::CommencerExport { travail, secours } => Reponse::CommencerExport(Box::new(export::commencer(regie, &travail, secours)?)),
         Action::FinirExport { travail, images, panne } => Reponse::FinirExport(export::finir(regie, &travail, images, panne)?),
+        Action::CommencerPrise { video } => Reponse::CommencerPrise(prise::commencer(regie, &video)?),
+        Action::FinirPrise { prise, video, a_s, remplace } => Reponse::FinirPrise(prise::finir(regie, &prise, video, a_s, remplace)?),
+        Action::AbandonnerPrise { prise } => Reponse::AbandonnerPrise(regie.prises.abandonner(&prise)?),
+        Action::LireBruitagesLivres {} => Reponse::LireBruitagesLivres(bruitages_livres::lister(&regie.medias)?),
+        Action::LirePolices {} => Reponse::LirePolices(polices::lister(regie)?),
+        Action::AjouterPolice { lieu } => Reponse::AjouterPolice(polices::ajouter(regie, &lieu)?),
         Action::OutilEcoute {} => Reponse::OutilEcoute(regie.modele.outil()),
         Action::TelechargerModele {} => Reponse::TelechargerModele(modele_ecoute::telecharger(regie)?),
         Action::ChoisirModele { lieu } => Reponse::ChoisirModele(modele_ecoute::choisir(regie, &lieu)?),
@@ -126,6 +133,7 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::EcrireLegende { video, reseau, texte } => Reponse::EcrireLegende(legendes::ecrire(etat.atelier(donnees)?, &video, reseau, texte)?),
         Action::ChoisirMusique { video, choix, deja } => Reponse::ChoisirMusique(musique::choisir(etat.atelier(donnees)?, &video, choix, deja)?),
         Action::ChangerMusique { video, pistes, geste } => Reponse::ChangerMusique(musique::changer(etat.atelier(donnees)?, &video, pistes, geste)?),
+        Action::RetirerPolice { cle } => Reponse::RetirerPolice(polices::retirer(etat.atelier(donnees)?, &cle)?),
         Action::Historique { video } => Reponse::Historique(historique::liste(etat.atelier(donnees)?, &sources, video.as_ref())?),
         Action::Annuler { action } => Reponse::Annuler(historique::annuler(etat.atelier(donnees)?, &sources, action, siennes, |lot| regie.travaux.arreter_lot(lot))?),
         Action::Retablir { action } => Reponse::Retablir(historique::retablir(etat.atelier(donnees)?, &sources, action, siennes)?),
@@ -209,6 +217,7 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         | Action::Paroles { .. }
         | Action::Ecouter { .. }
         | Action::ExporterSousTitres { .. }
+        | Action::DupliquerVideo { .. }
         | Action::Monter { .. }
         | Action::LireMontage { .. }
         | Action::PreparerMontage { .. }
@@ -218,6 +227,12 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         | Action::ExporterMontage { .. }
         | Action::CommencerExport { .. }
         | Action::FinirExport { .. }
+        | Action::CommencerPrise { .. }
+        | Action::FinirPrise { .. }
+        | Action::AbandonnerPrise { .. }
+        | Action::LireBruitagesLivres {}
+        | Action::LirePolices {}
+        | Action::AjouterPolice { .. }
         | Action::OutilEcoute {}
         | Action::TelechargerModele {}
         | Action::ChoisirModele { .. }
@@ -287,7 +302,7 @@ fn annoncer(etat: &mut Etat, reponse: &Reponse) {
         Reponse::EcrireIdee(f) | Reponse::RetirerIdees(f) if f.action.is_some() => Evenement::Idees,
         Reponse::PoserQuestion(f) | Reponse::RepondreQuestion(f) | Reponse::RetirerQuestions(f) if f.action.is_some() => Evenement::Questions,
         Reponse::NoterAutomation(f) | Reponse::RetirerAutomations(f) if f.action.is_some() => Evenement::Automations,
-        Reponse::ChangerListes(f) if f.action.is_some() => Evenement::Atelier,
+        Reponse::ChangerListes(f) | Reponse::RetirerPolice(f) if f.action.is_some() => Evenement::Atelier,
         Reponse::Classer(f) | Reponse::Renommer(f) | Reponse::AjouterRetour(f) | Reponse::ModifierRetour(f) | Reponse::RetirerRetour(f) | Reponse::EcrireLegende(f) if f.action.is_some() => Evenement::Videos { videos: None },
         Reponse::ModifierElement(f) | Reponse::RetirerElements(f) | Reponse::RetirerPreuve(f) | Reponse::AjouterReclamation(f) | Reponse::ReglerReclamation(f) | Reponse::RetirerReclamation(f) if f.action.is_some() => Evenement::Bibliotheque,
         Reponse::Planifier(f) | Reponse::Constater(f) | Reponse::NoterChiffres(f) | Reponse::RetirerChiffres(f) if f.action.is_some() => Evenement::Videos { videos: None },

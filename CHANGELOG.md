@@ -22,6 +22,7 @@ What changes in Régie from one version to the next, newest first. The layout fo
 - When an edit has subtitles, the search and your AI read them instead of the transcript of the original video.
 - A shot that is sped up or slowed down keeps its sound in step with its picture, with or without its original pitch.
 - The disk cleanup shows how much the copies made for editing take, and lets you clear them. They're made again when you open the edit.
+- Your AI can duplicate a video to start a new one from it, place one of the 32 sound effects that now come with Régie, and add or remove your own fonts.
 
 ### Fixed
 

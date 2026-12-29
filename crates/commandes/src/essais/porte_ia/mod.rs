@@ -8,6 +8,7 @@ mod degats;
 mod dossier;
 mod droits;
 mod ecritures;
+mod editeur;
 mod interrupteur;
 mod lectures;
 mod lots;

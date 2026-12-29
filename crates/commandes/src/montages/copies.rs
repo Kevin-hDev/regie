@@ -95,6 +95,7 @@ pub(crate) fn preparer(regie: &Regie, video: Id) -> Result<Travail, Erreur> {
 }
 
 /// De quoi préparer un montage depuis un autre travail, qui n'a plus `Regie` sous la main.
+#[derive(Clone)]
 pub(super) struct Preparation {
     pub etat: Arc<Mutex<Etat>>,
     pub donnees: PathBuf,
@@ -113,6 +114,14 @@ impl Preparation {
         atelier.video(video)?;
         let montage = modifiables(&atelier.racine, video)?.ok_or_else(super::sans_montage)?;
         Ok(Ouvert::new(atelier, montage, sources))
+    }
+
+    /// Le montage a reçu des fichiers. Une préparation qui ne part pas ne défait pas l'ajout : l'écran la redemandera.
+    pub(super) fn dire_et_preparer(&self, video: &Id, suivi: &Suivi<'_>) {
+        self.medias.annoncer(Evenement::Videos { videos: Some(vec![video.clone()]) });
+        if let Err(panne) = self.clone().lancer(video.clone(), None) {
+            suivi.noter("preparation_non_lancee", format!("{:?}", panne.code));
+        }
     }
 
     /// Le montage se lit quand le travail commence : un fichier ajouté pendant l'attente en est.

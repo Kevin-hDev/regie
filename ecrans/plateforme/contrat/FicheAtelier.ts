@@ -8,4 +8,8 @@ import type { Source } from "./Source.ts";
 /**
  * `atelier.json`, à la racine du dossier de Régie.
  */
-export type FicheAtelier = { version: number, id: Id, revision: number, listes: Array<ListeEtapes>, sources: Array<Source>, comptes: Array<Compte>, lecons: Array<Lecon>, cree_le: string, };
+export type FicheAtelier = { version: number, id: Id, revision: number, listes: Array<ListeEtapes>, sources: Array<Source>, comptes: Array<Compte>, lecons: Array<Lecon>, 
+/**
+ * Leur fichier reste dans le dossier des polices.
+ */
+polices_retirees: Array<Id>, cree_le: string, };

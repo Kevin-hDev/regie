@@ -1,5 +1,6 @@
-//! Le schéma `regie`, pour la seule page de l'appli : les médias de `regie-medias`, et les images d'un export qu'elle envoie.
+//! Le schéma `regie`, pour la seule page de l'appli : les médias de `regie-medias`, les images d'un export et les voix qu'elle envoie.
 use regie_commandes::{statut_de_l_envoi, Regie};
+use regie_medias::Envoi;
 use std::sync::Arc;
 use tauri::http::{header, Method, Request, Response, StatusCode};
 use tauri::{Manager, Runtime, UriSchemeContext, UriSchemeResponder};
@@ -28,13 +29,16 @@ pub fn recevoir<R: Runtime>(contexte: UriSchemeContext<'_, R>, demande: Request<
     });
 }
 
-/// Le statut d'un morceau d'export. Une autre page que la nôtre n'écrit rien, même sans dire d'où elle vient.
+/// Le statut d'un morceau d'export ou de voix. Une autre page que la nôtre n'écrit rien, même sans dire d'où elle vient.
 fn envoyer(regie: Option<&Regie>, demande: &Request<Vec<u8>>, origine: Option<&str>) -> u16 {
     if !origine.is_some_and(|o| ORIGINES.contains(&o)) {
         return 403;
     }
     let envoi = regie_medias::envoi(demande.uri().path(), demande.uri().query());
-    regie.zip(envoi).map_or(404, |(r, e)| statut_de_l_envoi(&r.recevoir_export(&e.travail, e.place, e.image, demande.body())))
+    regie.zip(envoi).map_or(404, |(regie, envoi)| statut_de_l_envoi(&match envoi {
+        Envoi::Export { travail, place, image } => regie.recevoir_export(&travail, place, image, demande.body()),
+        Envoi::Prise { prise, place } => regie.recevoir_prise(&prise, place, demande.body()),
+    }))
 }
 
 /// Sans cet accord, la page ne peut ni décoder un son ni lire une image tirée d'une vidéo. Jamais `*`.

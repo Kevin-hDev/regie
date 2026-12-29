@@ -56,6 +56,12 @@ Un son qui n'est dans aucun dossier de Régie, musique comprise, est refusé, et
 
 La réponse donne son identifiant, même si la bibliothèque l'avait déjà. Tu le poses avec `element`.
 
+Régie a aussi ses propres bruitages, libres de droits. `lire_bruitages_livres` les donne avec leur `cle`, leur nom, leur famille et leur durée. Tu en poses un seul à la fois, et la première fois il entre dans la bibliothèque :
+
+```json
+{ "type": "ajouter_au_montage", "video": "a1", "ajouts": [{ "type": "livre", "cle": "pop" }], "copier": false, "a_s": 2.5, "remplace": null }
+```
+
 Posés ainsi, les sons partent avec ces valeurs : musique à −19 dB avec un fondu de fin de 1,5 s, voix à 0 dB, bruitage à −12 dB. Un son pris dans un dossier de Régie est posé comme une musique : si c'est une voix ou un bruitage, passe-le lui aussi par la bibliothèque. Une photo dure 3 s.
 
 Un plan ajouté garde son propre son et compte comme voix : une musique qui baisse sous la voix baissera aussi sous lui. S'il ne parle pas, tu mets son `compte_comme_voix` à false, ou tu le rends muet.

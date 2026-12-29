@@ -4,4 +4,4 @@ import type { Id } from "./Id.ts";
 /**
  * Un fichier à ajouter à un montage, désigné comme un `Cible` : aucun chemin complet ne vient des écrans.
  */
-export type AjoutMontage = { "type": "lieu", lieu: string, } | { "type": "fichier", source: Id, chemin: string, } | { "type": "element", element: Id, };
+export type AjoutMontage = { "type": "lieu", lieu: string, } | { "type": "fichier", source: Id, chemin: string, } | { "type": "element", element: Id, } | { "type": "livre", cle: Id, };
