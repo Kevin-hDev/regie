@@ -1,19 +1,24 @@
 //! Le montage d'une vidéo : le créer, le montrer, le changer, le reprendre. Son fichier et la règle de ce qui bouge sont à côté.
 mod changer;
+mod copies;
+mod prets;
 mod garder;
 mod monter;
 mod nommer;
 mod reprendre;
+mod sons;
 mod temps;
 mod volume;
+mod voix;
 mod vue;
 
+pub(crate) use copies::preparer;
 pub(crate) use garder::{chemin, en_texte, modifiables, trace};
 pub(crate) use monter::monter;
 pub(crate) use reprendre::reprendre;
 pub(crate) use vue::voir;
 #[cfg(test)]
-pub(crate) use {changer::appliquer, volume::recouper};
+pub(crate) use {changer::appliquer, copies::{lisible, Lisible}, sons::sons_des_plans, voix::{parlantes, passages, Parle}, volume::recouper};
 
 use crate::atelier::Atelier;
 use crate::erreurs::{change_ailleurs, refus};

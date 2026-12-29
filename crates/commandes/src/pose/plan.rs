@@ -82,11 +82,7 @@ fn ouvrir<'p>(programmes: &'p Programmes, demande: &Demande<'p>, placee: Placee<
     };
     morceau.verifier()?;
     let vitesse = placee.partie.vitesse;
-    let filtres = match (vitesse == 1.0, placee.partie.garder_hauteur) {
-        (true, _) => "aresample=48000".to_owned(),
-        (false, true) => format!("aresample=48000,atempo={vitesse}"),
-        (false, false) => format!("aresample=48000,asetrate={},aresample=48000", (F * vitesse).round()),
-    };
+    let filtres = super::a_la_vitesse(vitesse, placee.partie.garder_hauteur, "aresample=48000");
     let son = Source::ouvrir(programmes, &morceau.chemin, &filtres, etape.suivi.arret).map_err(|e| e.dire(&morceau.illisible()))?;
     Ok(Groupe { morceau, son, parties: vec![placee] })
 }

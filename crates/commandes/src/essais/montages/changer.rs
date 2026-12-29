@@ -112,9 +112,9 @@ fn la_vue_dit_ce_que_devient_chaque_fichier() {
     scene.banc.poser("Regie/Mes vidéos/Les semis/3 Clips/semis.mp4", "film", 1);
     scene.banc.poser("Regie/Bibliothèque/Musiques/morceau.mp3", "son", 1);
     assert_eq!(etats(&scene), [("air".into(), EtatFichier::Present), ("film".into(), EtatFichier::Present)]);
-    // Ce que le lot suivant prépare n'est pas encore là : la page n'a rien à en montrer.
+    // Tant que rien n'est préparé, la page n'a rien à en montrer, et les deux médias attendent.
     let vu = scene.vu();
-    assert!(!vu.lecture_seule && vu.a_preparer == 0 && vu.sons.is_empty() && vu.voix.is_empty());
+    assert!(!vu.lecture_seule && vu.a_preparer == 2 && vu.sons.is_empty() && vu.voix.is_empty());
     assert!(vu.medias.values().all(|m| m.legere.is_none() && m.original.is_none() && m.bande.is_none() && m.panne.is_none()));
 }
 

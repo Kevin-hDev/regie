@@ -122,6 +122,7 @@ pub enum Reponse {
     LireMontage(MontageLu),
     ChangerMontage(MontageChange),
     ReprendreMontage(Fait),
+    PreparerMontage(Travail),
 
     ExaminerFichier(FichierExamine),
     /// Dans l'ordre des fichiers donnés.

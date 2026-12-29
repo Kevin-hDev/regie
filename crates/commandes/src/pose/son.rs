@@ -11,7 +11,7 @@ use std::time::Duration;
 type Reception<'r> = &'r mut dyn FnMut(u64, &[Trame]) -> Result<(), Echec>;
 
 /// Un son prêt à être lu autant de fois qu'il faut.
-pub(super) struct Source<'s> {
+pub(crate) struct Source<'s> {
     programmes: &'s Programmes,
     chemin: &'s Path,
     filtres: String,
@@ -19,14 +19,14 @@ pub(super) struct Source<'s> {
 
 impl<'s> Source<'s> {
     /// `filtres` : ce qui change le son avant qu'il soit rendu à 48 000 Hz. Jamais un texte venu de l'utilisateur.
-    pub(super) fn ouvrir(programmes: &'s Programmes, chemin: &'s Path, filtres: &str, arret: &AtomicBool) -> Result<Self, Echec> {
+    pub(crate) fn ouvrir(programmes: &'s Programmes, chemin: &'s Path, filtres: &str, arret: &AtomicBool) -> Result<Self, Echec> {
         // À l'écoute, un son mono sort aussi fort des deux côtés ; FFmpeg, lui, le baisserait de 3 dB.
         let stereo = if voies(programmes, chemin, arret)? == 1 { "pan=stereo|c0=c0|c1=c0" } else { "aformat=channel_layouts=stereo" };
         Ok(Self { programmes, chemin, filtres: format!("{filtres},{stereo}") })
     }
 
     /// `max` échantillons au plus. Rend combien il y en a eu.
-    pub(super) fn lire(&self, max: u64, arret: &AtomicBool, recevoir: Reception<'_>) -> Result<u64, Echec> {
+    pub(crate) fn lire(&self, max: u64, arret: &AtomicBool, recevoir: Reception<'_>) -> Result<u64, Echec> {
         let mut commande = self.programmes.ffmpeg().map_err(|_| Echec::Absent)?;
         commande.arg("-i").arg(self.chemin).args(["-map", "0:a:0", "-af", &format!("{},atrim=end_sample={max}", self.filtres)]);
         commande.args(["-ar", "48000", "-ac", "2", "-f", "f32le", "pipe:1"]);

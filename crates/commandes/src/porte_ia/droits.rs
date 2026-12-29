@@ -105,6 +105,7 @@ fn regle(regie: &Regie, action: &Action) -> Regle {
         | Action::Lecons {}
         | Action::Paroles { .. }
         | Action::LireMontage { .. }
+        | Action::PreparerMontage { .. }
         | Action::OutilEcoute {}
         | Action::Chiffres {}
         | Action::Metricool {}

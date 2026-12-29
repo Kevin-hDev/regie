@@ -31,7 +31,7 @@ use image::{regarder, Regard};
 use jonction::{joindre, Controle};
 use regie_formats::bornes::INSTANT_MAX_S;
 use regie_formats::{CodeErreur, Erreur, Id, Mesures, Piste, LUFS_DEPART};
-use son::Source;
+pub(crate) use son::Source;
 use std::collections::BTreeMap;
 use std::fs::{File, Metadata};
 use std::path::{Path, PathBuf};
@@ -46,8 +46,17 @@ fn illisible() -> &'static str {
     dit!("Cette vidéo ne se lit pas : elle est abîmée, ou pas finie d'écrire. Vérifie-la dans un autre lecteur.")
 }
 
+/// Le son à sa vitesse : la hauteur gardée, ou montée avec elle. `avant` amène le son à 48 000 Hz.
+pub(crate) fn a_la_vitesse(vitesse: f64, garder_hauteur: bool, avant: &str) -> String {
+    match (vitesse == 1.0, garder_hauteur) {
+        (true, _) => avant.to_owned(),
+        (false, true) => format!("{avant},atempo={vitesse}"),
+        (false, false) => format!("{avant},asetrate={},aresample=48000", (F * vitesse).round()),
+    }
+}
+
 /// À gauche, à droite.
-type Trame = [f32; 2];
+pub(crate) type Trame = [f32; 2];
 
 pub(crate) struct Morceau {
     pub titre: String,

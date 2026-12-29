@@ -44,6 +44,11 @@ impl Travaux {
         self.liste().iter().any(|t| matches!(t.etat, EtatTravail::EnAttente | EtatTravail::EnCours { .. }))
     }
 
+    /// Un travail de ce genre attend ou avance.
+    pub(crate) fn en_route(&self, genre: GenreTravail) -> bool {
+        self.liste().iter().any(|t| t.genre == genre && matches!(t.etat, EtatTravail::EnAttente | EtatTravail::EnCours { .. }))
+    }
+
     /// Un travail d'un autre genre attend ou avance.
     pub(crate) fn autres_que(&self, genre: GenreTravail) -> bool {
         self.liste().iter().any(|t| t.genre != genre && matches!(t.etat, EtatTravail::EnAttente | EtatTravail::EnCours { .. }))

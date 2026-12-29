@@ -9,6 +9,7 @@ use ts_rs::TS;
 pub enum GenreTravail {
     Mesurer,
     CopieDeLecture,
+    PreparerMontage,
     /// Des fichiers venus d'ailleurs, copiés dans l'atelier.
     Copie,
     PoserMusique,

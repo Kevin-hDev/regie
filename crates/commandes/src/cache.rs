@@ -8,7 +8,10 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime};
 
-const HEURE: Duration = Duration::from_secs(3600);
+pub(crate) const HEURE: Duration = Duration::from_secs(3600);
+/// Les copies d'un montage : la page redemande leurs adresses sans cesse, celles d'un montage ouvert ont donc toujours servi du jour.
+pub(crate) const COPIES_GARDEES: Duration = Duration::from_secs(24 * 3600);
+pub(crate) const COPIES_OCTETS: u64 = 20 * 1024 * 1024 * 1024;
 /// Noter chaque usage écrirait sans arrêt ; à dix minutes près suffit pour savoir ce qui est ancien.
 const DATE_VIEILLE: Duration = Duration::from_secs(600);
 /// Le ménage relit tout le dossier : après chaque affiche, il coûterait plus que l'affiche.
@@ -17,6 +20,8 @@ const ENTRE_DEUX_MENAGES: u64 = 100 * 1024 * 1024;
 pub(crate) struct Cache {
     pub dossier: PathBuf,
     borne: AtomicU64,
+    /// Ce qui a servi depuis moins longtemps n'est pas retiré pour faire de la place.
+    protege: Duration,
     depuis_le_menage: AtomicU64,
 }
 
@@ -31,8 +36,8 @@ fn age(date: io::Result<SystemTime>) -> Duration {
 }
 
 impl Cache {
-    pub(crate) fn new(dossier: PathBuf, borne: u64) -> Self {
-        Self { dossier, borne: AtomicU64::new(borne), depuis_le_menage: AtomicU64::new(0) }
+    pub(crate) fn new(dossier: PathBuf, borne: u64, protege: Duration) -> Self {
+        Self { dossier, borne: AtomicU64::new(borne), protege, depuis_le_menage: AtomicU64::new(0) }
     }
 
     /// Une autre place, tenue tout de suite.
@@ -85,22 +90,22 @@ impl Cache {
     /// Ramène le cache sous sa borne, en commençant par ce qui n'a pas servi depuis le plus longtemps.
     pub(crate) fn menage(&self) {
         self.depuis_le_menage.store(0, Ordering::Relaxed);
-        if let Err(panne) = self.ranger(self.borne.load(Ordering::Relaxed)) {
+        if let Err(panne) = self.ranger(self.borne.load(Ordering::Relaxed), self.protege) {
             if panne.kind() != io::ErrorKind::NotFound {
                 eprintln!("cache non rangé : {:?}", panne.kind());
             }
         }
     }
 
-    /// Tout ce qui peut partir : ce qui a servi dans l'heure reste.
+    /// Tout ce qui peut partir : ce qui a servi dans l'heure est peut-être en train d'être lu, et reste.
     pub(crate) fn vider(&self) -> io::Result<()> {
-        match self.ranger(0) {
+        match self.ranger(0, HEURE) {
             Err(panne) if panne.kind() != io::ErrorKind::NotFound => Err(panne),
             _ => Ok(()),
         }
     }
 
-    fn ranger(&self, borne: u64) -> io::Result<()> {
+    fn ranger(&self, borne: u64, protege: Duration) -> io::Result<()> {
         effacer_les_restes(&self.dossier)?;
         let (mut total, mut anciens) = (0, Vec::new());
         for entree in fs::read_dir(&self.dossier)? {
@@ -112,8 +117,7 @@ impl Cache {
                 continue;
             }
             total += infos.len();
-            // Ce qui a servi dans l'heure est peut-être en train d'être lu.
-            if age > HEURE {
+            if age > protege {
                 anciens.push((age, infos.len(), entree.path()));
             }
         }
@@ -144,7 +148,7 @@ mod essais {
     #[test]
     fn le_plus_anciennement_utilise_part_d_abord_jamais_ce_qui_sert_ou_se_fabrique() {
         let racine = tempfile::tempdir().unwrap();
-        let cache = Cache::new(racine.path().join("cache"), 250);
+        let cache = Cache::new(racine.path().join("cache"), 250, HEURE);
         for (nom, heures) in [("vieux.mp4", 30), ("moyen.jpg", 20), ("recent.mp4", 0), (".a.regie-tmp", 2), (".b.regie-tmp", 30)] {
             poser(&cache, nom, 100, heures);
         }
@@ -160,9 +164,21 @@ mod essais {
     }
 
     #[test]
+    fn une_protection_d_un_jour_tient_devant_la_borne_mais_pas_devant_vider() {
+        let racine = tempfile::tempdir().unwrap();
+        let cache = Cache::new(racine.path().join("copies"), 0, COPIES_GARDEES);
+        poser(&cache, "hier.mp4", 100, 30);
+        poser(&cache, "tantot.mp4", 100, 5);
+        cache.menage();
+        assert_eq!(["hier.mp4", "tantot.mp4"].map(|n| cache.dossier.join(n).exists()), [false, true]);
+        cache.vider().unwrap();
+        assert!(!cache.dossier.join("tantot.mp4").exists());
+    }
+
+    #[test]
     fn une_fabrication_ratee_ne_laisse_rien() {
         let racine = tempfile::tempdir().unwrap();
-        let cache = Cache::new(racine.path().join("cache"), 250);
+        let cache = Cache::new(racine.path().join("cache"), 250, HEURE);
         let rate = cache.fabriquer("a", "jpg", |p| fs::write(p, "moitié").and(Err(io::Error::other("raté"))));
         assert!(rate.is_err() && cache.trouver("a", "jpg").is_none());
         assert_eq!(fs::read_dir(&cache.dossier).unwrap().count(), 0);

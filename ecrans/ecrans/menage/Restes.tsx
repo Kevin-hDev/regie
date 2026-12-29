@@ -1,4 +1,4 @@
-// Ce que Régie garde pour elle : le cache, qui se refait, et les anciennes versions, qu'on ne vide qu'en deux clics.
+// Ce que Régie garde pour elle : le cache et les copies des montages, qui se refont, et les anciennes versions, qu'on ne vide qu'en deux clics.
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Bouton } from '../../composants/Bouton.tsx';
@@ -14,12 +14,12 @@ export function Restes({ restes }: { restes: Gardes }) {
 	const { agir, enCours } = useAction();
 	const client = useQueryClient();
 	const [sur, setSur] = useState(false);
-	const [vide, setVide] = useState(false);
+	const [vide, setVide] = useState<Reste | null>(null);
 	const [refus, setRefus] = useState<string | null>(null);
 	const vider = (reste: Reste) => {
 		setRefus(null);
 		agir({ type: 'vider_reste', reste }).then(
-			() => client.invalidateQueries({ queryKey: cleDe({ type: 'menage' }) }).then(() => { if (reste === 'cache') setVide(true); }),
+			() => client.invalidateQueries({ queryKey: cleDe({ type: 'menage' }) }).then(() => setVide(reste)),
 			(cause: unknown) => setRefus(enErreur(cause).message),
 		);
 	};
@@ -35,9 +35,16 @@ export function Restes({ restes }: { restes: Gardes }) {
 				<li>
 					<div>
 						<p>{T.cacheGarde(restes.cache)}</p>
-						{vide && restes.cache > 0 && <p className="discret petit">{fr(T.RESTE_SERT)}</p>}
+						{vide === 'cache' && restes.cache > 0 && <p className="discret petit">{fr(T.RESTE_SERT)}</p>}
 					</div>
 					<Bouton enCours={enCours} aria-label={T.VIDER_CACHE} onClick={() => vider('cache')}>{T.VIDER}</Bouton>
+				</li>
+				<li>
+					<div>
+						<p>{T.copiesGardees(restes.copies)}</p>
+						{vide === 'copies' && restes.copies > 0 && <p className="discret petit">{fr(T.RESTE_SERT)}</p>}
+					</div>
+					<Bouton enCours={enCours} aria-label={T.VIDER_COPIES} onClick={() => vider('copies')}>{T.VIDER}</Bouton>
 				</li>
 				<li>
 					<div><p>{T.versionsGardees(restes.versions)}</p></div>

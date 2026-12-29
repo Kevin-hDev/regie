@@ -47,6 +47,7 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::Monter { video } => Reponse::Monter(montages::monter(regie, video)?),
         Action::LireMontage { video } => Reponse::LireMontage(montages::voir(regie, &video)?),
         Action::ReprendreMontage { video } => Reponse::ReprendreMontage(montages::reprendre(regie, video)?),
+        Action::PreparerMontage { video } => Reponse::PreparerMontage(montages::preparer(regie, video)?),
         Action::OutilEcoute {} => Reponse::OutilEcoute(regie.modele.outil()),
         Action::TelechargerModele {} => Reponse::TelechargerModele(modele_ecoute::telecharger(regie)?),
         Action::ChoisirModele { lieu } => Reponse::ChoisirModele(modele_ecoute::choisir(regie, &lieu)?),
@@ -205,6 +206,7 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         | Action::ExporterSousTitres { .. }
         | Action::Monter { .. }
         | Action::LireMontage { .. }
+        | Action::PreparerMontage { .. }
         | Action::ReprendreMontage { .. }
         | Action::OutilEcoute {}
         | Action::TelechargerModele {}

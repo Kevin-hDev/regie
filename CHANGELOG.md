@@ -12,6 +12,7 @@ What changes in Régie from one version to the next, newest first. The layout fo
 - Sounds in your folders: Régie finds the music, voice and sound effect files next to your videos and lists them under “In your folders” in the Library. Choose one to see it and play it in the side panel. A file is copied only when you add it.
 - Folders that hold only sounds. When you add one, Régie asks whether to use its sounds in your videos or to publish them as podcasts.
 - A “Voice” section in the Library, next to Music, Sound effects and Images.
+- The disk cleanup shows how much the copies made for editing take, and lets you clear them. They're made again when you open the edit.
 
 ### Fixed
 

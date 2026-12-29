@@ -3,8 +3,12 @@ mod calcul;
 mod changer;
 mod coupures;
 mod forger;
+mod images;
 mod monter;
+mod preparer;
 mod reprendre;
+mod sons;
+mod voix;
 
 use super::bibliotheque::changer as changer_l_element;
 use super::creer_video::{creee, demande};

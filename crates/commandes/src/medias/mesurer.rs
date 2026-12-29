@@ -9,11 +9,11 @@ use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 const DUREE_MAX: Duration = Duration::from_secs(30);
-const CHAMPS: &str = "format=duration,format_name:stream=codec_type,codec_name,channels,sample_rate,width,height,sample_aspect_ratio,pix_fmt,avg_frame_rate,r_frame_rate,duration:stream_disposition=attached_pic:stream_side_data=rotation:stream_tags=rotate,DURATION:stream_group";
+const CHAMPS: &str = "format=duration,format_name:stream=codec_type,codec_name,channels,sample_rate,width,height,sample_aspect_ratio,pix_fmt,color_transfer,avg_frame_rate,r_frame_rate,duration:stream_disposition=attached_pic:stream_side_data=rotation:stream_tags=rotate,DURATION:stream_group";
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
-struct Sonde {
+pub(crate) struct Sonde {
     format: Format,
     streams: Vec<Flux>,
     stream_groups: Vec<Groupe>,
@@ -54,6 +54,7 @@ struct Flux {
     height: Option<u32>,
     sample_aspect_ratio: Option<String>,
     pix_fmt: Option<String>,
+    color_transfer: Option<String>,
     avg_frame_rate: String,
     r_frame_rate: String,
     duration: Option<String>,
@@ -160,6 +161,29 @@ pub(crate) fn pcm_par_s(programmes: &Programmes, chemin: &Path, arret: &AtomicBo
     let son = sonde.streams.iter().find(|f| f.codec_type == "audio");
     let frequence = son.and_then(|f| f.sample_rate.as_deref()?.parse::<f64>().ok());
     frequence.zip(son.and_then(|f| f.channels)).map(|(hz, voies)| hz * f64::from(voies) * 2.0).ok_or(Echec::Refuse)
+}
+
+/// Ce qui dit qui sait lire les images, et de quelle table elles ont besoin.
+pub(crate) struct Images<'s> {
+    pub conteneur: &'s str,
+    pub codec: &'s str,
+    pub points: &'s str,
+    pub transfert: &'s str,
+}
+
+fn ecrit(champ: &Option<String>) -> &str {
+    champ.as_deref().unwrap_or("")
+}
+
+impl Sonde {
+    pub(crate) fn images(&self) -> Option<Images<'_>> {
+        let image = image_de(&self.streams)?;
+        Some(Images { conteneur: ecrit(&self.format.format_name), codec: ecrit(&image.codec_name), points: ecrit(&image.pix_fmt), transfert: ecrit(&image.color_transfer) })
+    }
+}
+
+pub(crate) fn sonde(programmes: &Programmes, chemin: &Path, arret: &AtomicBool) -> Result<Sonde, Echec> {
+    serde_json::from_slice(&sonder(programmes, chemin, arret)?).map_err(|_| Echec::Refuse)
 }
 
 /// Des couleurs que tout lecteur affiche : 8 bits, et une teinte pour quatre points.

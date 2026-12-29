@@ -30,7 +30,7 @@ impl Atelier {
     }
 
     fn cache(&self) -> Cache {
-        Cache::new(self.dossier.path().join("cache"), 1 << 20)
+        Cache::new(self.dossier.path().join("cache"), 1 << 20, crate::cache::HEURE)
     }
 
     /// `avant_de_poser` : ce qu'un autre programme fait entre la fiche écrite et le fichier posé.

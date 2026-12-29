@@ -47,6 +47,8 @@ pub struct BilanMenage {
 pub struct Restes {
     /// Images, copies de lecture et mesures, qui se refont.
     pub cache: u64,
+    /// Les copies des montages.
+    pub copies: u64,
     /// Ce qui permet d'annuler, et les versions d'avant des textes et des couvertures.
     pub versions: u64,
 }
@@ -56,6 +58,7 @@ pub struct Restes {
 #[ts(export)]
 pub enum Reste {
     Cache,
+    Copies,
     /// Plus rien de ce qui a été fait jusque-là ne pourra être annulé.
     Versions,
 }

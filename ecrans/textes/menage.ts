@@ -18,10 +18,12 @@ export const modifieLe = (quand: string): string => dit`modifié le ${quand}`;
 
 export const RESTES = dit('Restes de Régie');
 export const cacheGarde = (octets: number): string => fr(dit`Images et mesures gardées pour aller plus vite, ${poids(octets)}. Régie les refait au besoin.`);
+export const copiesGardees = (octets: number): string => fr(dit`Copies des vidéos montées : ${poids(octets)}. Elles se refont quand tu ouvres le montage.`);
 export const versionsGardees = (octets: number): string => fr(dit`Anciennes versions de tes textes et de tes couvertures, ${poids(octets)}.`);
 export const RESTE_SERT = dit('Le reste sert en ce moment.');
 export const VIDER = dit('Vider');
 export const VIDER_CACHE = dit('Vider les images et les mesures');
+export const VIDER_COPIES = dit('Vider les copies des vidéos montées');
 export const VIDER_VERSIONS = dit('Vider les anciennes versions');
 export const VIDER_SUR = dit('Vider : plus rien ne sera annulable');
 
