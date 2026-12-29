@@ -36,14 +36,14 @@ pub(crate) fn dans(montages: &BTreeMap<Id, MontageResume>, source: &Id) -> Vec<M
 }
 
 /// La version qu'une neuve peut remplacer. `None` si un montage s'en sert : la remplacer changerait une autre vidéo. Un montage
-/// qui ne se lit pas compte comme s'il s'en servait.
+/// qui ne se lit pas compte comme s'il s'en servait, sauf celui d'une vidéo retirée.
 pub(crate) fn a_remplacer(atelier: &Atelier, sources: &Sources, racine: &Path, ancienne: Fabrique) -> Option<Fabrique> {
     let Ok(place) = resoudre_dans(racine, &ancienne.chemin) else { return Some(ancienne) };
     let lue = |source: &Id| {
         let racine = sources.racine(source).ok();
         dans(&atelier.montages, source).iter().any(|monte| racine.as_ref().and_then(|r| resoudre_dans(r, &monte.chemin).ok()).as_ref() == Some(&place))
     };
-    let illisible = atelier.montages.values().any(|resume| matches!(resume, MontageResume::Illisible));
+    let illisible = atelier.montages.iter().any(|(video, resume)| matches!(resume, MontageResume::Illisible) && atelier.fiches.par_id.contains_key(video));
     (!illisible && !atelier.fiche.sources.iter().any(|source| lue(&source.id))).then_some(ancienne)
 }
 

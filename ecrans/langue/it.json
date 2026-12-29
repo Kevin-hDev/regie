@@ -1818,6 +1818,8 @@
 	"Choisis un seul fichier.": "Scegli un solo file.",
 	"« {0} » : un montage prend des vidéos, des photos et des sons, rien d'autre.": "«{0}»: un montaggio accetta video, foto e suoni, nient'altro.",
 	"Ce montage ne se lit pas.": "Questo montaggio non si legge.",
+	"Ce montage ne se lit pas, et aucune sauvegarde ne peut le rendre. Tu peux le refaire en partant de la vidéo : Régie garde le fichier abîmé.": "Questo montaggio non si legge e nessun backup può restituirlo. Puoi rifarlo partendo dal video: Régie conserva il file danneggiato.",
+	"Repartir de la vidéo": "Riparti dal video",
 	"Reprendre la sauvegarde du {0}": "Ripristina la copia del {0}",
 	"Ce montage vient d'une Régie plus récente. Mets Régie à jour pour le modifier.": "Questo montaggio viene da una Régie più recente. Aggiorna Régie per modificarlo.",
 	"Cette vidéo n'a pas encore de montage.": "Questo video non ha ancora un montaggio.",

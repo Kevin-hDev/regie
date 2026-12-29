@@ -1818,6 +1818,8 @@
 	"Choisis un seul fichier.": "Choose a single file.",
 	"« {0} » : un montage prend des vidéos, des photos et des sons, rien d'autre.": "“{0}”: an edit takes videos, photos and sounds, nothing else.",
 	"Ce montage ne se lit pas.": "This edit can't be read.",
+	"Ce montage ne se lit pas, et aucune sauvegarde ne peut le rendre. Tu peux le refaire en partant de la vidéo : Régie garde le fichier abîmé.": "This edit can't be read, and no backup can restore it. You can start over from the video: Régie keeps the damaged file.",
+	"Repartir de la vidéo": "Start over from the video",
 	"Reprendre la sauvegarde du {0}": "Restore the backup from {0}",
 	"Ce montage vient d'une Régie plus récente. Mets Régie à jour pour le modifier.": "This edit comes from a newer Régie. Update Régie to change it.",
 	"Cette vidéo n'a pas encore de montage.": "This video has no edit yet.",

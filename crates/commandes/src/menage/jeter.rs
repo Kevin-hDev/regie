@@ -34,8 +34,9 @@ fn sur_le_disque(regie: &Regie, racines: &mut Racines) -> Result<Proteges, Erreu
     }
     let montes = montages::charger(&racine)?;
     // Un montage d'une Régie plus récente refuse aussi : il peut désigner des fichiers d'une façon que celle-ci ne lit pas.
-    if montes.keys().any(|video| montages::modifiables(&racine, video).is_err()) {
-        return Err(refus(CodeErreur::FichierIllisible, dit!("Un montage ne se lit pas : Régie ne peut pas savoir s'il se sert de ce fichier.")));
+    // Celui d'une vidéo retirée ne protège rien : ce qu'il désigne se jette déjà quand il se lit.
+    if let Some(fiche) = lues.par_id.values().find(|f| montes.contains_key(&f.id) && montages::modifiables(&racine, &f.id).is_err()) {
+        return Err(refus(CodeErreur::FichierIllisible, &dit!("Régie ne peut pas lire en entier le montage de « {} », et ne sait pas s'il se sert de ce fichier. Ouvre ce montage pour voir quoi faire.", fiche.titre)));
     }
     Ok(Proteges::new(cites(&lues.par_id, &montes), racines))
 }

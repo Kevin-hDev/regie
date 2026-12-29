@@ -1818,6 +1818,8 @@
 	"Choisis un seul fichier.": "請只選一個檔案。",
 	"« {0} » : un montage prend des vidéos, des photos et des sons, rien d'autre.": "「{0}」：剪輯只接受影片、照片和聲音。",
 	"Ce montage ne se lit pas.": "無法讀取這個剪輯。",
+	"Ce montage ne se lit pas, et aucune sauvegarde ne peut le rendre. Tu peux le refaire en partant de la vidéo : Régie garde le fichier abîmé.": "這個剪輯無法讀取，也沒有備份可以還原。你可以從影片重新開始：Régie 會保留損壞的檔案。",
+	"Repartir de la vidéo": "從影片重新開始",
 	"Reprendre la sauvegarde du {0}": "還原 {0} 的備份",
 	"Ce montage vient d'une Régie plus récente. Mets Régie à jour pour le modifier.": "這個剪輯來自較新版的 Régie。請更新 Régie 才能修改。",
 	"Cette vidéo n'a pas encore de montage.": "這支影片還沒有剪輯。",

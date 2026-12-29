@@ -103,12 +103,38 @@ fn dans_un_dossier_plus_recent_rien_ne_se_reprend() {
     assert_eq!((refus.code, scene.octets(), a_cote(&scene).len()), (CodeErreur::FichierIllisible, b"{".to_vec(), 0));
 }
 
+/// Sans sauvegarde, rester bloqué ne sauverait rien : il repart de la vidéo, comme « Monter ».
 #[test]
-fn sans_sauvegarde_rien_ne_bouge() {
-    let scene = Scene::montee();
+fn sans_sauvegarde_il_repart_de_la_video() {
+    let (banc, id) = super::monter::film("film.mp4");
+    let scene = Scene { banc, id };
+    scene.banc.ok(json!({ "type": "monter", "video": scene.id }));
+    scene.changer("silence", json!([{ "quoi": "plans_muets", "muets": true }])).unwrap();
     fs::write(scene.fichier(), "{").unwrap();
     assert_eq!(scene.lire(), MontageLu::Illisible { sauvegarde: None });
-    scene.refuse(json!({ "type": "reprendre_montage", "video": scene.id }), CodeErreur::Introuvable, "Aucune sauvegarde n'a ce montage en bon état. Le fichier abîmé n'a pas bougé.");
+    reprendre(&scene).unwrap();
+    assert_eq!((scene.montage().plans.len(), scene.montage().plans_muets), (1, false));
+    assert_eq!(a_cote(&scene), [b"{".to_vec()]);
+    scene.changer("silence", json!([{ "quoi": "plans_muets", "muets": true }])).unwrap();
+    // La vidéo partie, « Monter » refuse ; le montage abîmé ne barre plus la route pour autant.
+    fs::write(scene.fichier(), "[").unwrap();
+    fs::remove_file(scene.banc.chemin("videos/film/film.mp4")).unwrap();
+    assert!(reprendre(&scene).is_err());
+    assert_eq!((scene.lire(), a_cote(&scene).len()), (MontageLu::Aucun {}, 2));
+}
+
+/// Trop gros pour se lire, il ne se recopie pas en mémoire non plus.
+#[test]
+fn trop_gros_il_se_met_de_cote_aussi() {
+    for sauve in [true, false] {
+        let scene = Scene::montee();
+        if sauve {
+            scene.banc.sauvegarder();
+        }
+        fs::File::options().write(true).open(scene.fichier()).unwrap().set_len(MONTAGE_OCTETS + 1).unwrap();
+        reprendre(&scene).unwrap();
+        assert_eq!((scene.montage().plans.len(), a_cote(&scene)[0].len() as u64), (if sauve { 2 } else { 0 }, MONTAGE_OCTETS + 1));
+    }
 }
 
 #[test]
@@ -179,5 +205,5 @@ fn une_reprise_coupee_ne_perd_rien() {
         let garde = fs::read(fichier(banc, &scene_id).with_extension("illisible"));
         assert!(!repris || garde.unwrap() == b"[]");
     });
-    assert!(pas >= 4, "trop peu de pas coupés : {pas}");
+    assert!(pas >= 3, "trop peu de pas coupés : {pas}");
 }

@@ -8,7 +8,7 @@ use regie_formats::{CodeErreur, Erreur, Id};
 use serde_json::{json, Map, Value};
 
 const AUCUN: &str = "Cette vidéo n'a pas de montage. Pour en créer un, lis le guide montage : avec agir, l'action monter.";
-const ILLISIBLE: &str = "Le montage de cette vidéo est abîmé. Demande à l'utilisateur d'ouvrir la vidéo dans Régie et de reprendre une sauvegarde.";
+const ILLISIBLE: &str = "Le montage de cette vidéo est abîmé. Répare-le avec agir et reprendre_montage : il rend celui de la dernière sauvegarde, ou repart de la vidéo. Puis relis.";
 const TROP_RECENT: &str = "Ce montage vient d'une version plus récente de Régie. Demande à l'utilisateur de mettre Régie à jour, puis relis.";
 
 pub(super) fn lire(regie: &Regie, video: Id, de_s: Option<f64>, a_s: Option<f64>) -> Result<Value, Erreur> {

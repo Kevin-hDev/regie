@@ -1818,6 +1818,8 @@
 	"Choisis un seul fichier.": "Выберите только один файл.",
 	"« {0} » : un montage prend des vidéos, des photos et des sons, rien d'autre.": "«{0}»: в монтаж можно добавить только видео, фото и звуки.",
 	"Ce montage ne se lit pas.": "Этот монтаж не читается.",
+	"Ce montage ne se lit pas, et aucune sauvegarde ne peut le rendre. Tu peux le refaire en partant de la vidéo : Régie garde le fichier abîmé.": "Этот монтаж не читается, и ни одна резервная копия не может его восстановить. Вы можете сделать его заново из видео: Régie сохранит повреждённый файл.",
+	"Repartir de la vidéo": "Начать заново из видео",
 	"Reprendre la sauvegarde du {0}": "Восстановить копию от {0}",
 	"Ce montage vient d'une Régie plus récente. Mets Régie à jour pour le modifier.": "Этот монтаж создан в более новой Régie. Обновите Régie, чтобы его изменить.",
 	"Cette vidéo n'a pas encore de montage.": "У этого видео пока нет монтажа.",

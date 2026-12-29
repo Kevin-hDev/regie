@@ -19,7 +19,7 @@ pub struct MontageChange {
 pub enum MontageLu {
     Aucun {},
     Ouvert { vu: Box<MontageVu> },
-    /// `sauvegarde` : la dernière où il se lit, que `ReprendreMontage` rendrait ; null s'il n'y en a pas.
+    /// `sauvegarde` : la dernière où il se lit, que `ReprendreMontage` rendrait ; null : il repartirait de la vidéo.
     Illisible { sauvegarde: Option<String> },
     TropRecent {},
 }

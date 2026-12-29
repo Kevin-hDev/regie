@@ -18,7 +18,7 @@ fn monter(banc: &Banc, id: &Id) -> Result<Fait, Erreur> {
 }
 
 /// La vidéo « film », faite de ce média.
-fn film(nom: &str) -> (Banc, Id) {
+pub(super) fn film(nom: &str) -> (Banc, Id) {
     let banc = Banc::avec(programmes());
     banc.poser("videos/film/film.mp4", media(nom), 0);
     banc.ajouter("videos", "dossier");

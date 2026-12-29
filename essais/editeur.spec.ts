@@ -113,12 +113,14 @@ for (const [type, texte] of [['aucun', "Cette vidéo n'a pas encore de montage."
 	});
 }
 
-test('un montage illisible propose sa sauvegarde', async ({ page }) => {
-	const { demandes } = await ouvrirMontage(page, { type: 'illisible', sauvegarde: '2026-03-04-102000.json' }, { reprendre_montage: { action: null } });
-	await expect(page.getByText('Ce montage ne se lit pas.')).toBeVisible();
-	await page.getByRole('button', { name: /^Reprendre la sauvegarde du / }).click();
-	await expect.poll(() => demandees(demandes, 'reprendre_montage')).toHaveLength(1);
-});
+for (const [sauvegarde, texte, bouton] of [['2026-03-04-102000.json', 'Ce montage ne se lit pas.', /^Reprendre la sauvegarde du /], [null, /^Ce montage ne se lit pas, et aucune sauvegarde /, 'Repartir de la vidéo']] as const) {
+	test(`un montage illisible ${sauvegarde === null ? 'sans sauvegarde repart de la vidéo' : 'propose sa sauvegarde'}`, async ({ page }) => {
+		const { demandes } = await ouvrirMontage(page, { type: 'illisible', sauvegarde }, { reprendre_montage: { action: null } });
+		await expect(page.getByText(texte)).toBeVisible();
+		await page.getByRole('button', { name: bouton }).click();
+		await expect.poll(() => demandees(demandes, 'reprendre_montage')).toHaveLength(1);
+	});
+}
 
 test('un montage qui ne se charge pas propose de réessayer', async ({ page }) => {
 	await ouvrirMontage(page, ouvert(), {}, { lire_montage: { code: 'interne', message: 'Le montage ne se lit pas maintenant.', reessayable: false } as never });

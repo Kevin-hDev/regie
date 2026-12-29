@@ -820,7 +820,6 @@
 	"Son détaché de son plan": "已將聲音與鏡頭分離",
 	"Format du montage changé": "已更改剪輯格式",
 	"Piste changée": "已更改音軌",
-	"Aucune sauvegarde n'a ce montage en bon état. Le fichier abîmé n'a pas bougé.": "沒有任何備份保有這份剪輯的完好版本。損壞的檔案沒有被更動。",
 	"« Baisser sous la voix » se règle dans un montage.": "「人聲時降低音量」要在剪輯裡設定。",
 	"Il y a trop de changements d'un seul coup : {CHANGEMENTS_MAX} au plus.": "一次更改太多：最多 {CHANGEMENTS_MAX} 項。",
 	"Ce plan est trop court, trop long, ou pris hors de son fichier.": "這個鏡頭太短、太長，或取自檔案範圍之外。",
@@ -868,6 +867,6 @@
 	"l'image fait {} × {} au lieu de {} × {}": "畫面尺寸為 {} × {}，應為 {} × {}",
 	"Ce texte est trop long : {PANNE_CARACTERES} caractères au plus.": "文字太長：最多 {PANNE_CARACTERES} 個字元。",
 	"Ajoute entre 1 et {MEDIAS_MAX} fichiers à la fois, et un seul pour en retrouver un.": "一次請加入 1 到 {MEDIAS_MAX} 個檔案；要找回檔案時只能選一個。",
-	"Un montage ne se lit pas : Régie ne peut pas savoir s'il se sert de ce fichier.": "有一份剪輯無法讀取：Régie 無法得知它是否用到這個檔案。",
+	"Régie ne peut pas lire en entier le montage de « {} », et ne sait pas s'il se sert de ce fichier. Ouvre ce montage pour voir quoi faire.": "Régie 無法完整讀取「{}」的剪輯，不知道它是否用到這個檔案。請開啟那份剪輯，看看該怎麼處理。",
 	"La musique de cette vidéo se règle dans son montage.": "這部影片的音樂請在它的剪輯裡調整。"
 }

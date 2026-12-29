@@ -820,7 +820,6 @@
 	"Son détaché de son plan": "Suono staccato dalla sua ripresa",
 	"Format du montage changé": "Formato del montaggio modificato",
 	"Piste changée": "Traccia modificata",
-	"Aucune sauvegarde n'a ce montage en bon état. Le fichier abîmé n'a pas bougé.": "Nessun backup ha questo montaggio in buono stato. Il file danneggiato non è stato toccato.",
 	"« Baisser sous la voix » se règle dans un montage.": "«Abbassa sotto la voce» si regola in un montaggio.",
 	"Il y a trop de changements d'un seul coup : {CHANGEMENTS_MAX} au plus.": "Ci sono troppe modifiche in una volta sola: {CHANGEMENTS_MAX} al massimo.",
 	"Ce plan est trop court, trop long, ou pris hors de son fichier.": "Questa ripresa è troppo corta, troppo lunga o presa fuori dal suo file.",
@@ -868,6 +867,6 @@
 	"l'image fait {} × {} au lieu de {} × {}": "l’immagine è {} × {} invece di {} × {}",
 	"Ce texte est trop long : {PANNE_CARACTERES} caractères au plus.": "Questo testo è troppo lungo: massimo {PANNE_CARACTERES} caratteri.",
 	"Ajoute entre 1 et {MEDIAS_MAX} fichiers à la fois, et un seul pour en retrouver un.": "Aggiungi da 1 a {MEDIAS_MAX} file alla volta, e uno solo per ritrovarne uno.",
-	"Un montage ne se lit pas : Régie ne peut pas savoir s'il se sert de ce fichier.": "Un montaggio non si può leggere: Régie non può sapere se usa questo file.",
+	"Régie ne peut pas lire en entier le montage de « {} », et ne sait pas s'il se sert de ce fichier. Ouvre ce montage pour voir quoi faire.": "Régie non riesce a leggere per intero il montaggio di «{}» e non sa se usa questo file. Apri quel montaggio per vedere cosa fare.",
 	"La musique de cette vidéo se règle dans son montage.": "La musica di questo video si regola nel suo montaggio."
 }

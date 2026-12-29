@@ -237,7 +237,7 @@ pub enum Action {
     LireMontage { video: Id },
     /// Tous ou aucun. `revision` : celle qu'on a lue ; dépassée, l'action est refusée. `aimant` : les sons suivent leur image.
     ChangerMontage { video: Id, revision: u64, geste: GesteMontage, aimant: bool, changements: Vec<ChangementMontage> },
-    /// Un montage qui ne se lit plus : celui de la dernière sauvegarde. Le cassé reste à côté.
+    /// Un montage qui ne se lit plus : celui de la dernière sauvegarde, sinon il repart de la vidéo. Le cassé reste à côté.
     ReprendreMontage { video: Id },
     /// Fait ce qui manque pour le lire : copies légères, sons, vignettes, puis copies pleine taille. Un seul par montage.
     PreparerMontage { video: Id },

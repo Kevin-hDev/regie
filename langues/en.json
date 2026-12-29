@@ -820,7 +820,6 @@
 	"Son détaché de son plan": "Sound detached from its shot",
 	"Format du montage changé": "Edit format changed",
 	"Piste changée": "Track changed",
-	"Aucune sauvegarde n'a ce montage en bon état. Le fichier abîmé n'a pas bougé.": "No backup has a good copy of this edit. The damaged file hasn't been touched.",
 	"« Baisser sous la voix » se règle dans un montage.": "“Lower under voice” is set in an edit.",
 	"Il y a trop de changements d'un seul coup : {CHANGEMENTS_MAX} au plus.": "Too many changes at once: {CHANGEMENTS_MAX} at most.",
 	"Ce plan est trop court, trop long, ou pris hors de son fichier.": "This shot is too short, too long, or taken from outside its file.",
@@ -868,6 +867,6 @@
 	"l'image fait {} × {} au lieu de {} × {}": "the picture is {} × {} instead of {} × {}",
 	"Ce texte est trop long : {PANNE_CARACTERES} caractères au plus.": "This text is too long: {PANNE_CARACTERES} characters at most.",
 	"Ajoute entre 1 et {MEDIAS_MAX} fichiers à la fois, et un seul pour en retrouver un.": "Add between 1 and {MEDIAS_MAX} files at a time, and only one to find a file again.",
-	"Un montage ne se lit pas : Régie ne peut pas savoir s'il se sert de ce fichier.": "An edit can't be read: Régie can't tell whether it uses this file.",
+	"Régie ne peut pas lire en entier le montage de « {} », et ne sait pas s'il se sert de ce fichier. Ouvre ce montage pour voir quoi faire.": "Régie can't fully read the edit for “{}”, and can't tell whether it uses this file. Open that edit to see what to do.",
 	"La musique de cette vidéo se règle dans son montage.": "This video's music is set in its edit."
 }

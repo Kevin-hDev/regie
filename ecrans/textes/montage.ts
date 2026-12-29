@@ -53,6 +53,8 @@ export const SEUL_A_RETROUVER = dit('Choisis un seul fichier.');
 export const refuse = (nom: string): string => dit`« ${nom} » : un montage prend des vidéos, des photos et des sons, rien d'autre.`;
 
 export const ILLISIBLE = dit('Ce montage ne se lit pas.');
+export const ILLISIBLE_SANS_SAUVEGARDE = dit("Ce montage ne se lit pas, et aucune sauvegarde ne peut le rendre. Tu peux le refaire en partant de la vidéo : Régie garde le fichier abîmé.");
+export const REPARTIR_DE_LA_VIDEO = dit('Repartir de la vidéo');
 export const reprendreLaSauvegarde = (jour: string): string => dit`Reprendre la sauvegarde du ${jour}`;
 export const TROP_RECENT = dit("Ce montage vient d'une Régie plus récente. Mets Régie à jour pour le modifier.");
 export const PAS_DE_MONTAGE = dit("Cette vidéo n'a pas encore de montage.");

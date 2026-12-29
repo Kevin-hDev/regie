@@ -21,7 +21,7 @@ export function EtatsMontage({ video, titre, lu: { donnees, etat, reessayer } }:
 		<Ecran titre={titre}>
 			<Zone etat={etat} vide={donnees === undefined} siVide={null} reessayer={reessayer}>
 				{donnees?.type === 'aucun' && <Message icone={Scissors} texte={T.PAS_DE_MONTAGE} action={<Bouton genre="fort" enCours={enCours} onClick={() => void faire('monter')}>{T.MONTER}</Bouton>} />}
-				{donnees?.type === 'illisible' && <Message icone={TriangleAlert} texte={T.ILLISIBLE} action={jour !== null && <Bouton genre="fort" enCours={enCours} onClick={() => void faire('reprendre_montage')}>{T.reprendreLaSauvegarde(jour)}</Bouton>} />}
+				{donnees?.type === 'illisible' && <Message icone={TriangleAlert} texte={jour === null ? T.ILLISIBLE_SANS_SAUVEGARDE : T.ILLISIBLE} action={<Bouton genre="fort" enCours={enCours} onClick={() => void faire('reprendre_montage')}>{jour === null ? T.REPARTIR_DE_LA_VIDEO : T.reprendreLaSauvegarde(jour)}</Bouton>} />}
 				{donnees?.type === 'trop_recent' && <Message icone={TriangleAlert} texte={T.TROP_RECENT} />}
 			</Zone>
 		</Ecran>

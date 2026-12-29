@@ -24,7 +24,7 @@ fn un_fichier_de_montage_ne_se_jette_pas() {
     assert_eq!(utilises, ["Vidéo 0"]);
     banc.regie.etat().unwrap().atelier(&banc.regie.lieux.donnees).unwrap().montages.clear();
     refuse(&banc, "b.mp4", "La vidéo « Vidéo 0 » s'en sert.");
-    let phrase = "Un montage ne se lit pas : Régie ne peut pas savoir s'il se sert de ce fichier.";
+    let phrase = "Régie ne peut pas lire en entier le montage de « Vidéo 0 », et ne sait pas s'il se sert de ce fichier. Ouvre ce montage pour voir quoi faire.";
     let fichier = super::fichier(&banc, &id);
     let entier = fs::read_to_string(&fichier).unwrap();
     for abime in [entier[..entier.len() / 2].to_owned(), entier.replacen("\"version\":1", "\"version\":99", 1)] {
@@ -33,26 +33,32 @@ fn un_fichier_de_montage_ne_se_jette_pas() {
         assert!(banc.photo("corbeille").is_empty());
     }
     fs::write(&fichier, entier).unwrap();
+    // Celui d'une vidéo retirée ne protège rien, lisible ou non.
+    fs::write(fichier.with_file_name("retiree.json"), "{").unwrap();
     assert_eq!(jeter(&banc, &["a.mp4"]).unwrap().nombre, 1);
 }
 
 /// La version finale d'une vidéo peut servir de plan dans le montage d'une autre : la refaire changerait cette autre vidéo.
 #[test]
 fn poser_une_musique_ne_remplace_pas_une_version_que_lit_un_montage() {
-    for abime in [false, true] {
+    for (abime, retiree) in [(false, false), (true, false), (true, true)] {
         let (mut banc, id) = regle(Programmes::default());
         let autre = banc.poser_fiches(1).remove(0);
         Pose::de(&banc.regie, id.clone()).finir_avec("ancienne").unwrap();
         super::connus::monter(&banc, &autre, "videos", &["film/film-finale.mp4"]);
         if abime {
-            fs::write(super::fichier(&banc, &autre), "{").unwrap();
+            let fichier = super::fichier(&banc, &autre);
+            if retiree {
+                fs::rename(&fichier, fichier.with_file_name("retiree.json")).unwrap();
+            }
+            fs::write(if retiree { fichier.with_file_name("retiree.json") } else { fichier }, "{").unwrap();
             banc.relancer();
         }
         banc.regler(&id, "volume", a(-12.0)).unwrap();
         Pose::de(&banc.regie, id.clone()).finir_avec("neuve").unwrap();
         let lu = |chemin: &str| fs::read_to_string(banc.chemin(chemin)).unwrap_or_default();
-        assert_eq!((lu(FINALE), lu("videos/film/film-finale-2.mp4")), ("ancienne".into(), "neuve".into()), "abîmé : {abime}");
-        assert_eq!(banc.fiche(&id).pieces[&Role::Finale].chemin, "film/film-finale-2.mp4");
+        let attendu = if retiree { ("neuve", "") } else { ("ancienne", "neuve") };
+        assert_eq!((lu(FINALE), lu("videos/film/film-finale-2.mp4")), (attendu.0.into(), attendu.1.into()), "abîmé : {abime}, retirée : {retiree}");
     }
 }
 

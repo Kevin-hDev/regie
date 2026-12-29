@@ -22,6 +22,8 @@ Tu assembles des images, des vidéos et des sons, tu regardes le résultat, puis
 6. Tu regardes avec l'outil `voir_montage`.
 7. Tu exportes, tu attends, puis tu vérifies le fichier.
 
+Un montage abîmé ne se lit plus. `reprendre_montage` rend celui de la dernière sauvegarde ; sans sauvegarde, il repart de la vidéo et tu refais tes gestes. Le fichier abîmé reste à côté.
+
 Une action refusée parce que la révision a changé veut dire que l'utilisateur, ou un autre geste, a touché au montage. Tu le relis, tu refais ton changement avec sa nouvelle révision, et tu n'écrases pas ce qu'il a fait.
 
 ## Le temps
