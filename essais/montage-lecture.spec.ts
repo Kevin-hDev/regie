@@ -4,7 +4,7 @@ import path from 'node:path';
 import type { Page } from '@playwright/test';
 import type { MontageVu } from '../ecrans/plateforme/contrat/MontageVu.ts';
 import { HERTZ } from '../ecrans/son/contexte.ts';
-import { FILM, imageDuFilm, plan } from './montage/film.ts';
+import { FILM, horsDesTrous, imageDuFilm, plan } from './montage/film.ts';
 import type { Essai } from './montage/page.tsx';
 import { compterCeQuiReste, fichier, servir, type Reste } from './montageFichiers.ts';
 import { expect, test } from './page.ts';
@@ -14,7 +14,7 @@ const PAGE = `/@fs${path.resolve('essais/montage/page.html')}`;
 
 const IPS = 30;
 /** L'image attendue à l'instant du son, moins celle qui est peinte. */
-const ecarts = (releves: { son: number; peinte: number }[], imageDe = imageDuFilm, rythme = 1) => releves.map(({ son, peinte }) => Math.floor(Math.max(0, son) * rythme * IPS + 1e-6) - imageDe(peinte));
+const ecarts = (releves: { son: number; peinte: number }[], imageDe = imageDuFilm, rythme = 1) => horsDesTrous(releves).vus.map(({ son, peinte }) => Math.floor(Math.max(0, son) * rythme * IPS + 1e-6) - imageDe(peinte));
 const lire = (page: Page) => page.getByRole('button', { name: 'Lire' }).click();
 /** Va à `t` et rend le temps, en millisecondes, jusqu'à voir l'image de ce rang. */
 const sauter = (page: Page, t: number, rang: number) => page.evaluate(async ({ t, rang }) => {
@@ -43,7 +43,7 @@ test('trois plans et deux sons : l’image ne s’écarte jamais du son de plus 
 	const deja = ecarts(lus);
 	console.log(`écart image-son : ${lus.length} relevés, ${new Set(lus.map(({ peinte }) => peinte)).size} images sur 165, de ${Math.min(...deja)} à ${Math.max(...deja)}, ${deja.filter((ecart) => ecart !== 0).length} non nuls`);
 	expect(Math.max(...deja.map(Math.abs))).toBeLessThanOrEqual(1);
-	expect(new Set(lus.map(({ peinte }) => peinte)).size, 'images vues sur 165').toBeGreaterThan(140);
+	expect(new Set(lus.map(({ peinte }) => peinte)).size, 'images vues sur 165').toBeGreaterThan(140 - horsDesTrous(lus).sautees);
 	// Chaque seconde de son part sur une trame entière, à un nombre entier de demi-secondes du départ : tous les bords de ce montage y sont.
 	const poses = await page.evaluate(() => essai.poses);
 	for (const { trame } of poses) expect(Math.abs((trame - poses[0].trame) / 24_000 - Math.round((trame - poses[0].trame) / 24_000)) * 24_000).toBeLessThan(1e-3);
@@ -56,6 +56,17 @@ test('trois plans et deux sons : l’image ne s’écarte jamais du son de plus 
 	const encore = await vite;
 	expect(Math.max(...ecarts(encore, imageDuFilm, 2).map(Math.abs)), 'deux fois plus vite').toBeLessThanOrEqual(2);
 	expect(await page.evaluate(() => essai.poses[0].allure)).toBe(2);
+});
+
+test('la page figée deux secondes : le son continue, et l’image se recale aussitôt', async ({ page }) => {
+	const releves = page.evaluate(() => essai.relever());
+	await lire(page);
+	await page.waitForFunction(() => essai.lecteur.instant() > 1);
+	await page.evaluate(() => { const fin = performance.now() + 2000; while (performance.now() < fin); });
+	const lus = await releves;
+	expect(horsDesTrous(lus).sautees).toBeGreaterThan(50);
+	expect(Math.max(...ecarts(lus).map(Math.abs))).toBeLessThanOrEqual(1);
+	expect(lus.at(-1)!.son).toBeGreaterThan(5);
 });
 
 test('un saut montre son image tout de suite ; dix en une seconde, la dernière', async ({ page }) => {
@@ -90,7 +101,7 @@ test('changer un plan pendant qu’il joue : l’horloge continue, et le nouveau
 	await page.waitForFunction(() => essai.lecteur.instant() > 0.7);
 	const nouveau = avec({}, { revision: 2, plans: [plan('semis', 'longue', 4, 2), ...FILM.montage.plans.slice(1)] });
 	await page.evaluate((vu) => essai.changer(vu), nouveau);
-	const lus = await releves;
+	const lus = horsDesTrous(await releves).vus;
 	// Le nouveau premier plan porte les rangs 120 à 179 : avant deux secondes, ils ne sont qu'à lui.
 	const bascule = lus.findIndex(({ peinte }) => peinte >= 120);
 	expect(lus[bascule].son).toBeLessThan(1.2);

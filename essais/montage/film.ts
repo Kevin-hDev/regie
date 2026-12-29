@@ -33,3 +33,16 @@ export const FILM: MontageVu = {
 };
 /** L'image du montage qui porte ce rang ; NaN pour un rang qui n'a rien à faire là. */
 export const imageDuFilm = (rang: number): number => (rang >= 60 && rang < 120 ? rang - 60 : rang < 45 ? 60 + rang : rang >= 150 && rang < 210 ? rang - 45 : Number.NaN);
+/**
+ * Les relevés à juger, et les images que la page n'a pas pu montrer. Un ordinateur très occupé fige la page un instant : le son
+ * continue, et l'image a une image de temps pour se recaler. Seuls les relevés de ce rattrapage sont mis de côté.
+ */
+export function horsDesTrous<T extends { son: number }>(releves: T[]): { vus: T[]; sautees: number } {
+	let [recale, sautees] = [-Infinity, 0];
+	const vus = releves.filter(({ son }, n) => {
+		const trou = n === 0 ? 0 : son - releves[n - 1]!.son;
+		if (trou > 0.1) [recale, sautees] = [son + 1 / 30, sautees + Math.ceil(trou * 30)];
+		return son >= recale;
+	});
+	return { vus, sautees };
+}
