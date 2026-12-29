@@ -23,7 +23,7 @@ pub(crate) use copies::preparer;
 pub(crate) use garder::{chemin, en_texte, modifiables, trace};
 pub(crate) use monter::monter;
 pub(crate) use reprendre::reprendre;
-pub(crate) use retrouver::{dans, noter, retrouver, Monte};
+pub(crate) use retrouver::{a_remplacer, dans, noter, retrouver, Monte};
 pub(crate) use vue::voir;
 pub(crate) use ia::{pour_l_ia, PourIa, Lu};
 #[cfg(test)]

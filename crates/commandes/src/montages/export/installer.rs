@@ -1,14 +1,13 @@
 //! Où va la vidéo exportée, et sous quel nom. Elle n'y paraît qu'entière et contrôlée ; la fiche est écrite avant.
 use crate::annonces::Annonces;
 use crate::atelier::Atelier;
-use crate::chemins::resoudre_dans;
 use crate::erreurs::disque;
 use crate::etat::{diffuser, Etat, Sources};
 use crate::fabriques::origine::Origine;
 use crate::fabriques::{EnCours, Fabrication, Neuve, FINALE};
 use crate::historique::{inscrire, Changement, Entree};
 use crate::medias::Medias;
-use crate::montages::dans;
+use crate::montages::a_remplacer;
 use crate::noms::nettoyer;
 use crate::pose::fiche::{a_cote, depart};
 use crate::programmes::arrete;
@@ -92,12 +91,7 @@ impl Livraison {
         if !rang.is_empty() && !rang.strip_prefix('-').is_some_and(|n| n.bytes().all(|o| o.is_ascii_digit())) {
             return None;
         }
-        let place = resoudre_dans(&self.origine.racine, &ancienne.chemin).ok()?;
-        let lue = |source: &Id| {
-            let racine = sources.racine(source).ok();
-            dans(&atelier.montages, source).iter().any(|monte| racine.as_ref().and_then(|r| resoudre_dans(r, &monte.chemin).ok()).as_ref() == Some(&place))
-        };
-        (!atelier.fiche.sources.iter().any(|source| lue(&source.id))).then_some(ancienne)
+        a_remplacer(atelier, sources, &self.origine.racine, ancienne)
     }
 
     fn noter(&self, atelier: &mut Atelier, fabrique: Fabrique, repere: &Repere) -> Result<(), Erreur> {

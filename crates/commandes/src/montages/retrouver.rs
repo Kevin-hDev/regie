@@ -3,10 +3,13 @@
 use super::{modifiables, MontageResume};
 use crate::historique::{noter_reperes, Changement};
 use crate::atelier::Atelier;
+use crate::chemins::resoudre_dans;
+use crate::etat::Sources;
 use crate::reconnaitre::compose;
 use crate::sources::{par_repere, Perdu, Place, Reperes, Terrain};
-use regie_formats::{Erreur, Id, OrigineMedia, Repere};
+use regie_formats::{Erreur, Fabrique, Id, OrigineMedia, Repere};
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::path::Path;
 
 #[derive(Clone, PartialEq)]
 pub(crate) struct Monte {
@@ -30,6 +33,18 @@ pub(crate) fn dans(montages: &BTreeMap<Id, MontageResume>, source: &Id) -> Vec<M
         }
     }
     montes
+}
+
+/// La version qu'une neuve peut remplacer. `None` si un montage s'en sert : la remplacer changerait une autre vidéo. Un montage
+/// qui ne se lit pas compte comme s'il s'en servait.
+pub(crate) fn a_remplacer(atelier: &Atelier, sources: &Sources, racine: &Path, ancienne: Fabrique) -> Option<Fabrique> {
+    let Ok(place) = resoudre_dans(racine, &ancienne.chemin) else { return Some(ancienne) };
+    let lue = |source: &Id| {
+        let racine = sources.racine(source).ok();
+        dans(&atelier.montages, source).iter().any(|monte| racine.as_ref().and_then(|r| resoudre_dans(r, &monte.chemin).ok()).as_ref() == Some(&place))
+    };
+    let illisible = atelier.montages.values().any(|resume| matches!(resume, MontageResume::Illisible));
+    (!illisible && !atelier.fiche.sources.iter().any(|source| lue(&source.id))).then_some(ancienne)
 }
 
 /// Change le chemin de ceux qu'on retrouve, et les rend. `renommes` : la vidéo, son dossier d'avant et le nouveau ; le

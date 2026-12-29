@@ -6,10 +6,11 @@ use super::{poser, Demande};
 use crate::annonces::Annonces;
 use crate::atelier::Atelier;
 use crate::erreurs::{disque, refus};
-use crate::etat::{diffuser, Etat};
+use crate::etat::{diffuser, ouvrir, Etat};
 use crate::fabriques::{EnCours, Fabrication, Neuve, FINALE, FINALE_SON};
 use crate::historique::{inscrire, Changement, Entree};
 use crate::medias::Medias;
+use crate::montages::a_remplacer;
 use crate::programmes::arrete;
 use crate::reconnaitre::{compose, genre};
 use crate::reperes::repere;
@@ -68,7 +69,10 @@ impl Pose {
             return Err(refus(CodeErreur::ChangeAilleurs, dit!("Cette vidéo a changé pendant la pose de la musique. Recommence quand elle est finie.")));
         }
         let repere = repere(en_cours.chemin()).map_err(disque)?;
-        let ancienne = prete.origine.rouvrir(&self.etat, &self.donnees, |atelier| Ok(atelier.video(&self.video)?.fabriques.get(&Role::Finale).cloned()))?;
+        let sources = ouvrir(&self.etat)?.sources();
+        let ancienne = prete.origine.rouvrir(&self.etat, &self.donnees, |atelier| {
+            Ok(atelier.video(&self.video)?.fabriques.get(&Role::Finale).cloned().and_then(|a| a_remplacer(atelier, &sources, &prete.origine.racine, a)))
+        })?;
         let neuve = Neuve { empreinte, depart: Some(prete.depart.clone()), reglages: prete.reglages.clone(), element: None };
         let mut notee = false;
         let installee = fabrication(prete, ancienne.as_ref()).installer(en_cours, neuve, &self.medias.cache, arret, |fabrique| {

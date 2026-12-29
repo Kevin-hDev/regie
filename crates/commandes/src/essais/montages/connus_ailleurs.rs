@@ -2,7 +2,10 @@
 use super::*;
 use crate::essais::menage::{contenu, poser};
 use crate::essais::menage_jeter::{banc as banc_qui_jette, jeter, refuse};
+use crate::essais::plateau::{media, programmes};
+use crate::essais::poser::{a, regle, FINALE};
 use crate::fabriques::fraicheur::reglages_du_montage;
+use crate::pose::Pose;
 use regie_formats::{CodeErreur, EtatPose, Exigence, Fabrique, Role};
 
 const DANS_SON_MONTAGE: &str = "La musique de cette vidéo se règle dans son montage.";
@@ -31,6 +34,46 @@ fn un_fichier_de_montage_ne_se_jette_pas() {
     }
     fs::write(&fichier, entier).unwrap();
     assert_eq!(jeter(&banc, &["a.mp4"]).unwrap().nombre, 1);
+}
+
+/// La version finale d'une vidéo peut servir de plan dans le montage d'une autre : la refaire changerait cette autre vidéo.
+#[test]
+fn poser_une_musique_ne_remplace_pas_une_version_que_lit_un_montage() {
+    for abime in [false, true] {
+        let (mut banc, id) = regle(Programmes::default());
+        let autre = banc.poser_fiches(1).remove(0);
+        Pose::de(&banc.regie, id.clone()).finir_avec("ancienne").unwrap();
+        super::connus::monter(&banc, &autre, "videos", &["film/film-finale.mp4"]);
+        if abime {
+            fs::write(super::fichier(&banc, &autre), "{").unwrap();
+            banc.relancer();
+        }
+        banc.regler(&id, "volume", a(-12.0)).unwrap();
+        Pose::de(&banc.regie, id.clone()).finir_avec("neuve").unwrap();
+        let lu = |chemin: &str| fs::read_to_string(banc.chemin(chemin)).unwrap_or_default();
+        assert_eq!((lu(FINALE), lu("videos/film/film-finale-2.mp4")), ("ancienne".into(), "neuve".into()), "abîmé : {abime}");
+        assert_eq!(banc.fiche(&id).pieces[&Role::Finale].chemin, "film/film-finale-2.mp4");
+    }
+}
+
+/// Une couverture aussi : elle peut servir d'image.
+#[test]
+fn une_couverture_neuve_ne_remplace_pas_celle_que_lit_un_montage() {
+    let banc = Banc::avec(programmes());
+    banc.poser("videos/film/film.mp4", media("film.mp4"), 0);
+    banc.ajouter("videos", "dossier");
+    let id = banc.fiches()["film"].id.clone();
+    let couvrir = |instant_s: f64| banc.ok(json!({ "type": "fabriquer_couverture", "video": id, "depart": { "type": "instant", "instant_s": instant_s } }));
+    couvrir(0.0);
+    let premiere = fs::read(banc.chemin("videos/film/film-couverture.jpg")).unwrap();
+    super::connus::monter(&banc, &banc.poser_fiches(1)[0], "videos", &["film/film-couverture.jpg"]);
+    couvrir(1.0);
+    assert_eq!(fs::read(banc.chemin("videos/film/film-couverture.jpg")).unwrap(), premiere);
+    assert_eq!(banc.fiche(&id).pieces[&Role::Couverture].chemin, "film/film-couverture-2.jpg");
+    // Annuler rend la première à la vidéo, sans toucher à son fichier.
+    banc.ok(json!({ "type": "annuler", "action": null }));
+    assert_eq!(banc.fiche(&id).pieces[&Role::Couverture].chemin, "film/film-couverture.jpg");
+    assert_eq!(fs::read(banc.chemin("videos/film/film-couverture.jpg")).unwrap(), premiere);
 }
 
 #[test]

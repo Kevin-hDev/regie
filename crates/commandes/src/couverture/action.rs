@@ -11,6 +11,7 @@ use crate::etat::diffuser;
 use crate::fabriques::origine::Origine;
 use crate::fabriques::{Fabrication, Neuve, COUVERTURE};
 use crate::historique::{self, inscrire, Changement, Defaire, Entree};
+use crate::montages;
 use crate::pose::fiche::depart as sans_la_musique;
 use crate::reconnaitre::compose;
 use crate::reperes::{empreinte, repere};
@@ -95,7 +96,10 @@ impl Demande {
     fn faire(&self, regie: &Regie, arret: &AtomicBool) -> Result<Option<Id>, Erreur> {
         let Origine { atelier, racine, video } = &self.origine;
         let jpeg = fabriquer(&regie.medias.programmes, &self.chemin, &self.image.as_deref().map_or(Depart::Instant(self.instant_s), Depart::Image), arret)?;
-        let ancienne = self.origine.rouvrir(&regie.etat, &regie.lieux.donnees, |atelier| Ok(a_remplacer(atelier.video(video)?)))?;
+        let sources = regie.etat()?.sources();
+        let ancienne = self.origine.rouvrir(&regie.etat, &regie.lieux.donnees, |atelier| {
+            Ok(a_remplacer(atelier.video(video)?).and_then(|a| montages::a_remplacer(atelier, &sources, racine, a)))
+        })?;
         // Les deux gardées avant que rien ne change : annuler rend l'une, rétablir rend l'autre.
         let avant = ancienne.as_ref().and_then(|a| Some((a, lire_borne(&resoudre_dans(racine, &a.chemin).ok()?, couvertures::OCTETS).ok()?)));
         let avant = avant.map(|(a, octets)| (a, empreinte(&octets), octets)).filter(|(a, lue, _)| a.empreintes.contains(lue));
