@@ -1,17 +1,19 @@
 //! Un export depuis la vraie page, cachée : ce qu'elle envoie, ce qu'on lui refuse, et Régie quittée avant la fin.
 #![allow(clippy::unwrap_used, clippy::panic)]
 mod cachee;
+mod dessin;
 
-use cachee::{attendre, demander, jouer};
+use cachee::{attendre, demander, jouer, BRANCHEE};
 use regie_appli::{demarrage, quitter};
 use regie_commandes::{Lieux, Programmes, Regie};
 use regie_formats::{CodeErreur, EtatTravail, Id, Reponse};
 use serde_json::{json, Value};
 use std::path::Path;
 use std::process::Command;
+use std::sync::atomic::Ordering;
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::{Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 const ADRESSE: &str = if cfg!(windows) { "http://regie.localhost" } else { "regie://localhost" };
@@ -96,14 +98,25 @@ fn quitter_au_clavier(fenetre: &WebviewWindow) {
     assert!(demarrage::congedier(fenetre.app_handle()));
 }
 
-fn scenes(fenetre: &WebviewWindow, regie: &Regie, dossier: &Path, sorti: &Receiver<()>) {
-    let (video, dessin) = preparer(regie, dossier);
-    attendre("la page", || demander(fenetre, "document.readyState").filter(|etat| etat.contains("complete")));
-    let finale = dossier.join("videos/jardin/jardin-finale.mp4");
-    let fini = |travail: &Id| attendre("la fin de l'export", || {
+/// Ce que devient un travail, une fois terminé.
+fn fini(regie: &Regie, travail: &Id) -> EtatTravail {
+    attendre("la fin de l'export", || {
         let Reponse::Travaux(travaux) = agir(regie, json!({ "type": "travaux" })) else { panic!() };
         travaux.into_iter().find(|t| t.id == *travail && !matches!(t.etat, EtatTravail::EnAttente | EtatTravail::EnCours { .. })).map(|t| t.etat)
-    });
+    })
+}
+
+fn scenes(fenetre: &WebviewWindow, regie: &Regie, dossier: &Path, sorti: &Receiver<()>) {
+    let ouverte = Instant::now();
+    let (video, dessinee) = preparer(regie, dossier);
+    attendre("la page", || demander(fenetre, "document.readyState").filter(|etat| etat.contains("complete")));
+    let finale = dossier.join("videos/jardin/jardin-finale.mp4");
+    dessin::scenes(fenetre, regie, dossier, ouverte);
+    // La suite envoie elle-même ses images : la page, qui le ferait aussi, ne trouve plus Régie.
+    BRANCHEE.store(false, Ordering::Release);
+    fenetre.eval("location.reload()").unwrap();
+    std::thread::sleep(Duration::from_millis(500));
+    attendre("la page rechargée", || demander(fenetre, "document.readyState").filter(|etat| etat.contains("complete")));
 
     let travail = exporter(regie, &video);
     let recu = dossier.join(format!("donnees/exports/{travail}/image-1.mp4"));
@@ -129,26 +142,27 @@ fn scenes(fenetre: &WebviewWindow, regie: &Regie, dossier: &Path, sorti: &Receiv
     assert!(std::fs::read(&recu).unwrap().iter().all(|o| *o == 7) && std::fs::metadata(&recu).unwrap().len() == 4 << 20);
     println!("la page n'écrit que dans l'export en cours");
     agir(regie, json!({ "type": "arreter_travail", "travail": travail }));
-    assert!(matches!(fini(&travail), EtatTravail::Arrete));
+    assert!(matches!(fini(regie, &travail), EtatTravail::Arrete));
 
     // Quitter pendant l'export n'arrête rien ; revenir annule la demande.
     let travail = exporter(regie, &video);
     quitter_au_clavier(fenetre);
     quitter::oublier(fenetre.app_handle());
-    finir(fenetre, regie, &travail, &dessin);
-    assert!(matches!(fini(&travail), EtatTravail::Fini { .. }) && finale.exists());
+    finir(fenetre, regie, &travail, &dessinee);
+    assert!(matches!(fini(regie, &travail), EtatTravail::Fini { .. }) && finale.exists());
     assert!(sorti.recv_timeout(Duration::from_millis(500)).is_err(), "fermée alors que l'utilisateur est revenu");
     println!("revenu avant la fin : Régie reste ouverte");
 
     let travail = exporter(regie, &video);
     quitter_au_clavier(fenetre);
-    finir(fenetre, regie, &travail, &dessin);
+    finir(fenetre, regie, &travail, &dessinee);
     sorti.recv_timeout(cachee::PATIENCE).unwrap();
     assert!(finale.exists() && std::fs::read_dir(dossier.join("donnees/exports")).unwrap().next().is_none());
     println!("quittée pendant l'export : il finit, puis Régie se ferme");
 }
 
 fn main() {
+    BRANCHEE.store(true, Ordering::Release);
     let dossier = tempfile::tempdir().unwrap();
     let racine = dunce::canonicalize(dossier.path()).unwrap();
     let lieux = Lieux { donnees: racine.join("donnees"), personnel: racine.join("personnel") };

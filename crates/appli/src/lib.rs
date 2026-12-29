@@ -112,6 +112,12 @@ pub fn donnees() -> Option<PathBuf> {
     Some(dirs::data_dir()?.join(&contexte().config().identifier))
 }
 
+/// Ce que les écrans peuvent appeler. Public pour l'essai de la vraie fenêtre (tests/cachee).
+#[doc(hidden)]
+pub fn gestes() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    tauri::generate_handler![commandes::agir, commandes::choisir_dossier, commandes::choisir_fichiers, commandes::montrer, commandes::glisser, commandes::ouvrir_lien, commandes::connecter_instagram, commandes::fermer_connexion]
+}
+
 pub fn lancer(depart: Depart) -> tauri::Result<()> {
     regie_langues::parler(langue::de_l_ordinateur());
     let contexte = contexte();
@@ -119,7 +125,7 @@ pub fn lancer(depart: Depart) -> tauri::Result<()> {
     let mut appli = unique::garder(tauri::Builder::default(), &contexte.config().identifier)
         .plugin(tauri_plugin_dialog::init())
         .register_asynchronous_uri_scheme_protocol("regie", medias_fenetre::recevoir)
-        .invoke_handler(tauri::generate_handler![commandes::agir, commandes::choisir_dossier, commandes::choisir_fichiers, commandes::montrer, commandes::glisser, commandes::ouvrir_lien, commandes::connecter_instagram, commandes::fermer_connexion])
+        .invoke_handler(gestes())
         .setup(move |appli| {
             // D'abord elle : `preparer` la suppose née.
             fenetre::creer(appli.handle())?;

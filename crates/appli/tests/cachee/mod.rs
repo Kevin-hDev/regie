@@ -1,9 +1,13 @@
 //! La vraie fenêtre, cachée. Sans le banc de Rust : une fenêtre ne vit que sur le fil principal, l'essai se joue donc à côté.
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 use tauri::{App, AppHandle, Manager, RunEvent, WebviewWindow};
 
 pub const PATIENCE: Duration = Duration::from_secs(20);
+
+/// Levé, la page peut agir, comme dans l'appli ; sinon elle ne trouve pas Régie.
+pub static BRANCHEE: AtomicBool = AtomicBool::new(false);
 
 pub fn attendre<T>(quoi: &str, lire: impl Fn() -> Option<T>) -> T {
     let depart = Instant::now();
@@ -24,7 +28,8 @@ pub fn demander(fenetre: &WebviewWindow, question: &str) -> Option<String> {
 /// Comme Régie : la fenêtre naît dans `setup`, et la page écrit au schéma `regie`. L'essai finit le programme.
 pub fn jouer(preparer: impl FnOnce(&App), scenes: impl FnOnce(&WebviewWindow) + Send + 'static) {
     let creer = |appli: &mut App| Ok(regie_appli::fenetre::creer(appli.handle())?);
-    let batie = tauri::Builder::default().register_asynchronous_uri_scheme_protocol("regie", regie_appli::medias_fenetre::recevoir);
+    let gestes = regie_appli::gestes();
+    let batie = tauri::Builder::default().invoke_handler(move |demande| BRANCHEE.load(Ordering::Acquire) && gestes(demande)).register_asynchronous_uri_scheme_protocol("regie", regie_appli::medias_fenetre::recevoir);
     #[cfg(target_os = "macos")]
     let batie = batie.on_menu_event(|appli, choix| regie_appli::menu_mac::choisir(appli, choix.id.as_ref()));
     #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
@@ -35,7 +40,7 @@ pub fn jouer(preparer: impl FnOnce(&App), scenes: impl FnOnce(&WebviewWindow) + 
     preparer(&appli);
     let poignee: AppHandle = appli.handle().clone();
     std::thread::spawn(|| {
-        std::thread::sleep(3 * PATIENCE);
+        std::thread::sleep(10 * PATIENCE);
         eprintln!("la fenêtre ne répond plus");
         std::process::exit(1);
     });

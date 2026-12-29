@@ -1,4 +1,4 @@
-// Lire les images d'une vidéo dans la page : la seule porte vers Mediabunny.
+// Lire les images d’une vidéo dans la page. Avec `export/encodeur.ts`, les deux seules portes vers Mediabunny.
 import { Input, MP4, QTFF, UrlSource, VideoSampleSink, type VideoSample } from 'mediabunny';
 import { lireMorceau, lireOctets } from '../plateforme/octets.ts';
 

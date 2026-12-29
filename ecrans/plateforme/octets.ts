@@ -12,3 +12,10 @@ export async function lireMorceau(adresse: string | URL | Request, demande?: Req
 	await reponse.body?.cancel();
 	throw new Error(`Média illisible (${reponse.status})`);
 }
+
+/** Rend le statut. Sans type de contenu : avec, la page demanderait d'abord à la fenêtre la permission d'envoyer. */
+export async function envoyerOctets(adresse: string, octets: Uint8Array<ArrayBuffer> | null): Promise<number> {
+	const reponse = await fetch(adresse, { method: 'POST', body: octets });
+	await reponse.body?.cancel();
+	return reponse.status;
+}

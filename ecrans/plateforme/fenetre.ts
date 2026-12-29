@@ -21,6 +21,7 @@ export function creerFenetre(): Plateforme {
 		agir: async (action) => (await commande<Reponse>('agir', { action })).donnees as never,
 		ecouter: (oreille) => abonner<Evenement>('regie', oreille),
 		media: (adresse) => convertFileSrc(adresse, 'regie'),
+		adresseExport: (travail) => convertFileSrc(`export/${travail}`, 'regie'),
 		choisirDossier: () => commande('choisir_dossier'),
 		choisirFichiers: (genre) => commande('choisir_fichiers', { genre }),
 		// L'appli autorise elle-même ce qui est déposé, puis l'annonce : les écrans ne peuvent autoriser aucun chemin.

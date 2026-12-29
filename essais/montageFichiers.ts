@@ -83,8 +83,8 @@ export async function servir(page: Page, { sansPlace = false, retenir = async ()
 	return { demandes };
 }
 
-/** À poser avant la page : compte, du dehors, les images, les décodeurs et les textures que personne n'a rendus. */
-export const compterCeQuiReste = (page: Page) => page.addInitScript(() => {
+/** Compte, du dehors, les images, les décodeurs et les textures que personne n'a rendus. Se joue dans la page ou dans un fil. */
+export const compter = () => {
 	const [images, decodeurs, textures] = [new Set<VideoFrame>(), new Set<VideoDecoder>(), new Set<WebGLTexture | null>()];
 	const { createTexture, deleteTexture } = WebGL2RenderingContext.prototype;
 	WebGL2RenderingContext.prototype.createTexture = function () { const texture = createTexture.call(this); textures.add(texture); return texture; };
@@ -93,14 +93,16 @@ export const compterCeQuiReste = (page: Page) => page.addInitScript(() => {
 	const { clone, close } = VideoFrame.prototype;
 	VideoFrame.prototype.clone = function () { return suivre(clone.call(this)); };
 	VideoFrame.prototype.close = function () { images.delete(this); close.call(this); };
-	window.VideoFrame = new Proxy(VideoFrame, { construct: (sorte, args) => suivre(Reflect.construct(sorte, args) as VideoFrame) });
-	window.VideoDecoder = new Proxy(VideoDecoder, {
+	globalThis.VideoFrame = new Proxy(VideoFrame, { construct: (sorte, args) => suivre(Reflect.construct(sorte, args) as VideoFrame) });
+	globalThis.VideoDecoder = new Proxy(VideoDecoder, {
 		construct: (sorte, [reglages]: [VideoDecoderInit]) => {
 			const decodeur = new sorte({ ...reglages, output: (image) => reglages.output(suivre(image)) });
 			decodeurs.add(decodeur);
 			return decodeur;
 		},
 	});
-	Object.assign(window, { reste: () => ({ textures: textures.size, images: images.size, decodeurs: [...decodeurs].filter(({ state }) => state !== 'closed').length }) });
-});
+	Object.assign(globalThis, { reste: () => ({ textures: textures.size, images: images.size, decodeurs: [...decodeurs].filter(({ state }) => state !== 'closed').length }) });
+};
+/** À poser avant la page. */
+export const compterCeQuiReste = (page: Page) => page.addInitScript(compter);
 export type Reste = { reste: () => { textures: number; images: number; decodeurs: number } };

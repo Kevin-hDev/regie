@@ -54,6 +54,7 @@ export function creerBanc(): Plateforme {
 		agir: async (action) => (await envoyer<Reponse>('/agir', action)).donnees as never,
 		ecouter: (oreille) => lire<Evenement>('message', oreille),
 		media: (adresse) => `/${adresse}`,
+		adresseExport: (travail) => `/export/${travail}`,
 		choisirDossier: () => envoyer('/choisir'),
 		choisirFichiers: (genre) => envoyer('/choisir-fichiers', genre),
 		quandDepot: (oreille) => lire<string[]>('depot', oreille),
