@@ -13,7 +13,7 @@ mod paroles;
 mod sorties;
 
 use regie_langues::dit;
-use crate::{bornes::*, lire_nom_sauvegarde, Action, CodeErreur, Erreur, Fiche, FicheAtelier, ListeEtapes, Point};
+use crate::{bornes::*, lire_nom_sauvegarde, Action, CodeErreur, DemandeIa, Erreur, Fiche, FicheAtelier, ListeEtapes, Point};
 use std::collections::HashSet;
 
 fn refus(message: &str) -> Erreur {
@@ -122,6 +122,17 @@ impl FicheAtelier {
             Ok(())
         } else {
             Err(refus(dit!("Un nom de liste, d'étape ou de dossier est trop long. Raccourcis-le, puis recommence.")))
+        }
+    }
+}
+
+impl DemandeIa {
+    /// Les demandes qui ne deviennent aucune action se vérifient ici.
+    pub fn verifier(&self) -> Result<(), Erreur> {
+        match self {
+            Self::LireMontage { de_s, a_s, .. } => montage::fenetre(*de_s, *a_s),
+            Self::VoirMontage { instants, .. } => montage::instants(instants),
+            _ => Ok(()),
         }
     }
 }

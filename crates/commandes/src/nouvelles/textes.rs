@@ -67,6 +67,7 @@ pub(crate) fn libelle(genre: GenreTravail) -> &'static str {
         GenreTravail::PreparerMontage => dit!("Copies pour le montage"),
         GenreTravail::AjouterAuMontage => dit!("Ajout au montage"),
         GenreTravail::Export => dit!("Export"),
+        GenreTravail::ImagesMontage => dit!("Images du montage"),
         GenreTravail::Copie => dit!("Copie dans le dossier de Régie"),
         GenreTravail::PoserMusique => dit!("Musique posée sur la vidéo"),
         GenreTravail::Couverture => dit!("Fabrication de la couverture"),

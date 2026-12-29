@@ -6,6 +6,7 @@ mod copies;
 pub(crate) mod export;
 mod prets;
 mod garder;
+mod ia;
 mod monter;
 mod nommer;
 mod poser;
@@ -24,6 +25,7 @@ pub(crate) use monter::monter;
 pub(crate) use reprendre::reprendre;
 pub(crate) use retrouver::{dans, noter, retrouver, Monte};
 pub(crate) use vue::voir;
+pub(crate) use ia::{pour_l_ia, PourIa, Lu};
 #[cfg(test)]
 pub(crate) use {changer::appliquer, copies::{lisible, Lisible}, sons::sons_des_plans, voix::{parlantes, passages, Parle}, volume::recouper};
 

@@ -35,6 +35,7 @@ fn les_ecrans_recoivent_les_memes_limites() {
         ("ETIQUETTE_CARACTERES", bornes::ETIQUETTE_CARACTERES),
         ("IA_ACTIONS_LOT", bornes::IA_ACTIONS_LOT),
         ("IDEE_NOTES_CARACTERES", bornes::IDEE_NOTES_CARACTERES),
+        ("IMAGES_BANDE_PX", bornes::IMAGES_BANDE_PX as usize),
         ("JETER_MAX", bornes::JETER_MAX),
         ("LECONS_MAX", bornes::LECONS_MAX),
         ("LEGENDE_CARACTERES", bornes::LEGENDE_CARACTERES),
@@ -303,12 +304,12 @@ fn une_question_et_sa_reponse_sont_courtes_et_ses_choix_differents() {
     assert!(refusee(json!({ "type": "retirer_questions", "questions": ["a", "a"] })));
 }
 
-/// Cinq noms sont communs aux deux listes. Les autres actions passent par `agir`, où chacune se vérifie.
+/// Six noms sont communs aux deux listes. Les autres actions passent par `agir`, où chacune se vérifie.
 #[test]
 fn une_ia_a_ses_demandes_courtes_et_toutes_les_actions_par_agir() {
     let connue = |nom: &str| !from_value::<DemandeIa>(json!({ "type": nom })).is_err_and(|e| e.to_string().contains("unknown variant"));
     let permises: Vec<String> = noms(&Action::decl(&Config::new())).into_iter().filter(|nom| connue(nom)).collect();
-    assert_eq!(permises, ["creer_video", "ecrire_legende", "lire_texte", "noter_chiffres", "poser_question"]);
+    assert_eq!(permises, ["creer_video", "ecrire_legende", "lire_montage", "lire_texte", "noter_chiffres", "poser_question"]);
 
     let demande = |d: serde_json::Value| from_value::<DemandeIa>(d);
     assert!(demande(json!({ "type": "agir", "quoi": "Ranger", "actions": [{ "type": "renommer" }] })).is_ok());

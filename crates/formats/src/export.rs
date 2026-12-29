@@ -41,13 +41,7 @@ impl TailleExport {
 
     /// Largeur et hauteur. Des côtés pairs, et une largeur multiple de 4 : la page range alors ses images sans vide entre les lignes.
     pub fn cadre(self, proportions: Proportions) -> (u32, u32) {
-        let cote = self.cote();
-        match proportions {
-            Proportions::Vertical => (cote, cote / 9 * 16),
-            Proportions::Portrait => (cote, cote / 4 * 5),
-            Proportions::Carre => (cote, cote),
-            Proportions::Horizontal => (cote / 9 * 16, cote),
-        }
+        proportions.cadre(self.cote())
     }
 
     /// En bits par seconde.
@@ -76,6 +70,18 @@ impl TailleExport {
     }
 }
 
+impl Proportions {
+    /// Largeur et hauteur d'une image de ce petit côté.
+    pub fn cadre(self, cote: u32) -> (u32, u32) {
+        match self {
+            Self::Vertical => (cote, cote / 9 * 16),
+            Self::Portrait => (cote, cote / 4 * 5),
+            Self::Carre => (cote, cote),
+            Self::Horizontal => (cote / 9 * 16, cote),
+        }
+    }
+}
+
 impl QualiteExport {
     pub const TOUTES: [Self; 3] = [Self::Legere, Self::Conseillee, Self::Elevee];
 }
@@ -95,6 +101,8 @@ pub struct ExportEnCours {
     /// En bits par seconde.
     pub debit: u32,
     pub codec: String,
+    /// Des images pour une IA, à ces instants, au lieu d'une vidéo : `images` les compte, `debit` et `codec` ne servent pas.
+    pub instants: Option<Vec<f64>>,
 }
 
 #[cfg(test)]

@@ -264,7 +264,7 @@ fn un_texte_long_ou_sur_plusieurs_lignes_se_coupe() {
 #[test]
 fn chaque_travail_porte_le_nom_que_montrent_les_ecrans() {
     use GenreTravail::*;
-    let tous = [Mesurer, CopieDeLecture, PreparerMontage, AjouterAuMontage, Export, Copie, PoserMusique, Couverture, Analyser, Onde, Planche, Ecoute, Telechargement, Transformation, Menage, Jeter, Envoi, ClaudeCode, Automations, ConnexionFewchat, ConnexionMetricool, Metricool, MiseAJour];
+    let tous = [Mesurer, CopieDeLecture, PreparerMontage, AjouterAuMontage, Export, ImagesMontage, Copie, PoserMusique, Couverture, Analyser, Onde, Planche, Ecoute, Telechargement, Transformation, Menage, Jeter, Envoi, ClaudeCode, Automations, ConnexionFewchat, ConnexionMetricool, Metricool, MiseAJour];
     let ecrans = include_str!("../../../../ecrans/textes/coquille.ts");
     let ligne = ecrans.lines().find(|l| l.starts_with("export const GENRES")).unwrap();
     assert_eq!(ligne.matches("dit('").count(), tous.len());

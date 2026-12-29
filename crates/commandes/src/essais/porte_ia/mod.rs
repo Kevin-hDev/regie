@@ -11,6 +11,8 @@ mod ecritures;
 mod interrupteur;
 mod lectures;
 mod lots;
+mod montage;
+mod montage_page;
 #[cfg(unix)]
 mod metricool;
 mod reprises;

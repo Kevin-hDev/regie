@@ -17,7 +17,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// Un niveau toutes les 10 ms, pour le plus long montage et la plus lente des vitesses.
-const NIVEAUX_MAX: u64 = (MONTAGE_MAX_S * 200.0) as u64;
+pub(super) const NIVEAUX_MAX: u64 = (MONTAGE_MAX_S * 200.0) as u64;
 
 /// Un montage lu sous le verrou, et de quoi trouver ses fichiers une fois le verrou rendu.
 pub(super) struct Ouvert {

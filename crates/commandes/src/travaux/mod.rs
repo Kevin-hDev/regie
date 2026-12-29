@@ -184,6 +184,13 @@ impl Travaux {
         self.annonces.dire(Evenement::Travail { travail: travail.clone() });
     }
 
+    /// L'état du travail une fois fini, ou quand `patience` est passée. `None` : il n'est plus dans la liste.
+    pub(crate) fn attendre_la_fin(&self, id: &Id, patience: Duration) -> Option<EtatTravail> {
+        let en_route = |registre: &mut Registre| registre.place(id).is_some_and(|p| matches!(p.travail.etat, EtatTravail::EnAttente | EtatTravail::EnCours { .. }));
+        let (mut registre, _) = self.change.wait_timeout_while(self.registre(), patience, en_route).unwrap_or_else(|e| e.into_inner());
+        registre.place(id).map(|p| p.travail.etat.clone())
+    }
+
     /// Plus rien ne démarre, et `tout_arreter`.
     pub(crate) fn fermer(&self, echeance: Instant) -> bool {
         self.registre().ferme = true;

@@ -9,6 +9,7 @@ mod ecritures;
 mod lectures;
 mod lots;
 mod metricool;
+mod montage;
 
 use crate::ecriture::{ecrire_secret, effacer};
 use crate::erreurs::disque;

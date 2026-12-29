@@ -1,4 +1,4 @@
-// Toutes les images d'un export, dans l'ordre, avec un seul média ouvert à la fois.
+// Les images d'un export, ou les instants demandés par une IA, dans l'ordre, avec un seul média ouvert à la fois.
 import type { ExportEnCours } from '../../plateforme/contrat/ExportEnCours.ts';
 import type { Id } from '../../plateforme/contrat/Id.ts';
 import { couches, type Couche } from '../couches.ts';
@@ -14,9 +14,9 @@ async function photo(adresse: string): Promise<Ouvert> {
 }
 
 /** Ce qu'il faut peindre pour chaque image, vide quand il ne reste que le fond. Rien ne s'en garde : la suivante la ferme. */
-export async function* images({ montage, images: total, images_par_s, largeur, hauteur }: ExportEnCours, medias: Record<Id, string>): AsyncGenerator<{ couche: Couche; image: Image }[]> {
+export async function* images({ montage, images: total, images_par_s, largeur, hauteur, instants: voulus }: ExportEnCours, medias: Record<Id, string>): AsyncGenerator<{ couche: Couche; image: Image }[]> {
 	const cadre = { l: largeur, h: hauteur };
-	const couche = (n: number): Couche | undefined => (n < total ? couches(montage, instantDe(n, images_par_s), cadre)[0] : undefined);
+	const couche = (n: number): Couche | undefined => (n < total ? couches(montage, voulus?.[n] ?? instantDe(n, images_par_s), cadre)[0] : undefined);
 	let tenu = null as { media: Id; ouvert: Ouvert } | null;
 	try {
 		for (let n = 0; n < total;) {

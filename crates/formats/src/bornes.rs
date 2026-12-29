@@ -151,6 +151,9 @@ pub const BAISSE_MAX_DB: f64 = 24.0;
 pub const BAISSE_DEPART_DB: f64 = 10.0;
 /// Celui de toute vidéo que Régie fabrique, en bits par seconde.
 pub const DEBIT_SON: u32 = 256_000;
+/// Les images d'un montage qu'une IA voit d'un coup, et la bande de leur planche où s'écrit l'instant de chacune.
+pub const IMAGES_MONTAGE_MAX: usize = 12;
+pub const IMAGES_BANDE_PX: u32 = 48;
 /// Un morceau de la vidéo que la fenêtre fabrique.
 pub const ENVOI_OCTETS: usize = 4 * 1024 * 1024;
 /// Ce que la fenêtre dit d'un export raté, pour les traces.
@@ -229,3 +232,5 @@ pub const IA_VERSIONS_PAR_TEXTE: usize = VERSIONS_PAR_TEXTE / 2;
 pub const IA_ACTIONS_LOT: usize = ACTIONS_ANNULABLES;
 /// Une connexion muette rend la place.
 pub const IA_LECTURE_S: u64 = 5;
+/// Le temps qu'une IA attend une image ; le relais en laisse le double.
+pub const IA_IMAGE_S: u64 = 30;

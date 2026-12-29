@@ -52,7 +52,7 @@ pub(crate) fn vider(regie: &Regie, reste: Reste) -> Result<Fait, Erreur> {
     match reste {
         Reste::Cache => regie.medias.cache.vider().map_err(disque)?,
         // Une préparation en cours écrit et lit ces fichiers.
-        Reste::Copies if [GenreTravail::PreparerMontage, GenreTravail::Export].into_iter().any(|genre| regie.travaux.en_route(genre)) => {
+        Reste::Copies if [GenreTravail::PreparerMontage, GenreTravail::Export, GenreTravail::ImagesMontage].into_iter().any(|genre| regie.travaux.en_route(genre)) => {
             return Err(refus(CodeErreur::ChangeAilleurs, dit!("Un export ou une préparation est en cours. Attends la fin, puis recommence.")));
         }
         Reste::Copies => regie.medias.copies.vider().map_err(disque)?,

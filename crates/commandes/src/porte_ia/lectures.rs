@@ -16,7 +16,7 @@ const A_TRIER: &str = "À trier";
 const EN_LIGNE: &str = "En ligne";
 const ABANDONNEE: &str = "Abandonnée";
 /// Dans une ligne, guillemets et retours à la ligne comptent double. Le reste de la réponse tient dans les mille octets laissés.
-const TEXTE_MAX: usize = IA_LIGNE_OCTETS / 2 - 1_000;
+pub(super) const TEXTE_MAX: usize = IA_LIGNE_OCTETS / 2 - 1_000;
 
 /// La réponse d'une autre action : impossible, chacune porte le nom de la sienne.
 pub(super) fn imprevue() -> Erreur {

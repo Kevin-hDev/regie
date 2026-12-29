@@ -15,6 +15,7 @@ What changes in Régie from one version to the next, newest first. The layout fo
 - A first video editing screen: a “Montages” section and tab, “New edit” and “Edit” on a video, a Media panel and a Sounds panel next to the player, and files you can choose or drop into an edit.
 - The tracks of an edit, under the player: your shots with their pictures, your voices, music and sound effects with their waveforms. Drag a file or a sound onto them, move, shorten, split or duplicate a shot, detach its sound, undo it all, and zoom from the whole edit down to a single frame. Every one of these also has its key, listed under “?”.
 - A settings panel in an edit. Choose a shot to frame it, turn it, crop it, or set its sound; choose a sound for its volume, fades and speed; choose nothing for the format of the whole edit. You can also drag a shot or its corners right on the picture, and show the parts TikTok, Instagram or YouTube cover with their buttons.
+- Your AI can work on an edit: read it, change it, look at images from it (one, or a sheet of several with the time under each) and export it. A new “montage” guide explains how. Start a new conversation with your AI after the update.
 - The disk cleanup shows how much the copies made for editing take, and lets you clear them. They're made again when you open the edit.
 
 ### Fixed

@@ -17,4 +17,8 @@ medias: { [key in Id]: string }, largeur: number, hauteur: number, images_par_s:
 /**
  * En bits par seconde.
  */
-debit: number, codec: string, };
+debit: number, codec: string, 
+/**
+ * Des images pour une IA, à ces instants, au lieu d'une vidéo : `images` les compte, `debit` et `codec` ne servent pas.
+ */
+instants: Array<number> | null, };

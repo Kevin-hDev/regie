@@ -14,8 +14,7 @@ pub(super) enum Decalage {
 
 /// Le plus court qu'un plan ou un son puisse durer.
 pub(super) fn plus_court(format: FormatMontage) -> i64 {
-    // Trois images à 30 par seconde, et non quatre : 0,1 × 30 dépasse 3 d'un milliardième.
-    (PARTIE_MIN_S * f64::from(format.images_par_s) - 1e-9).ceil() as i64
+    (PARTIE_MIN_S * f64::from(format.images_par_s)).ceil() as i64
 }
 
 /// Une durée, en nombre entier d'images.

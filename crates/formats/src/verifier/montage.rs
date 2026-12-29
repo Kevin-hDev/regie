@@ -37,6 +37,20 @@ pub(super) fn ajouts(ajouts: &[AjoutMontage], a_s: Option<f64>, remplace: bool) 
     })
 }
 
+/// Demandes d'IA : leurs refus sont en français, comme tout ce que Régie répond à une IA.
+pub(super) fn fenetre(de_s: Option<f64>, a_s: Option<f64>) -> Result<(), Erreur> {
+    let dedans = [de_s, a_s].into_iter().flatten().all(|s| entre(s, 0.0, MONTAGE_MAX_S));
+    if dedans && !de_s.zip(a_s).is_some_and(|(de, a)| de >= a) { Ok(()) } else { Err(refus("La fenêtre va de de_s à a_s : deux secondes de la vidéo, la première avant la seconde.")) }
+}
+
+pub(super) fn instants(instants: &[f64]) -> Result<(), Erreur> {
+    if (1..=IMAGES_MONTAGE_MAX).contains(&instants.len()) && instants.iter().all(|s| entre(*s, 0.0, MONTAGE_MAX_S)) {
+        Ok(())
+    } else {
+        Err(refus(&format!("Demande de 1 à {IMAGES_MONTAGE_MAX} instants, en secondes, à partir de 0 et dans la vidéo.")))
+    }
+}
+
 fn plan(plan: &Plan) -> Result<(), Erreur> {
     if !entre(plan.debut_s, 0.0, MEDIA_MAX_S) || !entre(plan.duree_s, PARTIE_MIN_S, MONTAGE_MAX_S) {
         return Err(refus(dit!("Ce plan est trop court, trop long, ou pris hors de son fichier.")));

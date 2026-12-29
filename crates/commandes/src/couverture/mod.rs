@@ -1,6 +1,6 @@
 //! La couverture d'une vidéo, tirée d'un de ses instants ou d'une image. Rend un JPEG, sans rien écrire.
 mod action;
-mod entete;
+pub(crate) mod entete;
 mod instant;
 
 pub(crate) use action::pour;

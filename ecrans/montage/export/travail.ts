@@ -6,6 +6,7 @@ import { peintre, type Peintre } from '../peintre.ts';
 import { coder, EncodageImpossible, envoyerEntieres, type Sortie } from './encodeur.ts';
 import { envoyer, type Envoi } from './envois.ts';
 import { images } from './images.ts';
+import { planche } from './planche.ts';
 
 export type VersLeFil =
 	/** `medias` et `adresse` : celles que rend la plateforme. */
@@ -26,6 +27,10 @@ async function dessiner({ export: voulu, medias, adresse, secours }: Extract<Ver
 	let faites = 0;
 	let [dessin, sortie]: [Peintre | null, Sortie | null] = [null, null];
 	try {
+		if (voulu.instants) {
+			const rendues = await planche(voulu, medias, envoi, () => arrete);
+			return rendues === null ? null : { quoi: 'fini', images: rendues };
+		}
 		dessin = peintre(new OffscreenCanvas(voulu.largeur, voulu.hauteur));
 		sortie = await (secours ? envoyerEntieres : coder)(dessin, voulu, envoi);
 		for await (const couches of images(voulu, medias)) {

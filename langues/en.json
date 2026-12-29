@@ -848,6 +848,7 @@
 	"Choisis un fichier du même genre que celui qu'il remplace.": "Choose a file of the same kind as the one it replaces.",
 	"Ce fichier est plus court que ce que le montage en utilise. Choisis-en un plus long.": "This file is shorter than what the edit uses. Choose a longer one.",
 	"Ajout au montage": "Adding to the edit",
+	"Images du montage": "Images from the edit",
 	"Export": "Export",
 	"Vidéo exportée": "Video exported",
 	"Un export est déjà en cours. Attends la fin, ou arrête-le.": "An export is already in progress. Wait for it to finish, or stop it.",

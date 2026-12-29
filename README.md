@@ -43,11 +43,11 @@ The first time you open it, choose the folder your videos are in. To look around
 
 ![An open video: the picture, the notes to address, and the sound on the timeline](docs/images/video.en.webp)
 
-It doesn't edit videos and never publishes anything for you. The theme starts out dark; you can switch it to light, or have it follow your computer.
+It never publishes anything for you. The theme starts out dark; you can switch it to light, or have it follow your computer.
 
 ## With an AI
 
-An AI installed on your computer, such as Claude Code, can do in Régie what you do there: sort videos, write a script or a caption, add music, note a date or some stats. This access stays closed until you open it in Settings, “AI”. After that, even when Régie is closed, it wakes up without a window if your AI calls it.
+An AI installed on your computer, such as Claude Code, can do in Régie what you do there: sort videos, write a script or a caption, add music, note a date or some stats. It can also work on an edit: cut and arrange it, look at images from it, and export it. This access stays closed until you open it in Settings, “AI”. After that, even when Régie is closed, it wakes up without a window if your AI calls it.
 
 In the same place, twelve boxes say what your AI may do: write texts, move files to the trash, go back to a backup, change the settings. They're all checked at first. When you uncheck one, Régie refuses that action and tells the AI why, and the AI can't check the box again itself. These boxes cover what goes through Régie: they don't hold back an AI that opens your computer's files on its own.
 

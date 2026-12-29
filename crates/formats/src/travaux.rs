@@ -14,6 +14,8 @@ pub enum GenreTravail {
     AjouterAuMontage,
     /// La vidéo fabriquée d'après un montage.
     Export,
+    /// Des images d'un montage, pour une IA.
+    ImagesMontage,
     /// Des fichiers venus d'ailleurs, copiés dans l'atelier.
     Copie,
     PoserMusique,

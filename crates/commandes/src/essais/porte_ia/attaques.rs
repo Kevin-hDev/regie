@@ -121,7 +121,8 @@ fn aucune_action_hors_du_tableau_ne_se_demande_par_la_porte() {
     // Tous les champs que les actions connaissent, puis aucun : celui de trop n'est pas ce qui les fait refuser.
     let champs = json!({ "video": id, "videos": [id], "etape": { "type": "publiee" }, "titre": "Pris", "action": null, "ouverte": false, "texte": "x", "source": "s", "lieu": "/", "role": "script", "chemin": null });
     let permises = ["lire_texte", "creer_video", "ecrire_legende", "noter_chiffres"];
-    for nom in &actions {
+    // « lire_montage » est aussi une demande de la porte, à elle : ce n'est pas l'action qui passe.
+    for nom in actions.iter().filter(|nom| **nom != "lire_montage") {
         for mut demande in [champs.clone(), json!({}), json!({ "video": id }), json!({ "action": null })] {
             demande["type"] = (*nom).into();
             assert_eq!(porte.refus(demande), porte.refus(json!({ "type": "?" })), "{nom}");

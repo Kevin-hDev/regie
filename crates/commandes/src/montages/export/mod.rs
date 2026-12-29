@@ -5,9 +5,11 @@ mod installer;
 mod recevoir;
 mod secours;
 mod sons;
+mod vues;
 
 pub use recevoir::statut_de_l_envoi;
 pub(crate) use recevoir::Reception;
+pub(crate) use vues::voir as voir_images;
 
 use super::changer::servis;
 use super::copies;
@@ -16,6 +18,7 @@ use super::prets::{chercher, Original, Situe, SonPret};
 use super::vue::Ouvert;
 use crate::erreurs::{disque, refus};
 use crate::fabriques::fraicheur::reglages_du_montage;
+use crate::medias::Medias;
 use crate::pose::{coudre, place, ACoudre, Avancee};
 use crate::journal::Ligne;
 use crate::travaux::Suivi;
@@ -25,7 +28,7 @@ use cours::DESSIN;
 use installer::Livraison;
 use recevoir::{plus_attendu, Prise};
 use regie_formats::bornes::DEBIT_SON;
-use regie_formats::{CodeErreur, Erreur, EtatFichier, EtatTravail, Evenement, ExportEnCours, Fait, GenreTravail, Id, OrigineMedia, QualiteExport, TailleExport, Travail};
+use regie_formats::{CodeErreur, Erreur, EtatFichier, EtatTravail, Evenement, ExportEnCours, Fait, GenreTravail, Id, Montage, OrigineMedia, QualiteExport, TailleExport, Travail};
 use regie_langues::dit;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -89,7 +92,7 @@ fn preparer(regie: &Regie, video: &Id, nom: &str, taille: TailleExport, images_p
         (Ouvert::new(atelier, montage, sources), livraison)
     };
     let mut export = Export { ouvert, livraison, prise, provisoires: provisoires(&regie.lieux.donnees), taille, images_par_s, qualite };
-    export.situer()?;
+    situer_les_medias(&mut export.ouvert)?;
     Ok(export)
 }
 
@@ -102,13 +105,17 @@ pub(crate) fn sur_place(regie: &Regie, video: &Id, nom: &str) -> Result<(), Erre
 
 /// La page va dessiner : ce qu'il lui faut. Refusé tant que les fichiers se préparent.
 pub(crate) fn commencer(regie: &Regie, travail: &Id, secours: bool) -> Result<ExportEnCours, Erreur> {
-    let en_route = || regie.travaux.liste().iter().any(|t| t.id == *travail && t.genre == GenreTravail::Export && matches!(t.etat, EtatTravail::EnAttente | EtatTravail::EnCours { .. }));
-    regie.export.commencer(travail, secours)?.ok_or_else(|| if en_route() { refus(CodeErreur::Occupe, dit!("Cet export n'attend pas d'images en ce moment.")) } else { plus_attendu() })
+    let en_route = || regie.travaux.liste().iter().any(|t| t.id == *travail && matches!(t.genre, GenreTravail::Export | GenreTravail::ImagesMontage) && matches!(t.etat, EtatTravail::EnAttente | EtatTravail::EnCours { .. }));
+    let attendu = match regie.export.commencer(travail, secours)? {
+        None => regie.vues.commencer(travail, secours)?,
+        export => export,
+    };
+    attendu.ok_or_else(|| if en_route() { refus(CodeErreur::Occupe, dit!("Cet export n'attend pas d'images en ce moment.")) } else { plus_attendu() })
 }
 
 /// `panne` : ce que la page dit de son échec, pour les traces seulement.
 pub(crate) fn finir(regie: &Regie, travail: &Id, images: u32, panne: Option<String>) -> Result<Fait, Erreur> {
-    if !regie.export.finir(travail, images, panne.is_none()) {
+    if !regie.export.finir(travail, images, panne.is_none()) && !regie.vues.finir(travail, images, panne.is_none()) {
         return Err(plus_attendu());
     }
     if panne.is_some() {
@@ -118,19 +125,10 @@ pub(crate) fn finir(regie: &Regie, travail: &Id, images: u32, panne: Option<Stri
 }
 
 impl Export {
-    /// Les fichiers du montage, tous là et lisibles sans rien télécharger.
-    fn situer(&mut self) -> Result<Vec<Situe>, Erreur> {
-        let situations = self.ouvert.situations();
-        self.ouvert.montage.medias.iter().zip(situations).map(|(media, situation)| situation.map_err(|etat| match etat {
-            EtatFichier::DansLeNuage => refus(CodeErreur::FichierIllisible, &dit!("« {} » est resté en ligne. Télécharge-le sur cet ordinateur, puis exporte.", media.nom)),
-            _ => refus(CodeErreur::Introuvable, &dit!("Il manque « {} ». Retrouve-le dans le montage, puis exporte.", media.nom)),
-        })).collect()
-    }
-
     fn faire(mut self, suivi: &Suivi<'_>) -> Result<(), Erreur> {
         let etape = |de, a| Avancee { suivi, de, a };
         let medias = Arc::clone(&self.livraison.medias);
-        self.situer()?;
+        situer_les_medias(&mut self.ouvert)?;
         copies::faire(&medias, &self.livraison.origine.video.clone(), &mut self.ouvert, etape(0.0, DESSIN.0))?;
         let (a_dessiner, prets) = self.rassembler()?;
         let (cadre, images) = ((a_dessiner.largeur, a_dessiner.hauteur), a_dessiner.images);
@@ -152,25 +150,13 @@ impl Export {
 
     /// Ce que la page reçoit, et les sons déjà prêts de chaque média.
     fn rassembler(&mut self) -> Result<(ExportEnCours, Vec<(Id, SonPret)>), Erreur> {
-        let situes = self.situer()?;
-        let (medias, montage) = (&self.livraison.medias, &self.ouvert.montage);
-        let (mut adresses, mut sons) = (BTreeMap::new(), Vec::new());
-        for (media, situe) in montage.medias.iter().zip(situes) {
-            let pret = chercher(&medias.copies, montage, media, &situe);
-            if !pret.complet {
-                return Err(refus(CodeErreur::FichierIllisible, &dit!("« {} » ne se lit pas : ce fichier est abîmé, ou pas fini d'écrire. Remplace-le dans le montage, puis exporte.", media.nom)));
-            }
-            match pret.original {
-                Original::Pas => {}
-                Original::Depart => drop(adresses.insert(media.id.clone(), medias.adresse_de(situe.0, situe.1, None))),
-                Original::Copie(chemin) => drop(adresses.insert(media.id.clone(), medias.adresse(chemin))),
-            }
-            sons.extend(pret.sons.into_iter().map(|son| (media.id.clone(), son)));
-        }
+        let situes = situer_les_medias(&mut self.ouvert)?;
+        let montage = &self.ouvert.montage;
+        let (adresses, sons) = adresses(&self.livraison.medias, montage, situes)?;
         let (largeur, hauteur) = self.taille.cadre(montage.format.proportions);
         let images = (montage.duree_s() * f64::from(self.images_par_s)).round().max(1.0) as u32;
         let (debit, codec) = (self.taille.debit(self.qualite, self.images_par_s), self.taille.codec(self.images_par_s).to_owned());
-        Ok((ExportEnCours { montage: montage.clone(), medias: adresses, largeur, hauteur, images_par_s: self.images_par_s, images, debit, codec }, sons))
+        Ok((ExportEnCours { montage: montage.clone(), medias: adresses, largeur, hauteur, images_par_s: self.images_par_s, images, debit, codec, instants: None }, sons))
     }
 
     /// Avant de dessiner : manquer de place au bout de dix minutes les ferait perdre.
@@ -201,6 +187,34 @@ impl Export {
             }
         }
     }
+}
+
+/// Les fichiers du montage, tous là et lisibles sans rien télécharger.
+fn situer_les_medias(ouvert: &mut Ouvert) -> Result<Vec<Situe>, Erreur> {
+    let situations = ouvert.situations();
+    ouvert.montage.medias.iter().zip(situations).map(|(media, situation)| situation.map_err(|etat| match etat {
+        EtatFichier::DansLeNuage => refus(CodeErreur::FichierIllisible, &dit!("« {} » est resté en ligne. Télécharge-le sur cet ordinateur, puis exporte.", media.nom)),
+        _ => refus(CodeErreur::Introuvable, &dit!("Il manque « {} ». Retrouve-le dans le montage, puis exporte.", media.nom)),
+    })).collect()
+}
+
+/// L'adresse du fichier que la page lit pour chaque média, et les sons prêts.
+#[allow(clippy::type_complexity)]
+fn adresses(medias: &Medias, montage: &Montage, situes: Vec<Situe>) -> Result<(BTreeMap<Id, String>, Vec<(Id, SonPret)>), Erreur> {
+    let (mut adresses, mut sons) = (BTreeMap::new(), Vec::new());
+    for (media, situe) in montage.medias.iter().zip(situes) {
+        let pret = chercher(&medias.copies, montage, media, &situe);
+        if !pret.complet {
+            return Err(refus(CodeErreur::FichierIllisible, &dit!("« {} » ne se lit pas : ce fichier est abîmé, ou pas fini d'écrire. Remplace-le dans le montage, puis exporte.", media.nom)));
+        }
+        match pret.original {
+            Original::Pas => {}
+            Original::Depart => drop(adresses.insert(media.id.clone(), medias.adresse_de(situe.0, situe.1, None))),
+            Original::Copie(chemin) => drop(adresses.insert(media.id.clone(), medias.adresse(chemin))),
+        }
+        sons.extend(pret.sons.into_iter().map(|son| (media.id.clone(), son)));
+    }
+    Ok((adresses, sons))
 }
 
 /// Ce qui ne sert que pendant l'export : fini, raté ou arrêté, il n'en reste rien.

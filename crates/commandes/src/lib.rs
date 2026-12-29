@@ -132,6 +132,8 @@ pub struct Regie {
     travaux: Arc<Travaux>,
     medias: Arc<Medias>,
     export: Arc<montages::export::Reception>,
+    /// Les images qu'une IA demande : à part, pour avancer pendant un export.
+    vues: Arc<montages::export::Reception>,
     analyses: Arc<Analyses>,
     modele: Arc<Modele>,
     outils: Arc<outils::Outils>,
@@ -177,7 +179,7 @@ impl Regie {
         let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces), cache_octets));
         let modele = Arc::new(Modele::new(ModeleAttendu::default(), &lieux.donnees, Arc::clone(&medias), Arc::clone(&annonces)));
         let envois = Arc::new(Envois::new(Arc::clone(&annonces), Duration::from_secs(ENVOI_S)));
-        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, export: Arc::default(), analyses: Arc::default(), modele, outils: Arc::default(), relecture: Default::default(), menage: Arc::default(), corbeille: None, coffre: None, navigateur: None, ordinateur: None, metricool: Mutex::default(), sauvegardes: Mutex::default(), envois, reseau: None, porte_ia: Default::default(), versions: Default::default(), installateur: None })
+        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, export: Arc::default(), vues: Arc::default(), analyses: Arc::default(), modele, outils: Arc::default(), relecture: Default::default(), menage: Arc::default(), corbeille: None, coffre: None, navigateur: None, ordinateur: None, metricool: Mutex::default(), sauvegardes: Mutex::default(), envois, reseau: None, porte_ia: Default::default(), versions: Default::default(), installateur: None })
     }
 
     /// Une fois l'oreille posée : rouvre la porte des IA si l'utilisateur l'a laissée ouverte.
@@ -239,7 +241,10 @@ impl Regie {
     /// Un morceau de la vidéo que la page fabrique : sa place dans le fichier, et l'image déjà dessinée. Vide, il dit seulement que la
     /// page est là. En secours, une image entière et son rang.
     pub fn recevoir_export(&self, travail: &str, place: u64, image: u32, octets: &[u8]) -> Result<(), Erreur> {
-        self.export.recevoir(travail, place, image, octets)
+        match self.export.recevoir(travail, place, image, octets) {
+            Err(e) if e.code == CodeErreur::Introuvable => self.vues.recevoir(travail, place, image, octets),
+            recu => recu,
+        }
     }
 
     /// Fermer Régie le ferait perdre.

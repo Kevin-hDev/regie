@@ -14,6 +14,7 @@ export const ETIQUETTES_MAX = 20;
 export const ETIQUETTE_CARACTERES = 40;
 export const IA_ACTIONS_LOT = 100;
 export const IDEE_NOTES_CARACTERES = 5000;
+export const IMAGES_BANDE_PX = 48;
 export const JETER_MAX = 1000;
 export const LECONS_MAX = 200;
 export const LEGENDE_CARACTERES = 5000;

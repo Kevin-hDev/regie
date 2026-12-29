@@ -2,6 +2,8 @@
 
 Une vidéo est montée. Il lui manque sa musique, sa couverture, sa légende ou son contrôle. Tu les fais dans cet ordre, parce que le contrôle regarde le résultat des trois autres.
 
+Si le film est lui-même à assembler, couper ou habiller de sons, c'est le guide `montage`.
+
 ## La musique
 
 La musique se choisit dans la bibliothèque de Régie, ou se marque comme inutile. Si le film a déjà sa musique, tu le notes :

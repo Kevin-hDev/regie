@@ -848,6 +848,7 @@
 	"Choisis un fichier du même genre que celui qu'il remplace.": "請選和被取代的檔案同一種類的檔案。",
 	"Ce fichier est plus court que ce que le montage en utilise. Choisis-en un plus long.": "這個檔案比剪輯用到的部分短。請選長一點的。",
 	"Ajout au montage": "加入剪輯",
+	"Images du montage": "剪輯畫面",
 	"Export": "匯出",
 	"Vidéo exportée": "影片已匯出",
 	"Un export est déjà en cours. Attends la fin, ou arrête-le.": "已經有一項匯出正在進行。請等它完成或停止它。",

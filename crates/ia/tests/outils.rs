@@ -64,6 +64,7 @@ fn verifier(nom: &str, schema: &Value, poser: &dyn Fn(Value) -> Value) {
 fn lit(demande: &DemandeIa) -> bool {
     use DemandeIa::*;
     matches!(demande, LireVideos { .. } | LireVideo { .. } | LireDossier { .. } | LireRetours { .. } | LireTexte { .. } | LireParoles { .. })
+        || matches!(demande, LireMontage { .. } | VoirMontage { .. })
         || matches!(demande, Guide { .. } | AFaire {} | LireErreurs {} | LireIdees {} | LireAutomations {} | LireChiffres {} | Chercher { .. })
 }
 

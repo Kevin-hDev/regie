@@ -62,7 +62,7 @@ function mener(plateforme: Plateforme): () => void {
 		if (evenement.type === 'travail' && !tourne(evenement.travail)) arreter(evenement.travail.id);
 	});
 	plateforme.agir({ type: 'travaux' }).then(
-		(travaux) => { for (const travail of travaux) if (travail.genre === 'export' && tourne(travail)) demander(travail.id, false); },
+		(travaux) => { for (const travail of travaux) if ((travail.genre === 'export' || travail.genre === 'images_montage') && tourne(travail)) demander(travail.id, false); },
 		(cause: unknown) => console.warn('Exports en cours inconnus', enErreur(cause).message),
 	);
 	return () => {
