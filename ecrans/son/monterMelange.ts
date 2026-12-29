@@ -19,9 +19,9 @@ type SonsDuMelange = {
 export type Melange = { demarrer(): void; arreter(): void; /** Les pistes ou leurs sons ont changé. */ regler(pistes: Piste[]): void; instant(): number };
 
 // Assez court pour ne pas s'entendre, assez long pour ne pas claquer.
-const LISSAGE_S = 0.01;
+export const LISSAGE_S = 0.01;
 // La même grille pour toutes les parties : là où deux parties se relaient, leurs gains font toujours 1.
-const GRILLE_S = 0.005;
+export const GRILLE_S = 0.005;
 
 // ponytail: au-delà de 0 dB, une musique très forte peut saturer la sortie du navigateur ; le fichier, lui, a un limiteur.
 export function monterMelange(contexte: BaseAudioContext, { voix, pistes: depart, sonDe, depuis, dureeS, rythme = 1 }: SonsDuMelange): Melange {

@@ -15,7 +15,7 @@ export type Tirage = {
 export const GESTES: Record<Prise, GesteMusique> = { corps: 'deplacer', debut: 'raccourcir', fin: 'raccourcir', fonduDebut: 'fondu', fonduFin: 'fondu' };
 
 /** Les instants où les bords s'arrêtent d'eux-mêmes : le début, la fin, la lecture, les bords des autres parties. */
-const aimantsDe = (pistes: Piste[], id: Id, lectureS: number, cadre: Cadre): number[] =>
+const aimantsDe = <P extends Piste>(pistes: P[], id: Id, lectureS: number, cadre: Cadre<P>): number[] =>
 	[0, cadre.dureeS, lectureS, ...pistes.flatMap(({ parties }) => parties.flatMap((partie) => { const { debut, fin } = etendueDe(partie, cadre); return partie.id === id ? [] : [debut, fin]; }))];
 
 /** Le plus proche des aimants à moins de seuilS, sinon l'instant lui-même. */
@@ -24,7 +24,7 @@ export function coller(instantS: number, aimants: number[], seuilS: number): num
 	return Math.abs(proche - instantS) <= seuilS ? proche : instantS;
 }
 
-export function tirer(pistes: Piste[], id: Id, { prise, deltaS, versPiste, idPiste, lectureS, seuilS }: Tirage, cadre: Cadre): Resultat {
+export function tirer<P extends Piste>(pistes: P[], id: Id, { prise, deltaS, versPiste, idPiste, lectureS, seuilS }: Tirage, cadre: Cadre<P>): Resultat<P> {
 	const partie = trouver(pistes, id)?.partie;
 	if (partie === undefined) return rien(pistes);
 	const { debut, fin } = etendueDe(partie, cadre);

@@ -18,5 +18,7 @@ export default defineConfig({
 	base: './',
 	plugins: [react(), sansRegleAuTravail()],
 	server: { host: '127.0.0.1', port, strictPort: true }, cacheDir: `../.cache/vite-${port}`,
+	// Découverte en cours d'essai, une brique recharge la page sous l'essai : seul l'éditeur importe celle-ci.
+	optimizeDeps: { include: ['mediabunny'] },
 	build: { outDir: '../dist', emptyOutDir: true, assetsInlineLimit: 0, modulePreload: { polyfill: false }, target: 'es2023' },
 });

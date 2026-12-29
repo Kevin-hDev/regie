@@ -16,11 +16,11 @@ import type { MusiqueVue } from '../../../plateforme/contrat/MusiqueVue.ts';
 import type { VideoDetail } from '../../../plateforme/contrat/VideoDetail.ts';
 import { ErreurRegie, enErreur } from '../../../plateforme/plateforme.ts';
 import * as T from '../../../textes/musique.ts';
-import { sansVides, trouver, type Calcul, type Montage, type Resultat } from '../pistes/montage.ts';
+import { sansVides, trouver, type Calcul, type EtatPistes, type Resultat } from '../pistes/montage.ts';
 import { envoyer, suivre, voulue, type Geste } from './envois.ts';
 
 /** resultat : ce que calcul a donné, une fois, depuis ces pistes. glisse : tenu à la souris ou au doigt, seul son lâcher le finit. */
-type EnMain = { geste: GesteMusique; calcul: Calcul; depuis: Piste[]; resultat: Montage; glisse: boolean };
+type EnMain = { geste: GesteMusique; calcul: Calcul; depuis: Piste[]; resultat: EtatPistes; glisse: boolean };
 /** Sans tenir compte de l'ordre des champs : le moteur ne les range pas comme l'écran. */
 const memes = (a: unknown, b: unknown) => hashKey([a]) === hashKey([b]);
 
