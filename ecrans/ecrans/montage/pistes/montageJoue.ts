@@ -10,7 +10,7 @@ const media = (id: string, genre: MediaMontage['genre'], duree_s: number, codec_
 	mesures: { duree_s, largeur: 1080, hauteur: 1920, images_par_s: 30, codec_video: 'h264', codec_son },
 });
 export const planJoue = (id: string, de: string, suite: Partial<Plan> = {}): Plan => ({
-	id, media: de, debut_s: 0, duree_s: 4, cadrage: { mode: 'remplir', zoom: 1, rotation: 0, x: 0.5, y: 0.5, opacite: 1, miroir: false, coupe: { gauche: 0, haut: 0, droite: 0, bas: 0 } },
+	id, media: de, debut_s: 0, duree_s: 4, cadrage: { mode: 'remplir', zoom: 1, rotation: 0, x: 0, y: 0, opacite: 1, miroir: false, coupe: { gauche: 0, haut: 0, droite: 0, bas: 0 } },
 	volume: 0, fondu_debut_s: 0, fondu_fin_s: 0, muet: false, compte_comme_voix: true, ...suite,
 });
 export const sonJoue = (id: string, debut_s: number, duree_s: number | null, suite: Partial<Partie> = {}): Partie =>

@@ -35,6 +35,8 @@ test('ajouter, choisir, couper, déplacer, raccourcir, supprimer, annuler : tout
 	expect(ajouts, 'Ctrl + Entrée est pour Windows').toHaveLength(1);
 	expect(ajouts[0]).toMatchObject({ a_s: 0, ajouts: [{ type: 'fichier' }] });
 
+	// Le moteur l'a avant l'écran : parti trop tôt, Tab dépasse sa place et ne la retrouve qu'au tour suivant.
+	await expect(pose(page, 'neuf')).toBeVisible();
 	await jusqua(page, '[data-partie="neuf"]');
 	await page.keyboard.press('Enter');
 	await expect(pose(page, 'neuf')).toHaveAttribute('aria-pressed', 'true');

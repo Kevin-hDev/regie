@@ -11,7 +11,6 @@ import { usePlateforme } from '../../../plateforme/contexte.tsx';
 import { PLANCHE_IMAGES } from '../../../plateforme/contrat/bornes.ts';
 import type { Compte } from '../../../plateforme/contrat/Compte.ts';
 import type { ImagePlanche } from '../../../plateforme/contrat/ImagePlanche.ts';
-import { RESEAUX } from '../../../plateforme/contrat/reseaux.ts';
 import type { Reseau } from '../../../plateforme/contrat/Reseau.ts';
 import type { Verdict } from '../../../plateforme/contrat/Verdict.ts';
 import type { VideoDetail } from '../../../plateforme/contrat/VideoDetail.ts';
@@ -19,9 +18,7 @@ import { nomReseau } from '../../../textes/controle.ts';
 import { RESEAUX as NOMS, fr } from '../../../textes/francais.ts';
 import * as T from '../../../textes/zones.ts';
 import { fichierRegarde } from '../regarde.ts';
-import { ZonesCachees, zonesDe } from './ZonesCachees.tsx';
-
-const CONNUS = RESEAUX.filter(({ zones }) => zones.length > 0);
+import { CONNUS, ZonesCachees, zonesDe } from './ZonesCachees.tsx';
 
 function Vignette({ image, reseau }: { image: ImagePlanche | undefined; reseau: Reseau }) {
 	const plateforme = usePlateforme();

@@ -3,37 +3,10 @@ import { readdirSync, renameSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import type { Montage } from '../ecrans/plateforme/contrat/Montage.ts';
 import { tirer } from './montageDonnees.ts';
+import { fond, ouvrirReel, outil, plans } from './montageReel.ts';
 import { suivreErreurs } from './regard.ts';
-import { test, type VraiBanc } from './vraiBanc.ts';
+import { test } from './vraiBanc.ts';
 
-const outil = (page: Page, nom: string) => page.getByRole('toolbar').getByRole('button', { name: nom, exact: true });
-const plans = (page: Page) => page.locator('.morceau.plan [data-partie]');
-
-/** Trois plans de trois secondes : semis, arrosage, puis la photo. */
-async function ouvrir(page: Page, reel: VraiBanc) {
-	reel.film('Films/Pain/montage.mp4');
-	for (const [nom, modele] of [['a-semis.mp4', 'h264.mp4'], ['b-arrosage.mp4', 'h264.mp4'], ['c-recolte.jpg', 'mire.jpg']] as const) reel.film(`Apport/${nom}`, modele);
-	await reel.preparer('Films', 'dossier', 'Apport');
-	await page.goto(`${reel.adresse}/#/videos/montages`);
-	await page.getByRole('button', { name: 'Nouveau montage' }).click();
-	const feuille = page.getByRole('dialog', { name: 'Nouveau montage' });
-	await feuille.getByRole('textbox').fill('Semis au balcon');
-	await feuille.getByRole('button', { name: 'Créer' }).click();
-	await expect(page).toHaveURL(/#\/montage\//);
-	const video = await reel.id('Semis au balcon');
-	const lire = async () => {
-		const lu = await reel.agir<'lire_montage'>({ type: 'lire_montage', video });
-		if (lu.type !== 'ouvert') throw new Error(`Montage ${lu.type}`);
-		return lu.vu;
-	};
-	await page.getByRole('button', { name: 'Choisir des fichiers' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: /Le[s]? copier à côté de la vidéo/ }).click();
-	await expect(plans(page)).toHaveCount(3);
-	await expect.poll(async () => (await lire()).a_preparer, { timeout: 30_000 }).toBe(0);
-	return { video, lire, ecrit: async () => (await lire()).montage };
-}
-/** Un montage sans ce qui change à chaque écriture. */
-const fond = ({ revision: _revision, modifie_le: _date, ...reste }: Montage) => reste;
 const durees = ({ plans: ecrits }: Montage) => ecrits.map(({ duree_s }) => Math.round(duree_s * 10) / 10);
 async function auTrait(page: Page, t: number, dureeS: number) {
 	const boites = await plans(page).evaluateAll((boutons) => boutons.map((bouton) => bouton.getBoundingClientRect()).map(({ left, right }) => [left, right]));
@@ -45,7 +18,7 @@ async function auTrait(page: Page, t: number, dureeS: number) {
 test('couper, enlever avant, déplacer, puis annuler trois fois rend le montage de départ', async ({ page, reel }) => {
 	test.setTimeout(90_000);
 	const erreurs = suivreErreurs(page);
-	const { ecrit } = await ouvrir(page, reel);
+	const { ecrit } = await ouvrirReel(page, reel);
 	const depart = await ecrit();
 	expect(durees(depart)).toEqual([3, 3, 3]);
 
@@ -72,7 +45,7 @@ test('couper, enlever avant, déplacer, puis annuler trois fois rend le montage 
 
 test('« Retrouver le fichier » : un fichier effacé se redonne, et son plan reprend', async ({ page, reel }) => {
 	test.setTimeout(90_000);
-	const { lire, ecrit } = await ouvrir(page, reel);
+	const { lire, ecrit } = await ouvrirReel(page, reel);
 	const [avant] = (await ecrit()).plans;
 	const perdu = (await ecrit()).medias.find(({ id }) => id === avant.media)!;
 	if (perdu.origine.type !== 'fichier') throw new Error('La vidéo choisie devait être un fichier.');
@@ -98,7 +71,7 @@ test('« Retrouver le fichier » : un fichier effacé se redonne, et son plan re
 
 test('une IA qui change le montage pendant un geste : les deux restent', async ({ page, reel }) => {
 	test.setTimeout(90_000);
-	const { video, ecrit } = await ouvrir(page, reel);
+	const { video, ecrit } = await ouvrirReel(page, reel);
 	const { revision, plans: [semis, arrosage, photo] } = await ecrit();
 	const large = (await plans(page).nth(0).boundingBox())!.width;
 	await tirer(page, page.locator(`[data-partie="${semis.id}"]`), large * 1.4, 0, { tenir: true });

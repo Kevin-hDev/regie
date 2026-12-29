@@ -1,0 +1,41 @@
+// Le volet de réglages : ceux du plan ou du son choisi, ou ceux du montage quand rien ne l'est.
+import { AudioLines, Film, Image, Mic, Music, SlidersHorizontal } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { useRelais } from '../../../composants/clavier.ts';
+import type { LecteurMontage } from '../../../montage/useLecteurMontage.ts';
+import { mediaDe } from '../../../montage/temps.ts';
+import { fr } from '../../../textes/francais.ts';
+import * as T from '../../../textes/reglagesMontage.ts';
+import { cibleDe } from '../pistes/gestes.ts';
+import type { EtatMontage } from '../useMontage.ts';
+import { ReglagesMontage } from './ReglagesMontage.tsx';
+import { ReglagesPlan, type Onglet, type Recadrage } from './ReglagesPlan.tsx';
+import { ReglagesSon } from './ReglagesSon.tsx';
+import { useReglages } from './useReglages.ts';
+import './volet.css';
+
+const ICONES = { voix: Mic, musique: Music, bruitage: AudioLines, image: AudioLines };
+
+export function Reglages({ montage, lecteur, recadrage }: { montage: EtatMontage; lecteur: LecteurMontage; recadrage: Recadrage }) {
+	const { vu: { montage: ecrit, lecture_seule: fige }, choisi } = montage;
+	const zone = useRef<HTMLElement>(null);
+	const reglages = useReglages(montage);
+	/** Gardé d'un plan à l'autre : on règle souvent la même chose sur plusieurs. */
+	const [onglet, changerOnglet] = useState<Onglet>('image');
+	const cible = cibleDe(ecrit, choisi);
+	const media = cible === null ? undefined : mediaDe(ecrit, cible.genre === 'plan' ? cible.plan.media : cible.son.morceau);
+	const photo = media?.genre === 'image';
+	const [Icone, nom, sorte] = cible === null ? [SlidersHorizontal, fr(T.CE_MONTAGE), T.RIEN_DE_CHOISI]
+		: cible.genre === 'plan' ? [photo ? Image : Film, media?.nom, photo ? T.PHOTO : T.VIDEO]
+		: [ICONES[cible.sorte], media?.nom, cible.sorte === 'image' ? T.PHOTO : T.SORTES[cible.sorte]];
+	const commun = { fige, reglages, instant: lecteur.instant };
+	return (
+		<section ref={zone} className="volet-reglages defile" aria-label={fr(T.REGLAGES)} {...useRelais(zone)}>
+			<header><Icone className="icone" aria-hidden /><h2 className="coupe">{nom}</h2><p className="discret">{fr(sorte)}</p></header>
+			{cible === null ? <ReglagesMontage {...commun} format={ecrit.format} />
+				: cible.genre === 'son' ? <ReglagesSon {...commun} cible={cible} coupee={ecrit.pistes.some(({ id, coupee }) => id === cible.piste && coupee)} />
+				: <ReglagesPlan {...commun} cible={cible} muets={ecrit.plans_muets} sansSon={media?.mesures.codec_son == null} onglet={onglet} changerOnglet={changerOnglet} recadrage={recadrage}
+					voir={() => { const t = lecteur.instant(); if (t < cible.debutS || t >= cible.finS) lecteur.aller(cible.debutS); }} />}
+		</section>
+	);
+}

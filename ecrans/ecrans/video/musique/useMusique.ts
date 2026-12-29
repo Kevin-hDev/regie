@@ -1,7 +1,8 @@
 // La musique d'une vidéo à l'écran : ce qui est posé, ce qu'on a en main pendant un geste, et son envoi au lâcher.
 import { hashKey, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useAvis } from '../../../composants/Avis.tsx';
+import { useFinDeGeste } from '../../../composants/useFinDeGeste.ts';
 import { cleDe } from '../../../donnees/cles.ts';
 import { useAnnulation } from '../../../donnees/useAnnulation.ts';
 import { useLecture } from '../../../donnees/useLecture.ts';
@@ -112,29 +113,7 @@ export function useMusique(recue: VideoDetail, avecBibliotheque: boolean) {
 		else faire(fini.geste, fini.calcul, null, fini);
 	};
 
-	const finir = useRef(() => {});
-	finir.current = () => { if (main.current !== null && !main.current.glisse) lacher(); };
-	useEffect(() => {
-		// Une touche tenue change un réglage dix fois : c'est un seul geste, fini quand elle remonte.
-		let tenue = false;
-		const appui = () => { tenue = true; };
-		const souris = () => { tenue = false; };
-		const change = () => { if (!tenue) finir.current(); };
-		const lache = () => { tenue = false; finir.current(); };
-		addEventListener('keydown', appui, true);
-		addEventListener('pointerdown', souris, true);
-		addEventListener('change', change);
-		addEventListener('keyup', lache, true);
-		addEventListener('blur', lache);
-		return () => {
-			removeEventListener('keydown', appui, true);
-			removeEventListener('pointerdown', souris, true);
-			removeEventListener('change', change);
-			removeEventListener('keyup', lache, true);
-			removeEventListener('blur', lache);
-			finir.current();
-		};
-	}, []);
+	useFinDeGeste(() => { if (main.current !== null && !main.current.glisse) lacher(); });
 
 	return {
 		choix: posee.choix, deja: posee.deja, /** Même celles d'une vidéo dont la musique est ailleurs : elles sont gardées. */ posees: posee.pistes, pistes, morceaux, vue,

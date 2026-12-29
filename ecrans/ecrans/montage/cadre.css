@@ -1,0 +1,27 @@
+/* Ce qui se tire sur l'image du lecteur : le cadre du plan choisi, et les bords de « Recadrer ». */
+/* Une poignée posée sur un coin dépasse de moitié : c'est l'image qui se coupe, plus le cadre. */
+.montage .cadre { overflow: visible; }
+/* Sur une petite image, la marge du lecteur ne laisserait pas la place d'un mot. */
+.montage .cadre > .sans-copie { padding: min(var(--e9), 6%); border-radius: inherit; }
+.cadre-plan, .recadrer { position: absolute; z-index: 2; touch-action: none; }
+.cadre-plan { inset: 0; }
+.cadre-plan[data-pris] { cursor: move; }
+.cadre:has(> .sans-copie) > :is(.cadre-plan, .recadrer), .cadre:fullscreen > .cadre-plan { visibility: hidden; }
+/* Le contour s'arrête au bord du cadre, à l'épaisseur du trait près : un plan agrandi irait sur les volets. */
+.cadre-plan > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; clip-path: inset(-1px); pointer-events: none; }
+.cadre-plan polygon { fill: none; stroke: var(--accent); stroke-width: var(--trait-point); vector-effect: non-scaling-stroke; }
+.cadre-plan > i { position: absolute; width: var(--prise); height: var(--prise); margin: calc(var(--prise) / -2); display: grid; place-items: center; cursor: nwse-resize; }
+.cadre-plan > i:nth-of-type(even) { cursor: nesw-resize; }
+.cadre-plan > i::after { content: ''; width: 9px; height: 9px; border-radius: 50%; border: var(--trait-point) solid var(--accent); background: var(--blanc); }
+.recadrer { overflow: hidden; }
+.recadrer > .garde { position: absolute; outline: var(--trait-point) solid var(--accent); outline-offset: calc(var(--trait-point) * -1); box-shadow: 0 0 0 100vmax var(--voile-image); }
+.recadrer i { position: absolute; display: grid; place-items: center; }
+.recadrer i::after { content: ''; border-radius: var(--rond); background: var(--blanc); border: var(--trait) solid var(--accent); }
+.recadrer i:is([data-bord='gauche'], [data-bord='droite']) { inset-block: 0; width: var(--prise); cursor: ew-resize; }
+.recadrer i:is([data-bord='gauche'], [data-bord='droite'])::after { width: 5px; height: min(28px, 60%); }
+.recadrer i:is([data-bord='haut'], [data-bord='bas']) { inset-inline: 0; height: var(--prise); cursor: ns-resize; }
+.recadrer i:is([data-bord='haut'], [data-bord='bas'])::after { height: 5px; width: min(28px, 60%); }
+.recadrer i[data-bord='gauche'] { left: 0; place-items: center start; }
+.recadrer i[data-bord='droite'] { right: 0; place-items: center end; }
+.recadrer i[data-bord='haut'] { top: 0; place-items: start center; }
+.recadrer i[data-bord='bas'] { bottom: 0; place-items: end center; }

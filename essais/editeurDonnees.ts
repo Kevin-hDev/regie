@@ -10,7 +10,7 @@ import { video } from './donneesEcrans.ts';
 
 const mesures = (duree_s: number) => ({ duree_s, largeur: 1080, hauteur: 1920, images_par_s: 30, codec_video: 'h264', codec_son: 'aac' });
 export const media = (id: string, nom: string, duree_s = 8, genre: MediaMontage['genre'] = 'video'): MediaMontage =>
-	({ id, nom, genre, mesures: mesures(duree_s), origine: { type: 'fichier', source: 's', chemin: `v1/${nom}`, repere: { octets: 1, bouts: 'x' } } });
+	({ id, nom, genre, mesures: { ...mesures(duree_s), ...(genre === 'image' && { codec_son: null }) }, origine: { type: 'fichier', source: 's', chemin: `v1/${nom}`, repere: { octets: 1, bouts: 'x' } } });
 export const mediaVu = (suite: Partial<MediaVu> = {}): MediaVu => ({ fichier: 'present', legere: null, original: null, bande: null, panne: null, ...suite });
 const bande = (rang: number) => ({ adresse: `m/bande-${rang}.svg`, pas_s: 1, colonnes: 3, nombre: 3, largeur: 90, hauteur: 160 });
 
@@ -20,7 +20,7 @@ export function montageVu({ medias = MEDIAS, pose = ['m1', 'm2'], suite = {} as 
 	return {
 		montage: {
 			version: 1, video: 'v1', revision: 3, format: { proportions: '9:16', images_par_s: 30, fond: 'noir' }, plans_muets: false, medias,
-			plans: pose.map((id, rang) => ({ id: `p${rang}`, media: id, debut_s: 0, duree_s: 3, cadrage: { mode: 'remplir', zoom: 1, rotation: 0, x: 0.5, y: 0.5, opacite: 1, miroir: false, coupe: { gauche: 0, haut: 0, droite: 0, bas: 0 } }, volume: 1, fondu_debut_s: 0, fondu_fin_s: 0, muet: false, compte_comme_voix: false })),
+			plans: pose.map((id, rang) => ({ id: `p${rang}`, media: id, debut_s: 0, duree_s: 3, cadrage: { mode: 'remplir', zoom: 1, rotation: 0, x: 0, y: 0, opacite: 1, miroir: false, coupe: { gauche: 0, haut: 0, droite: 0, bas: 0 } }, volume: 1, fondu_debut_s: 0, fondu_fin_s: 0, muet: false, compte_comme_voix: false })),
 			pistes: [], modifie_le: '2026-03-04T10:20:00Z',
 		},
 		medias: Object.fromEntries(medias.map((un, rang) => [un.id, vus[un.id] ?? mediaVu({ bande: bande(rang) })])),

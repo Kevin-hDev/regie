@@ -1,4 +1,4 @@
-/* La disposition : ajouter à gauche, lecteur au centre, réglages à droite (quand ils sont là), pistes en bas. */
+/* La disposition : ajouter à gauche, lecteur au centre, réglages à droite, pistes en bas. */
 .montage { --rail-ajouts: 72px; --ajouts: min(252px, 38vw); grid-row: 1 / -1; display: grid; grid-template-columns: var(--rail-ajouts) var(--ajouts) minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; overflow: auto; user-select: none; }
 .montage > .bandeau { grid-row: 1; grid-column: 1 / -1; }
 .montage > :is(.rail-ajouts, .ajouts, .lecteur, .volet-reglages) { grid-row: 2; min-height: 0; }
@@ -39,7 +39,9 @@
 .pistes-vides { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--e2); height: min(236px, 30dvh); padding: var(--e3) var(--e4) var(--e4); border-block-start: var(--trait) solid var(--filet); background: var(--pistes); }
 .pistes-vides > p { font-size: var(--texte-petit); color: var(--encre-2); }
 .pistes-vides > .zone-depot { display: grid; place-content: center; padding: var(--e4); color: var(--encre-2); text-align: center; text-wrap: balance; overflow: auto; }
-.cadre > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-@media (max-width: 700px) { .montage { --rail-ajouts: 56px; } }
-/* Sous 900, les réglages passent dans un volet au choix d'un plan (lot des pistes). */
-@media (max-width: 899px) { .montage > .volet-reglages { display: none; } }
+.cadre > canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+/* Le nom le plus long y tient, quelle que soit la langue. */
+@media (max-width: 700px) { .montage { --rail-ajouts: minmax(56px, max-content); } }
+/* La place d'un seul volet : l'autre se cache, et le lecteur ne bouge pas. */
+.montage[data-devant='ajouts'] > .volet-reglages, .montage[data-devant='reglages'] > .ajouts { display: none; }
+.montage[data-devant='reglages'] > .volet-reglages { grid-column: 2; width: auto; border-inline: 0 var(--trait) solid var(--filet); }
