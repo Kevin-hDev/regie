@@ -1860,5 +1860,6 @@
 	"Ne plus rien choisir": "Clear the selection",
 	"Allumer ou éteindre l'aimant": "Turn the magnet on or off",
 	"Poser au trait de lecture le fichier où est le clavier": "Place the file that has keyboard focus at the playhead",
-	"Ouvrir le menu de ce qui a le clavier": "Open the menu of the item that has keyboard focus"
+	"Ouvrir le menu de ce qui a le clavier": "Open the menu of the item that has keyboard focus",
+	"Export": "Export"
 }

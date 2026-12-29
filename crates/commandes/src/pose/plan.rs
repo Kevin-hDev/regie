@@ -10,6 +10,8 @@ use regie_formats::{Action, CodeErreur, Erreur, GesteMusique, Partie, Piste};
 pub(super) struct Plan<'p> {
     pub groupes: Vec<Groupe<'p>>,
     pub pistes: Vec<Vec<Bornee<'p>>>,
+    /// Là où l'on parle.
+    pub parle: &'p [(f64, f64)],
 }
 
 /// Des parties qui lisent le même morceau de la même façon : une seule lecture suffit. Toutes partent du début du morceau,
@@ -73,7 +75,7 @@ pub(super) fn faire<'p>(programmes: &'p Programmes, demande: &Demande<'p>, video
             pistes[placee.piste][placee.rang] = Some(Bornee { debut_s, fin_s: fin_de(debut_s, duree_s, reste_s, video_s), volume, fondu_debut_s, fondu_fin_s });
         }
     }
-    Ok(Plan { groupes, pistes: pistes.into_iter().map(|p| p.into_iter().flatten().collect()).collect() })
+    Ok(Plan { groupes, pistes: pistes.into_iter().map(|p| p.into_iter().flatten().collect()).collect(), parle: demande.parle })
 }
 
 fn ouvrir<'p>(programmes: &'p Programmes, demande: &Demande<'p>, placee: Placee<'p>, etape: Avancee<'_>) -> Result<Groupe<'p>, Erreur> {

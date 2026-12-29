@@ -1,7 +1,7 @@
 //! Le tableau « Vue des écrans » de `docs/architecture.md`, côté banc.
 use crate::flux::Flux;
 use crate::reponse::{avec, vide, Sortie};
-use regie_commandes::Regie;
+use regie_commandes::{statut_de_l_envoi, Regie};
 use regie_formats::{CodeErreur, Erreur, Genre};
 use serde::Serialize;
 use serde_json::Value;
@@ -62,6 +62,10 @@ impl Banc {
             ("POST", "/geste") => rendre(lu(&corps).map(|geste| self.noter(geste))),
             ("GET", "/gestes") => rendre(Ok(self.gestes.lock().unwrap_or_else(|e| e.into_inner()).clone())),
             ("GET", "/evenements") => self.flux.suivre(),
+            ("POST", chemin) if chemin.starts_with("/export/") => {
+                let envoi = regie_medias::envoi(chemin, demande.uri.query());
+                vide(envoi.map_or(404, |e| statut_de_l_envoi(&self.regie.recevoir_export(&e.travail, e.place, e.image, &corps))))
+            }
             (methode, chemin) if chemin.starts_with("/m/") => {
                 let fichier = regie_medias::adresse(chemin).and_then(|a| (self.medias)(&a));
                 let plage = demande.headers.get(RANGE).map(|v| v.to_str().unwrap_or(""));

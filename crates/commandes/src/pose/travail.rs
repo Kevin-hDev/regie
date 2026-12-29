@@ -56,7 +56,7 @@ impl Pose {
         // Les réglages du moment où son tour arrive, pas ceux de la demande.
         let prete = self.preparer()?;
         let en_cours = fabrication(&prete, None).commencer()?;
-        let demande = Demande { depart: &prete.chemin, pistes: &prete.pistes, morceaux: &prete.morceaux, provisoires: &self.medias.cache.dossier, sortie: en_cours.chemin() };
+        let demande = Demande { depart: &prete.chemin, pistes: &prete.pistes, morceaux: &prete.morceaux, parle: &[], provisoires: &self.medias.cache.dossier, sortie: en_cours.chemin() };
         let posee = poser(&self.medias.programmes, &demande, suivi)?;
         suivi.noter("musique_mesuree", format!("{:.1} s, {:.1} LUFS, {:.1} dB", posee.duree_s, posee.lufs, posee.crete_db));
         self.installer(&prete, en_cours, posee.empreinte, suivi.arret)

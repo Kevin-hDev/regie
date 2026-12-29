@@ -2,7 +2,7 @@
 mod signature;
 
 use regie_langues::dit;
-use crate::ecriture::retirer_temporaire;
+use crate::ecriture::{retirer_temporaire, vider_les_provisoires};
 use crate::erreurs::{disque, refus};
 use crate::medias::Medias;
 use crate::pose::place;
@@ -12,7 +12,6 @@ use crate::travaux::{Suivi, Travaux};
 use crate::{versions, Regie};
 use regie_formats::{CodeErreur, Erreur, GenreTravail, Travail, DEPOT};
 use std::fs;
-use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -51,10 +50,7 @@ fn dossier(donnees: &Path) -> PathBuf {
 
 /// À l'ouverture : le fichier d'une mise à jour finie, ou coupée, ne sert plus.
 pub(crate) fn ranger(donnees: &Path) {
-    match fs::remove_dir_all(dossier(donnees)) {
-        Err(panne) if panne.kind() != ErrorKind::NotFound => eprintln!("mise à jour non rangée : {:?}", panne.kind()),
-        _ => {}
-    }
+    vider_les_provisoires(&dossier(donnees));
 }
 
 pub(crate) fn lancer(regie: &Regie) -> Result<Travail, Erreur> {

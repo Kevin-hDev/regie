@@ -4,6 +4,7 @@ use super::prets::{nommer_la_copie, son, vitesses, Situe};
 use super::vue::Ouvert;
 use crate::etat::{ouvrir, Etat};
 use crate::medias::{illisible, legere, sonde, wav, Image, Medias, Sonde};
+use crate::pose::Avancee;
 use crate::programmes::Echec;
 use crate::travaux::Suivi;
 use crate::{Erreur, Regie};
@@ -114,13 +115,14 @@ impl Preparation {
     pub(super) fn lancer(self, video: Id, cle: Option<String>) -> Result<Travail, Erreur> {
         let travaux = Arc::clone(&self.medias.travaux);
         travaux.lancer(GenreTravail::PreparerMontage, Some(video.clone()), cle, move |suivi| {
-            faire(&self.medias, &video, self.ouvrir(&video)?, suivi).map(|()| None)
+            faire(&self.medias, &video, &mut self.ouvrir(&video)?, Avancee { suivi, de: 0.0, a: 1.0 }).map(|()| None)
         })
     }
 }
 
-fn faire(medias: &Medias, video: &Id, ouvert: Ouvert, suivi: &Suivi<'_>) -> Result<(), Erreur> {
-    let mut ouvert = ouvert;
+/// Ce qui est déjà prêt n'est pas refait.
+pub(super) fn faire(medias: &Medias, video: &Id, ouvert: &mut Ouvert, etape: Avancee<'_>) -> Result<(), Erreur> {
+    let suivi = etape.suivi;
     let situes: Vec<Option<Situe>> = ouvert.situer_tous();
     let montage = &ouvert.montage;
     let (mut fait, total) = (0.0, (2 * montage.medias.len()) as f64);
@@ -128,7 +130,7 @@ fn faire(medias: &Medias, video: &Id, ouvert: Ouvert, suivi: &Suivi<'_>) -> Resu
         for (media, situe) in montage.medias.iter().zip(&situes) {
             suivi.continuer()?;
             if let Some(situe) = situe {
-                let mut avancer = |part: f64| suivi.avancer((fait + part.clamp(0.0, 1.0)) / total);
+                let mut avancer = |part: f64| etape.avancer((fait + part.clamp(0.0, 1.0)) / total);
                 let issue = match plein {
                     false => {
                         oublier_la_panne(medias, situe)?;
@@ -140,7 +142,7 @@ fn faire(medias: &Medias, video: &Id, ouvert: Ouvert, suivi: &Suivi<'_>) -> Resu
                 medias.annoncer(Evenement::Videos { videos: Some(vec![video.clone()]) });
             }
             fait += 1.0;
-            suivi.avancer(fait / total);
+            etape.avancer(fait / total);
         }
     }
     Ok(())

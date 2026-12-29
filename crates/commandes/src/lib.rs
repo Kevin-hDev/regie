@@ -88,6 +88,7 @@ use menage::Menage;
 pub use menage::{Corbeille, PanneCorbeille};
 use modele_ecoute::Modele;
 pub use mise_a_jour::Installateur;
+pub use montages::export::statut_de_l_envoi;
 pub use modele_ecoute::ModeleAttendu;
 pub use nouvelles::{Nouvelle, Nouvelles};
 pub use ordinateur::Ordinateur;
@@ -130,6 +131,7 @@ pub struct Regie {
     annonces: Arc<Annonces>,
     travaux: Arc<Travaux>,
     medias: Arc<Medias>,
+    export: Arc<montages::export::Reception>,
     analyses: Arc<Analyses>,
     modele: Arc<Modele>,
     outils: Arc<outils::Outils>,
@@ -166,6 +168,7 @@ impl Regie {
             journal.noter(Ligne { op: &horloge::nouvel_id(), evenement: "reglages_illisibles", action: None, detail: None });
         }
         mise_a_jour::ranger(&lieux.donnees);
+        ecriture::vider_les_provisoires(&montages::export::provisoires(&lieux.donnees));
         exemple::reprendre(&lieux.donnees, &mut reglages, &journal);
         let cache_octets = reglages.preferences.cache_octets();
         let etat = Etat { ferme: false, autorisations: Default::default(), reglages, atelier: None, sons: Default::default(), sauvegarde_ratee: None, annonces: Vec::new() };
@@ -174,7 +177,7 @@ impl Regie {
         let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces), cache_octets));
         let modele = Arc::new(Modele::new(ModeleAttendu::default(), &lieux.donnees, Arc::clone(&medias), Arc::clone(&annonces)));
         let envois = Arc::new(Envois::new(Arc::clone(&annonces), Duration::from_secs(ENVOI_S)));
-        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), relecture: Default::default(), menage: Arc::default(), corbeille: None, coffre: None, navigateur: None, ordinateur: None, metricool: Mutex::default(), sauvegardes: Mutex::default(), envois, reseau: None, porte_ia: Default::default(), versions: Default::default(), installateur: None })
+        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, export: Arc::default(), analyses: Arc::default(), modele, outils: Arc::default(), relecture: Default::default(), menage: Arc::default(), corbeille: None, coffre: None, navigateur: None, ordinateur: None, metricool: Mutex::default(), sauvegardes: Mutex::default(), envois, reseau: None, porte_ia: Default::default(), versions: Default::default(), installateur: None })
     }
 
     /// Une fois l'oreille posée : rouvre la porte des IA si l'utilisateur l'a laissée ouverte.
@@ -231,6 +234,17 @@ impl Regie {
     /// Le fichier derrière une adresse de média, ou un refus.
     pub fn media(&self, adresse: &str) -> Result<PathBuf, Erreur> {
         self.medias.fichier(adresse).ok_or_else(|| erreurs::refus(CodeErreur::Introuvable, dit!("Ce média n'est plus disponible. Rouvre la vidéo.")))
+    }
+
+    /// Un morceau de la vidéo que la page fabrique : sa place dans le fichier, et l'image déjà dessinée. Vide, il dit seulement que la
+    /// page est là. En secours, une image entière et son rang.
+    pub fn recevoir_export(&self, travail: &str, place: u64, image: u32, octets: &[u8]) -> Result<(), Erreur> {
+        self.export.recevoir(travail, place, image, octets)
+    }
+
+    /// Fermer Régie le ferait perdre.
+    pub fn exporte(&self) -> bool {
+        self.travaux.en_route(regie_formats::GenreTravail::Export)
     }
 
     /// Le chemin réel de ce que l'utilisateur veut montrer ou glisser dehors.

@@ -2,10 +2,9 @@
 use regie_langues::dit;
 use super::brouillon::Brouillon;
 use super::{patience, Avancee};
-use crate::erreurs::refus;
 use crate::programmes::{executer_en_flux, Echec};
 use crate::Programmes;
-use regie_formats::{CodeErreur, Erreur};
+use regie_formats::Erreur;
 use serde::Deserialize;
 
 const LIMITE: f64 = 0.65;
@@ -56,15 +55,15 @@ pub(super) fn verser<'b>(brouillon: &'b mut Brouillon, gain: f64, etape: Avancee
     }
 }
 
-/// Le gain à appliquer au mélange avant le limiteur. Le limiteur mange une part de ce qu'on ajoute : on mesure, et on corrige.
-pub(super) fn regler(programmes: &Programmes, brouillon: &mut Brouillon, crete: f64, voulu: f64, etape: Avancee<'_>) -> Result<f64, Erreur> {
+/// Le gain à appliquer au mélange avant le limiteur ; rien pour un son trop court ou trop faible pour avoir un niveau. Le limiteur mange une part de ce qu'on ajoute : on mesure, et on corrige.
+pub(super) fn regler(programmes: &Programmes, brouillon: &mut Brouillon, crete: f64, voulu: f64, etape: Avancee<'_>) -> Result<Option<f64>, Erreur> {
     let depart = (LIMITE / crete).min(1.0);
     let (mut gain_db, mut avant): (f64, Option<(f64, f64)>) = (0.0, None);
     for passe in 0..PASSES {
         let bout = etape.bout(f64::from(passe) / f64::from(PASSES), f64::from(passe + 1) / f64::from(PASSES));
         let lufs = mesurer(programmes, brouillon, depart * 10_f64.powf(gain_db / 20.0), bout).map_err(|e| e.dire(dit!("Le niveau du son n'a pas pu être mesuré. Recommence.")))?.lufs;
         if !lufs.is_finite() {
-            return Err(refus(CodeErreur::FichierIllisible, dit!("Ce son est trop court ou trop faible pour être réglé.")));
+            return Ok(None);
         }
         let ecart = voulu - lufs;
         if ecart.abs() < ASSEZ_PRES {
@@ -75,7 +74,7 @@ pub(super) fn regler(programmes: &Programmes, brouillon: &mut Brouillon, crete: 
         avant = Some((gain_db, lufs));
         gain_db += ecart * pente;
     }
-    Ok(depart * 10_f64.powf(gain_db / 20.0))
+    Ok(Some(depart * 10_f64.powf(gain_db / 20.0)))
 }
 
 /// Le gain corrigé d'après le fichier fini, s'il s'écarte trop : l'AAC coupe le plus aigu, et une pluie ou un souffle y perd un

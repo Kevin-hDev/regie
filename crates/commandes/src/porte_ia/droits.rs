@@ -11,6 +11,7 @@ const DEBRANCHER: &str = "Seul l'utilisateur débranche Claude Code, dans les r�
 const METRICOOL: &str = "Seul l'utilisateur connecte ou déconnecte Metricool, à la page Calendrier ou à la page Chiffres : l'accord se donne dans son navigateur. Tu peux lire Metricool par ton propre connecteur, si tu en as un, et tout noter ici.";
 const FEWCHAT: &str = "Seul l'utilisateur connecte ou déconnecte Fewchat, à la page Automations : sa clé ne passe pas par toi. Tu peux noter ses automations avec noter_automation.";
 const REPONDRE: &str = "Seul l'utilisateur répond aux questions : une autre IA prendrait ta réponse pour la sienne. Si elle ne se pose plus, retire-la.";
+const DESSINER: &str = "Seule la fenêtre de Régie dessine les images d'un export. Demande-le avec exporter_montage, puis suis son travail.";
 
 enum Regle {
     Permis,
@@ -78,6 +79,7 @@ fn regle(regie: &Regie, action: &Action) -> Regle {
         Action::ConnecterMetricool {} | Action::OublierMetricool {} => ALui(METRICOOL),
         Action::ConnecterFewchat { .. } | Action::OublierFewchat {} => ALui(FEWCHAT),
         Action::RepondreQuestion { .. } => ALui(REPONDRE),
+        Action::CommencerExport { .. } | Action::FinirExport { .. } => ALui(DESSINER),
 
         // Ce que l'utilisateur a lancé est à lui ; une IA arrête toujours ce qu'une IA a lancé.
         Action::ArreterTravail { travail } if regie.travaux.de_l_utilisateur(travail) => Case(DroitIa::Annuler),
@@ -168,6 +170,7 @@ fn regle(regie: &Regie, action: &Action) -> Regle {
         | Action::ChangerMontage { .. }
         | Action::ReprendreMontage { .. }
         | Action::AjouterAuMontage { .. }
+        | Action::ExporterMontage { .. }
         | Action::Transformer { .. } => Case(DroitIa::Fabriquer),
 
         Action::Planifier { .. }

@@ -81,7 +81,7 @@ fn trace(place: &Path) -> Option<Trace> {
 }
 
 impl Fabrication<'_> {
-    fn dossier(&self) -> Result<PathBuf, Erreur> {
+    pub(crate) fn dossier(&self) -> Result<PathBuf, Erreur> {
         match couper(self.depart).0 {
             "" => Ok(self.racine.to_owned()),
             dossier => resoudre_dans(self.racine, dossier),

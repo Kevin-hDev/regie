@@ -170,7 +170,7 @@ fn changer_le_format(montage: &mut Montage, format: FormatMontage) {
     montage.pistes.iter_mut().flat_map(|p| &mut p.parties).for_each(|son| caler_le_son(format, son));
 }
 
-fn servis(montage: &Montage) -> BTreeSet<Id> {
+pub(super) fn servis(montage: &Montage) -> BTreeSet<Id> {
     montage.plans.iter().map(|p| &p.media).chain(montage.sons().map(|s| &s.morceau)).cloned().collect()
 }
 

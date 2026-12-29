@@ -19,15 +19,23 @@ pub(crate) fn trop_gros() -> Erreur {
     refus(CodeErreur::FichierIllisible, dit!("Le fichier fabriqué devenait bien plus gros que prévu, Régie ne l'a pas gardé. Exporte d'abord le fichier de départ avec un autre programme, puis recommence."))
 }
 
-/// `besoins` : les octets à écrire dans chaque dossier. Deux dossiers du même disque se partagent sa place.
+/// Le son d'une vidéo, brut, le temps de le mélanger.
+pub(crate) fn du_brouillon(duree_s: f64) -> u64 {
+    super::echantillon(duree_s) * super::brouillon::OCTETS_PAR_TRAME
+}
+
 pub(crate) fn verifier(besoins: &[(&Path, u64)]) -> Result<(), Erreur> {
-    for (dossier, _) in besoins {
+    if manque(besoins) > 0 { Err(disque(ErrorKind::StorageFull.into())) } else { Ok(()) }
+}
+
+/// Les octets qui manquent au disque le plus en peine. `besoins` : ceux à écrire dans chaque dossier. Deux dossiers du même disque se
+/// partagent sa place.
+pub(crate) fn manque(besoins: &[(&Path, u64)]) -> u64 {
+    let du_disque = |dossier: &Path| {
         let ensemble = besoins.iter().filter(|(autre, _)| meme_disque(dossier, autre)).map(|(_, octets)| octets).sum::<u64>();
-        if libre(dossier).is_some_and(|libre| libre < ensemble.saturating_add(MARGE)) {
-            return Err(disque(ErrorKind::StorageFull.into()));
-        }
-    }
-    Ok(())
+        libre(dossier).map_or(0, |libre| ensemble.saturating_add(MARGE).saturating_sub(libre))
+    };
+    besoins.iter().map(|(dossier, _)| du_disque(dossier)).max().unwrap_or(0)
 }
 
 #[cfg(unix)]

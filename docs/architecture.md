@@ -89,6 +89,7 @@ interface Plateforme {
 | `agir` | commande `agir { action }` | `POST /agir`, l'action en JSON ; 200 et la `Reponse`, ou 400 et l'`Erreur` |
 | `ecouter` | événement `regie` | `GET /evenements` (flux d'événements du navigateur) |
 | `media` | `convertFileSrc(adresse, 'regie')` | `/m/<jeton>`, avec plages d'octets |
+| l'image d'un export | `POST regie:export/<travail>?p=<place>&i=<image>`, de la fenêtre `main` seulement | la même adresse, 4 Mo au plus par envoi ; aucun chemin ne vient de la page |
 | `choisirDossier` | commande `choisir_dossier` | `POST /choisir` : rend le dossier donné au lancement du banc (`--choix`) |
 | `choisirFichiers` | commande `choisir_fichiers { genre }` | `POST /choisir-fichiers` : rend les fichiers de ce genre posés dans le dossier de `--choix` |
 | `quandDepot` | événement de dépôt de Tauri, passé par `autoriser` | `POST /deposer`, appelé par les essais ; annoncé dans le flux d'événements |

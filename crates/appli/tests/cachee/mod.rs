@@ -1,7 +1,7 @@
 //! La vraie fenêtre, cachée. Sans le banc de Rust : une fenêtre ne vit que sur le fil principal, l'essai se joue donc à côté.
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
-use tauri::{App, AppHandle, Manager, WebviewWindow};
+use tauri::{App, AppHandle, Manager, RunEvent, WebviewWindow};
 
 pub const PATIENCE: Duration = Duration::from_secs(20);
 
@@ -21,11 +21,14 @@ pub fn demander(fenetre: &WebviewWindow, question: &str) -> Option<String> {
     entendre.recv_timeout(Duration::from_secs(1)).ok()
 }
 
-/// Comme Régie : la fenêtre naît dans `setup`. L'essai finit le programme.
+/// Comme Régie : la fenêtre naît dans `setup`, et la page écrit au schéma `regie`. L'essai finit le programme.
 pub fn jouer(preparer: impl FnOnce(&App), scenes: impl FnOnce(&WebviewWindow) + Send + 'static) {
     let creer = |appli: &mut App| Ok(regie_appli::fenetre::creer(appli.handle())?);
+    let batie = tauri::Builder::default().register_asynchronous_uri_scheme_protocol("regie", regie_appli::medias_fenetre::recevoir);
+    #[cfg(target_os = "macos")]
+    let batie = batie.on_menu_event(|appli, choix| regie_appli::menu_mac::choisir(appli, choix.id.as_ref()));
     #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
-    let mut appli = tauri::Builder::default().setup(creer).build(regie_appli::contexte()).unwrap();
+    let mut appli = batie.setup(creer).build(regie_appli::contexte()).unwrap();
     // Ni icône dans le Dock, ni premier plan pris à ce que fait l'utilisateur.
     #[cfg(target_os = "macos")]
     appli.set_activation_policy(tauri::ActivationPolicy::Prohibited);
@@ -40,5 +43,6 @@ pub fn jouer(preparer: impl FnOnce(&App), scenes: impl FnOnce(&WebviewWindow) + 
         let joue = || scenes(&attendre("la fenêtre principale", || poignee.get_webview_window("main")));
         std::process::exit(i32::from(std::panic::catch_unwind(std::panic::AssertUnwindSafe(joue)).is_err()));
     });
-    appli.run(|_, _| {});
+    // Une Régie qui sort d'elle-même n'a pas tout joué : sans ceci, Cmd+Q rendrait l'essai vert.
+    appli.run(|_, evenement| if let RunEvent::Exit = evenement { std::process::exit(1) });
 }

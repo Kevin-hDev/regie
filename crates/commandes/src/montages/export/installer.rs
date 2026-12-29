@@ -1,0 +1,114 @@
+//! Où va la vidéo exportée, et sous quel nom. Elle n'y paraît qu'entière et contrôlée ; la fiche est écrite avant.
+use crate::annonces::Annonces;
+use crate::atelier::Atelier;
+use crate::chemins::resoudre_dans;
+use crate::erreurs::disque;
+use crate::etat::{diffuser, Etat, Sources};
+use crate::fabriques::origine::Origine;
+use crate::fabriques::{EnCours, Fabrication, Neuve, FINALE};
+use crate::historique::{inscrire, Changement, Entree};
+use crate::medias::Medias;
+use crate::montages::dans;
+use crate::noms::nettoyer;
+use crate::pose::fiche::{a_cote, depart};
+use crate::programmes::arrete;
+use crate::reconnaitre::compose;
+use crate::reperes::repere;
+use crate::Regie;
+use regie_formats::{ChoixMusique, Erreur, Evenement, Fabrique, Fiche, Id, Piece, Repere, Role};
+use regie_langues::dit;
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+
+pub(super) struct Livraison {
+    etat: Arc<Mutex<Etat>>,
+    donnees: PathBuf,
+    annonces: Arc<Annonces>,
+    pub medias: Arc<Medias>,
+    pub origine: Origine,
+    /// La vidéo dont la finale prend le dossier et le nom, celui que l'utilisateur a choisi : elle n'existe pas forcément.
+    modele: String,
+    /// La vraie vidéo de départ, s'il y en a une.
+    depart: Option<String>,
+    /// L'empreinte du montage à l'instant du clic : ce qui change ensuite rend la version « à refaire ».
+    pub reglages: String,
+    /// Ceux de la bibliothèque qu'on entend.
+    pub sons: BTreeSet<Id>,
+}
+
+impl Livraison {
+    pub(super) fn new(regie: &Regie, atelier: &Atelier, sources: &Sources, fiche: &Fiche, nom: &str, reglages: String, sons: BTreeSet<Id>) -> Result<Self, Erreur> {
+        let origine = Origine { atelier: atelier.racine.clone(), racine: sources.racine(&fiche.source)?, video: fiche.id.clone() };
+        let nom = format!("{}.mp4", nettoyer(nom));
+        let modele = match a_cote(fiche, sources) {
+            "" => nom,
+            dossier => format!("{dossier}/{nom}"),
+        };
+        let depart = depart(fiche).map(str::to_owned);
+        Ok(Self { etat: Arc::clone(&regie.etat), donnees: regie.lieux.donnees.clone(), annonces: Arc::clone(&regie.annonces), medias: Arc::clone(&regie.medias), origine, modele, depart, reglages, sons })
+    }
+
+    fn fabrication<'f>(&'f self, ancienne: Option<&'f Fabrique>) -> Fabrication<'f> {
+        Fabrication { racine: &self.origine.racine, depart: &self.modele, terminaison: FINALE, ancienne }
+    }
+
+    pub(super) fn dossier(&self) -> Result<PathBuf, Erreur> {
+        self.fabrication(None).dossier()
+    }
+
+    pub(super) fn commencer(&self) -> Result<EnCours, Erreur> {
+        self.fabrication(None).commencer()
+    }
+
+    pub(super) fn installer(&self, en_cours: EnCours, empreinte: String, arret: &AtomicBool) -> Result<(), Erreur> {
+        let repere = repere(en_cours.chemin()).map_err(disque)?;
+        let sources = crate::etat::ouvrir(&self.etat)?.sources();
+        let ancienne = self.origine.rouvrir(&self.etat, &self.donnees, |atelier| Ok(self.remplacable(atelier, &sources)))?;
+        let neuve = Neuve { empreinte, depart: self.depart.clone(), reglages: self.reglages.clone(), element: None };
+        let mut notee = false;
+        let installee = self.fabrication(ancienne.as_ref()).installer(en_cours, neuve, &self.medias.cache, arret, |fabrique| {
+            self.origine.rouvrir(&self.etat, &self.donnees, |atelier| {
+                // Relu sous le verrou : l'annulation d'un lot, qui le tient aussi, ne passe pas entre les deux.
+                if arret.load(Ordering::Relaxed) { Err(arrete()) } else { self.noter(atelier, fabrique, &repere) }
+            })?;
+            notee = true;
+            Ok(())
+        });
+        // Même si le fichier n'a pas pu prendre sa place : la fiche, elle, a changé.
+        if notee {
+            self.annonces.dire(Evenement::Videos { videos: Some(vec![self.origine.video.clone()]) });
+        }
+        diffuser(&self.etat, &self.annonces);
+        installee.map(drop)
+    }
+
+    /// La version d'avant, si elle porte le nom demandé et qu'aucun montage ne la lit. Sinon la neuve prend un numéro.
+    fn remplacable(&self, atelier: &Atelier, sources: &Sources) -> Option<Fabrique> {
+        let ancienne = atelier.video(&self.origine.video).ok()?.fabriques.get(&Role::Finale)?.clone();
+        let tige = |chemin: &str| compose(chemin.rsplit_once('.').map_or(chemin, |(tige, _)| tige)).into_owned();
+        let rang = tige(&ancienne.chemin).strip_prefix(&tige(&self.modele))?.strip_prefix("-finale")?.to_owned();
+        if !rang.is_empty() && !rang.strip_prefix('-').is_some_and(|n| n.bytes().all(|o| o.is_ascii_digit())) {
+            return None;
+        }
+        let place = resoudre_dans(&self.origine.racine, &ancienne.chemin).ok()?;
+        let lue = |source: &Id| {
+            let racine = sources.racine(source).ok();
+            dans(&atelier.montages, source).iter().any(|monte| racine.as_ref().and_then(|r| resoudre_dans(r, &monte.chemin).ok()).as_ref() == Some(&place))
+        };
+        (!atelier.fiche.sources.iter().any(|source| lue(&source.id))).then_some(ancienne)
+    }
+
+    fn noter(&self, atelier: &mut Atelier, fabrique: Fabrique, repere: &Repere) -> Result<(), Erreur> {
+        let mut fiche = atelier.video(&self.origine.video)?.clone();
+        let choisie = fiche.pieces.remove(&Role::Finale).filter(|p| p.choisi);
+        let la_meme = choisie.as_ref().is_some_and(|p| compose(&p.chemin) == compose(&fabrique.chemin));
+        fiche.pieces.insert(Role::Finale, Piece { chemin: fabrique.chemin.clone(), repere: repere.clone(), choisi: la_meme });
+        fiche.ecartes.remove(&Role::Finale);
+        fiche.fabriques.insert(Role::Finale, fabrique);
+        (fiche.musique.choix, fiche.musique.deja) = (ChoixMusique::DejaDedans, self.sons.clone());
+        let entree = Entree::nouvelle(dit!("Vidéo exportée"), Some(fiche.id.clone()), Vec::new());
+        inscrire(atelier, entree, vec![Changement::Fiche(fiche.id.clone(), Some(Box::new(fiche)))]).map(drop)
+    }
+}

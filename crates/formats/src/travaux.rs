@@ -12,6 +12,8 @@ pub enum GenreTravail {
     PreparerMontage,
     /// Des fichiers ajoutés à un montage : mesurés, copiés au besoin, puis inscrits.
     AjouterAuMontage,
+    /// La vidéo fabriquée d'après un montage.
+    Export,
     /// Des fichiers venus d'ailleurs, copiés dans l'atelier.
     Copie,
     PoserMusique,

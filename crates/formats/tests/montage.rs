@@ -165,3 +165,21 @@ fn les_images_se_comptent_comme_dans_la_page() {
     assert_eq!([0.34, 0.5 / 30.0, 0.49 / 30.0, 7.0].map(|t| format.image_de(t)), [10, 1, 0, 210]);
     assert_eq!(format.instant_de(10), 10.0 / 30.0);
 }
+
+#[test]
+fn un_export_se_verifie_a_l_entree() {
+    let tient = |demande: Value| from_value::<Action>(demande).is_ok_and(|a| a.verifier().is_ok());
+    let exporter = |champ: &str, valeur: Value| {
+        let mut une = json!({ "type": "exporter_montage", "video": "tomates", "nom": "jardin", "taille": "1080p", "images_par_s": 30, "qualite": "conseillee" });
+        une[champ] = valeur;
+        tient(une)
+    };
+    assert!(CADENCES.iter().all(|c| exporter("images_par_s", json!(c))));
+    assert!([0, 1, 29, 120, -30].iter().all(|c| !exporter("images_par_s", json!(c))));
+    assert!(["720p", "1080p", "4k"].iter().all(|t| exporter("taille", json!(t))) && !exporter("taille", json!("8k")));
+    assert!(["legere", "conseillee", "elevee"].iter().all(|q| exporter("qualite", json!(q))) && !exporter("qualite", json!("max")));
+    assert!(!exporter("nom", json!(" ")) && !exporter("nom", json!("a".repeat(NOM_CARACTERES + 1))) && !exporter("chemin", json!("/ailleurs")));
+
+    let finir = |panne: Value| tient(json!({ "type": "finir_export", "travail": "t", "images": 90, "panne": panne }));
+    assert!(finir(Value::Null) && finir(json!("é".repeat(PANNE_CARACTERES))) && !finir(json!("é".repeat(PANNE_CARACTERES + 1))));
+}

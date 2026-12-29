@@ -2,7 +2,7 @@
 use crate::cache::{cle, Cache};
 use crate::medias::{bande, wav, Medias};
 use crate::sources::Trace;
-use regie_formats::{Genre, MediaMontage, Montage};
+use regie_formats::{Genre, MediaMontage, Montage, Partie};
 use std::path::PathBuf;
 
 /// Le fichier de départ d'un média, tel qu'il est.
@@ -46,6 +46,13 @@ pub(super) struct SonPret {
     pub garder_hauteur: bool,
     pub wav: PathBuf,
     pub niveaux: PathBuf,
+}
+
+impl SonPret {
+    /// Fait pour cette partie : à la vitesse 1, garder la hauteur ne change rien.
+    pub(super) fn sert(&self, partie: &Partie) -> bool {
+        self.vitesse == partie.vitesse && (self.vitesse == 1.0 || self.garder_hauteur == partie.garder_hauteur)
+    }
 }
 
 /// Ce qui est prêt d'un média : rien n'est lu ni fabriqué ici.

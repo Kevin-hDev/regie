@@ -147,6 +147,14 @@ pub(crate) fn effacer_les_restes(dossier: &Path) -> io::Result<()> {
     Ok(())
 }
 
+/// Un dossier à Régie, que seul un travail en cours remplit : ce travail fini, ou Régie rouverte, il ne porte plus que des restes.
+pub(crate) fn vider_les_provisoires(dossier: &Path) {
+    match fs::remove_dir_all(dossier) {
+        Err(panne) if panne.kind() != io::ErrorKind::NotFound => eprintln!("provisoires non rangés : {:?}", panne.kind()),
+        _ => {}
+    }
+}
+
 /// Un fichier déjà absent n'est pas une panne.
 pub(crate) fn effacer(chemin: &Path) -> io::Result<()> {
     pas()?;

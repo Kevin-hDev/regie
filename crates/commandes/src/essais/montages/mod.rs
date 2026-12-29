@@ -6,6 +6,13 @@ mod changer;
 mod connus;
 mod connus_ailleurs;
 mod coupures;
+#[cfg(unix)]
+mod export_coupures;
+mod export_fini;
+mod export_page;
+mod export_pannes;
+mod export_recevoir;
+mod export_son;
 mod forger;
 mod images;
 mod monter;

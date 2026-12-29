@@ -36,4 +36,6 @@ pub enum Evenement {
     /// Une IA vient de revenir à une sauvegarde : l'historique est revenu avec, et n'en dit rien.
     RetourParIa,
     Travail { travail: Travail },
+    /// Tout est prêt : la fenêtre de Régie peut dessiner les images de cet export, avec `CommencerExport`.
+    Export { travail: Id },
 }

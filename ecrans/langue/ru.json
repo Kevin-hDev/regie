@@ -1860,5 +1860,6 @@
 	"Ne plus rien choisir": "Снять выбор",
 	"Allumer ou éteindre l'aimant": "Включить или выключить магнит",
 	"Poser au trait de lecture le fichier où est le clavier": "Поставить файл, на котором фокус, на указатель воспроизведения",
-	"Ouvrir le menu de ce qui a le clavier": "Открыть меню элемента, на котором фокус"
+	"Ouvrir le menu de ce qui a le clavier": "Открыть меню элемента, на котором фокус",
+	"Export": "Экспорт"
 }

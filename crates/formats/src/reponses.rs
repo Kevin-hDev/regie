@@ -124,6 +124,9 @@ pub enum Reponse {
     ReprendreMontage(Fait),
     PreparerMontage(Travail),
     AjouterAuMontage(Travail),
+    ExporterMontage(Travail),
+    CommencerExport(Box<ExportEnCours>),
+    FinirExport(Fait),
 
     ExaminerFichier(FichierExamine),
     /// Dans l'ordre des fichiers donnés.

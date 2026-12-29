@@ -19,6 +19,10 @@ impl<'t> Suivi<'t> {
         Self { travaux, id, arret }
     }
 
+    pub(crate) fn id(&self) -> &Id {
+        self.id
+    }
+
     /// Ce que le travail a fait, sous son identifiant : ni chemin, ni titre.
     pub(crate) fn noter(&self, evenement: &str, detail: String) {
         self.travaux.journal.noter(Ligne { op: self.id, evenement, action: None, detail: Some(detail) });

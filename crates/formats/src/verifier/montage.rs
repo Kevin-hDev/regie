@@ -3,7 +3,7 @@
 use regie_langues::dit;
 use super::finition::{entre, partie, volume};
 use super::{chemins_courts, noms_courts, refus};
-use crate::{bornes::*, AjoutMontage, CadragePlan, ChangementMontage, Coupe, Erreur, FormatMontage, Genre, Id, MediaMontage, Montage, OrigineMedia, Partie, Plan, Rayon};
+use crate::{bornes::*, AjoutMontage, CadragePlan, ChangementMontage, Coupe, Erreur, Genre, Id, MediaMontage, Montage, OrigineMedia, Partie, Plan, Rayon};
 use std::collections::{BTreeSet, HashSet};
 
 /// Deux bords justes, additionnés, dépassent parfois leur limite d'un milliardième.
@@ -18,7 +18,7 @@ pub(super) fn changements(changements: &[ChangementMontage]) -> Result<(), Erreu
         ChangementMontage::CouperPlan { a_s, .. } if !entre(*a_s, 0.0, MONTAGE_MAX_S) => Err(refus(dit!("Cette seconde n'existe pas dans la vidéo."))),
         ChangementMontage::PoserPiste { sorte: s, .. } => sorte(*s),
         ChangementMontage::PoserSon { son: s, .. } => son(s),
-        ChangementMontage::Format { format: f } => format(*f),
+        ChangementMontage::Format { format } => cadence(format.images_par_s),
         ChangementMontage::CouperPlan { .. } | ChangementMontage::RetirerPlan { .. } | ChangementMontage::RetirerSon { .. } | ChangementMontage::RetirerMedia { .. } | ChangementMontage::PlansMuets { .. } => Ok(()),
     })
 }
@@ -72,8 +72,12 @@ fn son(son: &Partie) -> Result<(), Erreur> {
     partie(son)
 }
 
-fn format(format: FormatMontage) -> Result<(), Erreur> {
-    if CADENCES.contains(&format.images_par_s) { Ok(()) } else { Err(refus(dit!("Un montage a 24, 25, 30, 50 ou 60 images par seconde."))) }
+pub(super) fn cadence(images_par_s: u32) -> Result<(), Erreur> {
+    if CADENCES.contains(&images_par_s) { Ok(()) } else { Err(refus(dit!("Un montage a 24, 25, 30, 50 ou 60 images par seconde."))) }
+}
+
+pub(super) fn panne(panne: Option<&str>) -> Result<(), Erreur> {
+    if panne.is_some_and(|p| p.chars().count() > PANNE_CARACTERES) { Err(refus(&dit!("Ce texte est trop long : {PANNE_CARACTERES} caractères au plus."))) } else { Ok(()) }
 }
 
 fn media(media: &MediaMontage) -> Result<(), Erreur> {
@@ -106,7 +110,7 @@ impl Montage {
         if self.medias.len() > MEDIAS_MAX {
             return Err(refus(&dit!("Un montage tient {MEDIAS_MAX} fichiers au plus.")));
         }
-        format(self.format)?;
+        cadence(self.format.images_par_s)?;
         self.medias.iter().try_for_each(media)?;
         self.plans.iter().try_for_each(plan)?;
         self.pistes.iter().try_for_each(|piste| sorte(piste.sorte))?;

@@ -67,13 +67,24 @@ fn un_montage_suit_les_cases_videos_et_fabriquer() {
     let video = banc.poser_fiches(1).remove(0);
     let porte = Porte::ouverte(banc);
     let changer = json!({ "type": "changer_montage", "video": video, "revision": 1, "geste": "silence", "aimant": true, "changements": [{ "quoi": "plans_muets", "muets": true }] });
+    let exporter = json!({ "type": "exporter_montage", "video": video, "nom": "semis", "taille": "720p", "images_par_s": 30, "qualite": "legere" });
     let sur = |quoi: &str| json!({ "type": quoi, "video": video });
     for ferme in [DroitIa::Videos, DroitIa::Fabriquer] {
         porte.refuser(&[ferme]);
         porte.une(sur("lire_montage")).unwrap();
-        for (droit, demande) in [(DroitIa::Videos, sur("monter")), (DroitIa::Fabriquer, changer.clone()), (DroitIa::Fabriquer, sur("reprendre_montage"))] {
+        for (droit, demande) in [(DroitIa::Videos, sur("monter")), (DroitIa::Fabriquer, changer.clone()), (DroitIa::Fabriquer, sur("reprendre_montage")), (DroitIa::Fabriquer, exporter.clone())] {
             assert_eq!(porte.une(demande.clone()).is_err_and(|p| p.contains("ne laisse pas son IA")), droit == ferme, "{ferme:?} fermé : {demande}");
         }
+    }
+}
+
+/// Une IA qui répondrait à la place de la fenêtre remettrait à zéro ce qu'elle dessine.
+#[test]
+fn seule_la_fenetre_dessine_un_export() {
+    let porte = Porte::ouverte(Banc::pret());
+    for demande in [json!({ "type": "commencer_export", "travail": "t", "secours": false }), json!({ "type": "finir_export", "travail": "t", "images": 1, "panne": null })] {
+        let phrase = porte.une(demande).unwrap_err();
+        assert!(phrase.contains("Seule la fenêtre de Régie dessine"), "{phrase}");
     }
 }
 

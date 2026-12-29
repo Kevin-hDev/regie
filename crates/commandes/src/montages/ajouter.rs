@@ -13,7 +13,7 @@ use crate::historique::{en_suspens, inscrire, Changement, Entree};
 use crate::horloge::nouvel_id;
 use crate::medias::{illisible, mesurer, taille_vue};
 use crate::noms::nettoyer;
-use crate::pose::{fiche::depart, place};
+use crate::pose::{fiche::a_cote, place};
 use crate::reconnaitre::genre;
 use crate::reperes::repere;
 use crate::sources::{relatif, Depart, Ecart};
@@ -22,7 +22,7 @@ use crate::Regie;
 use regie_formats::bornes::MEDIA_MAX_S;
 use regie_formats::{AjoutMontage, CodeErreur, Erreur, Evenement, Fiche, Genre, GenreTravail, Id, MediaMontage, Mesures, OrigineMedia, Rayon, Travail};
 use regie_langues::dit;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 enum Trouve {
     /// Déjà dans un dossier de Régie : désigné, jamais copié.
@@ -200,13 +200,10 @@ fn trouve(atelier: &Atelier, racines: &[(Id, PathBuf)], ajout: AjoutMontage, lie
     Ok(Trouve::Apporte(depart))
 }
 
-/// Le dossier du fichier de la vidéo, sinon celui de la vidéo.
 fn a_cote_de(sources: &Sources, fiche: &Fiche) -> Result<PathBuf, Erreur> {
-    let film = depart(fiche).and_then(|chemin| sources.fichier(fiche, chemin).ok()).and_then(|chemin| chemin.parent().map(Path::to_owned));
-    match film {
-        Some(dossier) => Ok(dossier),
-        None if fiche.dossier.is_empty() => sources.racine(&fiche.source),
-        None => sources.fichier(fiche, &fiche.dossier),
+    match a_cote(fiche, sources) {
+        "" => sources.racine(&fiche.source),
+        dossier => sources.fichier(fiche, dossier),
     }
 }
 

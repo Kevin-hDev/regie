@@ -1,5 +1,6 @@
 //! Les parties, puis la voix, ajoutées au brouillon. Rien n'est gardé en mémoire, quelle que soit la durée.
 use regie_langues::dit;
+use super::baisse::part_de_baisse;
 use super::brouillon::Brouillon;
 use super::mixage::{gain_a, BORD_S};
 use super::plan::{Groupe, Plan};
@@ -28,25 +29,28 @@ struct Trajet {
     depart: u64,
     debut: u64,
     nombre: u64,
+    baisse_db: Option<f64>,
 }
 
 fn ajouter_un_groupe(plan: &Plan<'_>, groupe: &Groupe<'_>, brouillon: &mut Brouillon, etape: Avancee<'_>) -> Result<(), Echec> {
     let trajets: Vec<Trajet> = groupe.parties.iter().map(|placee| {
         let bornee = &plan.pistes[placee.piste][placee.rang];
         let (debut, fin) = (echantillon(bornee.debut_s), echantillon(bornee.fin_s + BORD_S).min(brouillon.total));
-        Trajet { piste: placee.piste, rang: placee.rang, depart: echantillon(placee.depart_s()), debut, nombre: fin.saturating_sub(debut) }
+        Trajet { piste: placee.piste, rang: placee.rang, depart: echantillon(placee.depart_s()), debut, nombre: fin.saturating_sub(debut), baisse_db: placee.partie.baisse_db }
     }).collect();
     let max = trajets.iter().map(|t| t.depart + t.nombre).max().unwrap_or(0);
     groupe.son.lire(max, etape.suivi.arret, &mut |place, trames| {
         let suite = place + trames.len() as u64;
-        for Trajet { piste, rang, depart, debut, nombre } in &trajets {
+        for Trajet { piste, rang, depart, debut, nombre, baisse_db } in &trajets {
             let (de, a) = (place.max(*depart), suite.min(depart + nombre));
             if de >= a {
                 continue;
             }
             let (ou, parties) = (debut + de - depart, &plan.pistes[*piste]);
             brouillon.modifier(ou, a - de, |i, somme| {
-                let gain = gain_a(parties, *rang, (ou + i) as f64 / F);
+                let t = (ou + i) as f64 / F;
+                let baisse = baisse_db.map_or(1.0, |db| 10_f64.powf(-db * part_de_baisse(plan.parle, t) / 20.0));
+                let gain = gain_a(parties, *rang, t) * baisse;
                 let son = trames[(de - place + i) as usize];
                 *somme = [somme[0] + (f64::from(son[0]) * gain) as f32, somme[1] + (f64::from(son[1]) * gain) as f32];
             })?;
@@ -57,8 +61,8 @@ fn ajouter_un_groupe(plan: &Plan<'_>, groupe: &Groupe<'_>, brouillon: &mut Broui
     Ok(())
 }
 
-/// Ajoute la voix, et rend la crête de l'ensemble. Sans musique, on règle le seul son de départ.
-pub(super) fn ajouter_la_voix(voix: &Source<'_>, avec_musique: bool, brouillon: &mut Brouillon, illisible: &str, etape: Avancee<'_>) -> Result<f64, Erreur> {
+/// Ajoute la voix, s'il y en a une à ajouter, et rend la crête de l'ensemble. Sans musique, on règle le seul son de départ.
+pub(super) fn ajouter_la_voix(voix: Option<&Source<'_>>, avec_musique: bool, brouillon: &mut Brouillon, illisible: &str, etape: Avancee<'_>) -> Result<f64, Erreur> {
     let (mut crete_musique, mut crete) = (0_f32, 0_f32);
     let plus_fort = |trame: &[f32; 2]| trame[0].abs().max(trame[1].abs());
     let total = brouillon.total;
@@ -73,7 +77,7 @@ pub(super) fn ajouter_la_voix(voix: &Source<'_>, avec_musique: bool, brouillon: 
         etape.avancer((place + nombre) as f64 / total as f64);
         Ok(())
     };
-    let mut lues = voix.lire(total, etape.suivi.arret, &mut |place, trames| entendre(place, trames.len() as u64, trames)).map_err(|e| e.dire(illisible))?;
+    let mut lues = voix.map_or(Ok(0), |voix| voix.lire(total, etape.suivi.arret, &mut |place, trames| entendre(place, trames.len() as u64, trames))).map_err(|e| e.dire(illisible))?;
     // Une voix plus courte que l'image : la musique continue seule.
     while lues < total {
         etape.suivi.continuer()?;

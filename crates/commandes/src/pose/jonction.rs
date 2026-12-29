@@ -3,10 +3,11 @@ use regie_langues::dit;
 use super::brouillon::Brouillon;
 use super::image::{regarder, Image, Regard};
 use super::niveau::{lire, limiteur, verser, Niveau, ENTREE, MESURE};
-use super::{patience, Avancee, Demande, DEBIT_SON, F};
+use super::{patience, Avancee, Demande, F};
 use crate::erreurs::refus;
 use crate::programmes::{devant_une_entree, executer_en_flux, Echec};
 use crate::Programmes;
+use regie_formats::bornes::DEBIT_SON;
 use regie_formats::{CodeErreur, Erreur};
 use std::path::Path;
 
@@ -14,18 +15,14 @@ const DUREE_PRES_S: f64 = 0.05;
 const NIVEAU_PRES: f64 = 0.5;
 const CRETE_MAX_DB: f64 = -1.0;
 
-/// `image` : son codec, ou rien pour un son seul. `octets_max` : au-delà, le fichier écrit n'est pas celui qu'on attend.
-pub(super) fn joindre(programmes: &Programmes, demande: &Demande<'_>, image: Option<&str>, brouillon: &mut Brouillon, gain: f64, octets_max: u64, etape: Avancee<'_>) -> Result<(), Echec> {
+/// `image` : ce qui la range dans un MP4 sans la recompresser, ou rien pour un son seul. `octets_max` : au-delà, le fichier écrit n'est pas celui qu'on attend.
+pub(super) fn joindre(programmes: &Programmes, demande: &Demande<'_>, image: Option<&[&str]>, brouillon: &mut Brouillon, gain: f64, octets_max: u64, etape: Avancee<'_>) -> Result<(), Echec> {
     let mut commande = programmes.ffmpeg().map_err(|_| Echec::Absent)?;
     commande.arg("-y").args(ENTREE);
     devant_une_entree(&mut commande);
     commande.arg("-i").arg(demande.depart).args(["-map", "0:a:0", "-map_metadata", "1"]);
-    if let Some(codec) = image {
-        commande.args(["-map", "1:V:0", "-c:v", "copy", "-map_chapters", "1"]);
-        if codec == "hevc" {
-            // Sous son autre étiquette, les lecteurs d'Apple refusent la même image.
-            commande.args(["-tag:v", "hvc1"]);
-        }
+    if let Some(retouche) = image {
+        commande.args(["-map", "1:V:0", "-c:v", "copy", "-map_chapters", "1"]).args(retouche);
     }
     commande.args(["-af", &limiteur(brouillon.total), "-c:a", "aac", "-b:a", &DEBIT_SON.to_string(), "-movflags", "+faststart", "-fs", &octets_max.to_string()]);
     commande.args(["-f", if image.is_some() { "mp4" } else { "ipod" }]).arg(demande.sortie);
@@ -46,7 +43,8 @@ pub(super) struct Controle<'c> {
     /// Celle de la vidéo de départ ; rien pour un son seul.
     pub image: Option<&'c Image>,
     pub duree_s: f64,
-    pub lufs: f64,
+    /// Rien quand il n'y a pas de niveau à atteindre : du silence.
+    pub lufs: Option<f64>,
 }
 
 impl Controle<'_> {
@@ -62,8 +60,8 @@ impl Controle<'_> {
         if !pres(*son_s, self.duree_s, DUREE_PRES_S) {
             fautes.push(dit!("le son dure {son_s:.2} s au lieu de {:.2} s", self.duree_s));
         }
-        if !pres(niveau.lufs, self.lufs, NIVEAU_PRES) {
-            fautes.push(dit!("le son est à {:.1} LUFS au lieu de {}", niveau.lufs, self.lufs));
+        if let Some(voulu) = self.lufs.filter(|voulu| !pres(niveau.lufs, *voulu, NIVEAU_PRES)) {
+            fautes.push(dit!("le son est à {:.1} LUFS au lieu de {}", niveau.lufs, voulu));
         }
         let sans_gresiller = niveau.crete_db < CRETE_MAX_DB;
         if !sans_gresiller {

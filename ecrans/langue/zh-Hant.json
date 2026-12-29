@@ -1860,5 +1860,6 @@
 	"Ne plus rien choisir": "取消選擇",
 	"Allumer ou éteindre l'aimant": "開啟或關閉磁吸",
 	"Poser au trait de lecture le fichier où est le clavier": "把焦點所在的檔案放到播放指針處",
-	"Ouvrir le menu de ce qui a le clavier": "開啟焦點所在項目的選單"
+	"Ouvrir le menu de ce qui a le clavier": "開啟焦點所在項目的選單",
+	"Export": "匯出"
 }

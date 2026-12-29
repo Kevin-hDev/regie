@@ -1,6 +1,7 @@
 //! Ce que la fiche d'une vidéo dit de sa pose : d'où elle part, et ce qu'elle vaut encore.
 use crate::cache::Cache;
 use crate::chemins::resoudre_dans;
+use crate::etat::Sources;
 use crate::fabriques::fraicheur::{etat_pose, reglages, reglages_du_montage, Lecture};
 use crate::montages::MontageResume;
 use crate::reconnaitre::compose;
@@ -17,6 +18,12 @@ pub(crate) fn depart(fiche: &Fiche) -> Option<&str> {
     let fabriquee = |chemin: &str| finale.is_some_and(|f| compose(&f.chemin) == compose(chemin));
     let regardee = fiche.pieces.get(&Role::Regarder)?.chemin.as_str();
     if fabriquee(regardee) { finale?.depart.as_deref().filter(|depart| !fabriquee(depart)) } else { Some(regardee) }
+}
+
+/// Le dossier où ranger ce qui se fabrique pour cette vidéo : celui de son fichier, sinon le sien. Relatif à la source, vide à sa racine.
+pub(crate) fn a_cote<'f>(fiche: &'f Fiche, sources: &Sources) -> &'f str {
+    let film = depart(fiche).filter(|chemin| sources.fichier(fiche, chemin).is_ok());
+    film.map_or(&fiche.dossier, |chemin| chemin.rsplit_once('/').map_or("", |(dossier, _)| dossier))
 }
 
 /// Sur le disque plutôt que dans la fiche, qui ne le relit qu'avec tout le dossier. Resté en ligne, le lire le téléchargerait.

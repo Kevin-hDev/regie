@@ -303,3 +303,53 @@ fn un_media_par_plage() {
     assert_eq!((statut, corps.as_str()), (200, ""));
     assert!(tete.contains("Content-Length: 10"), "{tete}");
 }
+
+/// Tout refus d'un morceau d'export, jusque dans la réponse HTTP ; puis un morceau juste, à sa place.
+#[test]
+fn un_morceau_d_export_n_entre_que_dans_l_export_en_cours() {
+    let banc = lancer();
+    let port = banc.port;
+    let film = banc.dossier.path().join("videos/jardin/jardin.mp4");
+    std::fs::create_dir_all(film.parent().unwrap()).unwrap();
+    let recette = "-v error -f lavfi -i color=gray:s=320x180:r=30:d=1 -c:v libx264 -preset ultrafast -pix_fmt yuv420p";
+    assert!(Command::new("ffmpeg").args(recette.split(' ')).arg(&film).status().unwrap().success());
+    let agir = |action: Value| {
+        let (statut, rendu) = poster(port, "/agir", action);
+        assert_eq!(statut, 200, "{rendu}");
+        rendu["donnees"].clone()
+    };
+    let autoriser = |lieu: &Path| poster(port, "/deposer", json!([lieu])).1[0].clone();
+    agir(json!({ "type": "choisir_atelier", "lieu": poster(port, "/choisir", Value::Null).1, "modele": "vide" }));
+    agir(json!({ "type": "ajouter_source", "lieu": autoriser(&banc.dossier.path().join("videos")), "nom": "Jardin", "decoupe": "dossier", "ignores": [] }));
+    let video = agir(json!({ "type": "videos" }))[0]["id"].clone();
+    agir(json!({ "type": "monter", "video": video }));
+    let travail = agir(json!({ "type": "exporter_montage", "video": video, "nom": "jardin", "taille": "720p", "images_par_s": 30, "qualite": "legere" }))["id"].as_str().unwrap().to_owned();
+
+    let envoyer = |chemin: &str, entetes: &str, corps: &str| demander(port, &format!("POST {chemin}"), entetes, corps).0;
+    let depart = Instant::now();
+    while poster(port, "/agir", json!({ "type": "commencer_export", "travail": travail, "secours": false })).0 != 200 {
+        // Tant que la page n'a pas commencé, rien n'entre.
+        assert_eq!(envoyer(&format!("/export/{travail}?p=0&i=1"), "", "semis"), 404);
+        assert!(depart.elapsed() < Duration::from_secs(20));
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let ici = format!("/export/{travail}?p=0&i=1");
+    assert_eq!(envoyer(&ici, "Origin: https://exemple.org\r\n", "semis"), 403);
+    for perdu in ["/export/..%2F..?p=0&i=1", "/export/../../secret.txt?p=0&i=1", "/export/inconnu?p=0&i=1", &format!("/export/{travail}"), &format!("/export/{travail}?p=-1&i=1")] {
+        assert_eq!(envoyer(perdu, "", "semis"), 404, "{perdu}");
+    }
+    for borne in ["p=1&i=1", "p=0&i=31"] {
+        assert_eq!(envoyer(&format!("/export/{travail}?{borne}"), "", "semis"), 413, "{borne}");
+    }
+    assert_eq!(envoyer(&ici, "", &"x".repeat((4 << 20) + 1)), 413);
+    let recu = banc.dossier.path().join(format!("donnees/exports/{travail}/image-1.mp4"));
+    assert_eq!(std::fs::read(&recu).unwrap(), b"");
+    assert_eq!((envoyer(&ici, "Origin: http://127.0.0.1:5178\r\n", "semis"), std::fs::read(&recu).unwrap()), (204, b"semis".to_vec()));
+    agir(json!({ "type": "arreter_travail", "travail": travail }));
+    let depart = Instant::now();
+    while recu.exists() {
+        assert!(depart.elapsed() < Duration::from_secs(20));
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(envoyer(&ici, "", "semis"), 404);
+}

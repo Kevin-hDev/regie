@@ -59,7 +59,7 @@ impl Studio {
         self.banc.regie.travaux.sur_place(GenreTravail::PoserMusique, |suivi| {
             pendant(suivi);
             let sortie = EnCours::nouveau(&self.banc.chemin("videos")).unwrap();
-            let posee = poser(&self.programmes, &Demande { depart, pistes, morceaux: &self.morceaux, provisoires: &provisoires, sortie: sortie.chemin() }, suivi)?;
+            let posee = poser(&self.programmes, &Demande { depart, pistes, morceaux: &self.morceaux, parle: &[], provisoires: &provisoires, sortie: sortie.chemin() }, suivi)?;
             let garde = self.banc.chemin(&format!("{}.mp4", nouvel_id()));
             fs::rename(sortie.chemin(), &garde).unwrap();
             Ok((posee, garde))

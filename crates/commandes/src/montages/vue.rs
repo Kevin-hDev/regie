@@ -12,7 +12,7 @@ use crate::medias::Medias;
 use crate::sources::{dans_le_nuage, Trace};
 use crate::Regie;
 use regie_formats::bornes::MONTAGE_MAX_S;
-use regie_formats::{Element, Erreur, EtatFichier, Id, MediaMontage, MediaVu, Montage, MontageLu, MontageVu, OrigineMedia, SonVu, VERSION_MONTAGE};
+use regie_formats::{Element, Erreur, EtatFichier, Id, MediaMontage, MediaVu, Montage, MontageLu, MontageVu, OrigineMedia, Partie, SonVu, VERSION_MONTAGE};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -38,7 +38,7 @@ impl Ouvert {
         self.situations().into_iter().map(Result::ok).collect()
     }
 
-    fn situations(&mut self) -> Vec<Result<Situe, EtatFichier>> {
+    pub(super) fn situations(&mut self) -> Vec<Result<Situe, EtatFichier>> {
         // Une fois pour toutes : la bibliothèque se cherche depuis un chemin réel.
         let racine = dunce::canonicalize(&self.racine).unwrap_or_else(|_| self.racine.clone());
         let Self { montage, elements, racines, .. } = self;
@@ -68,8 +68,6 @@ fn montrer(medias: &Medias, ouvert: &mut Ouvert) -> MontageVu {
     let situations = ouvert.situations();
     let montage = &ouvert.montage;
     let (mut vus, mut sons, mut a_preparer) = (BTreeMap::new(), Vec::new(), 0);
-    // Les niveaux prêts, par média et vitesse : la voix s'y cherche.
-    let mut niveaux = Vec::new();
     for (media, situation) in montage.medias.iter().zip(situations) {
         let mut vu = MediaVu { fichier: EtatFichier::Present, legere: None, original: None, bande: None, panne: None };
         match situation {
@@ -85,25 +83,24 @@ fn montrer(medias: &Medias, ouvert: &mut Ouvert) -> MontageVu {
                 };
                 vu.bande = pret.bande.map(|p| bande_vue(medias, p, media));
                 vu.panne = pret.panne;
-                for son in pret.sons {
-                    if let Ok(octets) = lire_borne(&son.niveaux, NIVEAUX_MAX) {
-                        niveaux.push((media.id.clone(), son.vitesse, son.garder_hauteur, octets));
-                    }
-                    let SonPret { vitesse, garder_hauteur, wav, niveaux } = son;
-                    sons.push(SonVu { media: media.id.clone(), vitesse, garder_hauteur, adresse: medias.adresse(wav), niveaux: medias.adresse(niveaux) });
-                }
+                sons.extend(pret.sons.into_iter().map(|son| (media.id.clone(), son)));
             }
         }
         vus.insert(media.id.clone(), vu);
     }
-    let parties = parlantes(montage);
-    let parle: Vec<Parle<'_>> = parties.iter().filter_map(|partie| {
-        let meme = |(media, vitesse, garder, _): &&(Id, f64, bool, Vec<u8>)| *media == partie.morceau && *vitesse == partie.vitesse && (*vitesse == 1.0 || *garder == partie.garder_hauteur);
-        Some(Parle { partie, niveaux: &niveaux.iter().find(meme)?.3, duree_s: montage.media(&partie.morceau)?.mesures.duree_s })
-    }).collect();
-    let voix = passages(&parle, montage.duree_s());
+    let voix = la_voix(montage, &sons);
+    let sons = sons.into_iter().map(|(media, SonPret { vitesse, garder_hauteur, wav, niveaux })| SonVu { media, vitesse, garder_hauteur, adresse: medias.adresse(wav), niveaux: medias.adresse(niveaux) }).collect();
     let lecture_seule = montage.version > VERSION_MONTAGE;
     MontageVu { montage: montage.clone(), medias: vus, sons, voix, a_preparer, lecture_seule }
+}
+
+/// Là où l'on parle, d'après les niveaux déjà prêts de chaque média.
+pub(super) fn la_voix(montage: &Montage, prets: &[(Id, SonPret)]) -> Vec<(f64, f64)> {
+    let parties = parlantes(montage);
+    let lire = |partie: &Partie| prets.iter().find(|(media, son)| *media == partie.morceau && son.sert(partie)).and_then(|(_, son)| lire_borne(&son.niveaux, NIVEAUX_MAX).ok());
+    let lues: Vec<_> = parties.iter().filter_map(|partie| Some((partie, lire(partie)?, montage.media(&partie.morceau)?.mesures.duree_s))).collect();
+    let parle: Vec<Parle<'_>> = lues.iter().map(|(partie, niveaux, duree_s)| Parle { partie, niveaux, duree_s: *duree_s }).collect();
+    passages(&parle, montage.duree_s())
 }
 
 pub(super) fn situer(media: &MediaMontage, atelier: &Path, element: Option<&Element>, racines: &mut Racines) -> Result<Situe, EtatFichier> {

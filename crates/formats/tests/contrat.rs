@@ -25,7 +25,9 @@ fn les_ecrans_recoivent_les_memes_limites() {
         ("COMPTES_MAX", bornes::COMPTES_MAX),
         ("COTE_MAX", bornes::COTE_MAX as usize),
         ("COTE_MIN", bornes::COTE_MIN as usize),
+        ("DEBIT_SON", bornes::DEBIT_SON as usize),
         ("ENVOI_FICHIERS", bornes::ENVOI_FICHIERS),
+        ("ENVOI_OCTETS", bornes::ENVOI_OCTETS),
         ("ENVOI_S", bornes::ENVOI_S as usize),
         ("ETAPES_MIN", bornes::ETAPES_MIN),
         ("ETAPES_MAX", bornes::ETAPES_MAX),
@@ -46,6 +48,7 @@ fn les_ecrans_recoivent_les_memes_limites() {
         ("MEDIAS_MAX", bornes::MEDIAS_MAX),
         ("METRICOOL_RELU_S", bornes::METRICOOL_RELU_S as usize),
         ("VERSION_RELUE_S", bornes::VERSION_RELUE_S as usize),
+        ("PANNE_CARACTERES", bornes::PANNE_CARACTERES),
         ("PARTIES_MAX", bornes::PARTIES_MAX),
         ("PHRASE_CARACTERES", bornes::PHRASE_CARACTERES),
         ("PISTES_MAX", bornes::PISTES_MAX),
@@ -103,6 +106,21 @@ fn les_ecrans_recoivent_les_memes_limites() {
     let texte: String = lignes.map(|(nom, valeur)| format!("export const {nom} = {valeur};\n")).collect();
     let ici = Config::from_env().out_dir().join("bornes.ts");
     std::fs::write(ici, format!("// Fabriqué par `cargo test -p regie-formats` d'après crates/formats/src/bornes.rs. Ne se modifie pas à la main.\n{texte}")).unwrap();
+}
+
+/// La page annonce la taille et le poids d'un export avant de le demander : elle les lit ici, sans les recalculer.
+#[test]
+fn les_ecrans_recoivent_les_memes_tailles_d_export() {
+    use Proportions::{Carre, Horizontal, Portrait, Vertical};
+    let nom = |valeur: serde_json::Value| valeur.as_str().unwrap().to_owned();
+    let cadres: BTreeMap<String, BTreeMap<String, (u32, u32)>> = TailleExport::TOUTES.iter().map(|t| (nom(json!(t)), [Vertical, Portrait, Carre, Horizontal].map(|p| (nom(json!(p)), t.cadre(p))).into())).collect();
+    let debits: BTreeMap<String, BTreeMap<String, [u32; 2]>> = TailleExport::TOUTES.iter().map(|t| (nom(json!(t)), QualiteExport::TOUTES.map(|q| (nom(json!(q)), [t.debit(q, IMAGES_LENTES), t.debit(q, IMAGES_LENTES + 1)])).into())).collect();
+    let texte = format!(
+        "// Fabriqué par `cargo test -p regie-formats` d'après crates/formats/src/export.rs. Ne se modifie pas à la main.\nimport type {{ Proportions }} from './Proportions.ts';\nimport type {{ QualiteExport }} from './QualiteExport.ts';\nimport type {{ TailleExport }} from './TailleExport.ts';\n\n/** Au-delà de tant d'images par seconde, c'est le second débit qui vaut. */\nexport const IMAGES_LENTES = {IMAGES_LENTES};\n\n/** [largeur, hauteur] */\nexport const CADRES: Record<TailleExport, Record<Proportions, [number, number]>> = {};\n\n/** [jusqu'à IMAGES_LENTES, au-delà], en bits par seconde. */\nexport const DEBITS: Record<TailleExport, Record<QualiteExport, [number, number]>> = {};\n",
+        serde_json::to_string_pretty(&cadres).unwrap(),
+        serde_json::to_string_pretty(&debits).unwrap()
+    );
+    std::fs::write(Config::from_env().out_dir().join("exports.ts"), texte).unwrap();
 }
 
 /// Une table de faits, pas un type : elle s'écrit comme les limites.

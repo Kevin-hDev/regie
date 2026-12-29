@@ -48,8 +48,8 @@ pub(super) fn pistes(pistes: &[Piste]) -> Result<(), Erreur> {
 }
 
 pub(super) fn choix(choix: ChoixMusique, deja: &BTreeSet<Id>) -> Result<(), Erreur> {
-    if deja.len() > PARTIES_MAX {
-        return Err(refus(&dit!("{PARTIES_MAX} morceaux au plus.")));
+    if deja.len() > SONS_MONTAGE_MAX {
+        return Err(refus(&dit!("{SONS_MONTAGE_MAX} morceaux au plus.")));
     }
     if choix != ChoixMusique::DejaDedans && !deja.is_empty() {
         return Err(refus(dit!("Ces morceaux ne se notent que pour une vidéo qui a déjà sa musique.")));
@@ -80,7 +80,8 @@ pub(super) fn tient(fiche: &Fiche) -> bool {
     pistes.len() <= PISTES_MAX
         && parties().count() <= PARTIES_MAX
         && peu_de_points
-        && fiche.musique.deja.len() <= PARTIES_MAX
+        // Ceux qu'on entend dans une vidéo sortie d'un montage.
+        && fiche.musique.deja.len() <= SONS_MONTAGE_MAX
         && fiche.legendes.values().all(|l| l.chars().count() <= LEGENDE_CARACTERES)
         && fiche.fabriques.values().all(courte)
         && controle::tient(&fiche.controle)

@@ -149,6 +149,12 @@ pub const COUPES_OPPOSEES_MAX: f64 = 0.95;
 pub const BAISSE_MIN_DB: f64 = 3.0;
 pub const BAISSE_MAX_DB: f64 = 24.0;
 pub const BAISSE_DEPART_DB: f64 = 10.0;
+/// Celui de toute vidéo que Régie fabrique, en bits par seconde.
+pub const DEBIT_SON: u32 = 256_000;
+/// Un morceau de la vidéo que la fenêtre fabrique.
+pub const ENVOI_OCTETS: usize = 4 * 1024 * 1024;
+/// Ce que la fenêtre dit d'un export raté, pour les traces.
+pub const PANNE_CARACTERES: usize = 500;
 
 pub const LEGENDE_CARACTERES: usize = 5_000;
 /// Les paroles d'une vidéo : douze heures de parole en demandent 10 Mo.

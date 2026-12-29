@@ -3,6 +3,7 @@ mod ajouter;
 mod apporter;
 mod changer;
 mod copies;
+pub(crate) mod export;
 mod prets;
 mod garder;
 mod monter;
