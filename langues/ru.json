@@ -848,5 +848,7 @@
 	"Choisis un fichier du même genre que celui qu'il remplace.": "Выберите файл того же вида, что и заменяемый.",
 	"Ce fichier est plus court que ce que le montage en utilise. Choisis-en un plus long.": "Этот файл короче того, что из него берёт монтаж. Выберите более длинный.",
 	"Ajout au montage": "Добавление в монтаж",
-	"Ajoute entre 1 et {MEDIAS_MAX} fichiers à la fois, et un seul pour en retrouver un.": "Добавляйте от 1 до {MEDIAS_MAX} файлов за раз и только один, чтобы найти файл заново."
+	"Ajoute entre 1 et {MEDIAS_MAX} fichiers à la fois, et un seul pour en retrouver un.": "Добавляйте от 1 до {MEDIAS_MAX} файлов за раз и только один, чтобы найти файл заново.",
+	"Un montage ne se lit pas : Régie ne peut pas savoir s'il se sert de ce fichier.": "Один монтаж не читается: Régie не может узнать, использует ли он этот файл.",
+	"La musique de cette vidéo se règle dans son montage.": "Музыка этого видео настраивается в его монтаже."
 }

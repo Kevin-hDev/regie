@@ -2,10 +2,11 @@
 //! puis par son contenu quand la fiche le cite à une place où il n'est plus.
 use crate::chemins::resoudre_dans;
 use crate::etat::Racines;
+use crate::montages::MontageResume;
 use crate::reconnaitre::compose;
 use crate::reperes::repere;
-use regie_formats::{Fiche, Id, Repere};
-use std::collections::HashMap;
+use regie_formats::{Fiche, Id, OrigineMedia, Repere};
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
 /// Le fichier derrière un chemin : deux écritures, deux sources ou deux noms y mènent peut-être.
@@ -34,10 +35,18 @@ pub(super) struct Cite {
     titre: String,
 }
 
-/// Toutes les pièces, toutes les fabriques et leur départ. Ne touche pas au disque.
-pub(super) fn cites<'f>(fiches: impl IntoIterator<Item = &'f Fiche>) -> Vec<Cite> {
+/// Toutes les pièces, toutes les fabriques et leur départ, et les fichiers des montages. Ne touche pas au disque.
+pub(super) fn cites(fiches: &BTreeMap<Id, Fiche>, montages: &BTreeMap<Id, MontageResume>) -> Vec<Cite> {
     let mut cites = Vec::new();
-    for fiche in fiches {
+    for (video, resume) in montages {
+        let (MontageResume::Lu { medias, .. }, Some(fiche)) = (resume, fiches.get(video)) else { continue };
+        for media in medias {
+            if let OrigineMedia::Fichier { source, chemin, repere } = &media.origine {
+                cites.push(Cite { source: source.clone(), chemin: chemin.clone(), repere: Some(repere.clone()), titre: fiche.titre.clone() });
+            }
+        }
+    }
+    for fiche in fiches.values() {
         let pieces = fiche.pieces.values().map(|p| (&p.chemin, Some(&p.repere)));
         let fabriques = fiche.fabriques.values().flat_map(|f| std::iter::once(&f.chemin).chain(&f.depart)).map(|chemin| (chemin, None));
         cites.extend(pieces.chain(fabriques).map(|(chemin, repere)| Cite { source: fiche.source.clone(), chemin: chemin.clone(), repere: repere.cloned(), titre: fiche.titre.clone() }));

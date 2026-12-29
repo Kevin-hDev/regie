@@ -71,7 +71,7 @@ fn mener(contexte: &Contexte, suivi: &Suivi<'_>) -> Result<(), Erreur> {
         if atelier.racine != racine {
             return Ok(());
         }
-        cites(atelier.fiches.par_id.values())
+        cites(&atelier.fiches.par_id, &atelier.montages)
     };
     let bilan = assembler(racine.clone(), vus, groupes, changes, &Proteges::new(cites, &mut sources_lues), incompletes);
     suivi.continuer()?;

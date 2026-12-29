@@ -10,6 +10,7 @@ use super::{lieux, sons};
 use crate::atelier::Atelier;
 use crate::erreurs::refus;
 use crate::historique::{inscrire, noter_reperes, Changement, Entree};
+use crate::montages::{self, Monte};
 use crate::Regie;
 use regie_formats::bornes::VIDEOS_MAX;
 use regie_formats::{Bilan, CodeErreur, Erreur, Evenement, Fiche, Id, Source};
@@ -17,6 +18,9 @@ use std::path::PathBuf;
 
 /// Un autre ordinateur qui écrit sans arrêt finirait par l'emporter : on le dit alors.
 const ESSAIS: usize = 3;
+
+/// Une source, son dossier s'il est là, ses fiches et ce que les montages y désignent.
+type ALire = (Source, Option<PathBuf>, Vec<Fiche>, Vec<Monte>);
 
 /// Une source relevée, et les repères lus pour elle.
 struct Lue {
@@ -32,15 +36,15 @@ fn fiches_de<'a>(atelier: &'a Atelier, source: &Id) -> Vec<&'a Fiche> {
 
 impl Lue {
     /// Un premier rapprochement, sans suite, pour lire hors du verrou les repères dont le vrai aura besoin.
-    fn lire(source: &Source, racine: PathBuf, fiches: &[Fiche]) -> Result<(Self, Rapproche), Erreur> {
+    fn lire(source: &Source, racine: PathBuf, fiches: &[Fiche], montes: &[Monte]) -> Result<(Self, Rapproche), Erreur> {
         let mut lue = Self { source: source.id.clone(), releve: relever_source(&racine)?, reperes: Reperes::new(racine.clone()), racine };
-        let a_blanc = lue.rapprocher(source, &fiches.iter().collect::<Vec<_>>(), VIDEOS_MAX);
+        let a_blanc = lue.rapprocher(source, &fiches.iter().collect::<Vec<_>>(), montes, VIDEOS_MAX);
         lue.reperes.sur_disque = false;
         Ok((lue, a_blanc))
     }
 
-    fn rapprocher(&mut self, source: &Source, fiches: &[&Fiche], places: usize) -> Rapproche {
-        rapprocher(source, fiches, &Terrain::new(&self.racine, &self.releve), &mut self.reperes, places)
+    fn rapprocher(&mut self, source: &Source, fiches: &[&Fiche], montes: &[Monte], places: usize) -> Rapproche {
+        rapprocher(source, fiches, montes, &Terrain::new(&self.racine, &self.releve), &mut self.reperes, places)
     }
 
     /// Un film en train de se fabriquer, ou une copie en route dont la vidéo d'origine n'a pas encore été reconnue.
@@ -57,13 +61,13 @@ pub(crate) fn relire(regie: &Regie) -> Result<Bilan, Erreur> {
 /// `seule` : personne ne l'a demandée (`relire_seule.rs`).
 pub(super) fn tout(regie: &Regie, seule: bool) -> Result<Bilan, Erreur> {
     let donnees = &regie.lieux.donnees;
-    let a_lire: Vec<(Source, Option<PathBuf>, Vec<Fiche>)> = {
+    let a_lire: Vec<ALire> = {
         let mut etat = regie.etat()?;
         let sources = etat.sources();
         let atelier = etat.atelier(donnees)?;
         // Un autre ordinateur a pu ajouter ces mêmes vidéos : sans cela elles arriveraient en double.
         atelier.relire()?;
-        let a_lire = atelier.fiche.sources.iter().map(|s| (s.clone(), sources.racine(&s.id).ok(), fiches_de(atelier, &s.id).into_iter().cloned().collect())).collect();
+        let a_lire = atelier.fiche.sources.iter().map(|s| (s.clone(), sources.racine(&s.id).ok(), fiches_de(atelier, &s.id).into_iter().cloned().collect(), montages::dans(&atelier.montages, &s.id))).collect();
         // Toujours : un dossier débranché ou un fichier effacé se voit aux écrans sans changer aucune fiche.
         etat.annonces.push(Evenement::Atelier);
         a_lire
@@ -71,8 +75,8 @@ pub(super) fn tout(regie: &Regie, seule: bool) -> Result<Bilan, Erreur> {
     let mut absentes = 0;
     let mut refusee = None;
     let (mut lues, mut sans_sons) = (Vec::new(), Vec::new());
-    for (source, racine, fiches) in a_lire {
-        match racine.map(|r| Lue::lire(&source, r, &fiches)) {
+    for (source, racine, fiches, montes) in a_lire {
+        match racine.map(|r| Lue::lire(&source, r, &fiches, &montes)) {
             None => {
                 absentes += 1;
                 sans_sons.push((source.id, Vec::new()));
@@ -93,15 +97,15 @@ pub(super) fn tout(regie: &Regie, seule: bool) -> Result<Bilan, Erreur> {
 
 pub(crate) fn retrouver(regie: &Regie, source: &Id, lieu: &str) -> Result<Bilan, Erreur> {
     let donnees = &regie.lieux.donnees;
-    let (racine, connue, fiches) = {
+    let (racine, connue, fiches, montes) = {
         let mut etat = regie.etat()?;
         let racine = lieux::verifier(&mut etat, donnees, lieu, Some(source))?;
         let atelier = etat.atelier(donnees)?;
         let connue = atelier.fiche.sources.iter().find(|s| s.id == *source).cloned();
         let connue = connue.ok_or_else(|| refus(CodeErreur::Introuvable, dit!("Ce dossier de vidéos n'est plus dans la liste.")))?;
-        (racine, connue, fiches_de(atelier, source).into_iter().cloned().collect::<Vec<_>>())
+        (racine, connue, fiches_de(atelier, source).into_iter().cloned().collect::<Vec<_>>(), montages::dans(&atelier.montages, source))
     };
-    let (lue, a_blanc) = Lue::lire(&connue, racine, &fiches)?;
+    let (lue, a_blanc) = Lue::lire(&connue, racine, &fiches, &montes)?;
     if a_blanc.presents == 0 && a_blanc.introuvables > 0 {
         return Err(refus(CodeErreur::DemandeInvalide, dit!("Aucune des vidéos suivies n'est dans ce dossier. Choisis celui où elles sont maintenant.")));
     }
@@ -131,12 +135,14 @@ fn ranger_une_fois(regie: &Regie, lues: &mut [Lue], seule: bool, relire_avant: b
     }
     let mut bilan = RIEN;
     let (mut visibles, mut discrets, mut lus) = (Vec::new(), Vec::new(), Vec::new());
+    let mut montes = Vec::new();
     let mut places = VIDEOS_MAX.saturating_sub(atelier.fiches.par_id.len());
     for lue in lues {
         // Retirée ou déplacée pendant le relevé : ce qu'on y a vu ne vaut plus.
         let source = atelier.fiche.sources.iter().find(|s| s.id == lue.source).filter(|s| sources.racine(&s.id).is_ok_and(|r| r == lue.racine));
         let Some(source) = source else { continue };
-        let mut trouve = lue.rapprocher(source, &fiches_de(atelier, &lue.source), places);
+        let mut trouve = lue.rapprocher(source, &fiches_de(atelier, &lue.source), &montages::dans(&atelier.montages, &lue.source), places);
+        montes.append(&mut trouve.montes);
         if seule {
             trouve.nouvelles.retain(|fiche| !lue.s_ecrit(fiche));
         }
@@ -150,9 +156,11 @@ fn ranger_une_fois(regie: &Regie, lues: &mut [Lue], seule: bool, relire_avant: b
     }
     sons::noter(&mut etat, donnees, lus)?;
     let atelier = etat.atelier(donnees)?;
+    let montees = montages::noter(atelier, montes)?;
     let en_changements = |fiches: Vec<Fiche>| fiches.into_iter().map(|f| Changement::Fiche(f.id.clone(), Some(Box::new(f))));
     let discrets: Vec<Changement> = en_changements(discrets).collect();
     // Annulée, une vidéo que personne n'a demandée reviendrait à la relecture suivante : elle se retire, elle ne s'annule pas.
+    let dire_les_montages = (!montees.is_empty()).then_some(Evenement::Videos { videos: Some(montees) });
     if visibles.is_empty() || seule {
         let a_dire = !visibles.is_empty();
         let changees: Vec<Changement> = en_changements(visibles).chain(discrets).collect();
@@ -163,6 +171,7 @@ fn ranger_une_fois(regie: &Regie, lues: &mut [Lue], seule: bool, relire_avant: b
         if a_dire {
             etat.annonces.push(Evenement::Atelier);
         }
+        etat.annonces.extend(dire_les_montages);
         return Ok(bilan);
     }
     let quoi = match bilan.ajoutees {
@@ -172,5 +181,6 @@ fn ranger_une_fois(regie: &Regie, lues: &mut [Lue], seule: bool, relire_avant: b
     };
     inscrire(atelier, Entree::nouvelle(quoi, None, Vec::new()), en_changements(visibles).chain(discrets).collect())?;
     etat.annonces.push(Evenement::Atelier);
+    etat.annonces.extend(dire_les_montages);
     Ok(bilan)
 }

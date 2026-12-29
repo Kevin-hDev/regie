@@ -3,6 +3,8 @@ mod ajouter;
 mod ajouter_pannes;
 mod calcul;
 mod changer;
+mod connus;
+mod connus_ailleurs;
 mod coupures;
 mod forger;
 mod images;

@@ -9,6 +9,7 @@ mod monter;
 mod nommer;
 mod poser;
 mod reprendre;
+mod retrouver;
 mod sons;
 mod temps;
 mod volume;
@@ -20,6 +21,7 @@ pub(crate) use copies::preparer;
 pub(crate) use garder::{chemin, en_texte, modifiables, trace};
 pub(crate) use monter::monter;
 pub(crate) use reprendre::reprendre;
+pub(crate) use retrouver::{dans, noter, retrouver, Monte};
 pub(crate) use vue::voir;
 #[cfg(test)]
 pub(crate) use {changer::appliquer, copies::{lisible, Lisible}, sons::sons_des_plans, voix::{parlantes, passages, Parle}, volume::recouper};
@@ -36,8 +38,12 @@ use std::path::Path;
 
 /// Ce que la liste des vidéos, le ménage et la bibliothèque ont besoin d'en savoir à chaque passage.
 pub(crate) enum MontageResume {
-    #[cfg_attr(not(test), expect(dead_code, reason = "lus par le ménage, la bibliothèque et la fraîcheur d'une version finale, au lot 1B"))]
-    Lu { medias: Vec<MediaMontage>, trace: String, duree_s: f64 },
+    Lu {
+        medias: Vec<MediaMontage>,
+        trace: String,
+        #[cfg_attr(not(test), expect(dead_code, reason = "aucun écran ne la lit encore"))]
+        duree_s: f64,
+    },
     Illisible,
 }
 

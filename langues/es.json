@@ -848,5 +848,7 @@
 	"Choisis un fichier du même genre que celui qu'il remplace.": "Elige un archivo del mismo tipo que el que sustituye.",
 	"Ce fichier est plus court que ce que le montage en utilise. Choisis-en un plus long.": "Este archivo es más corto que lo que usa el montaje. Elige uno más largo.",
 	"Ajout au montage": "Adición al montaje",
-	"Ajoute entre 1 et {MEDIAS_MAX} fichiers à la fois, et un seul pour en retrouver un.": "Añade entre 1 y {MEDIAS_MAX} archivos a la vez, y uno solo para volver a encontrar un archivo."
+	"Ajoute entre 1 et {MEDIAS_MAX} fichiers à la fois, et un seul pour en retrouver un.": "Añade entre 1 y {MEDIAS_MAX} archivos a la vez, y uno solo para volver a encontrar un archivo.",
+	"Un montage ne se lit pas : Régie ne peut pas savoir s'il se sert de ce fichier.": "Un montaje no se puede leer: Régie no puede saber si usa este archivo.",
+	"La musique de cette vidéo se règle dans son montage.": "La música de este video se ajusta en su montaje."
 }

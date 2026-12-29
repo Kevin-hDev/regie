@@ -39,7 +39,7 @@ fn changer_les_listes_ne_perd_aucune_video() {
     banc.ok(json!({ "type": "changer_listes", "listes": listes }));
 }
 
-const RIEN_DE_FAIT: crate::etapes::Constate = crate::etapes::Constate { pose: EtatPose::Jamais, ecrit: false, prete: false };
+const RIEN_DE_FAIT: crate::etapes::Constate = crate::etapes::Constate { pose: EtatPose::Jamais, ecrit: false, prete: false, montage: false };
 
 #[test]
 fn ce_qui_manque_suit_l_etape() {

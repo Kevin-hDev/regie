@@ -18,7 +18,7 @@ pub(crate) fn retirer(atelier: &mut Atelier, elements: Vec<Id>) -> Result<Fait, 
 
 /// En bloc : à moitié retirés, il faudrait chercher lesquels.
 fn refuser_s_ils_servent(atelier: &Atelier, elements: &[Id]) -> Result<(), Erreur> {
-    let usages = usages::relever(atelier.fiches.par_id.values());
+    let usages = usages::relever(atelier.fiches.par_id.values(), &atelier.montages);
     let servent: Vec<_> = elements.iter().filter_map(|id| usages.get(id)).collect();
     let videos = servent.iter().flat_map(|v| v.iter().map(|video| &video.id)).collect::<BTreeSet<_>>().len();
     let message = match (videos, elements.len()) {

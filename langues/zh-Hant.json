@@ -848,5 +848,7 @@
 	"Choisis un fichier du même genre que celui qu'il remplace.": "請選和被取代的檔案同一種類的檔案。",
 	"Ce fichier est plus court que ce que le montage en utilise. Choisis-en un plus long.": "這個檔案比剪輯用到的部分短。請選長一點的。",
 	"Ajout au montage": "加入剪輯",
-	"Ajoute entre 1 et {MEDIAS_MAX} fichiers à la fois, et un seul pour en retrouver un.": "一次請加入 1 到 {MEDIAS_MAX} 個檔案；要找回檔案時只能選一個。"
+	"Ajoute entre 1 et {MEDIAS_MAX} fichiers à la fois, et un seul pour en retrouver un.": "一次請加入 1 到 {MEDIAS_MAX} 個檔案；要找回檔案時只能選一個。",
+	"Un montage ne se lit pas : Régie ne peut pas savoir s'il se sert de ce fichier.": "有一份剪輯無法讀取：Régie 無法得知它是否用到這個檔案。",
+	"La musique de cette vidéo se règle dans son montage.": "這部影片的音樂請在它的剪輯裡調整。"
 }

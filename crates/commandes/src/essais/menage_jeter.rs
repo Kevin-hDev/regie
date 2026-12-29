@@ -5,7 +5,7 @@ use crate::PanneCorbeille;
 use regie_formats::{CodeErreur, Jetes, Role};
 
 /// Un banc dont la corbeille est le dossier `corbeille`.
-fn banc() -> Banc {
+pub(super) fn banc() -> Banc {
     let Banc { dossier, regie } = Banc::pret();
     let corbeille = dunce::canonicalize(dossier.path()).unwrap().join("corbeille");
     fs::create_dir(&corbeille).unwrap();
@@ -17,7 +17,7 @@ fn cible(chemin: &str) -> Value {
     json!({ "type": "source", "source": "s", "chemin": chemin })
 }
 
-fn jeter(banc: &Banc, chemins: &[&str]) -> Result<Jetes, Erreur> {
+pub(super) fn jeter(banc: &Banc, chemins: &[&str]) -> Result<Jetes, Erreur> {
     match banc.agir(json!({ "type": "jeter", "fichiers": chemins.iter().map(|c| cible(c)).collect::<Vec<_>>() }))? {
         Reponse::Jeter(j) => Ok(j),
         autre => unreachable!("{autre:?}"),
@@ -34,7 +34,7 @@ fn deux_copies() -> Banc {
 }
 
 /// Refusé avec ce message, et rien n'a bougé.
-fn refuse(banc: &Banc, chemin: &str, message: &str) {
+pub(super) fn refuse(banc: &Banc, chemin: &str, message: &str) {
     let avant = banc.photo("videos");
     let jetes = jeter(banc, &[chemin]).unwrap();
     assert_eq!((jetes.nombre, jetes.octets), (0, 0));

@@ -31,7 +31,7 @@ pub(crate) fn video(regie: &Regie, id: &Id) -> Result<VideoDetail, Erreur> {
         let aux_autres: HashSet<String> = voisines.flat_map(fichiers).map(|c| compose(c).into_owned()).collect();
         let morceaux = Morceaux::de(atelier, &fiche);
         let regles = Regles::de(atelier, [&fiche]);
-        (fiche, atelier.montages.get_key_value(id).map(|(id, _)| id.clone()).into_iter().collect(), atelier.fiche.listes.clone(), regles, sources, decoupe, aux_autres, morceaux)
+        (fiche, crate::pose::fiche::traces(atelier.montages.get_key_value(id)), atelier.fiche.listes.clone(), regles, sources, decoupe, aux_autres, morceaux)
     };
     let mut racines = Racines::new(sources);
     let (vue, pose) = voir(regie, std::slice::from_ref(&fiche), &montees, &listes, &regles, &mut racines, Lecture::Entiere).pop().ok_or_else(video_introuvable)?;

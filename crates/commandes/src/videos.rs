@@ -112,10 +112,11 @@ pub(crate) fn rendre_le_choix(regie: &Regie, video: Id) -> Result<Fait, Erreur> 
         let fiche = atelier.video(&video)?.clone();
         let entier = atelier.fiche.sources.iter().any(|s| s.id == fiche.source && est_un_dossier(&fiche, s));
         let racine = if entier { Some(sources.racine(&fiche.source)?) } else { None };
-        Ok((fiche, racine))
+        let montes = crate::montages::dans(&atelier.montages, &fiche.source);
+        Ok((fiche, racine, montes))
     };
     let vue = regarder(&mut *regie.etat()?)?;
-    let reconnue = vue.1.as_ref().map(|racine| a_regarder(racine, &vue.0)).transpose()?;
+    let reconnue = vue.1.as_ref().map(|racine| a_regarder(racine, &vue.0, &vue.2)).transpose()?;
     let mut etat = regie.etat()?;
     if regarder(&mut etat)? != vue {
         return Err(change_ailleurs());

@@ -42,7 +42,7 @@ pub(crate) fn ajouter(regie: &Regie, lieu: &str, nom: String, decoupe: Decoupe, 
     };
     let releve = relever_source(&racine)?;
     let source = Source { id: nouvel_id(), nom, decoupe, usage, ignores };
-    let trouve = rapprocher(&source, &[], &Terrain::new(&racine, &releve), &mut Reperes::new(racine.clone()), VIDEOS_MAX);
+    let trouve = rapprocher(&source, &[], &[], &Terrain::new(&racine, &releve), &mut Reperes::new(racine.clone()), VIDEOS_MAX);
     let ajoutees = trouve.nouvelles.len();
     let lus = if trouve.podcast { Vec::new() } else { sons::du_releve(&releve) };
     let quoi = if source.de_sons() { dit!("Dossier de sons ajouté") } else { dit!("Dossier de vidéos ajouté") };

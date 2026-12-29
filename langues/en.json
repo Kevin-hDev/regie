@@ -848,5 +848,7 @@
 	"Choisis un fichier du même genre que celui qu'il remplace.": "Choose a file of the same kind as the one it replaces.",
 	"Ce fichier est plus court que ce que le montage en utilise. Choisis-en un plus long.": "This file is shorter than what the edit uses. Choose a longer one.",
 	"Ajout au montage": "Adding to the edit",
-	"Ajoute entre 1 et {MEDIAS_MAX} fichiers à la fois, et un seul pour en retrouver un.": "Add between 1 and {MEDIAS_MAX} files at a time, and only one to find a file again."
+	"Ajoute entre 1 et {MEDIAS_MAX} fichiers à la fois, et un seul pour en retrouver un.": "Add between 1 and {MEDIAS_MAX} files at a time, and only one to find a file again.",
+	"Un montage ne se lit pas : Régie ne peut pas savoir s'il se sert de ce fichier.": "An edit can't be read: Régie can't tell whether it uses this file.",
+	"La musique de cette vidéo se règle dans son montage.": "This video's music is set in its edit."
 }
