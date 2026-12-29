@@ -1,5 +1,6 @@
 //! L'export que la page mène elle-même, du début à la fin, fenêtre cachée.
 mod habille;
+mod tour;
 
 use super::cachee::{attendre, demander};
 use super::{agir, fini};
@@ -71,6 +72,7 @@ pub fn scenes(fenetre: &WebviewWindow, regie: &Regie, dossier: &Path, ouverte: I
     assert_eq!(demander(fenetre, "document.visibilityState").as_deref(), Some("\"hidden\""));
     // Avant l'attente, qui compte depuis l'ouverture : elle ne l'allonge pas.
     habille::scene(fenetre, regie, dossier);
+    tour::scene(regie, dossier);
     // macOS endort une page cachée depuis longtemps, sauf si on l'en empêche.
     std::thread::sleep(Duration::from_secs(90).saturating_sub(ouverte.elapsed()));
     let depart = Instant::now();
