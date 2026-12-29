@@ -7,9 +7,9 @@ import { MONTAGE_NEUTRE } from './neutre.ts';
 import { phraseA, phrasesVues, type PhraseVue } from './sousTitres.ts';
 import { vecteurs } from './vecteurs.ts';
 
-const { avant, cas } = vecteurs<{ avant: Montage; cas: { nom: string; changements: ChangementMontage[]; attendu: PhraseVue[] }[] }>('vecteurs-sous-titres.json');
-/** Au dix-millionième de seconde : ces instants viennent de quelques additions. */
-const arrondir = (vues: PhraseVue[]) => JSON.parse(JSON.stringify(vues), (_, valeur: unknown) => (typeof valeur === 'number' ? Math.round(valeur * 1e7) / 1e7 : valeur)) as PhraseVue[];
+const { avant, cas } = vecteurs<{ avant: Montage; cas: { nom: string; changements: ChangementMontage[]; attendu: Omit<PhraseVue, 'ecrits'>[] }[] }>('vecteurs-sous-titres.json');
+/** Au dix-millionième de seconde : ces instants viennent de quelques additions. Sans `ecrits`, que le moteur n'a pas : il ne corrige rien. */
+const arrondir = (vues: PhraseVue[]) => JSON.parse(JSON.stringify(vues.map(({ ecrits: _, ...vue }) => vue)), (_, valeur: unknown) => (typeof valeur === 'number' ? Math.round(valeur * 1e7) / 1e7 : valeur)) as Omit<PhraseVue, 'ecrits'>[];
 
 test('les sous-titres se montrent quand le moteur le dit', () => {
 	assert.ok(cas.length >= 10);

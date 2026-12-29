@@ -20,6 +20,7 @@ import { CHANGE_AILLEURS, EMPECHEMENTS, RETIRE } from '../../textes/montage.ts';
 import { heure } from '../../textes/temps.ts';
 import { attendu, enregistrer, envoyer, suivre } from './envois.ts';
 import { regarderPrises } from './prises.ts';
+import type { Volet } from './useVoletReglages.ts';
 
 /** Ce qu'on tient, et le montage d'où il part : ce qu'on lit entre-temps ne bouge pas sous la souris. */
 type Essai = { base: MontageVu; changements: ChangementMontage[] };
@@ -39,6 +40,7 @@ export function useMontage(recu: MontageVu) {
 	const [essai, setEssai] = useState<Essai | null>(null);
 	const tenu = useRef<Essai | null>(null);
 	const [enregistre, setEnregistre] = useState<string | null>(null);
+	const [gardeDevant, garderDevant] = useState<Volet | null>(null);
 
 	const actuel = (): MontageVu => {
 		const garde = client.getQueryData<MontageLu>(cle);
@@ -111,6 +113,7 @@ export function useMontage(recu: MontageVu) {
 		/** Montre sans envoyer, le temps d'un geste. */ essayer: (changements: ChangementMontage[]) => tenir({ base: tenu.current?.base ?? actuel(), changements }),
 		/** Envoie ce qu'on tient, ou `changements`. */ faire, abandonner: () => tenir(null), ajouter,
 		enAjout: ajout.enRoute, enregistre,
+		/** Le volet où une prise se fait. */ gardeDevant, garderDevant,
 		preparation: { etat: preparation.etat, erreur: preparation.erreur, relancer: preparer },
 	};
 }

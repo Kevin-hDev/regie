@@ -14,8 +14,8 @@ export class MicroEnPanne extends Error {
 export type Ecoute = {
 	micros: Micro[]; choisi: string;
 	/** De 0 à 1, à l'instant. */ niveau: () => number;
-	/** `plein` : la prise a atteint sa limite, il faut l'arrêter. */ commencer: (plein: () => void) => void;
-	arreter: () => Promise<Uint8Array<ArrayBuffer>>;
+	/** `plein` : la prise a atteint sa limite ; `coupe` : le micro s'est arrêté seul, débranché. Il faut l'arrêter. Échoue si le micro n'est déjà plus là. */ commencer: (plein: () => void, coupe: () => void) => void;
+	/** Rend ce que le micro a donné, même quand il s'est arrêté avant. */ arreter: () => Promise<Uint8Array<ArrayBuffer>>;
 	/** Coupe le micro. Sans danger à répéter. */ fermer: () => void;
 };
 
@@ -46,7 +46,9 @@ export async function ouvrirMicro(limites: { octets: number; secondes: number },
 		return {
 			micros, choisi: flux.getAudioTracks()[0]?.getSettings().deviceId ?? '',
 			niveau: () => { mesure.getFloatTimeDomainData(points); return Math.min(1, Math.sqrt(points.reduce((somme, point) => somme + point * point, 0) / points.length) * 4); },
-			commencer: (plein) => {
+			commencer: (plein, coupe) => {
+				// Débranché pendant le compte à rebours : l'enregistreur se dirait en marche, sans rien prendre.
+				if (!flux.active) throw new MicroEnPanne('aucun');
 				morceaux = [];
 				pese = 0;
 				enregistreur = new MediaRecorder(flux);
@@ -55,19 +57,21 @@ export async function ouvrirMicro(limites: { octets: number; secondes: number },
 					if (pese <= limites.octets) morceaux.push(data);
 					else plein();
 				};
-				enregistreur.onerror = (evenement) => { panne = evenement; plein(); };
+				// Un micro débranché, ou une erreur : le dernier morceau arrive, puis `stop`.
+				enregistreur.onerror = (evenement) => { panne = evenement; };
+				enregistreur.onstop = coupe;
 				enregistreur.start(1000);
 				minuteur = setTimeout(plein, limites.secondes * 1000);
 			},
 			arreter: () => new Promise((rendre, rejeter) => {
 				clearTimeout(minuteur);
-				const ici = enregistreur;
-				if (ici === null || ici.state === 'inactive') return rejeter(new MicroEnPanne('erreur', panne));
-				ici.onstop = () => {
-					if (panne !== null) return rejeter(new MicroEnPanne('erreur', panne));
+				const finir = () => {
+					if (pese === 0) return rejeter(new MicroEnPanne('erreur', panne));
 					new Blob(morceaux).arrayBuffer().then((octets) => rendre(new Uint8Array(octets)), rejeter);
 				};
-				ici.stop();
+				if (enregistreur === null || enregistreur.state === 'inactive') return finir();
+				enregistreur.onstop = finir;
+				enregistreur.stop();
 			}),
 			fermer: () => {
 				clearTimeout(minuteur);

@@ -5,6 +5,7 @@ import type { Id } from '../../../plateforme/contrat/Id.ts';
 import type { SousTitres } from '../../../plateforme/contrat/SousTitres.ts';
 import type { StyleTexte } from '../../../plateforme/contrat/StyleTexte.ts';
 import { corrigerPhrase } from '../../../montage/corriger.ts';
+import { phrasesVues } from '../../../montage/sousTitres.ts';
 import { calee, instantDe } from '../../../montage/temps.ts';
 import { nouvelId } from '../../video/pistes/montage.ts';
 import type { Calcul } from '../reglages/regler.ts';
@@ -29,12 +30,14 @@ export const reglerSousTitres = (change: { style?: Partial<StyleTexte>; hauteur?
 	return [{ quoi: 'style_sous_titres', ...suite }];
 };
 
-/** La phrase récrite ; vidée, elle part, comme sur l'écran Paroles. */
-export const corriger = (media: Id, id: Id, texte: string): Calcul => ({ sous_titres }) => {
-	const phrase = sous_titres.medias.find((un) => un.media === media)?.phrases.find((une) => une.id === id);
+/** Ce qu'on voit d'une phrase, récrit : une coupe en cache des mots, qui restent. `morceau` : le combientième, quand elle s'entend en plusieurs fois. Sans plus aucun mot, elle part, comme sur l'écran Paroles. */
+export const corriger = (media: Id, id: Id, morceau: number, texte: string): Calcul => (montage) => {
+	const phrase = montage.sous_titres.medias.find((un) => un.media === media)?.phrases.find((une) => une.id === id);
+	const vue = phrasesVues(montage).filter((une) => une.media === media && une.id === id)[morceau];
 	const voulu = texte.trim().replace(/\s+/g, ' ');
-	if (phrase === undefined || voulu === phrase.mots.map((mot) => mot.texte).join(' ')) return [];
-	return voulu === '' ? [{ quoi: 'retirer_phrase', media, id }] : [{ quoi: 'poser_phrase', media, phrase: corrigerPhrase(phrase, voulu) }];
+	if (phrase === undefined || vue === undefined || voulu === vue.mots.map((mot) => mot.texte).join(' ')) return [];
+	const corrigee = corrigerPhrase(phrase, voulu, vue.ecrits);
+	return corrigee.mots.length === 0 ? [{ quoi: 'retirer_phrase', media, id }] : [{ quoi: 'poser_phrase', media, phrase: corrigee }];
 };
 
 /** Devant (1) ou derrière (-1) le premier qui le croise de ce côté. */

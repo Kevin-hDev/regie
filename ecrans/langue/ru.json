@@ -1990,6 +1990,7 @@
 	"En cours : {0}": "Идёт запись: {0}",
 	"Saturation": "Насыщенность",
 	"La prise n'a pas abouti. Réessaie.": "Дубль не удался. Повторите.",
+	"Le micro s'est arrêté : la prise s'arrête là. Vérifie qu'il est bien branché.": "Микрофон отключился: дубль на этом закончен. Проверьте, хорошо ли он подключён.",
 	"Police retirée": "Шрифт убран",
 	"Cercle": "Круг",
 	"Micro par défaut": "Микрофон по умолчанию",

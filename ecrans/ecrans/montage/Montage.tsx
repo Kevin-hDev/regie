@@ -41,7 +41,7 @@ function Ouvert({ recu, titre }: { recu: MontageVu; titre: string }) {
 	const lecteur = useLecteurMontage(montre, (media) => plateforme.media(media), useAdressesPolices());
 	const apport = useApport(montage, lecteur.instant);
 	const depuis = useDepuisVolets(montage, lecteur.instant);
-	const volets = useVoletReglages(choisi);
+	const volets = useVoletReglages(choisi, montage.gardeDevant);
 	const sortie = useExport(vu, lecteur);
 	usePlace(montage, lecteur);
 	useMenuAuClavier();

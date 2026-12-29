@@ -14,6 +14,7 @@ import { AllureDuTexte } from './ReglagesTexte.tsx';
 import { Couleur } from './Couleur.tsx';
 import { SaisieDuTexte } from './SaisieDuTexte.tsx';
 
+/** `phrase` : le premier morceau de celle qu'on a choisie. */
 export function ReglagesSousTitre({ phrase, montage, reglages }: { phrase: PhraseVue; montage: EtatMontage; reglages: Reglages }) {
 	const { style, hauteur, mot_par_mot } = montage.vu.montage.sous_titres;
 	const essayer = (change: Partial<StyleTexte>) => reglages.essayer('sous_titres', reglerSousTitres({ style: change }));
@@ -21,7 +22,7 @@ export function ReglagesSousTitre({ phrase, montage, reglages }: { phrase: Phras
 	return (
 		<>
 			<SaisieDuTexte key={`${phrase.media}/${phrase.id}`} montage={montage} nom={T.PHRASE_A_CORRIGER} valeur={phrase.mots.map((mot) => mot.texte).join(' ')} max={SOUS_TITRE_CARACTERES} geste="sous_titres" videPermis={false}
-				calcul={(voulu) => corriger(phrase.media, phrase.id, voulu)} />
+				calcul={(voulu) => corriger(phrase.media, phrase.id, 0, voulu)} />
 			<AllureDuTexte style={style} essayer={essayer} poser={poser} />
 			<Couleur nom={T.COULEUR} valeur={style.couleur} quand={(couleur) => poser({ couleur })} />
 			<Curseur nom={T.HAUTEUR} valeur={hauteur} min={0} max={1} pas={0.01} texte={pourCent(hauteur)} quand={(voulue) => reglages.essayer('sous_titres', reglerSousTitres({ hauteur: voulue }))} />

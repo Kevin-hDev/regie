@@ -6,12 +6,12 @@ import type { Id } from '../../plateforme/contrat/Id.ts';
 const DEUX_VOLETS_PX = 888;
 export type Volet = 'ajouts' | 'reglages';
 
-/** `devant` : celui des deux qu'on voit ; null quand il y a la place pour les deux. */
-export function useVoletReglages(choisi: Id | null) {
+/** `garde` : celui qui ne se cache pas pour le moment ; ce qu'on demande entre-temps attend. `devant` : celui des deux qu'on voit ; null quand il y a la place pour les deux. */
+export function useVoletReglages(choisi: Id | null, garde: Volet | null) {
 	const ecran = useRef<HTMLElement>(null);
 	const [etroit, setEtroit] = useState(false);
 	const [volet, mettreDevant] = useState<Volet>('ajouts');
-	const devant = etroit ? volet : null;
+	const devant = etroit ? garde ?? volet : null;
 	useLayoutEffect(() => {
 		const mesurer = () => setEtroit(ecran.current !== null && ecran.current.clientWidth < DEUX_VOLETS_PX);
 		mesurer();

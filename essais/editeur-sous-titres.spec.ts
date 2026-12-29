@@ -1,7 +1,7 @@
 // Les sous-titres d'un montage : les demander, les lire, les corriger, les retirer, les refaire, régler leur style.
 import type { Action } from '../ecrans/plateforme/contrat/Action.ts';
 import type { MontageVu } from '../ecrans/plateforme/contrat/MontageVu.ts';
-import { montagePlein, ouvrirPlein, pose } from './montagePlein.ts';
+import { montagePlein, ouvrirPlein, partie, piste, pose } from './montagePlein.ts';
 import { expect, test, type Page } from './page.ts';
 import { auClavier, capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 import { bouton, detail } from './videoDonnees.ts';
@@ -77,6 +77,47 @@ test('rempli : un clic place la lecture, la phrase se corrige sur place et se re
 	await sansFauteGrave(page);
 	await capture(page, `c1-reglages-sous-titre-${THEME}`);
 	expect(erreurs).toEqual([]);
+});
+
+test('une phrase coupée : le crayon n’envoie que ce qu’on tape, et les mots cachés restent, au volet comme aux réglages', async ({ page }) => {
+	// La voix s'arrête à 3 s de la phrase, puis reprend plus loin : deux lignes pour la même phrase.
+	const vu = montagePlein({ pistes: [piste('pv', 'voix', partie('g', 'v1', 0, 3), partie('d', 'v1', 8, 3, { depart_s: 3 }))] });
+	vu.montage.sous_titres = { ...vu.montage.sous_titres, medias: [{ media: 'v1', phrases: [phrase('s1', 'on sème les radis au printemps', 0, 6)] }] };
+	const vivant = await ouvrirPlein(page, vu);
+	const champ = page.getByRole('textbox', { name: 'La phrase' });
+	await bouton(page, 'Sous-titres').click();
+	await bouton(page, 'Corriger la phrase « on sème les »').click();
+	await expect(champ).toBeFocused();
+	await expect(champ).toHaveCount(1);
+	// Une IA la récrit pendant qu'on la regarde : partir sans rien taper garde ce qu'elle a écrit.
+	const { sous_titres } = vivant.etat.vu.montage;
+	const recrite = { ...vivant.etat.vu.montage, revision: vivant.etat.vu.montage.revision + 1, sous_titres: { ...sous_titres, medias: [{ media: 'v1', phrases: [phrase('s1', 'on plante les radis au printemps', 0, 6)] }] } };
+	vivant.etat.vu = { ...vivant.etat.vu, montage: recrite };
+	await vivant.relire();
+	await expect(champ).toHaveValue('on plante les');
+	await champ.press('Enter');
+	await expect(liste(page).locator('.phrase-montage').first()).toBeFocused();
+	expect(vivant.gestes).toEqual([]);
+	await bouton(page, 'Corriger la phrase « radis au printemps »').click();
+	await champ.fill('navets en automne');
+	await champ.press('Enter');
+	await expect.poll(() => phrasesDe(vivant)).toEqual(['on plante les navets en automne']);
+	await expect(liste(page).locator('.phrase-montage').last()).toBeFocused();
+	await liste(page).locator('.phrase-montage').first().click();
+	const reglage = page.locator('.volet-reglages').getByRole('textbox', { name: 'La phrase' });
+	await reglage.fill('on a déjà semé des');
+	await reglage.blur();
+	await expect.poll(() => phrasesDe(vivant)).toEqual(['on a déjà semé des navets en automne']);
+	await expect(liste(page).locator('.phrase-montage')).toContainText(['on a déjà semé des', 'navets en automne']);
+});
+
+test('retirer au clavier : la phrase suivante le prend, puis la dernière, puis « Écrire les sous-titres »', async ({ page }) => {
+	await ouvrirPlein(page, avec());
+	await bouton(page, 'Sous-titres').click();
+	await bouton(page, 'Retirer la phrase « Au printemps on sème »').press('Enter');
+	await expect(liste(page).getByRole('button', { name: /puis on arrose le soir/ }).first()).toBeFocused();
+	await bouton(page, 'Retirer la phrase « puis on arrose le soir »').press('Enter');
+	await expect(bouton(page, 'Écrire les sous-titres')).toBeFocused();
 });
 
 test('refaire avec des phrases corrigées demande quoi en faire ; la piste des sous-titres ne se déplace pas', async ({ page }) => {

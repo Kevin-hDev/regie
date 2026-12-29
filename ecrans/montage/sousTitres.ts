@@ -7,7 +7,9 @@ import type { Phrase } from '../plateforme/contrat/Phrase.ts';
 import { finDe, pistesEntendues } from '../son/mixage.ts';
 import { bords, dureeDe, dureeMesuree, instantDe } from './temps.ts';
 
-export type PhraseVue = { media: Id; id: Id; debut_s: number; fin_s: number; mots: MotDit[] };
+/** Les mots vus, à leur place dans la phrase écrite : le rang du premier, et les instants du média entre lesquels ils se récrivent. */
+export type PlaceDesMots = { rang: number; nombre: number; debut_s: number; fin_s: number };
+export type PhraseVue = { media: Id; id: Id; debut_s: number; fin_s: number; mots: MotDit[]; ecrits: PlaceDesMots };
 
 /** Un bout de média qu'on entend, de `depart_s` dans ce média, à `place_s` dans le montage. */
 type Passage = { media: Id; place_s: number; duree_s: number; depart_s: number; vitesse: number };
@@ -55,11 +57,12 @@ function vue({ media, place_s, duree_s, depart_s, vitesse }: Passage, { id, debu
 	const gardes = mots.filter((mot) => depart_s <= milieu(mot) && milieu(mot) < bout_s);
 	const [premier, dernier] = [gardes.at(0), gardes.at(-1)];
 	if (premier === undefined || dernier === undefined) return [];
-	const auMontage = (t: number) => place_s + (Math.max(depart_s, Math.min(bout_s, t)) - depart_s) / vitesse;
+	const entendu = (t: number) => Math.max(depart_s, Math.min(bout_s, t));
+	const auMontage = (t: number) => place_s + (entendu(t) - depart_s) / vitesse;
+	const [de, a] = [premier === mots[0] ? debut_s : premier.debut_s, dernier === mots.at(-1) ? fin_s : dernier.fin_s];
 	return [{
-		media, id,
-		debut_s: auMontage(premier === mots[0] ? debut_s : premier.debut_s),
-		fin_s: auMontage(dernier === mots.at(-1) ? fin_s : dernier.fin_s),
+		media, id, debut_s: auMontage(de), fin_s: auMontage(a),
+		ecrits: { rang: mots.indexOf(premier), nombre: gardes.length, debut_s: entendu(de), fin_s: entendu(a) },
 		mots: gardes.map((mot) => ({ debut_s: auMontage(mot.debut_s), fin_s: auMontage(mot.fin_s), texte: mot.texte })),
 	}];
 }

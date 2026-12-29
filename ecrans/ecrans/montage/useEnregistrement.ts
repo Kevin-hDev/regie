@@ -16,6 +16,7 @@ import { PRISE_OCTETS, PRISE_S } from '../../plateforme/contrat/bornes.ts';
 import type { PriseEnCours } from '../../plateforme/contrat/PriseEnCours.ts';
 import { attendrePrise, voixDe } from './prises.ts';
 import type { EtatMontage } from './useMontage.ts';
+import type { Volet } from './useVoletReglages.ts';
 
 export const COMPTE_S = 3;
 const MORCEAU = 1024 * 1024;
@@ -32,8 +33,8 @@ export function useEnregistrement(montage: EtatMontage, lecteur: LecteurMontage,
 	const { agir } = useAction();
 	const [etape, setEtape] = useState<Etape>({ a: 'repos' });
 	const [travail, setTravail] = useState<Id | null>(null);
-	/** Ce qui est ouvert, hors de React : un écran qui part le ferme tout de suite. `tour` écarte une réponse arrivée trop tard. */
-	const ouvert = useRef({ tour: 0, ecoute: null as Ecoute | null, prise: null as PriseEnCours | null, rangee: null as PriseEnCours | null, ratee: null as PriseEnCours | null, depart: 0, muet: false, joue: false, minuteur: undefined as ReturnType<typeof setInterval> | undefined });
+	/** Ce qui est ouvert, hors de React : un écran qui part le ferme tout de suite. `tour` écarte une réponse arrivée trop tard. `demandee` : de « Commencer » à l'arrêt, chacun une seule fois. */
+	const ouvert = useRef({ tour: 0, demandee: false, ecoute: null as Ecoute | null, prise: null as PriseEnCours | null, rangee: null as PriseEnCours | null, ratee: null as PriseEnCours | null, depart: 0, muet: false, joue: false, minuteur: undefined as ReturnType<typeof setInterval> | undefined });
 	const lecteurs = useRef(lecteur);
 	lecteurs.current = lecteur;
 
@@ -41,6 +42,7 @@ export function useEnregistrement(montage: EtatMontage, lecteur: LecteurMontage,
 	const lacher = () => {
 		const ici = ouvert.current;
 		ici.tour += 1;
+		ici.demandee = false;
 		clearInterval(ici.minuteur);
 		ici.ecoute?.fermer();
 		ici.ecoute = null;
@@ -69,6 +71,16 @@ export function useEnregistrement(montage: EtatMontage, lecteur: LecteurMontage,
 		addEventListener('pagehide', partir);
 		return () => { removeEventListener('pagehide', partir); partir(); };
 	}, []);
+
+	// Du micro ouvert jusqu'au bout : un micro qui écoute, « Arrêter » ou une prise ratée ne se cachent pas.
+	const { garderDevant } = montage;
+	const enPrise = etape.a !== 'repos';
+	useEffect(() => {
+		if (!enPrise) return;
+		const volet: Volet = remplace === null ? 'ajouts' : 'reglages';
+		garderDevant(volet);
+		return () => garderDevant(null);
+	}, [enPrise]);
 
 	const ecouter = async (micro?: string) => {
 		lacher();
@@ -119,7 +131,9 @@ export function useEnregistrement(montage: EtatMontage, lecteur: LecteurMontage,
 	const arreter = async () => {
 		const ici = ouvert.current;
 		const { ecoute, prise, tour } = ici;
-		if (ecoute === null || prise === null) return;
+		// La limite, le micro débranché et « Arrêter » peuvent tomber ensemble : la prise partirait deux fois.
+		if (ecoute === null || prise === null || !ici.demandee) return;
+		ici.demandee = false;
 		clearInterval(ici.minuteur);
 		setEtape({ a: 'envoi' });
 		try {
@@ -148,11 +162,14 @@ export function useEnregistrement(montage: EtatMontage, lecteur: LecteurMontage,
 		lecteurs.current.lire();
 		let dureeS = 0;
 		setEtape({ a: 'cours', dureeS, ecoute });
-		ecoute.commencer(() => void arreter());
+		ecoute.commencer(() => void arreter(), () => { dire(T.MICRO_COUPE, { erreur: true }); void arreter(); });
 		ici.minuteur = setInterval(() => setEtape({ a: 'cours', dureeS: (dureeS += 1), ecoute }), 1000);
 	};
 	const commencer = async () => {
 		const ici = ouvert.current;
+		// Un double clic : une seconde prise remplacerait la première, et deux comptes à rebours courraient.
+		if (ici.demandee) return;
+		ici.demandee = true;
 		const tour = ici.tour;
 		try {
 			// Avant de parler : le moteur refuse tout de suite s'il manque de place.
@@ -165,7 +182,7 @@ export function useEnregistrement(montage: EtatMontage, lecteur: LecteurMontage,
 				reste -= 1;
 				if (reste > 0) return setEtape({ a: 'compte', reste });
 				clearInterval(ici.minuteur);
-				enregistrer();
+				try { enregistrer(); } catch (cause) { rater(cause); }
 			}, 1000);
 		} catch (cause) {
 			if (ouvert.current.tour === tour) rater(cause);

@@ -33,8 +33,14 @@ function Niveau({ ecoute }: { ecoute: Ecoute }) {
 type Props = { montage: EtatMontage; lecteur: LecteurMontage; aS: () => number; remplace?: Id | null };
 export function Enregistrer({ montage, lecteur, aS, remplace = null }: Props) {
 	const { etape, ouvrir, reessayer, choisirMicro, commencer, arreter, annuler } = useEnregistrement(montage, lecteur, remplace, aS);
-	if (etape.a === 'repos') {
-		return <div className="enregistrer"><Bouton icone={Mic} disabled={montage.vu.lecture_seule} onClick={() => void ouvrir()}>{remplace === null ? T.ENREGISTRER : T.REFAIRE_PRISE}</Bouton></div>;
+	// Le bouton qui avait le clavier est parti avec la prise : elle le rend, sauf si on est allé ailleurs.
+	const ouvrirMicro = useRef<HTMLButtonElement>(null);
+	const enPrise = etape.a !== 'repos';
+	useEffect(() => {
+		if (enPrise) return () => { if (document.activeElement === document.body) ouvrirMicro.current?.focus(); };
+	}, [enPrise]);
+	if (!enPrise) {
+		return <div className="enregistrer"><Bouton ref={ouvrirMicro} icone={Mic} disabled={montage.vu.lecture_seule} onClick={() => void ouvrir()}>{remplace === null ? T.ENREGISTRER : T.REFAIRE_PRISE}</Bouton></div>;
 	}
 	const retour = <Bouton onClick={annuler}>{etape.a === 'panne' ? T.FERMER_PRISE : T.ANNULER_PRISE}</Bouton>;
 	const attente = (texte: string) => <p className="discret attend"><LoaderCircle className="icone petite tourne" aria-hidden />{fr(texte)}</p>;
