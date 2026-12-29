@@ -63,9 +63,9 @@ test('une IA demande trois instants d’un montage : la planche montre les trois
 		const voulus = [{ instant: 1, fichier: 'semis.mp4', image: 30 }, { instant: 8.5, fichier: 'semis.mp4', image: 255 }, { instant: 10.5, fichier: 'autre.mp4', image: 15 }];
 		const planche = await ia.outil('voir_montage', { video, instants: voulus.map((v) => v.instant) });
 		expect(planche.instants).toEqual([1, 8.5, 10.5]);
-		expect(taille(planche.image)).toBe(`${3 * L},${H + BANDE}`);
+		expect(taille(planche.image)).toBe(`${3 * L + 2 * BANDE},${H + BANDE}`);
 		const sources = voulus.map((v) => points(reel.chemin(`videos/film/${v.fichier}`), `select='eq(n,${v.image})',`));
-		const cases = voulus.map((_, i) => points(planche.image, `crop=${L}:${H}:${i * L}:0,`));
+		const cases = voulus.map((_, i) => points(planche.image, `crop=${L}:${H}:${i * (L + BANDE)}:0,`));
 		const ecarts = cases.map((une) => sources.map((source) => psnr(une, source)));
 		console.log(`planche : ${ecarts.map((ligne, i) => ligne[i]!.toFixed(1)).join(', ')} dB`);
 		for (const [i, ligne] of ecarts.entries()) {

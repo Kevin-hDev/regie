@@ -139,7 +139,7 @@ fn est_la_planche(chemin: &Path, images: u32, (largeur, hauteur): (u32, u32)) ->
         e.format == Format::Jpeg && if images == 1 {
             (e.largeur, e.hauteur) == (largeur, hauteur)
         } else {
-            (1..=images).any(|colonnes| e.largeur == colonnes * largeur && e.hauteur == images.div_ceil(colonnes) * (hauteur + IMAGES_BANDE_PX))
+            (1..=images).any(|colonnes| e.largeur == colonnes * (largeur + IMAGES_BANDE_PX) - IMAGES_BANDE_PX && e.hauteur == images.div_ceil(colonnes) * (hauteur + IMAGES_BANDE_PX))
         }
     })
 }

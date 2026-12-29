@@ -26,9 +26,11 @@ export async function planche(voulu: ExportEnCours, medias: Record<Id, string>, 
 	const seule = total === 1;
 	const par = seule ? 1 : colonnes(total, l, h);
 	const caseH = h + (seule ? 0 : IMAGES_BANDE_PX);
-	const toile = new OffscreenCanvas(par * l, Math.ceil(total / par) * caseH);
+	// Du gris entre deux images : collées, on ne voit plus laquelle coupe un mot au bord.
+	const caseL = l + IMAGES_BANDE_PX;
+	const toile = new OffscreenCanvas(par * caseL - IMAGES_BANDE_PX, Math.ceil(total / par) * caseH);
 	const feuille = toile.getContext('2d')!;
-	feuille.fillStyle = '#141414';
+	feuille.fillStyle = '#555';
 	feuille.fillRect(0, 0, toile.width, toile.height);
 	feuille.font = `${IMAGES_BANDE_PX * 0.6}px sans-serif`;
 	feuille.textAlign = 'center';
@@ -41,7 +43,7 @@ export async function planche(voulu: ExportEnCours, medias: Record<Id, string>, 
 		for await (const couches of images(voulu, medias)) {
 			if (arrete()) return null;
 			dessin.peindre(voulu.montage.format.fond, couches);
-			const [x, y] = [(n % par) * l, Math.floor(n / par) * caseH];
+			const [x, y] = [(n % par) * caseL, Math.floor(n / par) * caseH];
 			// Sans attendre : la carte graphique efface sa toile dès que la page rend la main.
 			feuille.drawImage(calque, x, y);
 			if (!seule) feuille.fillText(instantEcrit(voulu.instants![n]), x + l / 2, y + h + IMAGES_BANDE_PX / 2);

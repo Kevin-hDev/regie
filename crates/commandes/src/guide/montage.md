@@ -44,9 +44,19 @@ Un fichier d'un dossier de Régie (`lire_dossier`), ou un son de la bibliothèqu
 { "type": "ajouter_au_montage", "video": "a1", "ajouts": [{ "type": "fichier", "source": "s1", "chemin": "jardin/terre.jpg" }, { "type": "element", "element": "e1" }], "copier": false, "a_s": 0, "remplace": null }
 ```
 
-`a_s` pose les fichiers à cet instant : une image ou une vidéo à la coupe la plus proche, un son sur une piste libre. Avec `null`, ils sont seulement rangés dans le montage, et un son de la bibliothèque est alors refusé. Un son venu d'ailleurs entre d'abord dans la bibliothèque (guide `finition`).
+`a_s` pose les fichiers à cet instant : une image ou une vidéo à la coupe la plus proche, un son sur une piste libre. Avec `null`, ils sont seulement rangés dans le montage, et un son de la bibliothèque est alors refusé.
 
-Posés ainsi, les sons partent avec ces valeurs : musique à −19 dB avec un fondu de fin de 1,5 s, voix à 0 dB, bruitage à −12 dB. Un son désigné par son chemin est pris pour de la musique : si c'est une voix ou un bruitage, passe-le par la bibliothèque. Une photo dure 3 s.
+Un son qui n'est dans aucun dossier de Régie, musique comprise, est refusé, et tout l'ajout avec lui. Tu le mets d'abord dans la bibliothèque, au bon `rayon` (« musique », « voix » ou « bruitage ») :
+
+```json
+{ "type": "ajouter_elements", "rayon": "voix", "lieux": ["/chemin/vers/voix.wav"] }
+```
+
+La réponse donne son identifiant, même si la bibliothèque l'avait déjà. Tu le poses avec `element`.
+
+Posés ainsi, les sons partent avec ces valeurs : musique à −19 dB avec un fondu de fin de 1,5 s, voix à 0 dB, bruitage à −12 dB. Un son pris dans un dossier de Régie est posé comme une musique : si c'est une voix ou un bruitage, passe-le lui aussi par la bibliothèque. Une photo dure 3 s.
+
+Un plan ajouté garde son propre son et compte comme voix : une musique qui baisse sous la voix baissera aussi sous lui. S'il ne parle pas, tu mets son `compte_comme_voix` à false, ou tu le rends muet.
 
 ## Lire
 
@@ -55,6 +65,8 @@ Posés ainsi, les sons partent avec ces valeurs : musique à −19 dB avec un fo
 `{ "video": "a1", "de_s": 0, "a_s": 30 }`
 
 Il rend la `revision`, le format, la durée `duree_s`, les `plans` avec leur place (`de_s`, `a_s`), les `pistes` et leurs sons, les `medias`, les passages parlés (`voix`) et, pour chaque son, sa crête en dB (`crete_db`, `null` tant qu'elle n'est pas mesurée). Une `panne` sur un fichier dit qu'il manque ou ne se lit pas. Une réponse trop longue s'arrête avant la fin et donne `suite_a_s` : tu relis depuis cet instant.
+
+`voix` dit où ça parle, pas ce qui est dit : deux phrases rapprochées n'y font qu'un passage, et Régie n'écoute pas les mots d'un son du montage. Pour caler une image sur un mot, tu écoutes le fichier avec tes propres outils si tu en as ; sinon tu demandes l'instant avec `poser_question`.
 
 Un champ absent vaut sa valeur de départ. Pour un plan : `volume` 0, `muet` false, `compte_comme_voix` false, `fondu_debut_s` 0, `fondu_fin_s` 0, `debut_s` 0 (dans son fichier), et le cadrage `{ "mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": { "gauche": 0, "haut": 0, "droite": 0, "bas": 0 } }`. Pour un son : `depart_s` 0, `duree_s` null (jusqu'au bout), `vitesse` 1, `garder_hauteur` true, `volume` 0, fondus 0.
 
@@ -74,7 +86,7 @@ Un plan, à la place `rang` (0 pour le premier, `null` pour ne pas le déplacer,
 { "quoi": "poser_plan", "rang": 0, "plan": { "id": "p1", "media": "m1", "debut_s": 2, "duree_s": 4, "cadrage": { "mode": "remplir", "zoom": 1.2, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": { "gauche": 0, "haut": 0, "droite": 0, "bas": 0 } }, "volume": 0, "fondu_debut_s": 0.5, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true } }
 ```
 
-`mode` vaut « remplir » ou « tout_montrer ». `zoom` va de 0,1 à 10, `x` et `y` de −2 à 2, en parts du cadre. `volume` est un nombre en dB (de −40 à 10), ou des points `[{ "t": 0, "db": -40 }, { "t": 1, "db": 0 }]`, `t` compté depuis le début du plan ou du son. Fondus de 10 s au plus.
+`mode` vaut « remplir » ou « tout_montrer ». « remplir » coupe ce qui dépasse : dans un montage vertical, un plan filmé en large perd les deux tiers de sa largeur. Tu regardes ce qui reste, et tu décales avec `x`. Le cadrage ne bouge pas pendant un plan. `zoom` va de 0,1 à 10, `x` et `y` de −2 à 2, en parts du cadre. `volume` est un nombre en dB (de −40 à 10), ou des points `[{ "t": 0, "db": -40 }, { "t": 1, "db": 0 }]`, `t` compté depuis le début du plan ou du son. Fondus de 10 s au plus.
 
 Couper un plan en deux à un instant du montage ; `neuf` nomme la seconde moitié (lettres minuscules, chiffres et tirets) :
 
@@ -106,7 +118,7 @@ Une piste (`sorte` : « voix », « musique » ou « bruitage » ; `coupee` la f
 { "quoi": "poser_son", "piste": "t1", "son": { "id": "n1", "morceau": "m2", "debut_s": 0, "depart_s": 0, "duree_s": null, "vitesse": 1, "garder_hauteur": true, "volume": -19, "fondu_debut_s": 0, "fondu_fin_s": 1.5 } }
 ```
 
-Une musique baisse sous la voix avec `baisse_db`, de 3 à 24, à 10 par habitude. Elle baisse sous les pistes de voix et sous les plans qui comptent comme voix. La `vitesse`, de 0,7 à 1,2, et `baisse_db` ne se règlent que sur une musique :
+Une musique ne baisse pas d'elle-même sous la voix : tu ajoutes `baisse_db`, de 3 à 24, 10 pour commencer. Elle baisse sous les pistes de voix et sous les plans qui comptent comme voix. La `vitesse`, de 0,7 à 1,2, et `baisse_db` ne se règlent que sur une musique :
 
 ```json
 { "quoi": "poser_son", "piste": "t1", "son": { "id": "n1", "morceau": "m2", "debut_s": 0, "depart_s": 0, "duree_s": null, "vitesse": 1, "garder_hauteur": true, "volume": -19, "fondu_debut_s": 0, "fondu_fin_s": 1.5, "baisse_db": 10 } }
@@ -130,7 +142,7 @@ Couper le son de tous les plans :
 
 `{ "video": "a1", "instants": [0, 4.5, 9] }`
 
-Il rend le chemin d'une image à ouvrir : une seule, ou plusieurs rangées en planche, chacune avec son instant écrit dessous. L'instant égal à la durée montre la dernière image. Si l'image n'est pas prête, tu la redemandes un peu plus tard : le travail continue.
+Il rend le chemin d'une image à ouvrir : une seule, ou plusieurs rangées en planche, séparées par du gris, chacune avec son instant écrit dessous. L'instant égal à la durée montre la dernière image. Si l'image n'est pas prête, tu la redemandes un peu plus tard : le travail continue.
 
 ## Exporter
 
@@ -140,7 +152,7 @@ Il rend le chemin d'une image à ouvrir : une seule, ou plusieurs rangées en pl
 { "type": "exporter_montage", "video": "a1", "nom": "semis", "taille": "1080p", "images_par_s": 30, "qualite": "conseillee" }
 ```
 
-`travaux` dit quand c'est fini. `lire_video` montre alors le nouveau fichier. Un travail se coupe avec :
+`travaux` dit quand c'est fini. `lire_video` montre alors le nouveau fichier. Une fois que tu l'as vérifié, tu fais avancer la vidéo avec `changer_etape` : `a_faire` cite alors ce qui lui manque encore. Un travail se coupe avec :
 
 ```json
 { "type": "arreter_travail", "travail": "a1" }

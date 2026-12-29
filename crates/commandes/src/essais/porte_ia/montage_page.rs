@@ -105,7 +105,7 @@ pub(super) fn dessin(voulu: &ExportEnCours) -> Vec<u8> {
     let sortie = match &voulu.instants {
         Some(_) => {
             let sortie = dossier.path().join("image.jpg");
-            let taille = if n == 1 { (l, h) } else { (n * l, h + IMAGES_BANDE_PX) };
+            let taille = if n == 1 { (l, h) } else { (n * (l + IMAGES_BANDE_PX) - IMAGES_BANDE_PX, h + IMAGES_BANDE_PX) };
             fabriquer(&sortie, &format!("-f lavfi -i testsrc2=s={}x{} -frames:v 1", taille.0, taille.1));
             sortie
         }
