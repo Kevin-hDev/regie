@@ -6,6 +6,7 @@ import { MONTAGE_MAX_S, PISTES_MAX, PLANS_MAX, SONS_MONTAGE_MAX } from '../plate
 import type { ChangementMontage } from '../plateforme/contrat/ChangementMontage.ts';
 import type { FormatMontage } from '../plateforme/contrat/FormatMontage.ts';
 import type { Id } from '../plateforme/contrat/Id.ts';
+import type { MediaMontage } from '../plateforme/contrat/MediaMontage.ts';
 import type { Montage } from '../plateforme/contrat/Montage.ts';
 import type { Partie } from '../plateforme/contrat/Partie.ts';
 import type { Plan } from '../plateforme/contrat/Plan.ts';
@@ -51,11 +52,7 @@ function changer(montage: Montage, aimant: boolean, c: ChangementMontage): Suite
 		case 'retirer_media':
 			if (mediaDe(montage, c.id) === undefined) return 'introuvable';
 			return servis(montage).has(c.id) ? 'sert_encore' : { ...montage, medias: medias.filter(({ id }) => id !== c.id) };
-		case 'format': return {
-			...montage, format: c.format,
-			plans: plans.map((plan) => ({ ...plan, duree_s: calee(plan.duree_s, c.format.images_par_s) })),
-			pistes: pistes.map((piste) => ({ ...piste, parties: piste.parties.map((son) => calerLeSon(son, c.format)) })),
-		};
+		case 'format': return changerLeFormat(montage, c.format);
 		case 'plans_muets': return { ...montage, plans_muets: c.muets };
 	}
 }
@@ -75,13 +72,30 @@ function decaler(montage: Montage, ici: number, images: number, partis: Readonly
 	return images === 0 ? montage : { ...montage, pistes: montage.pistes.map((piste) => ({ ...piste, parties: piste.parties.map((son) => (partis.has(son.id) ? son : { ...son, debut_s: instantDe(suivre(imageDe(son.debut_s, ips), piste.sorte), ips) })) })) };
 }
 
+/** Le plus long qu'un plan puisse durer, en images. Il s'arrête sur une image : sa fin tombe au plus une image après celle du fichier. */
+const auPlus = (ips: number, media: MediaMontage, debutS: number): number => (media.genre === 'image' ? Infinity : Math.floor((media.mesures.duree_s - debutS + 1e-9) * ips) + 1);
+
+/** Chaque plan finit à l'image la plus proche de son ancienne fin : arrondir les durées une à une décalerait peu à peu l'image du son. */
+function changerLeFormat(montage: Montage, format: FormatMontage): Montage {
+	const [avant, ips] = [montage.format.images_par_s, format.images_par_s];
+	const fins = bords(montage.plans, avant).slice(1);
+	let place = 0;
+	const plans = montage.plans.map((plan, rang) => {
+		const media = mediaDe(montage, plan.media);
+		const voulu = imageDe(instantDe(fins[rang], avant), ips) - place;
+		const images = Math.max(Math.min(voulu, media === undefined ? Infinity : auPlus(ips, media, plan.debut_s)), plusCourt(ips));
+		place += images;
+		return { ...plan, duree_s: instantDe(images, ips) };
+	});
+	return { ...montage, format, plans, pistes: montage.pistes.map((piste) => ({ ...piste, parties: piste.parties.map((son) => calerLeSon(son, format)) })) };
+}
+
 function poserPlan(montage: Montage, aimant: boolean, voulu: Plan, rang: number | null): Suite {
 	const { plans, format: { images_par_s: ips } } = montage;
 	const plan = { ...voulu, duree_s: calee(voulu.duree_s, ips) };
 	const media = mediaDe(montage, plan.media);
 	if (media === undefined) return 'introuvable';
-	// Il s'arrête sur une image : sa fin tombe au plus une image après celle du fichier.
-	if (media.genre !== 'image' && plan.debut_s + plan.duree_s > media.mesures.duree_s + instantDe(1, ips) + 1e-9) return 'trop_loin';
+	if (imageDe(plan.duree_s, ips) > auPlus(ips, media, plan.debut_s)) return 'trop_loin';
 	const ici = plans.findIndex(({ id }) => id === plan.id);
 	if (ici === -1) {
 		const la = Math.min(rang ?? Infinity, plans.length);

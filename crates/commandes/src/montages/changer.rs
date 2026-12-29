@@ -3,7 +3,7 @@
 use super::temps::{caler_le_son, calee, decaler_les_sons, dedans, place, plus_court, Decalage};
 use super::volume::recouper;
 use crate::erreurs::refus;
-use regie_formats::{ChangementMontage, CodeErreur, Erreur, FormatMontage, Genre, Id, Montage, OrigineMedia, Partie, PisteMontage, Plan, Rayon};
+use regie_formats::{ChangementMontage, CodeErreur, Erreur, FormatMontage, Genre, Id, MediaMontage, Montage, OrigineMedia, Partie, PisteMontage, Plan, Rayon};
 use regie_langues::dit;
 use std::collections::{BTreeSet, HashSet};
 
@@ -73,12 +73,16 @@ fn suivre(montage: &mut Montage, aimant: bool, d: Decalage) {
     }
 }
 
+/// Le plus long qu'un plan puisse durer, en images. Il s'arrête sur une image : sa fin tombe au plus une image après celle du fichier.
+fn au_plus(format: FormatMontage, media: &MediaMontage, debut_s: f64) -> i64 {
+    if media.genre == Genre::Image { i64::MAX } else { ((media.mesures.duree_s - debut_s + 1e-9) * f64::from(format.images_par_s)).floor() as i64 + 1 }
+}
+
 fn poser_plan(montage: &mut Montage, aimant: bool, voulu: &Plan, rang: Option<usize>) -> Result<(), Erreur> {
     let format = montage.format;
     let plan = Plan { duree_s: calee(format, voulu.duree_s), ..voulu.clone() };
     let media = montage.media(&plan.media).ok_or_else(plus_la)?;
-    // Il s'arrête sur une image : sa fin tombe au plus une image après celle du fichier.
-    if media.genre != Genre::Image && plan.debut_s + plan.duree_s > media.mesures.duree_s + format.instant_de(1) + 1e-9 {
+    if format.image_de(plan.duree_s) > au_plus(format, media, plan.debut_s) {
         return Err(refus(CodeErreur::DemandeInvalide, dit!("Ce plan va plus loin que la fin de son fichier.")));
     }
     let Ok(ici) = rang_de(montage, &plan.id) else {
@@ -164,9 +168,18 @@ fn poser_son(montage: &mut Montage, piste: &Id, voulu: &Partie) -> Result<(), Er
     Ok(())
 }
 
+/// Chaque plan finit à l'image la plus proche de son ancienne fin : arrondir les durées une à une décalerait peu à peu l'image du son.
 fn changer_le_format(montage: &mut Montage, format: FormatMontage) {
-    montage.format = format;
-    montage.plans.iter_mut().for_each(|plan| plan.duree_s = calee(format, plan.duree_s));
+    let ancien = std::mem::replace(&mut montage.format, format);
+    let (mut fin_avant, mut place) = (0, 0);
+    for plan in &mut montage.plans {
+        fin_avant += ancien.image_de(plan.duree_s);
+        let media = montage.medias.iter().find(|m| m.id == plan.media);
+        let au_plus = media.map_or(i64::MAX, |m| au_plus(format, m, plan.debut_s));
+        let images = (format.image_de(ancien.instant_de(fin_avant)) - place).min(au_plus).max(plus_court(format));
+        plan.duree_s = format.instant_de(images);
+        place += images;
+    }
     montage.pistes.iter_mut().flat_map(|p| &mut p.parties).for_each(|son| caler_le_son(format, son));
 }
 
