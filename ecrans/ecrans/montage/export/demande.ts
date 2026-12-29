@@ -6,16 +6,17 @@ import { aSonTour } from '../../../donnees/envois.ts';
 import { noterTravail } from '../../../donnees/relecture.ts';
 import type { Agir } from '../../../donnees/useAction.ts';
 import type { Action } from '../../../plateforme/contrat/Action.ts';
+import type { FormatExport } from '../../../plateforme/contrat/FormatExport.ts';
 import type { Id } from '../../../plateforme/contrat/Id.ts';
 import type { QualiteExport } from '../../../plateforme/contrat/QualiteExport.ts';
 import type { TailleExport } from '../../../plateforme/contrat/TailleExport.ts';
 import type { Travail } from '../../../plateforme/contrat/Travail.ts';
 
 /** Ce que la personne n'a pas touché reste à null et suit la vidéo : son titre, ses images par seconde. */
-export type Choix = { nom: string | null; taille: TailleExport; imagesParS: number | null; qualite: QualiteExport; ranger: boolean; /** Les sous-titres écrits aussi à part. */ srt: boolean };
+export type Choix = { nom: string | null; format: FormatExport; taille: TailleExport; imagesParS: number | null; qualite: QualiteExport; ranger: boolean; /** Les sous-titres écrits aussi à part. */ srt: boolean };
 type Demande = Extract<Action, { type: 'exporter_montage' }>;
 
-const DEPART: Choix = { nom: null, taille: '1080p', imagesParS: null, qualite: 'conseillee', ranger: true, srt: false };
+const DEPART: Choix = { nom: null, format: 'video', taille: '1080p', imagesParS: null, qualite: 'conseillee', ranger: true, srt: false };
 const GARDES_MAX = 100;
 
 /** Les plus anciens s'en vont. */

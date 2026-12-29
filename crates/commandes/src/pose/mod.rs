@@ -19,7 +19,8 @@ pub(crate) use place::essai::place_libre;
 
 #[cfg(test)]
 pub(crate) use travail::Pose;
-pub(crate) use bande_son::{coudre, ACoudre};
+pub(crate) use bande_son::{coudre, ACoudre, Images};
+pub(crate) use jonction::SorteSon;
 pub(crate) use travail::lancer;
 
 use regie_langues::dit;
@@ -31,8 +32,8 @@ use crate::travaux::Suivi;
 use crate::Programmes;
 use brouillon::{Brouillon, OCTETS_PAR_TRAME};
 use image::{regarder, Regard};
-use jonction::{joindre, Controle};
-use regie_formats::bornes::{DEBIT_SON, INSTANT_MAX_S};
+use jonction::{joindre, AEcrire, Controle};
+use regie_formats::bornes::INSTANT_MAX_S;
 use regie_formats::{CodeErreur, Erreur, Id, Mesures, Piste, LUFS_DEPART};
 pub(crate) use son::Source;
 use std::collections::BTreeMap;
@@ -177,21 +178,22 @@ fn monter(programmes: &Programmes, demande: &Demande<'_>, voulu: f64, ce: &Voulu
         return Err(refus(CodeErreur::DemandeInvalide, dit!("Régie pose une musique sur une vidéo de douze heures au plus.")));
     }
     suivi.avancer(0.03);
-    let final_octets = infos.len() + (duree_s * f64::from(DEBIT_SON) / 8.0 * 1.1) as u64;
+    let final_octets = infos.len() + SorteSon::M4a.octets(duree_s);
     std::fs::create_dir_all(demande.provisoires).map_err(disque)?;
     let a_cote = demande.sortie.parent().unwrap_or(demande.sortie);
     place::verifier(&[(demande.provisoires, total * OCTETS_PAR_TRAME), (a_cote, final_octets)])?;
 
-    let plan = plan::faire(programmes, demande, duree_s, etape(0.03, 0.10))?;
+    let plan = plan::faire(programmes, demande.pistes, demande.morceaux, demande.parle, duree_s, etape(0.03, 0.10))?;
     let mut brouillon = Brouillon::creer(demande.provisoires, total).map_err(disque)?;
     melange::ajouter_la_musique(&plan, &mut brouillon, etape(0.10, 0.22))?;
     let crete = melange::ajouter_la_voix(Some(&voix), ce.musique, &mut brouillon, illisible(), etape(0.22, 0.30))?;
     let gain = niveau::regler(programmes, &mut brouillon, crete, voulu, etape(0.30, 0.75))?.ok_or_else(|| refus(CodeErreur::FichierIllisible, dit!("Ce son est trop court ou trop faible pour être réglé.")))?;
-    let controle = Controle { depart: demande.depart, sortie: demande.sortie, image: image.as_ref(), duree_s, lufs: Some(voulu) };
+    let controle = Controle { sortie: demande.sortie, image: image.as_ref().map(|i| (demande.depart, i)), duree_s, lufs: Some(voulu) };
     // Sous son autre étiquette, les lecteurs d'Apple refusent la même image.
     let retouche: Option<&[&str]> = mesures.codec_video.as_deref().map(|codec| if codec == "hevc" { &["-tag:v", "hvc1"][..] } else { &[] });
+    let a_ecrire = AEcrire { depart: Some(demande.depart), image: retouche, sorte: SorteSon::M4a, sortie: demande.sortie, octets_max: final_octets + place::MARGE };
     let mut ecrire = |gain, etape: Avancee<'_>| {
-        joindre(programmes, demande, retouche, &mut brouillon, gain, final_octets + place::MARGE, etape.bout(0.0, 0.5)).map_err(|e| e.dire(impossible(&mesures)))?;
+        joindre(programmes, &a_ecrire, &mut brouillon, gain, etape.bout(0.0, 0.5)).map_err(|e| e.dire(impossible(&mesures)))?;
         controle.ecouter(programmes, etape.bout(0.5, 1.0)).map_err(|e| e.dire(dit!("Le fichier fabriqué ne se relit pas.")))
     };
     let mut entendu = ecrire(gain, etape(0.75, 0.88))?;

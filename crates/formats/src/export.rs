@@ -25,6 +25,17 @@ pub enum QualiteExport {
     Elevee,
 }
 
+/// Ce que l'export écrit : la vidéo du montage, ou seulement ce qu'on y entend.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum FormatExport {
+    #[default]
+    Video,
+    M4a,
+    Wav,
+}
+
 /// Au-delà, une vidéo compte comme rapide : il lui faut moitié plus de débit.
 pub const IMAGES_LENTES: u32 = 30;
 

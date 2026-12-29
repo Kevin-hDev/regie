@@ -26,6 +26,7 @@ fn les_ecrans_recoivent_les_memes_limites() {
         ("COTE_MAX", bornes::COTE_MAX as usize),
         ("COTE_MIN", bornes::COTE_MIN as usize),
         ("DEBIT_SON", bornes::DEBIT_SON as usize),
+        ("DEBIT_WAV", bornes::DEBIT_WAV as usize),
         ("ENVOI_FICHIERS", bornes::ENVOI_FICHIERS),
         ("ENVOI_OCTETS", bornes::ENVOI_OCTETS),
         ("ENVOI_S", bornes::ENVOI_S as usize),

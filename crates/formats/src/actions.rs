@@ -1,4 +1,4 @@
-use crate::{AjoutMontage, ChampElement, ChangementMontage, Chiffres, ChoixMusique, Cible, CleFewchat, Compte, Consigne, ContenuAutomation, Decoupe, DepartCouverture, Etape, EtatRetour, FormatSousTitres, GesteMontage, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Outil, Passage, Piste, Point, Preference, QualiteExport, Rayon, Reseau, Reste, Role, SonDesigne, Sujet, TailleExport, UsageSource, Verdict};
+use crate::{AjoutMontage, ChampElement, ChangementMontage, Chiffres, ChoixMusique, Cible, CleFewchat, Compte, Consigne, ContenuAutomation, Decoupe, DepartCouverture, Etape, EtatRetour, FormatExport, FormatSousTitres, GesteMontage, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Outil, Passage, Piste, Point, Preference, QualiteExport, Rayon, Reseau, Reste, Role, SonDesigne, Sujet, TailleExport, UsageSource, Verdict};
 use regie_langues::LangueAppli;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -252,7 +252,8 @@ pub enum Action {
     EcrireSousTitres { video: Id, garder_corrigees: bool },
     /// Fabrique la vidéo telle que le montage la montre, à côté de celle de départ. Un seul export à la fois, et la fenêtre de
     /// Régie reste ouverte : c'est elle qui dessine les images. `nom` : sans extension, « -finale » s'y ajoute. `srt` : ses
-    /// sous-titres aussi, dans un fichier du même nom à côté d'elle, si le montage en a.
+    /// sous-titres aussi, dans un fichier du même nom à côté d'elle, si le montage en a. `format` : `m4a` ou `wav` n'écrit que le
+    /// son, sous « -son », sans la fenêtre ; `taille`, `images_par_s`, `qualite` et `srt` ne servent alors à rien.
     ExporterMontage {
         video: Id,
         nom: String,
@@ -262,6 +263,9 @@ pub enum Action {
         #[serde(default)]
         #[ts(as = "Option<bool>", optional)]
         srt: bool,
+        #[serde(default)]
+        #[ts(as = "Option<FormatExport>", optional)]
+        format: FormatExport,
     },
     /// La fenêtre se met à dessiner, depuis la première image. `secours` : elle enverra des images entières, que FFmpeg codera.
     CommencerExport { travail: Id, secours: bool },

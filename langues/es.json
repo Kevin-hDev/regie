@@ -882,6 +882,7 @@
 	"Un export est déjà en cours. Attends la fin, ou arrête-le.": "Ya hay una exportación en curso. Espera a que termine o detenla.",
 	"Un export est en cours. Change la langue quand il sera fini.": "Hay una exportación en curso. Cambia el idioma cuando termine.",
 	"Ajoute une image, une vidéo ou un son avant d'exporter.": "Añade una imagen, un vídeo o un sonido antes de exportar.",
+	"Il n'y a aucun son à exporter dans ce montage. Ajoute une voix, une musique ou un bruitage, ou exporte la vidéo.": "No hay ningún sonido que exportar en este montaje. Añade una voz, una música o un efecto de sonido, o exporta el video.",
 	"Cet export n'attend pas d'images en ce moment.": "Esta exportación no espera imágenes en este momento.",
 	"« {} » est resté en ligne. Télécharge-le sur cet ordinateur, puis exporte.": "«{}» sigue en la nube. Descárgalo en este equipo y exporta.",
 	"Il manque « {} ». Retrouve-le dans le montage, puis exporte.": "Falta «{}». Vuelve a localizarlo en el montaje y exporta.",

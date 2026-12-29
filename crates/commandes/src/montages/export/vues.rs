@@ -1,7 +1,8 @@
 //! Des images d'un montage, pour une IA. La page les dessine comme celles d'un export ; Régie garde le fichier parmi les
 //! copies : la même demande sur le même montage ne redessine rien.
 use super::recevoir::Reception;
-use super::{adresses, attendre::Suite, cours::DESSIN, provisoires, situer_les_medias, Provisoire};
+use super::preparer::{adresses, situer_les_medias, Provisoire};
+use super::{attendre::Suite, cours::DESSIN, provisoires};
 use crate::couverture::entete::{self, Format};
 use crate::erreurs::{disque, refus};
 use crate::medias::Medias;

@@ -5,11 +5,13 @@ use super::releve::{lignee, relever, Fichier, ENTREES_MAX, NIVEAUX_MAX};
 use super::reperes::Reperes;
 use super::terrain::Terrain;
 use crate::chemins::resoudre_dans;
+use crate::fabriques::nom_du_son;
 use crate::fiches;
 use crate::montages::{self, Monte};
 use crate::horloge::{maintenant, nouvel_id};
+use crate::noms::nettoyer;
 use crate::reconnaitre::{compose, genre, roles};
-use regie_formats::{Decoupe, Erreur, Etape, Fabrique, Fiche, Genre, Id, Piece, Role, Source, VERSION_FICHE};
+use regie_formats::{Decoupe, Erreur, Etape, Fiche, Genre, Id, Piece, Role, Source, VERSION_FICHE};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
@@ -37,16 +39,23 @@ fn noms(montes: &[Monte]) -> HashSet<Cow<'_, str>> {
     montes.iter().map(|m| compose(&m.chemin)).collect()
 }
 
-/// Les rôles reconnus sans la version finale de Régie, qui, plus récente, passerait pour la vidéo à regarder.
+/// Le nom de la vidéo dont ce son est l'export, d'après le sien.
+fn son_exporte(fichier: &Fichier) -> Option<&str> {
+    nom_du_son(fichier.souche()).filter(|_| fichier.genre == Genre::Son)
+}
+
+/// Les rôles reconnus sans la version finale de Régie ni les sons exportés, qui, plus récents, passeraient pour la vidéo à regarder.
 /// Sa couverture n'est pas écartée : tant que la fiche la montre, elle garde sa place (`redeviner`), et une fois annulée,
 /// une image posée sous le même nom est celle de l'utilisateur.
-/// Le fichier d'un montage ne prend aucun rôle que la fiche ne lui a pas déjà donné.
-fn reconnus<'f>(dossier: &str, fichiers: &[&'f Fichier], fabriques: &BTreeMap<Role, Fabrique>, pieces: &BTreeMap<Role, Piece>, montes: &HashSet<Cow<'_, str>>) -> BTreeMap<Role, &'f Fichier> {
-    let siens: HashSet<_> = fabriques.iter().filter(|(role, _)| **role != Role::Couverture).map(|(_, f)| compose(&f.chemin)).collect();
-    let deja: HashSet<_> = pieces.values().map(|p| compose(&p.chemin)).collect();
+/// Le fichier d'un montage ne prend aucun rôle que la fiche ne lui a pas déjà donné. `fiche` : rien pour une vidéo nouvelle, dont
+/// aucun fichier ne vient de Régie.
+fn reconnus<'f>(dossier: &str, fichiers: &[&'f Fichier], fiche: Option<&Fiche>, montes: &HashSet<Cow<'_, str>>) -> BTreeMap<Role, &'f Fichier> {
+    let siens: HashSet<_> = fiche.iter().flat_map(|f| &f.fabriques).filter(|(role, _)| **role != Role::Couverture).map(|(_, f)| compose(&f.chemin)).collect();
+    let deja: HashSet<_> = fiche.iter().flat_map(|f| f.pieces.values()).map(|p| compose(&p.chemin)).collect();
     let libre = |f: &&Fichier| {
         let chemin = compose(&f.chemin);
-        !siens.contains(&chemin) && (!montes.contains(&chemin) || deja.contains(&chemin))
+        let exporte = fiche.is_some() && son_exporte(f).is_some();
+        !siens.contains(&chemin) && (!montes.contains(&chemin) && !exporte || deja.contains(&chemin))
     };
     roles(dossier, &fichiers.iter().copied().filter(libre).collect::<Vec<_>>())
 }
@@ -71,7 +80,7 @@ fn redeviner(fiche: &mut Fiche, unite: &Unite<'_>, reconnus: &BTreeMap<Role, &Fi
 /// Ce que Régie regarderait d'elle-même dans le sous-dossier d'une vidéo, tel qu'il est maintenant.
 pub(crate) fn a_regarder(racine: &Path, fiche: &Fiche, montes: &[Monte]) -> Result<Option<Piece>, Erreur> {
     let releve = relever(racine, &resoudre_dans(racine, &fiche.dossier)?, NIVEAUX_MAX, ENTREES_MAX)?;
-    let reconnu = reconnus(&fiche.dossier, &releve.fichiers.iter().collect::<Vec<_>>(), &fiche.fabriques, &fiche.pieces, &noms(montes)).remove(&Role::Regarder);
+    let reconnu = reconnus(&fiche.dossier, &releve.fichiers.iter().collect::<Vec<_>>(), Some(fiche), &noms(montes)).remove(&Role::Regarder);
     Ok(reconnu.map(|f| Piece { chemin: f.chemin.clone(), repere: Reperes::new(racine.into()).ou_inconnu(f), choisi: false }))
 }
 
@@ -114,7 +123,7 @@ pub(crate) fn rapprocher(source: &Source, fiches: &[&Fiche], montes: &[Monte], t
             let par_dossier: HashMap<&str, &Unite<'_>> = trouvees.iter().map(|u| (u.dossier, u)).collect();
             for fiche in &mut suivies {
                 if let Some(unite) = par_dossier.get(fiche.dossier.as_str()) {
-                    let roles = reconnus(unite.dossier, &unite.fichiers, &fiche.fabriques, &fiche.pieces, &montes);
+                    let roles = reconnus(unite.dossier, &unite.fichiers, Some(fiche), &montes);
                     redeviner(fiche, unite, &roles, reperes, &montes);
                 }
             }
@@ -134,18 +143,21 @@ pub(crate) fn rapprocher(source: &Source, fiches: &[&Fiche], montes: &[Monte], t
     }
     let dossiers: HashSet<_> = suivies.iter().map(|f| compose(&f.dossier)).collect();
     let pris: HashSet<_> = suivies.iter().flat_map(fiches::fichiers).map(compose).chain(montes.iter().cloned()).collect();
+    let titres: HashSet<_> = suivies.iter().map(|f| nettoyer(&f.titre)).collect();
+    // Parmi des podcasts, le son exporté de l'un d'eux porte son titre : ce n'en est pas un de plus.
+    let connu = |f: &Fichier| ignore(&f.chemin) || pris.contains(&compose(&f.chemin)) || son_exporte(f).is_some_and(|nom| titres.contains(compose(nom).as_ref()));
     let deja = |unite: &Unite<'_>| {
         let dossier = compose(unite.dossier);
         match source.decoupe {
             // Un sous-dossier où l'on n'a fait que déplacer des vidéos déjà suivies n'en est pas une nouvelle.
             Decoupe::Dossier => ignore(unite.dossier) || dossiers.contains(&dossier) || unite.fichiers.iter().filter(|f| f.media()).all(|f| pris.contains(&compose(&f.chemin))),
-            Decoupe::Fichier => unite.fichiers.iter().filter(|f| f.media()).any(|f| ignore(&f.chemin) || pris.contains(&compose(&f.chemin))),
+            Decoupe::Fichier => unite.fichiers.iter().filter(|f| f.media()).any(|f| connu(f)),
         }
     };
     let neuves: Vec<&Unite<'_>> = trouvees.iter().filter(|u| !deja(u)).collect();
     rendu.en_trop = neuves.len().saturating_sub(places);
     rendu.nouvelles = neuves.into_iter().take(places).map(|u| {
-        let libres = reconnus(u.dossier, &u.fichiers, &BTreeMap::new(), &BTreeMap::new(), &montes);
+        let libres = reconnus(u.dossier, &u.fichiers, None, &montes);
         // En vrac, l'unité est déjà écartée en entier.
         match source.decoupe {
             Decoupe::Dossier => nouvelle(&source.id, &Unite { pieces: libres, dossier: u.dossier, titre: u.titre.clone(), fichiers: Vec::new() }, reperes),

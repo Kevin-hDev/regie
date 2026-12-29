@@ -33,6 +33,16 @@ pub(crate) const FINALE: Terminaison = Terminaison("finale", "mp4");
 /// D'un podcast : sous `.mp4`, l'ordinateur et Régie la prendraient pour une vidéo.
 pub(crate) const FINALE_SON: Terminaison = Terminaison("finale", "m4a");
 pub(crate) const COUVERTURE: Terminaison = Terminaison("couverture", "jpg");
+/// Le son d'un montage, exporté sans son image.
+pub(crate) const SON_M4A: Terminaison = Terminaison("son", "m4a");
+pub(crate) const SON_WAV: Terminaison = Terminaison("son", "wav");
+
+/// Le nom donné à un son exporté, d'après celui de son fichier ; rien s'il ne finit pas ainsi. Aucune fiche ne garde ces sons :
+/// leur nom est tout ce qui les reconnaît.
+pub(crate) fn nom_du_son(souche: &str) -> Option<&str> {
+    let sans_rang = souche.rsplit_once('-').filter(|(_, rang)| rang.parse::<u32>().is_ok()).map_or(souche, |(avant, _)| avant);
+    sans_rang.strip_suffix(SON_M4A.0)?.strip_suffix('-').filter(|nom| !nom.is_empty())
+}
 
 /// Un fichier en train de se faire, caché à côté de sa place. Lâché sans être installé, il disparaît.
 pub(crate) struct EnCours(PathBuf);

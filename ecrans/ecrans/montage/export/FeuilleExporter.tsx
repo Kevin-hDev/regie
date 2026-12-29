@@ -1,4 +1,4 @@
-// La feuille « Exporter » : ce que sera la vidéo, ce qui y manquera, et le bouton qui la fait.
+// La feuille « Exporter » : ce que sera le fichier, vidéo ou son seul, ce qui y manquera, et le bouton qui le fait.
 import { useQueryClient } from '@tanstack/react-query';
 import { TriangleAlert, Upload } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
@@ -22,7 +22,7 @@ import { fr } from '../../../textes/francais.ts';
 import { CADENCE } from '../../../textes/reglagesMontage.ts';
 import { useClassement } from '../../videos/classement.ts';
 import { choixDe, exporter, fermerExport, noterChoix, type Choix } from './demande.ts';
-import { estimer } from './estimer.ts';
+import { estimer, poidsDuSon } from './estimer.ts';
 import { nomDuFichier } from './nomDuFichier.ts';
 import { avertissements, empechement } from './prevenir.ts';
 import './feuilleExporter.css';
@@ -59,12 +59,14 @@ export function FeuilleExporter({ vu, titre, instant }: { vu: MontageVu; titre: 
 	const aRanger = etape !== undefined && videos.some(({ id, etape: { type } }) => id === video && type === 'a_trier');
 
 	const nom = choix.nom ?? titre;
-	const fichier = nomDuFichier(nom);
+	const son = choix.format === 'video' ? null : choix.format;
+	const fichier = nomDuFichier(nom, choix.format);
 	const deja = fichiers.some((un) => un.nom.toLowerCase() === fichier.toLowerCase());
 	const cadences = [...new Set([...CADENCES_PROPOSEES, images_par_s])].sort((a, b) => a - b);
 	const imagesParS = choix.imagesParS !== null && cadences.includes(choix.imagesParS) ? choix.imagesParS : images_par_s;
-	const { largeur, hauteur, octets } = estimer(montage, apercu.dureeS, { ...choix, imagesParS });
-	const empeche = empechement(vu);
+	const { largeur, hauteur, octets: octetsVideo } = estimer(montage, apercu.dureeS, { ...choix, imagesParS });
+	const octets = son === null ? octetsVideo : poidsDuSon(son, apercu.dureeS);
+	const empeche = empechement(vu, son !== null);
 	const sousTitres = montage.sous_titres.medias.some(({ phrases }) => phrases.length > 0);
 	const eteint = part || empeche !== null || nom.trim() === '';
 	const souci = empeche ?? refus;
@@ -76,11 +78,12 @@ export function FeuilleExporter({ vu, titre, instant }: { vu: MontageVu; titre: 
 		setPart(true);
 		setRefus(null);
 		try {
-			const demande = { type: 'exporter_montage' as const, video, nom: nom.trim(), taille: choix.taille, images_par_s: imagesParS, qualite: choix.qualite, srt: sousTitres && choix.srt };
+			const demande = { type: 'exporter_montage' as const, video, nom: nom.trim(), taille: choix.taille, images_par_s: imagesParS, qualite: choix.qualite, srt: son === null && sousTitres && choix.srt, ...(son !== null && { format: son }) };
 			const { id } = await exporter(agir, client, demande);
 			if (renonce.current) return void await agir({ type: 'arreter_travail', travail: id });
 			fermerExport(video);
-			if (aRanger && choix.ranger) await classer([video], { type: 'en_cours', liste: listes[0].id, etape: etape.id });
+			// Un son ne finit pas la vidéo : elle reste à trier.
+			if (son === null && aRanger && choix.ranger) await classer([video], { type: 'en_cours', liste: listes[0].id, etape: etape.id });
 		} catch (cause) {
 			const { message } = enErreur(cause);
 			if (ouverte.current) setRefus(message); else dire(message, { erreur: true });
@@ -98,22 +101,24 @@ export function FeuilleExporter({ vu, titre, instant }: { vu: MontageVu; titre: 
 			</div>
 		)}>
 			<div className="export">
-				<figure>
+				{son === null && <figure>
 					<div style={{ '--format': apercu.format } as CSSProperties}><canvas ref={apercu.toile} hidden={apercu.panne} aria-hidden /></div>
 					<figcaption className="petit discret">{T.dureeEtCadre(apercu.dureeS, largeur, hauteur)}</figcaption>
-				</figure>
+				</figure>}
 				<div>
-					<Champ nom={T.NOM} valeur={nom} max={NOM_CARACTERES} quand={(neuf) => changer({ nom: neuf })} erreur={nom.trim() === '' ? T.SANS_NOM : null} aide={deja ? T.dejaLa(fichier) : T.enregistreSous(fichier)} />
-					<Reglage nom={T.TAILLE} textes={T.TAILLES} valeur={choix.taille} quand={(taille) => changer({ taille })} />
-					<Reglage nom={CADENCE} textes={Object.fromEntries(cadences.map((une) => [une, String(une)]))} valeur={String(imagesParS)} quand={(une) => changer({ imagesParS: Number(une) })} />
-					<Reglage nom={T.QUALITE} textes={T.QUALITES} valeur={choix.qualite} quand={(qualite) => changer({ qualite })} />
-					<p className="ligne-export"><span className="discret">{fr(T.FICHIER)}</span><span>{fr(T.VIDEO_MP4)}</span></p>
-					{sousTitres && <Interrupteur nom={T.SOUS_TITRES_A_PART} valeur={choix.srt} quand={(srt) => changer({ srt })} />}
-					{aRanger && <Interrupteur nom={T.RANGER} valeur={choix.ranger} quand={(ranger) => changer({ ranger })} />}
+					<Champ nom={T.NOM} valeur={nom} max={NOM_CARACTERES} quand={(neuf) => changer({ nom: neuf })} erreur={nom.trim() !== '' ? null : son === null ? T.SANS_NOM : T.SON_SANS_NOM} aide={(!deja ? T.enregistreSous : son === null ? T.dejaLa : T.sonDejaLa)(fichier)} />
+					<Reglage nom={T.FICHIER} textes={T.FICHIERS} valeur={choix.format} quand={(format) => changer({ format })} />
+					{son === null && <>
+						<Reglage nom={T.TAILLE} textes={T.TAILLES} valeur={choix.taille} quand={(taille) => changer({ taille })} />
+						<Reglage nom={CADENCE} textes={Object.fromEntries(cadences.map((une) => [une, String(une)]))} valeur={String(imagesParS)} quand={(une) => changer({ imagesParS: Number(une) })} />
+						<Reglage nom={T.QUALITE} textes={T.QUALITES} valeur={choix.qualite} quand={(qualite) => changer({ qualite })} />
+						{sousTitres && <Interrupteur nom={T.SOUS_TITRES_A_PART} valeur={choix.srt} quand={(srt) => changer({ srt })} />}
+						{aRanger && <Interrupteur nom={T.RANGER} valeur={choix.ranger} quand={(ranger) => changer({ ranger })} />}
+					</>}
 				</div>
 			</div>
-			{avertissements(vu).map((texte) => <p key={texte} className="avertit petit"><TriangleAlert className="icone petite" aria-hidden />{fr(texte)}</p>)}
-			<p className="petit discret">{fr(T.CONTINUER)}</p>
+			{avertissements(vu, son !== null).map((texte) => <p key={texte} className="avertit petit"><TriangleAlert className="icone petite" aria-hidden />{fr(texte)}</p>)}
+			<p className="petit discret">{fr(son === null ? T.CONTINUER : T.CONTINUER_SON)}</p>
 		</Feuille>
 	);
 }

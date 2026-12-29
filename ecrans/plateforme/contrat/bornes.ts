@@ -5,6 +5,7 @@ export const COMPTES_MAX = 20;
 export const COTE_MAX = 8192;
 export const COTE_MIN = 16;
 export const DEBIT_SON = 256000;
+export const DEBIT_WAV = 1536000;
 export const ENVOI_FICHIERS = 10;
 export const ENVOI_OCTETS = 4194304;
 export const ENVOI_S = 600;

@@ -278,6 +278,8 @@ Il rend le chemin d'une image à ouvrir : une seule, ou plusieurs rangées en pl
 { "type": "exporter_montage", "video": "a1", "nom": "semis", "taille": "1080p", "images_par_s": 30, "qualite": "conseillee", "srt": true }
 ```
 
+Pour le son seul, ajoute `"format": "m4a"` (léger) ou `"wav"` (intact) : « -son » s'ajoute alors au nom, un fichier déjà là n'est jamais remplacé, et `taille`, `images_par_s`, `qualite` et `srt` ne changent rien. La vidéo garde son étape et sa vidéo finie.
+
 `travaux` dit quand c'est fini. `lire_video` montre alors le nouveau fichier. Une fois que tu l'as vérifié, tu fais avancer la vidéo avec `changer_etape` : `a_faire` cite alors ce qui lui manque encore. Un travail se coupe avec :
 
 ```json

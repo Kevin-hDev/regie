@@ -1,6 +1,8 @@
 // Le nom que Régie donnera au fichier, montré avant l'export. Les mêmes règles que `nettoyer`, dans
 // `crates/commandes/src/noms.rs` : le moteur a le dernier mot, et leurs essais ont les mêmes cas.
 
+import type { FormatExport } from '../../../plateforme/contrat/FormatExport.ts';
+
 const TIGE_OCTETS = 180;
 const EXTENSION_OCTETS = 20;
 /** Ils font lire un nom dans l'autre sens. */
@@ -31,4 +33,4 @@ export function nettoyer(nom: string): string {
 	return RESERVE.test(entier) ? `_${entier}` : entier;
 }
 
-export const nomDuFichier = (nom: string): string => `${nettoyer(nom)}-finale.mp4`;
+export const nomDuFichier = (nom: string, format: FormatExport = 'video'): string => `${nettoyer(nom)}-${format === 'video' ? 'finale.mp4' : `son.${format}`}`;

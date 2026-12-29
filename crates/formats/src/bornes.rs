@@ -175,6 +175,8 @@ pub const BAISSE_MAX_DB: f64 = 24.0;
 pub const BAISSE_DEPART_DB: f64 = 10.0;
 /// Celui de toute vidéo que Régie fabrique, en bits par seconde.
 pub const DEBIT_SON: u32 = 256_000;
+/// Un export en WAV : 48 000 Hz, deux voies de 16 bits.
+pub const DEBIT_WAV: u32 = 48_000 * 2 * 16;
 /// Les images d'un montage qu'une IA voit d'un coup, et la bande de leur planche où s'écrit l'instant de chacune.
 pub const IMAGES_MONTAGE_MAX: usize = 12;
 pub const IMAGES_BANDE_PX: u32 = 48;

@@ -192,7 +192,9 @@ fn un_export_se_verifie_a_l_entree() {
     // Une demande d'avant ce champ ne le dit pas : pas de fichier à part.
     assert!([true, false].iter().all(|srt| exporter("srt", json!(srt))) && !exporter("srt", json!("oui")) && !exporter("srt", Value::Null));
     let sans = from_value::<Action>(json!({ "type": "exporter_montage", "video": "tomates", "nom": "jardin", "taille": "1080p", "images_par_s": 30, "qualite": "conseillee" }));
-    assert!(matches!(sans, Ok(Action::ExporterMontage { srt: false, .. })));
+    assert!(matches!(sans, Ok(Action::ExporterMontage { srt: false, format: FormatExport::Video, .. })));
+    // Le son seul : les deux formats que l'appli sait écrire.
+    assert!(["video", "m4a", "wav"].iter().all(|f| exporter("format", json!(f))) && !exporter("format", json!("mp3")) && !exporter("format", Value::Null));
 
     let finir = |panne: Value| tient(json!({ "type": "finir_export", "travail": "t", "images": 90, "panne": panne }));
     assert!(finir(Value::Null) && finir(json!("é".repeat(PANNE_CARACTERES))) && !finir(json!("é".repeat(PANNE_CARACTERES + 1))));

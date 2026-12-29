@@ -5,7 +5,7 @@ use super::*;
 use crate::essais::plateau::programmes;
 use crate::montages::phrases_vues;
 
-fn sons_seuls() -> Atelier {
+pub(super) fn sons_seuls() -> Atelier {
     let atelier = Atelier::neuf(programmes());
     let banc = &atelier.scene.banc;
     ranger(banc, "conte", 6.0, "sine=f=440:d=6:r=48000");

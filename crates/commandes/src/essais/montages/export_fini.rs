@@ -8,14 +8,14 @@ use regie_formats::{ChoixMusique, EtatPose, EtatTravail, Evenement, GenreTravail
 use std::process::Command;
 
 /// Ce que FFprobe dit du fichier, paquets comptés.
-fn sonder(chemin: &Path) -> Value {
+pub(super) fn sonder(chemin: &Path) -> Value {
     let lu = Command::new(FFPROBE).args(["-v", "error", "-count_packets", "-show_streams", "-show_format", "-of", "json"]).arg(chemin).output().unwrap();
     assert!(lu.status.success());
     serde_json::from_slice(&lu.stdout).unwrap()
 }
 
 /// Niveau et crête, mesurés par FFmpeg sans passer par Régie.
-fn entendre(chemin: &Path) -> (f64, f64) {
+pub(super) fn entendre(chemin: &Path) -> (f64, f64) {
     let lu = Command::new(FFMPEG).args(["-nostats", "-i"]).arg(chemin).args(["-af", "ebur128=peak=true", "-f", "null", "-"]).output().unwrap();
     let texte = String::from_utf8(lu.stderr).unwrap();
     let bilan = texte.rsplit_once("Summary:").unwrap().1;
@@ -40,7 +40,7 @@ fn conforme(chemin: &Path, images: u32) {
     assert!(ou(b"moov") < ou(b"mdat"));
 }
 
-fn sur_mesure((lufs, crete): (f64, f64)) {
+pub(super) fn sur_mesure((lufs, crete): (f64, f64)) {
     assert!((lufs + 14.0).abs() <= 0.5 && crete < -1.0, "{lufs} LUFS, {crete} dB");
 }
 

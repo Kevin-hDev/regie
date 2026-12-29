@@ -21,3 +21,8 @@ test('la version finale porte le nom choisi', () => {
 	assert.equal(nomDuFichier('jardin'), 'jardin-finale.mp4');
 	assert.equal(nomDuFichier('Semis, ép. 2'), 'Semis, ép. 2-finale.mp4');
 });
+
+test('un son seul dit ce qu’il est, sans passer pour la version finale', () => {
+	assert.equal(nomDuFichier('jardin', 'm4a'), 'jardin-son.m4a');
+	assert.equal(nomDuFichier('semis/avril', 'wav'), 'semis_avril-son.wav');
+});

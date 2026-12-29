@@ -6,7 +6,7 @@ import type { Rayon } from '../../../plateforme/contrat/Rayon.ts';
 import { MONTAGE_NEUTRE, PLAN_NEUTRE } from '../../../montage/neutre.ts';
 import { avertissements, empechement } from './prevenir.ts';
 
-const media = (id: string, duree_s: number, codec_son: string | null = 'aac') => ({ id, nom: `${id}.mp4`, mesures: { duree_s, codec_son } });
+const media = (id: string, duree_s: number, codec_son: string | null = 'aac') => ({ id, genre: 'video', nom: `${id}.mp4`, mesures: { duree_s, codec_son } });
 const son = (morceau: string, debut_s: number, duree_s: number | null = null) => ({ id: `s-${morceau}`, morceau, debut_s, depart_s: 0, duree_s, vitesse: 1 });
 const piste = (sorte: Rayon, parties: ReturnType<typeof son>[], coupee = false) => ({ id: `${sorte}${parties.length}${coupee}`, sorte, coupee, parties });
 /** Six secondes d'image, à 30 images par seconde. */
@@ -44,4 +44,14 @@ test('un fichier perdu ou resté en ligne empêche, sauf s’il ne sert pas', ()
 	assert.equal(empechement(vu([], { fichiers: { semis: 'source_absente' } })), 'Il manque « semis.mp4 ». Retrouve-le dans le montage, puis exporte.');
 	assert.equal(empechement(vu([piste('musique', [son('guitare', 0)])], { fichiers: { guitare: 'dans_le_nuage' } })), '« guitare.mp4 » est resté en ligne. Télécharge-le sur cet ordinateur, puis exporte.');
 	assert.equal(empechement(vu([piste('musique', [son('guitare', 0)], true)], { fichiers: { guitare: 'introuvable', pluie: 'introuvable' } })), null);
+});
+
+test('pour le son seul, seul compte ce qui s’entend', () => {
+	const muet = { fichiers: { semis: 'introuvable' as const }, plans_muets: true };
+	const [seul, voix] = [vu([], muet), vu([piste('voix', [son('pluie', 3)])], muet)];
+	assert.match(empechement(seul, true)!, /^Il n'y a aucun son à exporter dans ce montage\./);
+	assert.equal(empechement(voix, true), null, 'une vidéo muette perdue ne retient pas le son');
+	assert.equal(empechement(voix), 'Il manque « semis.mp4 ». Retrouve-le dans le montage, puis exporte.');
+	assert.equal(empechement(vu([], { fichiers: { semis: 'introuvable' } }), true), 'Il manque « semis.mp4 ». Retrouve-le dans le montage, puis exporte.');
+	assert.deepEqual(avertissements(voix, true), ['Son coupé, absent du fichier : Vidéo.'], 'ni fond noir, ni vidéo');
 });

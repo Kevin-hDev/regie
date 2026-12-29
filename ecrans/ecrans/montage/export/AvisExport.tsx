@@ -61,8 +61,10 @@ export function AvisExport() {
 			return poser(etat.message, { erreur: true, gestes: [{ nom: RECOMMENCER, faire: recommencer }] });
 		}
 		const voir = { nom: T.VOIR, faire: () => aller(lienVideo(video)) };
-		const chemin = await agir({ type: 'video', video }).then(({ fiche }) => fiche.fabriques.finale?.chemin, (cause: unknown) => { console.warn('Vidéo exportée illisible', enErreur(cause).message); return undefined; });
-		if (chemin === undefined) return poser(T.VIDEO_PRETE, { gestes: [voir], reste: true });
+		// Aucune fiche ne dit où est un son exporté : le travail rend l'adresse où il se lit.
+		const son = etat.type === 'fini' ? etat.adresse : null;
+		const chemin = await agir({ type: 'video', video }).then(({ fiche, fichiers }) => (son === null ? fiche.fabriques.finale : fichiers.find(({ adresse }) => adresse === son))?.chemin, (cause: unknown) => { console.warn('Fichier exporté introuvable', enErreur(cause).message); return undefined; });
+		if (chemin === undefined) return poser(son === null ? T.VIDEO_PRETE : T.SON_PRET, { gestes: [voir], reste: true });
 		poser(T.pret(chemin.split('/').at(-1)!), { gestes: [{ nom: montrerDans(SUR_MAC), faire: () => void plateforme.montrer({ type: 'video', video, chemin }).catch(signaler) }, voir], reste: true });
 	}, [agir, client, dire, plateforme]);
 

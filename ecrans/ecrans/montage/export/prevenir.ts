@@ -1,7 +1,9 @@
-// Ce que la feuille dit avant l'export : ce qui manquera à la vidéo, et ce qui empêche de la faire.
+// Ce que la feuille dit avant l'export : ce qui manquera à la vidéo, ou au son exporté seul, et ce qui empêche de les faire.
+import { sonsDesPlans } from '../../../montage/son.ts';
 import { dureeDe, dureeMesuree, finDesPlans, mediaDe } from '../../../montage/temps.ts';
 import type { Montage } from '../../../plateforme/contrat/Montage.ts';
 import type { MontageVu } from '../../../plateforme/contrat/MontageVu.ts';
+import { pistesEntendues } from '../../../son/mixage.ts';
 import * as T from '../../../textes/exportMontage.ts';
 import { horloge } from '../../../textes/temps.ts';
 import { PISTES_SONS } from '../../../textes/pistesMontage.ts';
@@ -27,14 +29,16 @@ function fondNoir(montage: Montage): string | null {
 }
 
 /** Sans rien bloquer. */
-export function avertissements({ montage }: MontageVu): string[] {
-	const [muettes, noir] = [coupees(montage), fondNoir(montage)];
-	return [...(muettes.length > 0 ? [T.pistesCoupees(muettes)] : []), ...(noir === null ? [] : [noir])];
+export function avertissements({ montage }: MontageVu, sonSeul = false): string[] {
+	const [muettes, noir] = [coupees(montage), sonSeul ? null : fondNoir(montage)];
+	return [...(muettes.length > 0 ? [sonSeul ? T.absentDuSon(muettes) : T.pistesCoupees(muettes)] : []), ...(noir === null ? [] : [noir])];
 }
 
-/** Le moteur refuserait : autant le dire avant. Un fichier qui ne sert que sur une piste coupée ne manque pas. */
-export function empechement({ montage, medias }: MontageVu): string | null {
-	const servis = new Set([...montage.plans.map(({ media }) => media), ...montage.pistes.flatMap(({ coupee, parties }) => (coupee ? [] : parties.map(({ morceau }) => morceau)))]);
+/** Le moteur refuserait : autant le dire avant. Un fichier qui ne sert que sur une piste coupée ne manque pas ; au son seul, une image non plus. */
+export function empechement({ montage, medias }: MontageVu, sonSeul = false): string | null {
+	const sons = pistesEntendues(montage.pistes).flatMap(({ parties }) => parties);
+	const servis = new Set(sonSeul ? [...sonsDesPlans(montage), ...sons].map(({ morceau }) => morceau) : [...montage.plans.map(({ media }) => media), ...sons.map(({ morceau }) => morceau)]);
+	if (sonSeul && servis.size === 0) return T.AUCUN_SON;
 	for (const { id, nom } of montage.medias) {
 		if (!servis.has(id)) continue;
 		if (introuvable(medias[id])) return T.manque(nom);

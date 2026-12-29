@@ -21,6 +21,7 @@ mod export_page;
 mod export_pannes;
 mod export_recevoir;
 mod export_son;
+mod export_son_seul;
 mod export_srt;
 mod forger;
 mod images;

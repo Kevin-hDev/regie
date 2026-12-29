@@ -5,12 +5,13 @@ use crate::atelier::Atelier;
 use crate::erreurs::disque;
 use crate::etat::{diffuser, Etat, Sources};
 use crate::fabriques::origine::Origine;
-use crate::fabriques::{ajouter_version, EnCours, Fabrication, Neuve, FINALE};
+use crate::fabriques::{ajouter_version, EnCours, Fabrication, Neuve, FINALE, SON_M4A, SON_WAV};
 use crate::historique::{inscrire, Changement, Entree};
 use crate::medias::Medias;
 use crate::montages::a_remplacer;
 use crate::noms::nettoyer;
 use crate::pose::fiche::{a_cote, depart};
+use crate::pose::SorteSon;
 use crate::programmes::arrete;
 use crate::reconnaitre::compose;
 use crate::reperes::repere;
@@ -91,6 +92,21 @@ impl Livraison {
             Some(texte) => srt::poser(&video, &texte, &finale.sous_titres),
             None => srt::retirer(&video, &finale.sous_titres),
         }
+    }
+
+    /// Le son seul, sous un nom libre. La fiche n'en garde rien : l'exporter ne finit pas la vidéo. Rend sa place.
+    pub(super) fn installer_le_son(&self, en_cours: EnCours, empreinte: String, sorte: SorteSon, arret: &AtomicBool) -> Result<PathBuf, Erreur> {
+        let terminaison = match sorte {
+            SorteSon::M4a => SON_M4A,
+            SorteSon::Wav => SON_WAV,
+        };
+        let neuve = Neuve { empreinte, depart: self.depart.clone(), reglages: self.reglages.clone(), element: None };
+        let pose = Fabrication { terminaison, ..self.fabrication(None) }.installer(en_cours, neuve, &self.medias.cache, arret, |_| {
+            if arret.load(Ordering::Relaxed) { Err(arrete()) } else { Ok(()) }
+        })?;
+        self.annonces.dire(Evenement::Videos { videos: Some(vec![self.origine.video.clone()]) });
+        diffuser(&self.etat, &self.annonces);
+        Ok(self.origine.racine.join(pose.chemin))
     }
 
     /// La version d'avant, si elle porte le nom demandé et qu'aucun montage ne la lit. Sinon la neuve prend un numéro.

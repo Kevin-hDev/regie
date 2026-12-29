@@ -882,6 +882,7 @@
 	"Un export est déjà en cours. Attends la fin, ou arrête-le.": "已經有一項匯出正在進行。請等它完成或停止它。",
 	"Un export est en cours. Change la langue quand il sera fini.": "正在匯出。請等它完成後再變更語言。",
 	"Ajoute une image, une vidéo ou un son avant d'exporter.": "請先加入圖片、影片或聲音，再匯出。",
+	"Il n'y a aucun son à exporter dans ce montage. Ajoute une voix, une musique ou un bruitage, ou exporte la vidéo.": "這個剪輯沒有任何聲音可以匯出。請加入人聲、音樂或音效，或改為匯出影片。",
 	"Cet export n'attend pas d'images en ce moment.": "這項匯出目前不需要影格。",
 	"« {} » est resté en ligne. Télécharge-le sur cet ordinateur, puis exporte.": "「{}」還在雲端。請下載到這台電腦，再匯出。",
 	"Il manque « {} ». Retrouve-le dans le montage, puis exporte.": "缺少「{}」。請在剪輯中重新找到它，再匯出。",
