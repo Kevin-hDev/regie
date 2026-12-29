@@ -837,5 +837,16 @@
 	"La vitesse et « Baisser sous la voix » ne se règlent que sur une musique.": "Speed and “Lower under voice” can only be set on music.",
 	"Un montage dure deux heures au plus.": "An edit can be two hours long at most.",
 	"Deux éléments de ce montage portent le même identifiant.": "Two items in this edit have the same identifier.",
-	"Un son ne va pas parmi les plans. Pose-le sur une piste de son.": "A sound can't go among the shots. Put it on a sound track."
+	"Un son ne va pas parmi les plans. Pose-le sur une piste de son.": "A sound can't go among the shots. Put it on a sound track.",
+	"Ce fichier n'est pas dans un dossier de Régie. Copie-le, ou ajoute son dossier.": "This file isn't in a Régie folder. Copy it, or add its folder.",
+	"Tu as changé de dossier de Régie pendant l'ajout. Ajoute à nouveau tes fichiers.": "You switched Régie folders while the files were being added. Add your files again.",
+	"Un son de la bibliothèque se pose à un instant : glisse-le sur les pistes.": "A sound from the library is placed at a given moment: drag it onto the tracks.",
+	"Un son venu d'ailleurs entre d'abord dans la bibliothèque. Ajoute-le là, puis pose-le.": "A sound from somewhere else goes into the library first. Add it there, then place it.",
+	"Ce fichier dure plus de quatre heures. Coupe-le d'abord.": "This file is longer than four hours. Cut it first.",
+	"Il y a déjà un dossier « médias » à toi à côté de cette vidéo. Renomme-le, puis recommence.": "You already have a folder of your own called “médias” next to this video. Rename it, then try again.",
+	"Fichier ajouté au montage": "File added to the edit",
+	"Choisis un fichier du même genre que celui qu'il remplace.": "Choose a file of the same kind as the one it replaces.",
+	"Ce fichier est plus court que ce que le montage en utilise. Choisis-en un plus long.": "This file is shorter than what the edit uses. Choose a longer one.",
+	"Ajout au montage": "Adding to the edit",
+	"Ajoute entre 1 et {MEDIAS_MAX} fichiers à la fois, et un seul pour en retrouver un.": "Add between 1 and {MEDIAS_MAX} files at a time, and only one to find a file again."
 }

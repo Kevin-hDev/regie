@@ -10,6 +10,8 @@ pub enum GenreTravail {
     Mesurer,
     CopieDeLecture,
     PreparerMontage,
+    /// Des fichiers ajoutés à un montage : mesurés, copiés au besoin, puis inscrits.
+    AjouterAuMontage,
     /// Des fichiers venus d'ailleurs, copiés dans l'atelier.
     Copie,
     PoserMusique,

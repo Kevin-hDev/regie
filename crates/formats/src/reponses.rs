@@ -123,6 +123,7 @@ pub enum Reponse {
     ChangerMontage(MontageChange),
     ReprendreMontage(Fait),
     PreparerMontage(Travail),
+    AjouterAuMontage(Travail),
 
     ExaminerFichier(FichierExamine),
     /// Dans l'ordre des fichiers donnés.

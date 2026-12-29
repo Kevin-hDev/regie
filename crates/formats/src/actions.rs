@@ -1,4 +1,4 @@
-use crate::{ChampElement, ChangementMontage, Chiffres, ChoixMusique, Cible, CleFewchat, Compte, Consigne, ContenuAutomation, Decoupe, DepartCouverture, Etape, EtatRetour, FormatSousTitres, GesteMontage, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Outil, Passage, Piste, Point, Preference, Rayon, Reseau, Reste, Role, SonDesigne, Sujet, UsageSource, Verdict};
+use crate::{AjoutMontage, ChampElement, ChangementMontage, Chiffres, ChoixMusique, Cible, CleFewchat, Compte, Consigne, ContenuAutomation, Decoupe, DepartCouverture, Etape, EtatRetour, FormatSousTitres, GesteMontage, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Outil, Passage, Piste, Point, Preference, Rayon, Reseau, Reste, Role, SonDesigne, Sujet, UsageSource, Verdict};
 use regie_langues::LangueAppli;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -241,6 +241,9 @@ pub enum Action {
     ReprendreMontage { video: Id },
     /// Fait ce qui manque pour le lire : copies légères, sons, vignettes, puis copies pleine taille. Un seul par montage.
     PreparerMontage { video: Id },
+    /// Ajoute des fichiers au montage. Hors des dossiers de Régie, copiés à côté de la vidéo si `copier`, refusés sinon.
+    /// `a_s` : posés à cet instant ; sinon seulement rangés dans le montage. `remplace` : ce média retrouve son fichier.
+    AjouterAuMontage { video: Id, ajouts: Vec<AjoutMontage>, copier: bool, a_s: Option<f64>, remplace: Option<Id> },
 
     // La boîte à outils
     ExaminerFichier { fichier: Cible },

@@ -2,12 +2,14 @@
 use super::garder::modifiables;
 use super::prets::{nommer_la_copie, son, vitesses, Situe};
 use super::vue::Ouvert;
+use crate::etat::{ouvrir, Etat};
 use crate::medias::{illisible, legere, sonde, wav, Image, Medias, Sonde};
 use crate::programmes::Echec;
 use crate::travaux::Suivi;
 use crate::{Erreur, Regie};
 use regie_formats::{Evenement, Genre, GenreTravail, Id, MediaMontage, Montage, Travail};
-use std::sync::Arc;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 
 pub(crate) enum Lisible {
     /// La page lit le fichier de départ.
@@ -79,21 +81,42 @@ fn copier(medias: &Medias, cle: &str, situe: &Situe, media: &MediaMontage, petit
 }
 
 pub(crate) fn preparer(regie: &Regie, video: Id) -> Result<Travail, Erreur> {
-    let ouvert = {
-        let etat = &mut *regie.etat()?;
-        let sources = etat.sources();
-        let atelier = etat.atelier(&regie.lieux.donnees)?;
-        atelier.video(&video)?;
-        let montage = modifiables(&atelier.racine, &video)?.ok_or_else(super::sans_montage)?;
-        Ouvert::new(atelier, montage, sources)
-    };
+    let preparation = Preparation::de(regie);
+    preparation.ouvrir(&video)?;
     // Un programme absent se dit tout de suite, pas dans un travail qui échoue plus tard.
     regie.medias.programmes.ffmpeg().and(regie.medias.programmes.ffprobe())?;
-    let medias = Arc::clone(&regie.medias);
     let cle = format!("preparer {video}");
-    regie.medias.travaux.lancer(GenreTravail::PreparerMontage, Some(video.clone()), Some(cle), move |suivi| {
-        faire(&medias, &video, ouvert, suivi).map(|()| None)
-    })
+    preparation.lancer(video, Some(cle))
+}
+
+/// De quoi préparer un montage depuis un autre travail, qui n'a plus `Regie` sous la main.
+pub(super) struct Preparation {
+    pub etat: Arc<Mutex<Etat>>,
+    pub donnees: PathBuf,
+    pub medias: Arc<Medias>,
+}
+
+impl Preparation {
+    pub(super) fn de(regie: &Regie) -> Self {
+        Self { etat: Arc::clone(&regie.etat), donnees: regie.lieux.donnees.clone(), medias: Arc::clone(&regie.medias) }
+    }
+
+    fn ouvrir(&self, video: &Id) -> Result<Ouvert, Erreur> {
+        let etat = &mut *ouvrir(&self.etat)?;
+        let sources = etat.sources();
+        let atelier = etat.atelier(&self.donnees)?;
+        atelier.video(video)?;
+        let montage = modifiables(&atelier.racine, video)?.ok_or_else(super::sans_montage)?;
+        Ok(Ouvert::new(atelier, montage, sources))
+    }
+
+    /// Le montage se lit quand le travail commence : un fichier ajouté pendant l'attente en est.
+    pub(super) fn lancer(self, video: Id, cle: Option<String>) -> Result<Travail, Erreur> {
+        let travaux = Arc::clone(&self.medias.travaux);
+        travaux.lancer(GenreTravail::PreparerMontage, Some(video.clone()), cle, move |suivi| {
+            faire(&self.medias, &video, self.ouvrir(&video)?, suivi).map(|()| None)
+        })
+    }
 }
 
 fn faire(medias: &Medias, video: &Id, ouvert: Ouvert, suivi: &Suivi<'_>) -> Result<(), Erreur> {

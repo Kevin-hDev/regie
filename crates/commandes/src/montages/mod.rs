@@ -1,10 +1,13 @@
 //! Le montage d'une vidéo : le créer, le montrer, le changer, le reprendre. Son fichier et la règle de ce qui bouge sont à côté.
+mod ajouter;
+mod apporter;
 mod changer;
 mod copies;
 mod prets;
 mod garder;
 mod monter;
 mod nommer;
+mod poser;
 mod reprendre;
 mod sons;
 mod temps;
@@ -12,6 +15,7 @@ mod volume;
 mod voix;
 mod vue;
 
+pub(crate) use ajouter::ajouter;
 pub(crate) use copies::preparer;
 pub(crate) use garder::{chemin, en_texte, modifiables, trace};
 pub(crate) use monter::monter;

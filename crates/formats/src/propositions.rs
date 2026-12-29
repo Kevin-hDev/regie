@@ -39,7 +39,7 @@ pub enum Depot {
     Connu { nom: String, video: Option<Id> },
     Dossier { nom: String, lieu: String },
     /// `dossier` : le lieu de celui qui contient le fichier, prêt à être examiné puis ajouté.
-    Ailleurs { nom: String, lieu: String, dossier: String, genre: Genre },
+    Ailleurs { nom: String, lieu: String, dossier: String, genre: Genre, octets: u64 },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]

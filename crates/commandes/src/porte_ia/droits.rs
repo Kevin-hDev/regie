@@ -167,6 +167,7 @@ fn regle(regie: &Regie, action: &Action) -> Regle {
         | Action::ExporterSousTitres { .. }
         | Action::ChangerMontage { .. }
         | Action::ReprendreMontage { .. }
+        | Action::AjouterAuMontage { .. }
         | Action::Transformer { .. } => Case(DroitIa::Fabriquer),
 
         Action::Planifier { .. }

@@ -197,6 +197,7 @@ impl Action {
             Self::RetirerChiffres { .. } | Self::Chiffres {} | Self::Idees {} | Self::Questions {} | Self::Rattacher { .. } => Ok(()),
             Self::Monter { .. } | Self::LireMontage { .. } | Self::ReprendreMontage { .. } | Self::PreparerMontage { .. } => Ok(()),
             Self::ChangerMontage { changements, .. } => montage::changements(changements),
+            Self::AjouterAuMontage { ajouts, a_s, remplace, .. } => montage::ajouts(ajouts, *a_s, remplace.is_some()),
             Self::ExaminerFichier { fichier } => outils::cible(fichier),
             Self::Transformer { fichiers, outil } => outils::transformer(fichiers, outil),
             Self::Jeter { fichiers } => outils::jeter(fichiers),

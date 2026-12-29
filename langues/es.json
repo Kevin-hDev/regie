@@ -837,5 +837,16 @@
 	"La vitesse et « Baisser sous la voix » ne se règlent que sur une musique.": "La velocidad y «Bajar bajo la voz» solo se ajustan en una música.",
 	"Un montage dure deux heures au plus.": "Un montaje dura dos horas como máximo.",
 	"Deux éléments de ce montage portent le même identifiant.": "Dos elementos de este montaje tienen el mismo identificador.",
-	"Un son ne va pas parmi les plans. Pose-le sur une piste de son.": "Un sonido no va entre los planos. Ponlo en una pista de sonido."
+	"Un son ne va pas parmi les plans. Pose-le sur une piste de son.": "Un sonido no va entre los planos. Ponlo en una pista de sonido.",
+	"Ce fichier n'est pas dans un dossier de Régie. Copie-le, ou ajoute son dossier.": "Este archivo no está en una carpeta de Régie. Cópialo o añade su carpeta.",
+	"Tu as changé de dossier de Régie pendant l'ajout. Ajoute à nouveau tes fichiers.": "Cambiaste de carpeta de Régie mientras se añadían los archivos. Vuelve a añadirlos.",
+	"Un son de la bibliothèque se pose à un instant : glisse-le sur les pistes.": "Un sonido de la biblioteca se coloca en un instante: arrástralo a las pistas.",
+	"Un son venu d'ailleurs entre d'abord dans la bibliothèque. Ajoute-le là, puis pose-le.": "Un sonido que viene de otro sitio entra primero en la biblioteca. Añádelo allí y luego colócalo.",
+	"Ce fichier dure plus de quatre heures. Coupe-le d'abord.": "Este archivo dura más de cuatro horas. Córtalo antes.",
+	"Il y a déjà un dossier « médias » à toi à côté de cette vidéo. Renomme-le, puis recommence.": "Junto a este vídeo ya hay una carpeta tuya llamada «médias». Cámbiale el nombre y vuelve a intentarlo.",
+	"Fichier ajouté au montage": "Archivo añadido al montaje",
+	"Choisis un fichier du même genre que celui qu'il remplace.": "Elige un archivo del mismo tipo que el que sustituye.",
+	"Ce fichier est plus court que ce que le montage en utilise. Choisis-en un plus long.": "Este archivo es más corto que lo que usa el montaje. Elige uno más largo.",
+	"Ajout au montage": "Adición al montaje",
+	"Ajoute entre 1 et {MEDIAS_MAX} fichiers à la fois, et un seul pour en retrouver un.": "Añade entre 1 y {MEDIAS_MAX} archivos a la vez, y uno solo para volver a encontrar un archivo."
 }

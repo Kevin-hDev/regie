@@ -837,5 +837,16 @@
 	"La vitesse et « Baisser sous la voix » ne se règlent que sur une musique.": "La velocità e «Abbassa sotto la voce» si regolano solo su una musica.",
 	"Un montage dure deux heures au plus.": "Un montaggio dura al massimo due ore.",
 	"Deux éléments de ce montage portent le même identifiant.": "Due elementi di questo montaggio hanno lo stesso identificatore.",
-	"Un son ne va pas parmi les plans. Pose-le sur une piste de son.": "Un suono non va tra le riprese. Mettilo su una traccia audio."
+	"Un son ne va pas parmi les plans. Pose-le sur une piste de son.": "Un suono non va tra le riprese. Mettilo su una traccia audio.",
+	"Ce fichier n'est pas dans un dossier de Régie. Copie-le, ou ajoute son dossier.": "Questo file non è in una cartella di Régie. Copialo, o aggiungi la sua cartella.",
+	"Tu as changé de dossier de Régie pendant l'ajout. Ajoute à nouveau tes fichiers.": "Hai cambiato cartella di Régie mentre si aggiungevano i file. Aggiungili di nuovo.",
+	"Un son de la bibliothèque se pose à un instant : glisse-le sur les pistes.": "Un suono della libreria si mette in un istante preciso: trascinalo sulle tracce.",
+	"Un son venu d'ailleurs entre d'abord dans la bibliothèque. Ajoute-le là, puis pose-le.": "Un suono che viene da altrove entra prima nella libreria. Aggiungilo lì, poi mettilo.",
+	"Ce fichier dure plus de quatre heures. Coupe-le d'abord.": "Questo file dura più di quattro ore. Prima taglialo.",
+	"Il y a déjà un dossier « médias » à toi à côté de cette vidéo. Renomme-le, puis recommence.": "Accanto a questo video c’è già una tua cartella chiamata «médias». Rinominala, poi riprova.",
+	"Fichier ajouté au montage": "File aggiunto al montaggio",
+	"Choisis un fichier du même genre que celui qu'il remplace.": "Scegli un file dello stesso tipo di quello che sostituisce.",
+	"Ce fichier est plus court que ce que le montage en utilise. Choisis-en un plus long.": "Questo file è più corto di quanto ne usa il montaggio. Scegline uno più lungo.",
+	"Ajout au montage": "Aggiunta al montaggio",
+	"Ajoute entre 1 et {MEDIAS_MAX} fichiers à la fois, et un seul pour en retrouver un.": "Aggiungi da 1 a {MEDIAS_MAX} file alla volta, e uno solo per ritrovarne uno."
 }

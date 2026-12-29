@@ -1,4 +1,6 @@
 //! Le montage d'une vidéo, de la première action au redémarrage.
+mod ajouter;
+mod ajouter_pannes;
 mod calcul;
 mod changer;
 mod coupures;

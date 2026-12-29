@@ -2,7 +2,7 @@
 use super::nuage::dans_le_nuage;
 use crate::atelier::est_un_atelier;
 use crate::erreurs::disque;
-use crate::reconnaitre::genre;
+use crate::reconnaitre::{compose, genre};
 use regie_formats::bornes::CHEMIN_CARACTERES;
 use regie_formats::{Erreur, Genre};
 use std::fs::Metadata;
@@ -12,6 +12,10 @@ use walkdir::{DirEntry, WalkDir};
 
 pub(crate) const ENTREES_MAX: usize = 200_000;
 pub(crate) const NIVEAUX_MAX: usize = 8;
+/// Le dossier des fichiers qu'un montage a fait venir, à côté de sa vidéo, et le fichier posé dedans qui le fait reconnaître.
+pub(crate) const MEDIAS: &str = "médias";
+pub(crate) const MARQUE_MEDIAS: &str = ".regie-medias";
+
 /// En dessous, un export est peut-être encore en train d'écrire le fichier.
 const FRAIS: Duration = Duration::from_secs(3);
 
@@ -107,12 +111,17 @@ pub(super) fn jamais_releve(nom: &str) -> bool {
     nom == "node_modules" || nom.rsplit_once('.').is_some_and(|(_, e)| PAQUETS.iter().any(|p| p.eq_ignore_ascii_case(e)))
 }
 
+/// Les copies qu'un montage a prises : son nom seul écarterait un dossier « médias » de l'utilisateur.
+fn est_a_un_montage(entree: &DirEntry) -> bool {
+    entree.file_name().to_str().is_some_and(|nom| compose(nom) == MEDIAS) && entree.path().join(MARQUE_MEDIAS).is_file()
+}
+
 fn a_ecarter(entree: &DirEntry) -> bool {
     if entree.depth() == 0 {
         return false;
     }
     let dossier = entree.file_type().is_dir();
-    cache(entree) || dossier && (entree.file_name().to_str().is_some_and(jamais_releve) || est_un_atelier(entree.path()))
+    cache(entree) || dossier && (entree.file_name().to_str().is_some_and(jamais_releve) || est_un_atelier(entree.path()) || est_a_un_montage(entree))
 }
 
 /// Relatif à `racine`, en « / ». `None` pour un nom qui n'est pas du texte, ou plus long que ce qu'une fiche sait porter :

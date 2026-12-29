@@ -3,7 +3,7 @@
 use regie_langues::dit;
 use super::finition::{entre, partie, volume};
 use super::{chemins_courts, noms_courts, refus};
-use crate::{bornes::*, CadragePlan, ChangementMontage, Coupe, Erreur, FormatMontage, Genre, Id, MediaMontage, Montage, OrigineMedia, Partie, Plan, Rayon};
+use crate::{bornes::*, AjoutMontage, CadragePlan, ChangementMontage, Coupe, Erreur, FormatMontage, Genre, Id, MediaMontage, Montage, OrigineMedia, Partie, Plan, Rayon};
 use std::collections::{BTreeSet, HashSet};
 
 /// Deux bords justes, additionnés, dépassent parfois leur limite d'un milliardième.
@@ -20,6 +20,20 @@ pub(super) fn changements(changements: &[ChangementMontage]) -> Result<(), Erreu
         ChangementMontage::PoserSon { son: s, .. } => son(s),
         ChangementMontage::Format { format: f } => format(*f),
         ChangementMontage::CouperPlan { .. } | ChangementMontage::RetirerPlan { .. } | ChangementMontage::RetirerSon { .. } | ChangementMontage::RetirerMedia { .. } | ChangementMontage::PlansMuets { .. } => Ok(()),
+    })
+}
+
+pub(super) fn ajouts(ajouts: &[AjoutMontage], a_s: Option<f64>, remplace: bool) -> Result<(), Erreur> {
+    if ajouts.is_empty() || ajouts.len() > MEDIAS_MAX || remplace && ajouts.len() != 1 {
+        return Err(refus(&dit!("Ajoute entre 1 et {MEDIAS_MAX} fichiers à la fois, et un seul pour en retrouver un.")));
+    }
+    if a_s.is_some_and(|a_s| !entre(a_s, 0.0, MONTAGE_MAX_S)) {
+        return Err(refus(dit!("Cette seconde n'existe pas dans la vidéo.")));
+    }
+    ajouts.iter().try_for_each(|ajout| match ajout {
+        AjoutMontage::Lieu { lieu } => super::chemin(lieu),
+        AjoutMontage::Fichier { chemin, .. } => super::chemin(chemin),
+        AjoutMontage::Element { .. } => Ok(()),
     })
 }
 

@@ -837,5 +837,16 @@
 	"La vitesse et « Baisser sous la voix » ne se règlent que sur une musique.": "速度和「人聲時降低音量」只能用在音樂上。",
 	"Un montage dure deux heures au plus.": "一份剪輯最長兩小時。",
 	"Deux éléments de ce montage portent le même identifiant.": "這份剪輯裡有兩個項目使用相同的識別碼。",
-	"Un son ne va pas parmi les plans. Pose-le sur une piste de son.": "聲音不能放在鏡頭之間。請放到音軌上。"
+	"Un son ne va pas parmi les plans. Pose-le sur une piste de son.": "聲音不能放在鏡頭之間。請放到音軌上。",
+	"Ce fichier n'est pas dans un dossier de Régie. Copie-le, ou ajoute son dossier.": "這個檔案不在 Régie 的資料夾裡。請複製它，或加入它的資料夾。",
+	"Tu as changé de dossier de Régie pendant l'ajout. Ajoute à nouveau tes fichiers.": "加入檔案時你換了 Régie 資料夾。請重新加入檔案。",
+	"Un son de la bibliothèque se pose à un instant : glisse-le sur les pistes.": "素材庫裡的聲音要放在某個時間點：請把它拖到音軌上。",
+	"Un son venu d'ailleurs entre d'abord dans la bibliothèque. Ajoute-le là, puis pose-le.": "從別處來的聲音要先放進素材庫。請在那裡加入，再放到剪輯裡。",
+	"Ce fichier dure plus de quatre heures. Coupe-le d'abord.": "這個檔案超過四小時。請先剪短。",
+	"Il y a déjà un dossier « médias » à toi à côté de cette vidéo. Renomme-le, puis recommence.": "這支影片旁邊已經有一個你自己的「médias」資料夾。請改名後再試一次。",
+	"Fichier ajouté au montage": "檔案已加入剪輯",
+	"Choisis un fichier du même genre que celui qu'il remplace.": "請選和被取代的檔案同一種類的檔案。",
+	"Ce fichier est plus court que ce que le montage en utilise. Choisis-en un plus long.": "這個檔案比剪輯用到的部分短。請選長一點的。",
+	"Ajout au montage": "加入剪輯",
+	"Ajoute entre 1 et {MEDIAS_MAX} fichiers à la fois, et un seul pour en retrouver un.": "一次請加入 1 到 {MEDIAS_MAX} 個檔案；要找回檔案時只能選一個。"
 }

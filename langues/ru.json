@@ -837,5 +837,16 @@
 	"La vitesse et « Baisser sous la voix » ne se règlent que sur une musique.": "Скорость и «Тише под голосом» настраиваются только для музыки.",
 	"Un montage dure deux heures au plus.": "Монтаж длится не больше двух часов.",
 	"Deux éléments de ce montage portent le même identifiant.": "У двух элементов этого монтажа одинаковый идентификатор.",
-	"Un son ne va pas parmi les plans. Pose-le sur une piste de son.": "Звук нельзя поставить среди планов. Поставьте его на звуковую дорожку."
+	"Un son ne va pas parmi les plans. Pose-le sur une piste de son.": "Звук нельзя поставить среди планов. Поставьте его на звуковую дорожку.",
+	"Ce fichier n'est pas dans un dossier de Régie. Copie-le, ou ajoute son dossier.": "Этот файл не в папке Régie. Скопируйте его или добавьте его папку.",
+	"Tu as changé de dossier de Régie pendant l'ajout. Ajoute à nouveau tes fichiers.": "Пока добавлялись файлы, вы сменили папку Régie. Добавьте файлы заново.",
+	"Un son de la bibliothèque se pose à un instant : glisse-le sur les pistes.": "Звук из библиотеки ставится на определённый момент: перетащите его на дорожки.",
+	"Un son venu d'ailleurs entre d'abord dans la bibliothèque. Ajoute-le là, puis pose-le.": "Звук из другого места сначала попадает в библиотеку. Добавьте его туда, а потом поставьте.",
+	"Ce fichier dure plus de quatre heures. Coupe-le d'abord.": "Этот файл длиннее четырёх часов. Сначала обрежьте его.",
+	"Il y a déjà un dossier « médias » à toi à côté de cette vidéo. Renomme-le, puis recommence.": "Рядом с этим видео уже есть ваша папка «médias». Переименуйте её и повторите.",
+	"Fichier ajouté au montage": "Файл добавлен в монтаж",
+	"Choisis un fichier du même genre que celui qu'il remplace.": "Выберите файл того же вида, что и заменяемый.",
+	"Ce fichier est plus court que ce que le montage en utilise. Choisis-en un plus long.": "Этот файл короче того, что из него берёт монтаж. Выберите более длинный.",
+	"Ajout au montage": "Добавление в монтаж",
+	"Ajoute entre 1 et {MEDIAS_MAX} fichiers à la fois, et un seul pour en retrouver un.": "Добавляйте от 1 до {MEDIAS_MAX} файлов за раз и только один, чтобы найти файл заново."
 }
