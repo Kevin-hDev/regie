@@ -19,11 +19,11 @@ function coupees(montage: Montage): string[] {
 	})];
 }
 
-/** Ceux qui s'entendraient encore une image après la dernière. */
+/** Ceux qui s'entendraient encore une image après la dernière. Une musique finit là avec son fondu : rien n'y manque. */
 function tropLongs(montage: Montage): string[] {
 	const dureeMedia = dureeMesuree(montage);
 	const finS = dureeDe(montage, dureeMedia) + instantDe(1, montage.format.images_par_s);
-	const sons = montage.pistes.flatMap(({ coupee, parties }) => (coupee ? [] : parties)).filter((son) => finDe(son, dureeMedia(son.morceau), Infinity) > finS);
+	const sons = montage.pistes.flatMap(({ sorte, coupee, parties }) => (coupee || sorte === 'musique' ? [] : parties)).filter((son) => finDe(son, dureeMedia(son.morceau), Infinity) > finS);
 	return [...new Set(sons.map(({ morceau }) => mediaDe(montage, morceau)!.nom))];
 }
 

@@ -63,7 +63,7 @@ test('la fin se dit une fois, où qu’on soit : montrer le fichier, voir la vid
 	await expect(avis(page)).not.toHaveAttribute('data-erreur');
 	await sansFauteGrave(page);
 	await capture(page, `editeur-exporter-avis-${THEME}`);
-	await avis(page).getByRole('button', { name: 'Montrer dans le dossier' }).click();
+	await avis(page).getByRole('button', { name: /^Montrer dans / }).click();
 	await expect.poll(() => montres).toEqual([{ type: 'video', video: 'v1', chemin: 'film/jardin-finale.mp4' }]);
 	await expect(avis(page)).toHaveCount(0);
 	// Rechargée, la page relit un export fini : il est déjà dit.

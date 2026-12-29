@@ -1,6 +1,6 @@
 // L'export quand la place manque ou que les mots s'allongent, et quand un réglage n'est pas encore enregistré.
 import { retenir } from './bancJoue.ts';
-import { FINI, avis, bouton, enCours, feuille, ouvrirAExporter, travailExport } from './exportDonnees.ts';
+import { FINI, avis, bouton, enCours, feuille, ouvrirAExporter, quiPrevient, travailExport } from './exportDonnees.ts';
 import { montagePlein, pose } from './montagePlein.ts';
 import { expect, test, type Page } from './page.ts';
 import { capture, sansFauteGrave } from './regard.ts';
@@ -22,9 +22,7 @@ const coupes = (page: Page, dans: string) => page.locator(dans).evaluate((racine
 const francais = /Exporter|Arrêter|Taille|Qualité|Images par|Conseillée|Fichier|Ranger|Environ|Renoncer|dépasse|coupé|pendant l|Il manque|enregistre|est prêt|Montrer|Voir/;
 
 for (const langue of ['fr', 'en', 'es', 'it', 'ru', 'zh-Hant']) test(`en ${langue}, à 1280, 900 et 640 px, rien n’est coupé, du bouton à l’avis`, async ({ page }) => {
-	const vu = montagePlein({ perdu: 'compost' });
-	const pistes = vu.montage.pistes.map((une) => ({ ...une, coupee: une.sorte === 'bruitage' }));
-	const { dire } = await ouvrirAExporter(page, { ...vu, montage: { ...vu.montage, pistes } }, { langue, video: FINIE, videos: [video(1, { id: 'v1', titre: 'Recette du pain', montage: true, affiche: null, etape: { type: 'a_trier' } })] });
+	const { dire } = await ouvrirAExporter(page, quiPrevient(montagePlein({ perdu: 'compost' })), { langue, video: FINIE, videos: [video(1, { id: 'v1', titre: 'Recette du pain', montage: true, affiche: null, etape: { type: 'a_trier' } })] });
 	const regarder = async (ou: string, dans: string) => {
 		expect(await coupes(page, dans), ou).toEqual([]);
 		if (langue !== 'fr') expect(await page.locator(dans).innerText(), ou).not.toMatch(francais);

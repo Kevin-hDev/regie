@@ -9,8 +9,10 @@ import { usePlateforme } from '../../../plateforme/contexte.tsx';
 import type { Id } from '../../../plateforme/contrat/Id.ts';
 import type { Travail } from '../../../plateforme/contrat/Travail.ts';
 import { enErreur } from '../../../plateforme/plateforme.ts';
+import { SUR_MAC } from '../../../plateforme/surMac.ts';
 import * as T from '../../../textes/exportMontage.ts';
 import { RECOMMENCER } from '../../../textes/outils.ts';
+import { montrerDans } from '../../../textes/video.ts';
 import { demandeDe, exporter, ouvrirExport } from './demande.ts';
 
 const CLE_DITS = 'regie-exports-dits';
@@ -58,7 +60,7 @@ export function AvisExport() {
 		const voir = { nom: T.VOIR, faire: () => aller(lienVideo(video)) };
 		const chemin = await agir({ type: 'video', video }).then(({ fiche }) => fiche.fabriques.finale?.chemin, (cause: unknown) => { console.warn('Vidéo exportée illisible', enErreur(cause).message); return undefined; });
 		if (chemin === undefined) return dire(T.VIDEO_PRETE, { gestes: [voir], reste: true });
-		dire(T.pret(chemin.split('/').at(-1)!), { gestes: [{ nom: T.MONTRER, faire: () => void plateforme.montrer({ type: 'video', video, chemin }).catch(signaler) }, voir], reste: true });
+		dire(T.pret(chemin.split('/').at(-1)!), { gestes: [{ nom: montrerDans(SUR_MAC), faire: () => void plateforme.montrer({ type: 'video', video, chemin }).catch(signaler) }, voir], reste: true });
 	}, [agir, client, dire, plateforme]);
 
 	useEffect(() => {

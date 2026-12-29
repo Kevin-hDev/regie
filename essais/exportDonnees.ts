@@ -17,6 +17,12 @@ export const feuille = (page: Page) => page.getByRole('dialog', { name: 'Exporte
 export const bouton = (page: Page) => page.locator('button.exporter');
 export const avis = (page: Page) => page.locator('.avis');
 
+/** Ce dont la feuille prévient : les bruitages coupés, et la dernière voix qui finit après l'image. */
+export const quiPrevient = (vu: MontageVu): MontageVu => ({ ...vu, montage: { ...vu.montage, pistes: vu.montage.pistes.map((une) => ({
+	...une, coupee: une.sorte === 'bruitage',
+	parties: une.parties.map((partie, rang) => (une.sorte === 'voix' && rang === une.parties.length - 1 ? { ...partie, debut_s: 23 } : partie)),
+})) } });
+
 export async function ouvrirAExporter(page: Page, vu: MontageVu = montagePlein(), reponses: Parameters<typeof ouvrirPlein>[2] = {}) {
 	// La page demande à dessiner tout export qui tourne : ici, le moteur n'a rien à lui donner.
 	const joue = await ouvrirPlein(page, vu, { commencer_export: () => null, exporter_montage: travailExport({ type: 'en_attente' }), arreter_travail: null, classer: FAIT, ...reponses });

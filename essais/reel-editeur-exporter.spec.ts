@@ -48,7 +48,7 @@ test('exporté depuis la feuille : taille, cadence, durée et son sont ceux qu�
 	expect(fini).toMatchObject({ codec: 'h264', cadre, cadence: '24/1', images: Math.round(dureeS * 24), son: 'aac' });
 	expect(Math.abs(fini.dureeS - dureeS)).toBeLessThan(0.05);
 
-	await avis(page).getByRole('button', { name: 'Montrer dans le dossier' }).click();
+	await avis(page).getByRole('button', { name: /^Montrer dans / }).click();
 	await expect.poll(async () => JSON.stringify(await reel.gestes()).normalize('NFC')).toContain('potager.v2-finale.mp4');
 	// La même vidéo une seconde fois : la feuille le dit, et la version d'avant est remplacée.
 	await bouton(page).click();

@@ -1,7 +1,7 @@
 // La feuille « Exporter » : ce qu'elle dit de la vidéo, ce qu'elle envoie, et ce qui l'empêche de partir.
 import { retenir } from './bancJoue.ts';
 import { video } from './donneesEcrans.ts';
-import { bouton, enCours, feuille, ouvrirAExporter } from './exportDonnees.ts';
+import { bouton, enCours, feuille, ouvrirAExporter, quiPrevient } from './exportDonnees.ts';
 import { montagePlein, partie, piste, pose } from './montagePlein.ts';
 import { expect, test } from './page.ts';
 import { auClavier, capture, sansFauteGrave } from './regard.ts';
@@ -136,12 +136,10 @@ test('un fichier manquant empêche de partir, et la feuille le nomme', async ({ 
 });
 
 test('une piste coupée et un son trop long se disent, sans empêcher de partir', async ({ page }) => {
-	const vu = montagePlein();
-	const pistes = vu.montage.pistes.map((une) => ({ ...une, coupee: une.sorte === 'bruitage' }));
-	const { envois } = await ouvrirAExporter(page, { ...vu, montage: { ...vu.montage, pistes } });
+	const { envois } = await ouvrirAExporter(page, quiPrevient(montagePlein()));
 	await bouton(page).click();
 	const ici = feuille(page);
-	await expect(ici.locator('.avertit')).toHaveText([/^Son coupé, absent de la vidéo\s: .+\.$/, /«\sMatin au jardin\s» dépasse la dernière image/]);
+	await expect(ici.locator('.avertit')).toHaveText([/^Son coupé, absent de la vidéo\s: .+\.$/, /^«\s.+\s» dépasse la dernière image/]);
 	await capture(page, 'editeur-exporter-previent');
 	await ici.getByRole('button', { name: 'Exporter' }).click();
 	await expect.poll(() => envois('exporter_montage')).toEqual([CONSEILLE]);

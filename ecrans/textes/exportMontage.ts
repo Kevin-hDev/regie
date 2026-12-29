@@ -31,5 +31,4 @@ export const enLigne = (nom: string): string => dit`« ${nom} » est resté en l
 
 export const pret = (fichier: string): string => dit`${fichier} est prêt`;
 export const VIDEO_PRETE = dit('Ta vidéo est prête.');
-export const MONTRER = dit('Montrer dans le dossier');
 export const VOIR = dit('Voir la vidéo');

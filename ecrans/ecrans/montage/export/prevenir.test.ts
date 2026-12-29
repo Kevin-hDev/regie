@@ -26,7 +26,8 @@ test('rien à dire quand tout s’entend et tient dans la vidéo', () => {
 test('un son dépasse dès qu’il s’entendrait plus d’une image après la dernière', () => {
 	assert.deepEqual(avertissements(vu([piste('bruitage', [son('pluie', 2 + 1 / 30)])])), []);
 	assert.match(avertissements(vu([piste('bruitage', [son('pluie', 2.1)])])).join(), /^« pluie\.mp4 » dépasse la dernière image/);
-	assert.match(avertissements(vu([piste('musique', [son('guitare', 0)]), piste('bruitage', [son('pluie', 5)])])).join(), /^2 sons dépassent/);
+	assert.match(avertissements(vu([piste('voix', [son('guitare', 0)]), piste('bruitage', [son('pluie', 5)])])).join(), /^2 sons dépassent/);
+	assert.deepEqual(avertissements(vu([piste('musique', [son('guitare', 0)])])), [], 'une musique plus longue finit avec son fondu');
 });
 
 test('une piste coupée se nomme, et ce qui y dépasse ne compte plus', () => {
