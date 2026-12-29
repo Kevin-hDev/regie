@@ -185,6 +185,46 @@ test('ajouter une police la donne au texte ; la retirer le remet dans celle de d
 	expect(erreurs).toEqual([]);
 });
 
+test('le choix de police : familles, recherche, clavier, et seules les polices vues se chargent', async ({ page }) => {
+	const erreurs = suivreErreurs(page);
+	const vivant = await ouvrirPlein(page, avec(texte('t', 'Arroser le soir', 0, 4)));
+	const lues = new Set<string>();
+	page.on('request', (demande) => { const nom = /\/polices\/([\w-]+)\.woff2/.exec(demande.url())?.[1]; if (nom) lues.add(nom); });
+	await pose(page, 't').click();
+	const police = page.getByRole('button', { name: /^Police/ });
+	await police.click();
+	const recherche = page.getByRole('textbox', { name: 'Chercher une police' });
+	await expect(recherche).toBeFocused();
+	await expect(page.getByRole('group', { name: 'Percutantes' })).toBeAttached();
+	await expect.poll(() => lues.has('anton')).toBe(true);
+	expect(lues.has('monoton')).toBe(false);
+	expect(lues.size).toBeLessThan(30);
+	await sansFauteGrave(page);
+	await capture(page, `choix-police-${THEME}`);
+	await page.keyboard.press('ArrowDown');
+	await page.keyboard.press('End');
+	await expect(page.getByRole('menuitemradio', { name: 'JetBrains Mono' })).toBeFocused();
+	await expect.poll(() => lues.has('monoton')).toBe(true);
+	await capture(page, `choix-police-fin-${THEME}`);
+	// Une lettre tapée sur un choix repart dans la recherche.
+	await page.keyboard.press('p');
+	await expect(recherche).toBeFocused();
+	await expect(recherche).toHaveValue('p');
+	await recherche.fill('zzz');
+	await expect(page.getByText('Aucune police à ce nom.')).toBeVisible();
+	await capture(page, `choix-police-rien-${THEME}`);
+	await recherche.fill('elegantes');
+	await expect(page.getByRole('menuitemradio', { name: 'Cinzel' })).toBeVisible();
+	await recherche.fill('pacif');
+	await page.keyboard.press('ArrowDown');
+	await expect(page.getByRole('menuitemradio', { name: 'Pacifico' })).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect.poll(() => styleDe(vivant)?.police).toBe('pacifico');
+	await police.click();
+	await expect(recherche).toHaveValue('');
+	expect(erreurs).toEqual([]);
+});
+
 test('des polices illisibles : le menu le dit et permet de relire, sans nommer celle de départ', async ({ page }) => {
 	await ouvrirPlein(page, avec({ ...texte('t', 'Arroser le soir', 0, 4), contenu: { sorte: 'texte', texte: 'Arroser le soir', style: { ...STYLE, police: 'mienne' } } }));
 	let panne = true;

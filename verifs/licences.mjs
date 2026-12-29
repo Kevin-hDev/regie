@@ -85,7 +85,7 @@ function ecrire(racine) {
 	const types = join(racine, 'verifs/licences-types');
 	const briques = [
 		seul('Régie', 'Régie', 'MIT', join(racine, 'LICENSE')),
-		...POLICES.map(({ cle, nom }) => seul('Polices', nom, 'OFL-1.1', join(racine, `ecrans/public/polices/${cle}.txt`))),
+		...POLICES.map(({ cle, nom, licence = 'OFL-1.1' }) => seul('Polices', nom, licence, join(racine, `ecrans/public/polices/${cle}.txt`))),
 		{ groupe: 'Bruitages', nom: 'Bruitages livrés', licence: 'CC0-1.0', auteurs: [], textes: ['SOURCES.txt', 'CC0-1.0.txt'].map((f) => lire(join(racine, 'crates/commandes/bruitages', f))) },
 		seul('Logos', 'Simple Icons', 'CC0-1.0', join(racine, 'ecrans/composants/LICENCE-logos.txt')),
 		seul('Transitions', 'gl-transitions', 'MIT', join(racine, 'ecrans/montage/transitions/LICENSE')),

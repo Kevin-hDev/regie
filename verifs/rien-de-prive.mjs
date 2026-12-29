@@ -34,6 +34,12 @@ const dedans = (octets) => (octets.toString('latin1').match(/[\x20-\x7e\xa0-\xff
  * Lus bruts, ses tracés compressés imitent une adresse au hasard, et ses textes restent cachés.
  */
 export function police(octets) {
+	const { table, suite } = tableWoff2(octets, 5);
+	return Buffer.concat([table, octets.subarray(suite)]);
+}
+
+/** Une table d'une woff2, par son rang dans la liste des tables connues (0 : « cmap », 5 : « name »), et où finissent les tables. */
+export function tableWoff2(octets, voulue) {
 	let place = 48;
 	const entier = () => {
 		let valeur = 0;
@@ -51,11 +57,11 @@ export function police(octets) {
 		let longueur = entier();
 		// glyf (10) et loca (11) sont transformées quand leur sorte est 0, les autres quand elle ne l'est pas.
 		if (table === 10 || table === 11 ? sorte === 0 : sorte !== 0) longueur = entier();
-		if (table === 5) [debut, fin] = [depart, depart + longueur];
+		if (table === voulue) [debut, fin] = [depart, depart + longueur];
 		depart += longueur;
 	}
 	const suite = place + octets.readUInt32BE(20);
-	return Buffer.concat([brotliDecompressSync(octets.subarray(place, suite)).subarray(debut, fin), octets.subarray(suite)]);
+	return { table: brotliDecompressSync(octets.subarray(place, suite)).subarray(debut, fin), suite };
 }
 
 const lire = (nom, octets) => {

@@ -24,13 +24,13 @@ export function Champ({ nom, valeur, quand, aide, erreur = null, lignes, max, ex
 }
 
 /** La recherche d'une barre d'outils. Échap l'efface. */
-export function Recherche({ nom, valeur, quand }: { nom: string; valeur: string; quand: (valeur: string) => void }) {
+export function Recherche({ nom, valeur, quand, locale = false }: { nom: string; valeur: string; quand: (valeur: string) => void; /** Celle d'un menu : le raccourci « chercher » ne la vise pas. */ locale?: boolean }) {
 	const saisie = useRef<HTMLInputElement>(null);
 	const effacer = () => { quand(''); saisie.current?.focus(); };
 	return (
 		<div className="recherche" role="search">
 			<Search className="icone petite" aria-hidden />
-			<input ref={saisie} type="text" inputMode="search" enterKeyHint="search" autoComplete="off" data-recherche aria-label={fr(nom)} placeholder={RECHERCHER}
+			<input ref={saisie} type="text" inputMode="search" enterKeyHint="search" autoComplete="off" data-recherche={locale ? undefined : true} aria-label={fr(nom)} placeholder={RECHERCHER}
 				value={valeur} onChange={({ target }) => quand(target.value)}
 				onKeyDown={(evenement) => { if (evenement.key === 'Escape' && valeur !== '') { evenement.stopPropagation(); effacer(); } }} />
 			{valeur !== '' && <button type="button" aria-label={EFFACER_RECHERCHE} onClick={effacer}><X className="icone petite" aria-hidden /></button>}

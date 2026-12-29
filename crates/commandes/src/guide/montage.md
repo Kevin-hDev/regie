@@ -240,7 +240,16 @@ Tu lis son identifiant dans `medias`, puis tu le poses. `largeur` est la part de
 
 ## Polices
 
-Les polices livrées s'écrivent par leur clé dans `police` : inter, montserrat, golos-text, rubik, nunito, oswald, roboto-condensed, caveat, bad-script, jetbrains-mono, literata, unbounded, dela-gothic-one, noto-sans-tc. Celles que l'utilisateur a ajoutées ont une clé qui commence par « perso- ». Tu les lis, tu en ajoutes une (ttf, otf ou woff2), ou tu en retires une :
+Les polices livrées s'écrivent par leur clé dans `police`. Une lettre qu'une police n'a pas (cyrillique, chinois) s'écrit dans Inter ou Noto Sans TC.
+
+- Percutantes (accroches, sous-titres) : anton, bebas-neue, archivo-black, league-spartan, oswald, staatliches, black-ops-one, rowdies, ultra, rubik-mono-one, bungee, dela-gothic-one, unbounded
+- Modernes : inter, montserrat, poppins, outfit, dm-sans, sora, space-grotesk, manrope, plus-jakarta-sans, urbanist, golos-text, roboto-condensed, noto-sans-tc
+- Rondes et amusantes : fredoka, nunito, rubik, baloo-2, sigmar-one, luckiest-guy, bangers, chewy, comic-neue
+- Élégantes : playfair-display, dm-serif-display, abril-fatface, cormorant-garamond, cinzel, bodoni-moda, instrument-serif, literata
+- Manuscrites : pacifico, permanent-marker, lobster, shadows-into-light, indie-flower, dancing-script, satisfy, caveat, bad-script
+- Rétro et machine : special-elite, vt323, silkscreen, shrikhand, monoton, courier-prime, michroma, jetbrains-mono
+
+Celles que l'utilisateur a ajoutées ont une clé qui commence par « perso- ». Tu les lis, tu en ajoutes une (ttf, otf ou woff2), ou tu en retires une :
 
 ```json
 { "type": "lire_polices" }
