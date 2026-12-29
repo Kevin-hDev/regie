@@ -18,7 +18,7 @@ What changes in Régie from one version to the next, newest first. The layout fo
 - Export an edit to an MP4 video, with the “Export” button or ⌘E (Ctrl+E on Windows). Choose its name, size (720p, 1080p or 4K), frames per second and quality; Régie estimates how big the file will be and says what won't be in it. You can keep editing, change tabs or reload while it works: the tab shows how far along it is, “Stop” is one click away, and a message tells you when the video is ready, whether you or your AI started it.
 - Your AI can work on an edit: read it, change it, look at images from it (one, or a sheet of several with the time under each) and export it. A new “montage” guide explains how. Start a new conversation with your AI after the update.
 - Subtitles written from the voice in an edit: Régie listens to your shots and voice tracks on your computer and writes short subtitles, each at the moment it's said. Lines you've corrected can stay. Undo it like any other change.
-- An export can also save the subtitles in an SRT file next to the video.
+- An export can also save the subtitles in an SRT file next to the video. Export it again without them and Régie removes its old file, unless you've changed it.
 - When an edit has subtitles, the search and your AI read them instead of the transcript of the original video.
 - A shot that is sped up or slowed down keeps its sound in step with its picture, with or without its original pitch.
 - Text on top of the picture in an edit, with six starting styles, and images or videos laid over your shots.

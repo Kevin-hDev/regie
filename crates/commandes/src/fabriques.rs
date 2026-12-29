@@ -5,7 +5,7 @@ pub(crate) mod origine;
 use regie_langues::dit;
 use crate::cache::Cache;
 use crate::chemins::resoudre_dans;
-use crate::ecriture::{effacer_les_restes, nom_a_cote, pas, remettre_au_disque, retirer_temporaire};
+use crate::ecriture::{effacer, effacer_les_restes, nom_a_cote, pas, remettre_au_disque, retirer_temporaire};
 use crate::erreurs::{disque, refus};
 use crate::horloge::maintenant;
 use crate::identite::recopier;
@@ -185,6 +185,12 @@ pub(crate) fn poser(a_cote: &Path, place: &Path, remplace: Option<Trace>) -> io:
         Err(panne) if panne.kind() == ErrorKind::AlreadyExists => Ok(None),
         Err(panne) => Err(panne),
     }
+}
+
+/// Rien si ce n'est pas l'une de ces versions, ou si un autre programme la change entre-temps.
+pub(crate) fn retirer(place: &Path, versions: &[String], arret: &AtomicBool) -> Result<(), Erreur> {
+    let avant = encore_la(place, versions, arret)?;
+    if avant.is_some() && trace(place) == avant { effacer(place).map_err(disque) } else { Ok(()) }
 }
 
 /// Lue au fil de l'eau : une version finale peut peser plusieurs gigaoctets.

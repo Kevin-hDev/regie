@@ -62,7 +62,7 @@ impl Livraison {
         self.fabrication(None).commencer()
     }
 
-    /// `sous_titres` : le texte du `.srt` à poser ensuite à côté d'elle, sous le nom qu'elle a pu prendre.
+    /// `sous_titres` : le texte du `.srt` à poser ensuite à côté d'elle, sous le nom qu'elle a pu prendre. Sans lui, celui d'avant part.
     pub(super) fn installer(&self, en_cours: EnCours, empreinte: String, sous_titres: Option<String>, arret: &AtomicBool) -> Result<(), Erreur> {
         let repere = repere(en_cours.chemin()).map_err(disque)?;
         let sources = crate::etat::ouvrir(&self.etat)?.sources();
@@ -86,7 +86,11 @@ impl Livraison {
         }
         diffuser(&self.etat, &self.annonces);
         let finale = installee?;
-        sous_titres.map_or(Ok(()), |texte| srt::poser(&self.origine.racine.join(&finale.chemin), &texte, &finale.sous_titres))
+        let video = self.origine.racine.join(&finale.chemin);
+        match sous_titres {
+            Some(texte) => srt::poser(&video, &texte, &finale.sous_titres),
+            None => srt::retirer(&video, &finale.sous_titres),
+        }
     }
 
     /// La version d'avant, si elle porte le nom demandé et qu'aucun montage ne la lit. Sinon la neuve prend un numéro.

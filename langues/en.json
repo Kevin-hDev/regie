@@ -903,6 +903,7 @@
 	"Il manque « {} ». Retrouve-le dans le montage, puis recommence.": "“{}” is missing. Find it again in the edit, then try again.",
 	"« {} » a changé pendant l'écoute. Recommence quand il est fini.": "“{}” changed while being listened to. Try again when it's finished.",
 	"La vidéo est exportée, mais pas le fichier de ses sous-titres. {}": "The video is exported, but its subtitle file isn't. {}",
+	"La vidéo est exportée, mais l'ancien fichier de sous-titres est encore à côté d'elle. {}": "The video is exported, but the old subtitle file is still next to it. {}",
 	"Il y a déjà un fichier « {} » à toi à côté de cette vidéo. Renomme-le, puis recommence.": "You already have a file of your own called “{}” next to this video. Rename it, then try again.",
 	"Écriture des sous-titres": "Writing subtitles",
 	"Passage d'air": "Whoosh",

@@ -903,6 +903,7 @@
 	"Il manque « {} ». Retrouve-le dans le montage, puis recommence.": "Falta «{}». Vuelve a localizarlo en el montaje e inténtalo de nuevo.",
 	"« {} » a changé pendant l'écoute. Recommence quand il est fini.": "«{}» cambió durante la escucha. Vuelve a intentarlo cuando esté terminado.",
 	"La vidéo est exportée, mais pas le fichier de ses sous-titres. {}": "El video está exportado, pero su archivo de subtítulos no. {}",
+	"La vidéo est exportée, mais l'ancien fichier de sous-titres est encore à côté d'elle. {}": "El video está exportado, pero el archivo de subtítulos anterior sigue a su lado. {}",
 	"Il y a déjà un fichier « {} » à toi à côté de cette vidéo. Renomme-le, puis recommence.": "Junto a este video ya hay un archivo tuyo llamado «{}». Cámbiale el nombre y vuelve a intentarlo.",
 	"Écriture des sous-titres": "Escritura de los subtítulos",
 	"Passage d'air": "Ráfaga",

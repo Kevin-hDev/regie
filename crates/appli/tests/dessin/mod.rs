@@ -2,7 +2,7 @@
 use super::cachee::{attendre, demander};
 use super::{agir, fini};
 use regie_commandes::Regie;
-use regie_formats::{EtatTravail, Id, Reponse};
+use regie_formats::{EtatTravail, Id, Reponse, SousTitres};
 use serde_json::json;
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
@@ -88,11 +88,12 @@ fn ne_joint_que_regie(fenetre: &WebviewWindow) {
     let ailleurs = TcpListener::bind("127.0.0.1:0").unwrap();
     ailleurs.set_nonblocking(true).unwrap();
     let fil = std::fs::read_dir("../../dist/assets").unwrap().map(|f| f.unwrap().file_name().into_string().unwrap()).find(|nom| nom.starts_with("travail-")).unwrap();
-    let vide = json!({ "montage": { "format": { "fond": "noir", "images_par_s": 30 }, "plans": [], "medias": [], "pistes": [] }, "largeur": 64, "hauteur": 64, "images_par_s": 30, "images": 1, "debit": 1_000_000, "codec": "avc1.640028" });
+    let vide = json!({ "montage": { "format": { "fond": "noir", "images_par_s": 30 }, "plans": [], "medias": [], "pistes": [], "dessus": [], "sous_titres": SousTitres::default() }, "largeur": 64, "hauteur": 64, "images_par_s": 30, "images": 1, "debit": 1_000_000, "codec": "avc1.640028" });
     let ordre = json!({ "quoi": "commencer", "export": vide, "medias": {}, "adresse": format!("http://{}/export/semis", ailleurs.local_addr().unwrap()), "secours": true });
-    demander(fenetre, &format!("globalThis.dit = null; globalThis.fil = new Worker('/assets/{fil}', {{ type: 'module' }}); fil.onmessage = ({{ data }}) => {{ globalThis.dit = data.quoi; }}; fil.postMessage({ordre}); 0")).unwrap();
+    demander(fenetre, &format!("globalThis.dit = null; globalThis.fil = new Worker('/assets/{fil}', {{ type: 'module' }}); fil.onmessage = ({{ data }}) => {{ globalThis.dit = data.quoi + ' ' + data.raison; }}; fil.postMessage({ordre}); 0")).unwrap();
     let dit = attendre("la réponse du fil", || demander(fenetre, "globalThis.dit").filter(|dit| dit != "null"));
     assert!(ailleurs.accept().is_err(), "le fil a joint une autre adresse");
-    assert_eq!(dit, "\"panne\"");
+    // L'image 1 est dessinée, et seul son envoi échoue : un champ oublié dans ce montage l'arrêterait à l'image 0, sans rien prouver.
+    assert!(dit.starts_with("\"panne image 1 : "), "{dit}");
     println!("le fil ne joint que Régie");
 }

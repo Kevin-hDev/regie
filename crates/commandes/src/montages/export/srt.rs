@@ -11,6 +11,8 @@ use std::sync::atomic::AtomicBool;
 
 /// Un silence plus court ne fait pas clignoter l'écran : le sous-titre reste jusqu'au suivant.
 const SILENCE_S: f64 = 0.5;
+/// La vidéo est déjà exportée : un arrêt demandé maintenant ne compte plus.
+static TROP_TARD: AtomicBool = AtomicBool::new(false);
 
 /// Rien s'il n'y a aucun sous-titre.
 pub(super) fn texte(montage: &Montage, ligne: u8) -> Option<String> {
@@ -25,12 +27,17 @@ pub(super) fn poser(video: &Path, texte: &str, connues: &[String]) -> Result<(),
         .map_err(|raison| refus(raison.code, &dit!("La vidéo est exportée, mais pas le fichier de ses sous-titres. {}", raison.message)))
 }
 
+/// Cette vidéo n'en a pas : l'ancien, resté sous son nom, serait lu avec elle.
+pub(super) fn retirer(video: &Path, connues: &[String]) -> Result<(), Erreur> {
+    fabriques::retirer(&video.with_extension("srt"), connues, &TROP_TARD)
+        .map_err(|raison| refus(raison.code, &dit!("La vidéo est exportée, mais l'ancien fichier de sous-titres est encore à côté d'elle. {}", raison.message)))
+}
+
 fn a_cote(place: &Path, texte: &str, connues: &[String]) -> Result<(), Erreur> {
     let (Some(dossier), Some(nom)) = (place.parent(), place.file_name()) else { return Err(disque(ErrorKind::InvalidInput.into())) };
     let en_cours = EnCours::nouveau(dossier).map_err(disque)?;
     std::fs::write(en_cours.chemin(), texte).map_err(disque)?;
-    // Un arrêt demandé maintenant vient trop tard : la vidéo est déjà exportée.
-    let ancienne = encore_la(place, connues, &AtomicBool::new(false))?;
+    let ancienne = encore_la(place, connues, &TROP_TARD)?;
     match fabriques::poser(en_cours.chemin(), place, ancienne).map_err(disque)? {
         Some(_) => Ok(()),
         None => Err(refus(CodeErreur::DemandeInvalide, &dit!("Il y a déjà un fichier « {} » à toi à côté de cette vidéo. Renomme-le, puis recommence.", nom.to_string_lossy()))),
@@ -50,4 +57,23 @@ fn sans_clignoter(montage: &Montage) -> Vec<Phrase> {
         }
     }
     phrases
+}
+
+#[cfg(test)]
+mod essais {
+    use super::*;
+    use crate::ecriture::coupure;
+    use crate::reperes::empreinte;
+
+    #[test]
+    fn un_ancien_qui_ne_veut_pas_partir_se_dit() {
+        let dossier = tempfile::tempdir().unwrap();
+        let (video, srt) = (dossier.path().join("jardin-finale.mp4"), dossier.path().join("jardin-finale.srt"));
+        std::fs::write(&srt, "On sème").unwrap();
+        coupure::apres(Some(0));
+        let refus = retirer(&video, &[empreinte("On sème".as_bytes())]).unwrap_err();
+        coupure::apres(None);
+        assert_eq!(refus.message, "La vidéo est exportée, mais l'ancien fichier de sous-titres est encore à côté d'elle. Le disque est plein. Libère de la place, puis recommence.");
+        assert!(srt.is_file());
+    }
 }

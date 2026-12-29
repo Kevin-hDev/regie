@@ -1,5 +1,5 @@
 //! Une prise finie : convertie, rangée en « Voix » dans la bibliothèque et posée dans le montage, d'un seul geste annulable.
-use super::{Prise, Prises, Provisoire};
+use super::{Provisoire, Sortie};
 use crate::erreurs::refus;
 use crate::horloge::ici;
 use crate::medias::{patience, wav::CALE};
@@ -12,13 +12,15 @@ use crate::{Programmes, Regie};
 use regie_formats::bornes::PRISE_S;
 use regie_formats::{ChangementMontage, CodeErreur, Erreur, GenreTravail, Id, MediaMontage, Montage, Partie, Rayon, Travail, Volume};
 use regie_langues::dit;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 /// Une prise finie, et où elle va.
-struct APoser {
+pub(crate) struct APoser {
     preparation: Preparation,
-    prise: Prise,
+    sortie: Sortie,
+    /// Ce que le micro a rendu.
+    brut: PathBuf,
     video: Id,
     a_s: f64,
     remplace: Option<Id>,
@@ -26,20 +28,22 @@ struct APoser {
 }
 
 pub(crate) fn finir(regie: &Regie, prise: &Id, video: Id, a_s: f64, remplace: Option<Id>) -> Result<Travail, Erreur> {
-    let a_poser = preparer(regie, prise, video.clone(), a_s, remplace)?;
-    let prises = Arc::clone(&regie.prises);
-    regie.travaux.lancer(GenreTravail::AjouterAuMontage, Some(video), None, move |suivi| a_poser.faire(&prises, suivi).map(|()| None))
+    lancer(regie, preparer(regie, prise, video, a_s, remplace)?)
+}
+
+pub(crate) fn lancer(regie: &Regie, a_poser: APoser) -> Result<Travail, Erreur> {
+    regie.travaux.lancer(GenreTravail::AjouterAuMontage, Some(a_poser.video.clone()), None, move |suivi| a_poser.faire(suivi).map(|()| None))
 }
 
 /// Sur le fil de l'essai : les coupures ne valent que sur le leur.
 #[cfg(test)]
 pub(crate) fn finir_sur_place(regie: &Regie, prise: &Id, video: &Id, a_s: f64) -> Result<(), Erreur> {
     let a_poser = preparer(regie, prise, video.clone(), a_s, None)?;
-    regie.travaux.sur_place(GenreTravail::AjouterAuMontage, |suivi| a_poser.faire(&regie.prises, suivi))
+    regie.travaux.sur_place(GenreTravail::AjouterAuMontage, |suivi| a_poser.faire(suivi))
 }
 
 /// Refusée ici, la prise reste : la page peut recommencer. Vide, elle part.
-fn preparer(regie: &Regie, prise: &Id, video: Id, a_s: f64, remplace: Option<Id>) -> Result<APoser, Erreur> {
+pub(crate) fn preparer(regie: &Regie, prise: &Id, video: Id, a_s: f64, remplace: Option<Id>) -> Result<APoser, Erreur> {
     {
         let mut etat = regie.etat()?;
         let montage = montage(etat.atelier(&regie.lieux.donnees)?, &video)?;
@@ -51,7 +55,8 @@ fn preparer(regie: &Regie, prise: &Id, video: Id, a_s: f64, remplace: Option<Id>
         return Err(refus(CodeErreur::DemandeInvalide, dit!("Rien n'a été enregistré. Vérifie ton micro, puis recommence.")));
     }
     let titre = titre(&prise.le, regie.ordinateur.as_ref().map_or(0, |ordinateur| ordinateur.decalage_s()));
-    Ok(APoser { preparation: Preparation::de(regie), prise, video, a_s, remplace, titre })
+    let (brut, sortie) = (prise.chemin.0.clone(), Sortie { prises: Arc::clone(&regie.prises), prise: Some(prise) });
+    Ok(APoser { preparation: Preparation::de(regie), sortie, brut, video, a_s, remplace, titre })
 }
 
 /// Le son d'une piste de voix, et sa piste.
@@ -61,19 +66,16 @@ fn voix<'m>(montage: &'m Montage, id: &Id) -> Result<(&'m Id, &'m Partie), Erreu
 }
 
 impl APoser {
-    /// Ratée ou arrêtée, la prise attend : l'utilisateur ne redira pas ce qu'il a déjà dit.
-    fn faire(self, prises: &Prises, suivi: &Suivi<'_>) -> Result<(), Erreur> {
-        let rangee = self.ranger(suivi);
-        if rangee.is_err() {
-            prises.rendre(self.prise);
-        }
-        rangee
+    fn faire(mut self, suivi: &Suivi<'_>) -> Result<(), Erreur> {
+        self.ranger(suivi)?;
+        self.sortie.prise = None;
+        Ok(())
     }
 
     fn ranger(&self, suivi: &Suivi<'_>) -> Result<(), Erreur> {
-        let Self { preparation, prise, video, a_s, remplace, titre } = self;
-        let wav = Provisoire(prise.chemin.0.with_extension("wav"));
-        convertir(&preparation.medias.programmes, &prise.chemin.0, &wav.0, suivi)?;
+        let Self { preparation, brut, video, a_s, remplace, titre, .. } = self;
+        let wav = Provisoire(brut.with_extension("wav"));
+        convertir(&preparation.medias.programmes, brut, &wav.0, suivi)?;
         let son = SonApporte { preparation, video, rayon: Rayon::Voix, chemin: wav.0.clone(), fichier: &format!("{titre}.wav") };
         son.poser(suivi, |element| element.titre.clone_from(titre), |avant, media, rayon| match remplace {
             Some(ancienne) => Ok((remplacer(avant, ancienne, media, *a_s)?, dit!("Voix enregistrée de nouveau").into())),

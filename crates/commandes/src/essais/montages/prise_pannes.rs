@@ -6,10 +6,11 @@ use crate::ecriture::coupure;
 #[cfg(unix)]
 use crate::essais::{fabrique::attendre, plateau::ffmpeg_retenu};
 use crate::essais::plateau::programmes;
-use crate::montages::prise::finir_sur_place;
+use crate::montages::prise::{finir_sur_place, lancer, preparer};
 use crate::pose::place_libre;
 use regie_formats::{CodeErreur, EtatTravail};
 use std::fs;
+use std::time::Instant;
 
 #[test]
 fn illisible_elle_attend_qu_on_la_recommence_ou_qu_on_l_abandonne() {
@@ -46,6 +47,43 @@ fn arretee_en_route_elle_se_range_a_la_demande_suivante() {
     assert_eq!((atelier.prises(), atelier.scene.montage(), atelier.scene.banc.elements().len()), (1, avant, 0));
     assert!(matches!(atelier.scene.banc.fin(&atelier.finir_prise(&prise, 0.48, None).unwrap()), EtatTravail::Fini { .. }));
     assert_eq!((atelier.prises(), atelier.voix().len()), (0, 1));
+}
+
+/// Arrêtée avant son tour, derrière une autre qui se range : rien d'elle n'a encore été fait, et elle attend quand même.
+#[cfg(unix)]
+#[test]
+fn arretee_avant_son_tour_elle_se_range_a_la_demande_suivante() {
+    let outils = tempfile::tempdir().unwrap();
+    let (lents, bloque, numero) = ffmpeg_retenu(outils.path());
+    let atelier = Atelier::neuf(lents);
+    let banc = &atelier.scene.banc;
+    let micro = atelier.micro(MICRO);
+    let premiere = atelier.enregistrer(&micro);
+    fs::write(&bloque, "").unwrap();
+    let devant = atelier.finir_prise(&premiere, 0.0, None).unwrap();
+    attendre("FFmpeg", || numero.exists().then_some(()));
+    let seconde = atelier.enregistrer(&micro);
+    let derriere = atelier.finir_prise(&seconde, 0.48, None).unwrap();
+    banc.ok(json!({ "type": "arreter_travail", "travail": derriere }));
+    assert!(matches!(banc.fin(&derriere), EtatTravail::Arrete));
+    fs::remove_file(&bloque).unwrap();
+    assert!(matches!(banc.fin(&devant), EtatTravail::Fini { .. }));
+    assert_eq!((atelier.prises(), atelier.voix().len()), (1, 1));
+    assert!(matches!(banc.fin(&atelier.finir_prise(&seconde, 0.48, None).unwrap()), EtatTravail::Fini { .. }));
+    assert_eq!((atelier.prises(), atelier.voix().len()), (0, 2));
+}
+
+/// Régie n'a plus de place pour ce travail, ou se ferme, une fois la prise déjà sortie.
+#[test]
+fn son_rangement_refuse_elle_attend_encore() {
+    let atelier = Atelier::neuf(programmes());
+    let regie = &atelier.scene.banc.regie;
+    let prise = atelier.enregistrer(&atelier.micro(MICRO));
+    let prete = preparer(regie, &prise, atelier.scene.id.clone(), 0.0, None).unwrap();
+    regie.travaux.fermer(Instant::now());
+    lancer(regie, prete).unwrap_err();
+    assert_eq!(atelier.prises(), 1);
+    atelier.abandonner(&prise).unwrap();
 }
 
 #[test]

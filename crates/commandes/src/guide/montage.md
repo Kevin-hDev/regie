@@ -272,7 +272,7 @@ Il rend le chemin d'une image à ouvrir : une seule, ou plusieurs rangées en pl
 
 ## Exporter
 
-`nom` est sans extension : « -finale » s'y ajoute. `taille` vaut « 720p », « 1080p » ou « 4k », `qualite` « legere », « conseillee » ou « elevee ». Avec `srt` à true, les sous-titres vont aussi dans un fichier `.srt` du même nom, à côté de la vidéo ; sans sous-titres, il n'y a pas de fichier. Si l'utilisateur a déjà un `.srt` à lui sous ce nom, il reste tel quel : la vidéo est exportée, et le travail finit en échec en le disant :
+`nom` est sans extension : « -finale » s'y ajoute. `taille` vaut « 720p », « 1080p » ou « 4k », `qualite` « legere », « conseillee » ou « elevee ». Avec `srt` à true, les sous-titres vont aussi dans un fichier `.srt` du même nom, à côté de la vidéo ; sinon, ou sans sous-titres, il n'y a pas de fichier, et celui que Régie avait écrit pour cette vidéo est retiré. Si l'utilisateur a déjà un `.srt` à lui sous ce nom, il reste tel quel : la vidéo est exportée, et le travail finit en échec en le disant :
 
 ```json
 { "type": "exporter_montage", "video": "a1", "nom": "semis", "taille": "1080p", "images_par_s": 30, "qualite": "conseillee", "srt": true }

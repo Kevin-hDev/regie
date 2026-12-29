@@ -58,6 +58,29 @@ fn le_srt_suit_la_video_et_n_est_ecrit_que_si_on_le_demande() {
     assert_eq!(srt, ["potager-finale-2.mp4", "potager-finale-2.srt", "potager-finale.mp4"]);
 }
 
+/// Il dirait l'ancien texte sur la nouvelle vidéo : décoché, ou le montage sans plus aucune phrase, il part.
+#[test]
+fn l_ancien_srt_part_avec_la_video_qu_il_accompagnait() {
+    let atelier = atelier(SILENCE);
+    let avec_srt = || {
+        assert_eq!(exporter(&atelier, "jardin", json!({ "srt": true })), FINI);
+        atelier.restes().contains(&"jardin-finale.srt".to_owned())
+    };
+    sous_titre(&atelier);
+    assert!(avec_srt());
+    assert_eq!(exporter(&atelier, "jardin", json!({})), FINI);
+    assert!(!atelier.place("jardin-finale.srt").exists());
+    assert!(avec_srt());
+    atelier.scene.changer("sous_titres", json!(["a", "b", "c"].map(|id| json!({ "quoi": "retirer_phrase", "media": "prise", "id": id })))).unwrap();
+    assert!(!avec_srt());
+
+    // Exportée sous un autre nom, la vidéo d'avant reste, et garde le sien.
+    sous_titre(&atelier);
+    assert!(avec_srt());
+    assert_eq!(exporter(&atelier, "potager", json!({})), FINI);
+    assert_eq!(atelier.restes(), ["jardin-finale.mp4", "jardin-finale.srt", "potager-finale.mp4", "prise.mp4"]);
+}
+
 /// Aucun geste n'efface un fichier de l'utilisateur. La vidéo est faite : ce qui manque à côté d'elle se dit, sans la perdre.
 #[test]
 fn un_srt_a_l_utilisateur_garde_ses_octets_et_la_video_reste() {
@@ -69,6 +92,8 @@ fn un_srt_a_l_utilisateur_garde_ses_octets_et_la_video_reste() {
         let message = "La vidéo est exportée, mais pas le fichier de ses sous-titres. Il y a déjà un fichier « jardin-finale.srt » à toi à côté de cette vidéo. Renomme-le, puis recommence.";
         assert_eq!(exporter(&atelier, "jardin", json!({ "srt": true })), EtatTravail::Echec { message: message.into() });
         assert_eq!(fs::read_to_string(&place).unwrap(), contenu);
+        // Sans la case, Régie n'a rien à écrire ici, et rien à y dire.
+        assert_eq!((exporter(&atelier, "jardin", json!({})), fs::read_to_string(&place).unwrap().as_str()), (FINI, contenu));
         assert_eq!(atelier.restes(), ["jardin-finale.mp4", "jardin-finale.srt", "prise.mp4"]);
         assert!(atelier.scene.banc.fiche(&atelier.scene.id).pieces.contains_key(&Role::Finale));
     };

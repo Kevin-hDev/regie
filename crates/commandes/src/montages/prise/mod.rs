@@ -4,7 +4,7 @@ mod poser;
 
 pub(crate) use poser::finir;
 #[cfg(test)]
-pub(crate) use poser::finir_sur_place;
+pub(crate) use poser::{finir_sur_place, lancer, preparer};
 
 use super::son_apporte::montage;
 use crate::ecriture::{pas, prive, retirer_temporaire};
@@ -18,7 +18,7 @@ use regie_langues::dit;
 use std::fs::File;
 use std::io::{Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 /// Ce que le micro rend, le temps d'une prise. Vidé à l'ouverture de Régie.
 const PROVISOIRES: &str = "prises";
@@ -87,6 +87,21 @@ impl Prises {
     /// Celle qu'on n'a pas su ranger attend qu'on recommence, sauf si une autre s'enregistre déjà.
     fn rendre(&self, prise: Prise) {
         self.tenue().get_or_insert(prise);
+    }
+}
+
+/// Le temps d'être rangée. Lâchée avant de l'être, même sans que son tour soit venu, la prise retourne attendre : l'utilisateur ne
+/// redira pas ce qu'il a déjà dit.
+struct Sortie {
+    prises: Arc<Prises>,
+    prise: Option<Prise>,
+}
+
+impl Drop for Sortie {
+    fn drop(&mut self) {
+        if let Some(prise) = self.prise.take() {
+            self.prises.rendre(prise);
+        }
     }
 }
 

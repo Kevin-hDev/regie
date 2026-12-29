@@ -903,6 +903,7 @@
 	"Il manque « {} ». Retrouve-le dans le montage, puis recommence.": "缺少「{}」。請在剪輯中重新找到它，再試一次。",
 	"« {} » a changé pendant l'écoute. Recommence quand il est fini.": "聽寫期間「{}」有變動。請等它完成後再試一次。",
 	"La vidéo est exportée, mais pas le fichier de ses sous-titres. {}": "影片已匯出，但字幕檔沒有。{}",
+	"La vidéo est exportée, mais l'ancien fichier de sous-titres est encore à côté d'elle. {}": "影片已匯出，但舊的字幕檔還在影片旁邊。{}",
 	"Il y a déjà un fichier « {} » à toi à côté de cette vidéo. Renomme-le, puis recommence.": "這支影片旁邊已經有一個你自己的「{}」檔案。請改名後再試一次。",
 	"Écriture des sous-titres": "製作字幕",
 	"Passage d'air": "風聲",
