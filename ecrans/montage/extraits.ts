@@ -3,7 +3,7 @@
 import type { Dessus } from '../plateforme/contrat/Dessus.ts';
 import type { Id } from '../plateforme/contrat/Id.ts';
 import type { Montage } from '../plateforme/contrat/Montage.ts';
-import { bords, dureeTransition, instantDe, instantDuMedia, mediaDe } from './temps.ts';
+import { bords, dureeTransition, finDuPlan, instantDe, instantDuMedia, mediaDe } from './temps.ts';
 
 /** De `de` à `a`, non compris : en temps du montage, ou en rangs d'images. */
 export type Duree = { de: number; a: number };
@@ -15,8 +15,8 @@ export type Extraits = { plans: Extrait[]; passages: (Duree | null)[]; dessus: M
 
 /** Rattrape les traces de calcul, 0,1 + 0,2 par exemple. */
 const MARGE_S = 1e-6;
-/** Passé sa fin, un plan garde sa dernière image : on s'arrête un rien avant, plus que la marge de `instantDuMedia`. */
-const AVANT_LA_FIN_S = 0.002;
+/** Passé la fin de son média, un plan en garde la dernière image : on s'arrête un rien avant. */
+const AVANT_LA_FIN_S = 0.001;
 
 export const dure = ({ de, a }: Duree, t: number): boolean => de <= t + MARGE_S && t + MARGE_S < a;
 /** La première image à partir de cet instant. */
@@ -44,11 +44,12 @@ function desPlans(montage: Montage): Omit<Extraits, 'dessus'> {
 	});
 	const plans = montage.plans.map((plan, rang) => {
 		const [place, fin, photo] = [places[rang], places[rang + 1], estPhoto(montage, plan.media)];
+		const bout = Math.max(finDuPlan(plan), mediaDe(montage, plan.media)?.mesures.duree_s ?? 0) - AVANT_LA_FIN_S;
 		return {
 			cle: ['plan', plan.id, plan.media, place, fin, plan.debut_s, plan.vitesse].join(' '), media: plan.media, place,
 			de: passages[rang - 1]?.de ?? place, a: passages[rang]?.a ?? fin,
-			// Pendant une transition, le plan se voit avant sa place ou après sa fin : il y garde sa première ou sa dernière image.
-			instant: (t: number) => (photo ? 0 : instantDuMedia(plan, place, Math.max(place, Math.min(t, fin - AVANT_LA_FIN_S)))),
+			// Pendant une transition, le plan se voit avant sa place ou après sa fin : il montre ce que son média a de plus, puis s'arrête.
+			instant: (t: number) => (photo ? 0 : Math.max(0, Math.min(instantDuMedia(plan, place, t), bout))),
 		};
 	});
 	return { plans, passages };

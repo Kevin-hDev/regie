@@ -1,4 +1,6 @@
 //! L'export que la page mène elle-même, du début à la fin, fenêtre cachée.
+mod habille;
+
 use super::cachee::{attendre, demander};
 use super::{agir, fini};
 use regie_commandes::Regie;
@@ -19,23 +21,26 @@ struct Film {
     finale: PathBuf,
 }
 
-fn filmer(regie: &Regie, dossier: &Path) -> Film {
-    let depart = dossier.join("films/semis/semis.mp4");
+/// Passées par le rouge, le vert et le bleu, puis adoucies : une mire brute porte des couleurs qu'aucun écran ne montre.
+const COULEURS: &str = "format=gbrp,gblur=6,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709";
+
+/// Un film seul dans son dossier, et son montage. `recette` : les entrées de FFmpeg, jusqu'au filtre que `COULEURS` finit.
+fn filmer(regie: &Regie, dossier: &Path, nom: &str, recette: &str) -> Film {
+    let depart = dossier.join(format!("{nom}/{nom}/{nom}.mp4"));
     std::fs::create_dir_all(depart.parent().unwrap()).unwrap();
-    // Passée par le rouge, le vert et le bleu, puis adoucie : la mire brute porte des couleurs qu'aucun écran ne montre.
-    let couleurs = "format=gbrp,gblur=6,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709";
-    let recette = format!("-v error -f lavfi -i testsrc2=s=1080x1920:r=30:d={} -vf {couleurs} -c:v libx264 -preset ultrafast -crf 16", IMAGES / 30);
+    let recette = format!("-v error {recette}{COULEURS} -c:v libx264 -preset ultrafast -crf 16");
     assert!(Command::new("ffmpeg").args(recette.split(' ')).arg(&depart).status().unwrap().success());
-    let lieux = regie.autoriser(&[dossier.join("films")]).unwrap();
-    agir(regie, json!({ "type": "ajouter_source", "lieu": lieux[0], "nom": "Films", "decoupe": "dossier", "ignores": [] }));
+    let lieux = regie.autoriser(&[dossier.join(nom)]).unwrap();
+    agir(regie, json!({ "type": "ajouter_source", "lieu": lieux[0], "nom": nom, "decoupe": "dossier", "ignores": [] }));
     let Reponse::Videos(vues) = agir(regie, json!({ "type": "videos" })) else { panic!() };
-    let video = vues.iter().find(|v| v.titre.to_lowercase().contains("semis")).unwrap().id.clone();
+    let video = vues.iter().find(|v| v.titre.to_lowercase().contains(nom)).unwrap().id.clone();
     agir(regie, json!({ "type": "monter", "video": video }));
-    Film { video, finale: depart.with_file_name("semis-finale.mp4"), depart }
+    Film { video, finale: depart.with_file_name(format!("{nom}-finale.mp4")), depart }
 }
 
-fn lancer(regie: &Regie, film: &Film) -> Id {
-    let Reponse::ExporterMontage(travail) = agir(regie, json!({ "type": "exporter_montage", "video": film.video, "nom": "semis", "taille": "1080p", "images_par_s": 30, "qualite": "conseillee" })) else { panic!() };
+fn lancer(regie: &Regie, film: &Film, taille: &str) -> Id {
+    let nom = film.depart.file_stem().unwrap().to_str().unwrap();
+    let Reponse::ExporterMontage(travail) = agir(regie, json!({ "type": "exporter_montage", "video": film.video, "nom": nom, "taille": taille, "images_par_s": 30, "qualite": "conseillee" })) else { panic!() };
     travail.id
 }
 
@@ -62,21 +67,23 @@ fn reussir(nom: &str, regie: &Regie, film: &Film, travail: &Id, depart: Instant)
 }
 
 pub fn scenes(fenetre: &WebviewWindow, regie: &Regie, dossier: &Path, ouverte: Instant) {
-    let film = filmer(regie, dossier);
+    let film = filmer(regie, dossier, "semis", &format!("-f lavfi -i testsrc2=s=1080x1920:r=30:d={} -vf ", IMAGES / 30));
     assert_eq!(demander(fenetre, "document.visibilityState").as_deref(), Some("\"hidden\""));
+    // Avant l'attente, qui compte depuis l'ouverture : elle ne l'allonge pas.
+    habille::scene(fenetre, regie, dossier);
     // macOS endort une page cachée depuis longtemps, sauf si on l'en empêche.
     std::thread::sleep(Duration::from_secs(90).saturating_sub(ouverte.elapsed()));
     let depart = Instant::now();
-    reussir("cachée depuis 90 s", regie, &film, &lancer(regie, &film), depart);
+    reussir("cachée depuis 90 s", regie, &film, &lancer(regie, &film, "1080p"), depart);
 
     // Ce que la page demande à son fil, et un codec que nul ne connaît : il passe au secours.
     demander(fenetre, "globalThis.vus = []; globalThis.dire = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m) { vus.push(m.secours); if (m.export) m.export.codec = 'avc1.inconnu'; dire.call(this, m); }; 0").unwrap();
     let depart = Instant::now();
-    reussir("par le secours", regie, &film, &lancer(regie, &film), depart);
+    reussir("par le secours", regie, &film, &lancer(regie, &film, "1080p"), depart);
     assert_eq!(demander(fenetre, "vus").as_deref(), Some("[false,true]"));
 
     // Rechargée en plein secours, la page reprend l'export depuis le début, par la voie normale.
-    let travail = lancer(regie, &film);
+    let travail = lancer(regie, &film, "1080p");
     attendre("le premier morceau", || std::fs::metadata(dossier.join(format!("donnees/exports/{travail}/image-2.mp4"))).ok().filter(|m| m.len() > 0));
     fenetre.eval("location.reload()").unwrap();
     reussir("page rechargée", regie, &film, &travail, Instant::now());

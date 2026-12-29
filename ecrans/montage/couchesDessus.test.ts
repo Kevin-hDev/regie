@@ -70,10 +70,17 @@ test('une transition : le second plan se mêle au premier, à cheval sur la coup
 	assert.equal(passages(1)[1]!.sorte, 'volet');
 	proche(passages(1)[1]!.part, 0.5);
 	proche(passages(1.9)[1]!.part, 0.4);
-	// Avant sa place, sa première image ; après sa fin, la dernière.
+	// Le film avance des deux côtés de la coupe.
 	const [sort, entre] = couches(montage, 0.9, cadre).map(image);
-	proche(entre.instantS, 1.001);
 	proche(sort.instantS, 0.901);
+	proche(entre.instantS, 0.901);
+	proche(image(couches(montage, 1.1, cadre)[0]).instantS, 1.101);
+});
+
+test('une transition sans images en réserve : la première ou la dernière du média reste', () => {
+	const montage = avec(montageDe('a', 'b'), { transition: { sorte: 'fondu', duree_s: 0.4 } }, { debut_s: 0 });
+	montage.medias = montage.medias.map((media) => ({ ...media, mesures: { ...media.mesures, duree_s: 1 } }));
+	proche(image(couches(montage, 0.9, cadre)[1]).instantS, 0);
 	proche(image(couches(montage, 1.1, cadre)[0]).instantS, 0.999);
 });
 

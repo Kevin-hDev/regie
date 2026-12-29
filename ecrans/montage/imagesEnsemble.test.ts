@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { Dessus } from '../plateforme/contrat/Dessus.ts';
 import { atelier, attendre, film, montageDe, rienNeReste } from './atelierImages.ts';
 
-test('pendant une transition les deux plans se montrent, chacun gardant son bord ; et autant de vidéos dessus qu’il en faut', async () => {
+test('pendant une transition les deux plans se montrent et avancent ; et autant de vidéos dessus qu’il en faut', async () => {
 	const montage = montageDe('a', 'b');
 	montage.plans[0] = { ...montage.plans[0], transition: { sorte: 'fondu', duree_s: 0.4 } };
 	const dessus = (id: string, debut_s: number): Dessus => ({ id, debut_s, duree_s: 0.5, x: 0, y: 0, rotation: 0, opacite: 1, arrivee: 'aucune', depart: 'aucune', contenu: { sorte: 'media', media: id, depart_s: 2, largeur: 0.3 } });
@@ -11,7 +11,7 @@ test('pendant une transition les deux plans se montrent, chacun gardant son bord
 	montage.medias.push(...noms.map((id) => ({ ...film, id })));
 	montage.dessus = noms.map((id) => dessus(id, 1.5));
 	const attendues: Record<number, string> = {
-		23: 'plan-0 a 23', 24: 'plan-0 a 24,plan-1 b 30', 29: 'plan-0 a 29,plan-1 b 30', 31: 'plan-0 a 29,plan-1 b 31', 35: 'plan-0 a 29,plan-1 b 35', 36: 'plan-1 b 36',
+		23: 'plan-0 a 23', 24: 'plan-0 a 24,plan-1 b 24', 29: 'plan-0 a 29,plan-1 b 29', 31: 'plan-0 a 31,plan-1 b 31', 35: 'plan-0 a 35,plan-1 b 35', 36: 'plan-1 b 36',
 		46: ['plan-1 b 46', ...noms.map((nom) => `${nom} ${nom} 61`)].join(),
 	};
 	const lieu = atelier(montage);
