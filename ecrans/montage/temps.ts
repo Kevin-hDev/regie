@@ -56,4 +56,10 @@ export function coupeProche({ format, plans }: Montage, t: number): { rang: numb
 }
 
 /** On montre la dernière image du média qui ne dépasse pas cet instant. La milliseconde évite que 0,1, lu 0,0999, rende celle d'avant. */
-export const instantDuMedia = (plan: Plan, place: number, t: number): number => plan.debut_s + (t - place) + 0.001;
+export const instantDuMedia = (plan: Plan, place: number, t: number): number => plan.debut_s + (t - place) * plan.vitesse + 0.001;
+
+/** Où un plan s'arrête dans son média. */
+export const finDuPlan = ({ debut_s, duree_s, vitesse }: Plan): number => debut_s + duree_s * vitesse;
+
+/** Celle entre le plan `rang` et le suivant, à cheval sur leur coupe. Elle ne dépasse aucun des deux. */
+export const dureeTransition = ({ plans }: Montage, rang: number): number => (rang + 1 < plans.length ? Math.min(plans[rang].transition?.duree_s ?? 0, plans[rang].duree_s, plans[rang + 1].duree_s) : 0);

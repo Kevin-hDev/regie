@@ -2,7 +2,7 @@
 //! ou s'en va.
 use crate::pose::mixage::fin_de;
 use regie_formats::bornes::PARTIE_MIN_S;
-use regie_formats::{FormatMontage, Id, Montage, Partie, Rayon};
+use regie_formats::{Dessus, FormatMontage, Id, Montage, Partie, Rayon};
 use std::collections::HashSet;
 
 /// En images.
@@ -27,15 +27,20 @@ pub(super) fn caler_le_son(format: FormatMontage, son: &mut Partie) {
     son.duree_s = son.duree_s.map(|duree| calee(format, duree));
 }
 
+pub(super) fn caler_le_dessus(format: FormatMontage, dessus: &mut Dessus) {
+    dessus.debut_s = format.instant_de(format.image_de(dessus.debut_s));
+    dessus.duree_s = calee(format, dessus.duree_s);
+}
+
 /// La place du plan `rang` : la somme de ceux d'avant.
 pub(super) fn place(montage: &Montage, rang: usize) -> i64 {
     montage.plans.iter().take(rang).map(|p| montage.format.image_de(p.duree_s)).sum()
 }
 
-fn decaler(debut: i64, sorte: Rayon, d: Decalage) -> i64 {
+fn decaler(debut: i64, sorte: Option<Rayon>, d: Decalage) -> i64 {
     match d {
         // Une musique posée depuis le début accompagne tout le film : un plan glissé devant ne la fait pas attendre.
-        Decalage::Ajoute { a: 0, .. } if sorte == Rayon::Musique && debut == 0 => 0,
+        Decalage::Ajoute { a: 0, .. } if sorte == Some(Rayon::Musique) && debut == 0 => 0,
         Decalage::Ajoute { a, longueur } if debut >= a => debut + longueur,
         Decalage::Retire { de, longueur } if debut >= de + longueur => debut - longueur,
         Decalage::Retire { de, .. } if debut > de => de,
@@ -43,22 +48,29 @@ fn decaler(debut: i64, sorte: Rayon, d: Decalage) -> i64 {
     }
 }
 
-/// `partis` : ceux qui suivent un plan qu'on déplace ne bougent pas ici.
-pub(super) fn decaler_les_sons(montage: &mut Montage, partis: &HashSet<Id>, d: Decalage) {
+/// `vers` reçoit et rend une image. Le rayon est celui de la piste, aucun par-dessus les plans.
+pub(super) fn replacer(montage: &mut Montage, vers: impl Fn(i64, &Id, Option<Rayon>) -> i64) {
     let format = montage.format;
+    let ici = |debut_s: f64, id: &Id, sorte: Option<Rayon>| format.instant_de(vers(format.image_de(debut_s), id, sorte));
     for piste in &mut montage.pistes {
-        for son in piste.parties.iter_mut().filter(|s| !partis.contains(&s.id)) {
-            son.debut_s = format.instant_de(decaler(format.image_de(son.debut_s), piste.sorte, d));
+        for son in &mut piste.parties {
+            son.debut_s = ici(son.debut_s, &son.id, Some(piste.sorte));
         }
+    }
+    for dessus in &mut montage.dessus {
+        dessus.debut_s = ici(dessus.debut_s, &dessus.id, None);
     }
 }
 
-/// Les sons qui tiennent en entier dans ce morceau du montage.
+/// Les sons, les textes et les images par-dessus. `partis` : ceux qui suivent un plan qu'on déplace ne bougent pas ici.
+pub(super) fn decaler_le_reste(montage: &mut Montage, partis: &HashSet<Id>, d: Decalage) {
+    replacer(montage, |debut, id, sorte| if partis.contains(id) { debut } else { decaler(debut, sorte, d) });
+}
+
+/// Ce qui tient en entier dans ce morceau du montage.
 pub(super) fn dedans(montage: &Montage, de: i64, a: i64) -> HashSet<Id> {
     let (format, fin_s) = (montage.format, montage.duree_s());
-    let tient = |son: &&Partie| {
-        let fin = fin_de(son.debut_s, son.duree_s, montage.reste_s(son), fin_s);
-        format.image_de(son.debut_s) >= de && format.image_de(fin) <= a
-    };
-    montage.sons().filter(tient).map(|son| son.id.clone()).collect()
+    let sons = montage.sons().map(|s| (&s.id, s.debut_s, fin_de(s.debut_s, s.duree_s, montage.reste_s(s), fin_s)));
+    let dessus = montage.dessus.iter().map(|d| (&d.id, d.debut_s, d.debut_s + d.duree_s));
+    sons.chain(dessus).filter(|(_, debut_s, fin_s)| format.image_de(*debut_s) >= de && format.image_de(*fin_s) <= a).map(|(id, ..)| id.clone()).collect()
 }

@@ -55,7 +55,7 @@ impl Atelier {
     }
 }
 
-fn le_media<'m>(vu: &'m MontageVu, nom: &str) -> &'m MediaMontage {
+pub(super) fn le_media<'m>(vu: &'m MontageVu, nom: &str) -> &'m MediaMontage {
     vu.montage.medias.iter().find(|m| m.nom == nom).unwrap_or_else(|| unreachable!("pas de {nom} : {:?}", vu.montage.medias))
 }
 
@@ -152,29 +152,6 @@ fn le_releve_saute_le_dossier_medias_de_regie_et_lui_seul() {
     let releve = crate::sources::relever(&videos, &videos, 10, 1000).unwrap();
     let vus: Vec<&str> = releve.fichiers.iter().map(|f| f.chemin.as_str()).filter(|c| c.ends_with("x.mp4") || c.ends_with("y.mp4")).collect();
     assert_eq!(vus, ["b/médias/y.mp4"]);
-}
-
-#[test]
-fn retrouver_le_fichier_garde_l_identifiant_et_refuse_un_autre_genre_ou_plus_court() {
-    let atelier = Atelier::neuf(programmes());
-    let film = atelier.scene.montage().medias[0].id.clone();
-    let long = atelier.poser_dedans("long.mp4", "-f lavfi -i testsrc2=s=320x180:r=25:d=4 -c:v libx264 -preset ultrafast -pix_fmt yuv420p");
-    let court = atelier.poser_dedans("court.mp4", "-f lavfi -i testsrc2=s=320x180:r=25:d=1 -c:v libx264 -preset ultrafast -pix_fmt yuv420p");
-    let son = atelier.poser_dedans("air.m4a", "-f lavfi -i sine=d=4 -c:a aac");
-    let avant = atelier.scene.montage();
-    for (ajout, phrase) in [
-        (court, "Ce fichier est plus court que ce que le montage en utilise. Choisis-en un plus long."),
-        (son, "Choisis un fichier du même genre que celui qu'il remplace."),
-    ] {
-        let travail = atelier.demander(json!([ajout]), false, None, Some(&film)).unwrap();
-        assert_eq!(atelier.scene.banc.fin(&travail.id), EtatTravail::Echec { message: phrase.into() });
-        assert_eq!(atelier.scene.montage(), avant);
-    }
-    let vu = atelier.entrer(json!([long]), false, None, Some(&film));
-    let media = le_media(&vu, "long.mp4");
-    assert_eq!((&media.id, vu.montage.medias.len(), &vu.montage.plans), (&film, 1, &avant.plans));
-    atelier.scene.banc.ok(json!({ "type": "annuler", "action": null }));
-    assert_eq!(atelier.scene.montage().medias, avant.medias);
 }
 
 #[test]

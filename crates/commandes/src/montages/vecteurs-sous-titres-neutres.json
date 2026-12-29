@@ -1,0 +1,6 @@
+{
+	"style": {"police": "inter", "gras": true, "taille": 64, "couleur": "#ffffff", "contour": null, "fond": {"couleur": "#000000", "opacite": 0.6}, "alignement": "centre", "largeur": 0.86},
+	"hauteur": 0.18,
+	"mot_par_mot": false,
+	"medias": []
+}

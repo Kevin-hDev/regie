@@ -1,7 +1,7 @@
 //! Ce qui bouge quand un plan change. Les mêmes vecteurs que la page.
 use super::plan;
 use crate::montages::{appliquer, recouper};
-use regie_formats::{ChangementMontage, CodeErreur, Id, Montage, Volume};
+use regie_formats::{ChangementMontage, CodeErreur, Id, Montage, Mouvement, Volume};
 use serde::Deserialize;
 use serde_json::{from_value, json, Value};
 use std::collections::BTreeMap;
@@ -23,6 +23,23 @@ struct Cas {
     plans: Vec<Attendu>,
     #[serde(default)]
     sons: BTreeMap<String, f64>,
+    #[serde(default)]
+    dessus: Vec<Pose>,
+    #[serde(default)]
+    phrases: BTreeMap<String, Vec<String>>,
+    #[serde(default = "hauteur")]
+    hauteur: f64,
+}
+
+fn hauteur() -> f64 {
+    0.18
+}
+
+#[derive(Deserialize)]
+struct Pose {
+    id: String,
+    debut_s: f64,
+    duree_s: f64,
 }
 
 #[derive(Deserialize)]
@@ -31,6 +48,9 @@ struct Attendu {
     place_s: f64,
     debut_s: f64,
     duree_s: f64,
+    mouvement: Option<Mouvement>,
+    #[serde(default)]
+    transition_s: f64,
 }
 
 fn vecteurs() -> Vecteurs {
@@ -58,18 +78,26 @@ fn places(montage: &Montage) -> Vec<f64> {
 #[test]
 fn chaque_geste_deplace_ce_que_disent_les_vecteurs() {
     let vecteurs = vecteurs();
-    assert!(vecteurs.avant.verifier().is_ok() && vecteurs.cas.len() >= 26);
+    assert!(vecteurs.avant.verifier().is_ok() && vecteurs.cas.len() >= 63);
     for cas in vecteurs.cas {
         let rendu = appliquer(&vecteurs.avant, cas.aimant, &changements(cas.changements));
         assert_eq!(rendu.is_err(), cas.refuse, "{}", cas.nom);
         let Ok(apres) = rendu else { continue };
-        let plans: Vec<_> = apres.plans.iter().zip(places(&apres)).map(|(p, place)| (p.id.as_str(), place, p.debut_s, p.duree_s)).collect();
-        assert_eq!(plans.len(), cas.plans.len(), "{} : {plans:?}", cas.nom);
-        for ((id, place, debut, duree), voulu) in plans.iter().zip(&cas.plans) {
-            assert!(*id == voulu.id && pareil(*place, voulu.place_s) && pareil(*debut, voulu.debut_s) && pareil(*duree, voulu.duree_s), "{} : {plans:?}", cas.nom);
+        assert_eq!(apres.plans.len(), cas.plans.len(), "{}", cas.nom);
+        for ((plan, place), voulu) in apres.plans.iter().zip(places(&apres)).zip(&cas.plans) {
+            let zoom = match (plan.mouvement, voulu.mouvement) {
+                (Some(a), Some(b)) => pareil(a.de, b.de) && pareil(a.a, b.a),
+                (a, b) => a == b,
+            };
+            let temps = pareil(place, voulu.place_s) && pareil(plan.debut_s, voulu.debut_s) && pareil(plan.duree_s, voulu.duree_s);
+            assert!(plan.id.as_str() == voulu.id && temps && zoom && pareil(plan.transition.map_or(0.0, |t| t.duree_s), voulu.transition_s), "{} : {plan:?} à {place}", cas.nom);
         }
         let sons: BTreeMap<_, _> = apres.sons().map(|s| (s.id.as_str().to_owned(), s.debut_s)).collect();
         assert!(sons.len() == cas.sons.len() && sons.iter().zip(&cas.sons).all(|(a, b)| a.0 == b.0 && pareil(*a.1, *b.1)), "{} : {sons:?}", cas.nom);
+        let dessus = apres.dessus.iter().zip(&cas.dessus).all(|(a, b)| a.id.as_str() == b.id && pareil(a.debut_s, b.debut_s) && pareil(a.duree_s, b.duree_s));
+        assert!(apres.dessus.len() == cas.dessus.len() && dessus, "{} : {:?}", cas.nom, apres.dessus);
+        let phrases: BTreeMap<_, Vec<_>> = apres.sous_titres.medias.iter().map(|m| (m.media.to_string(), m.phrases.iter().map(|p| p.id.to_string()).collect())).collect();
+        assert_eq!((phrases, apres.sous_titres.hauteur), (cas.phrases, cas.hauteur), "{}", cas.nom);
     }
 }
 

@@ -1,12 +1,12 @@
 //! Où vont les fichiers ajoutés : une vidéo ou une photo à la coupe la plus proche, un son sur la première piste libre de son rayon.
-use super::changer::appliquer;
+use super::changer::{appliquer, au_plus, plus_la};
 use super::monter::premier_plan;
 use super::nommer::nommer;
 use super::temps::place;
 use crate::erreurs::refus;
 use crate::horloge::nouvel_id;
 use crate::pose::mixage::fin_de;
-use regie_formats::{ChangementMontage, CodeErreur, Erreur, Genre, GesteMontage, Id, MediaMontage, Montage, Partie, Rayon, Volume};
+use regie_formats::{ChangementMontage, CodeErreur, ContenuDessus, Erreur, Genre, GesteMontage, Id, MediaMontage, Montage, Partie, Rayon, Volume};
 use regie_langues::dit;
 
 /// Un son de la bibliothèque garde son rayon ; un fichier de l'utilisateur est pris pour de la musique.
@@ -48,7 +48,7 @@ pub(super) fn composer(avant: &Montage, ajoutes: Vec<Ajoute>, a_s: Option<f64>, 
         garder(&mut apres, media);
         apres = appliquer(&apres, true, &faits[de..])?;
     }
-    Ok((apres, nommer(GesteMontage::Ajouter, &faits)))
+    Ok((apres, nommer(avant, GesteMontage::Ajouter, &faits)))
 }
 
 /// Le même fichier désigné deux fois n'est qu'un média.
@@ -75,19 +75,24 @@ fn son(morceau: &Id, rayon: Rayon, debut_s: f64) -> Partie {
 
 /// « Retrouver le fichier » : l'identifiant reste, ce qui s'en sert aussi.
 fn retrouver(avant: &Montage, id: &Id, neuf: MediaMontage) -> Result<Montage, Erreur> {
-    let mut apres = avant.clone();
-    let format = apres.format;
-    let duree = neuf.mesures.duree_s + format.instant_de(1) + 1e-9;
-    let plans = apres.plans.iter().filter(|p| p.media == *id && neuf.genre != Genre::Image).map(|p| p.fin_s());
-    let sons = apres.sons().filter(|s| s.morceau == *id).map(|s| s.depart_s + s.duree_s.unwrap_or(0.0) * s.vitesse);
-    let trop_court = plans.chain(sons).any(|fin| fin > duree);
-    let ancien = apres.medias.iter_mut().find(|m| m.id == *id).ok_or_else(|| refus(CodeErreur::Introuvable, dit!("Ce plan, ce son ou ce fichier n'est plus dans le montage. Relis-le, puis recommence.")))?;
+    let ancien = avant.media(id).ok_or_else(plus_la)?;
     if ancien.genre != neuf.genre {
         return Err(refus(CodeErreur::DemandeInvalide, dit!("Choisis un fichier du même genre que celui qu'il remplace.")));
     }
-    if trop_court {
+    let format = avant.format;
+    let duree = neuf.mesures.duree_s + format.instant_de(1) + 1e-9;
+    let sons = avant.sons().filter(|s| s.morceau == *id).map(|s| s.depart_s + s.duree_s.unwrap_or(0.0) * s.vitesse);
+    // Une vidéo par-dessus peut durer plus que son fichier : il n'en faut que ce que l'ancien en montrait.
+    let dessus = avant.dessus.iter().filter_map(|d| match &d.contenu {
+        ContenuDessus::Media { media, depart_s, .. } if media == id => Some((depart_s + d.duree_s).min(ancien.mesures.duree_s)),
+        _ => None,
+    });
+    if avant.plans.iter().any(|p| p.media == *id && format.image_de(p.duree_s) > au_plus(format, &neuf, p)) || sons.chain(dessus).any(|fin| fin > duree) {
         return Err(refus(CodeErreur::DemandeInvalide, dit!("Ce fichier est plus court que ce que le montage en utilise. Choisis-en un plus long.")));
     }
-    *ancien = MediaMontage { id: id.clone(), ..neuf };
+    let mut apres = avant.clone();
+    if let Some(media) = apres.medias.iter_mut().find(|m| m.id == *id) {
+        *media = MediaMontage { id: id.clone(), ..neuf };
+    }
     appliquer(&apres, true, &[])
 }

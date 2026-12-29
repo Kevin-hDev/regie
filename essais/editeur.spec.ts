@@ -75,7 +75,7 @@ test('un fichier qui sert encore ne se retire pas, et l’écran dit pourquoi', 
 	const { demandes } = await ouvrirMontage(page);
 	await vignettes(page).filter({ hasText: 'semis.mp4' }).click({ button: 'right' });
 	await page.getByRole('menuitem', { name: 'Retirer du montage' }).click();
-	await expect(message(page, "Ce fichier sert encore dans le montage. Retire d'abord le plan ou le son.")).toBeVisible();
+	await expect(message(page, "Ce fichier sert encore dans le montage. Retire d'abord le plan, l'image ou le son.")).toBeVisible();
 	expect(demandees(demandes, 'changer_montage')).toHaveLength(0);
 });
 

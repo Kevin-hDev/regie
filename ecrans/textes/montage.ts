@@ -1,6 +1,7 @@
 // Les mots de l'écran Montage.
 import { dit } from '../langue/dire.ts';
 import type { Empechement } from '../montage/appliquer.ts';
+import { IMAGES_DESSUS_MAX, TEXTES_MAX } from '../plateforme/contrat/bornes.ts';
 import type { Rayon } from '../plateforme/contrat/Rayon.ts';
 import { TITRES } from './ecrans.ts';
 
@@ -63,13 +64,14 @@ export const MUSIQUE_AU_MONTAGE = dit('La musique de cette vidéo se règle dans
 
 /** Ce qu'un geste refusé dit, dans les mots du moteur quand il en a. */
 export const EMPECHEMENTS: Record<Empechement, string> = {
-	introuvable: dit("Ce plan, ce son ou ce fichier n'est plus dans le montage. Relis-le, puis recommence."),
+	introuvable: dit("Ce plan, ce texte, ce son ou ce fichier n'est plus dans le montage. Relis-le, puis recommence."),
 	trop_loin: dit('Ce plan va plus loin que la fin de son fichier.'),
 	trop_pres_du_bord: dit('Un plan ne se coupe pas si près de son bord.'),
-	sert_encore: dit("Ce fichier sert encore dans le montage. Retire d'abord le plan ou le son."),
+	sert_encore: dit("Ce fichier sert encore dans le montage. Retire d'abord le plan, l'image ou le son."),
 	mauvais_genre: dit('Ce fichier ne va pas sur cette piste.'),
 	reserve_a_la_musique: dit('Baisser sous la voix ne vaut que pour la musique.'),
 	trop_de_plans: dit('Ce montage a trop de plans.'),
 	trop_de_sons: dit('Ce montage a trop de sons.'),
+	trop_de_dessus: dit`Un montage porte au plus ${TEXTES_MAX} textes et ${IMAGES_DESSUS_MAX} images par-dessus.`,
 	trop_long: dit('Ce montage est trop long.'),
 };

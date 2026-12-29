@@ -16,10 +16,13 @@ mod export_son;
 mod forger;
 mod images;
 mod monter;
+mod nommer;
 mod premier_format;
 mod preparer;
 mod reprendre;
+mod retrouver;
 mod sons;
+mod sous_titres;
 mod voix;
 
 use super::bibliotheque::changer as changer_l_element;

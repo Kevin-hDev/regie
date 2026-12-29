@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { CADENCES } from '../plateforme/contrat/bornes.ts';
 import type { Dessus } from '../plateforme/contrat/Dessus.ts';
 import type { Montage } from '../plateforme/contrat/Montage.ts';
-import { calee, coupeProche, dureeDe, dureeMesuree, imageVue, instantDuMedia, places, planA, plusCourt } from './temps.ts';
+import { calee, coupeProche, dureeDe, dureeMesuree, dureeTransition, imageVue, instantDuMedia, places, planA, plusCourt } from './temps.ts';
 import { vecteurs } from './vecteurs.ts';
 
 // Trois plans de 4, 6 et 5 s, à 30 images par seconde.
@@ -53,4 +53,16 @@ test('un montage dure ce que durent ses plans ; sans plan, jusqu’au dernier so
 
 test('l’instant dans le média passe la milliseconde d’avance', () => {
 	assert.ok(Math.abs(instantDuMedia(b, 4, 5) - 11.001) < 1e-9);
+	assert.ok(Math.abs(instantDuMedia({ ...b, vitesse: 2 }, 4, 5) - 12.001) < 1e-9);
+});
+
+test('une transition ne dépasse aucun de ses deux plans, et le dernier n’en a pas', () => {
+	const fondu = { sorte: 'fondu' as const, duree_s: 2 };
+	const court = { ...b, duree_s: 1.5 };
+	const suite = (...plans: Montage['plans']) => ({ ...avant, plans });
+	assert.equal(dureeTransition(suite({ ...a, transition: fondu }, b), 0), 2);
+	assert.equal(dureeTransition(suite({ ...a, transition: fondu }, court), 0), 1.5);
+	assert.equal(dureeTransition(suite({ ...court, transition: fondu }, a), 0), 1.5);
+	assert.equal(dureeTransition(suite(a, b), 0), 0);
+	assert.equal(dureeTransition(suite(a, { ...b, transition: fondu }), 1), 0);
 });

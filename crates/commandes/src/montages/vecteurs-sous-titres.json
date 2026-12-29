@@ -1,0 +1,141 @@
+{
+	"version": 1,
+	"avant": {
+		"version": 1,
+		"video": "tomates",
+		"revision": 1,
+		"format": {"proportions": "9:16", "images_par_s": 30, "fond": "noir"},
+		"plans_muets": false,
+		"medias": [
+			{"id": "film", "origine": {"type": "fichier", "source": "jardin", "chemin": "semis.mp4", "repere": {"octets": 1, "bouts": "a"}}, "nom": "semis.mp4", "genre": "video", "mesures": {"duree_s": 60, "largeur": 1080, "hauteur": 1920, "images_par_s": 30, "codec_video": "h264", "codec_son": "aac"}},
+			{"id": "photo", "origine": {"type": "fichier", "source": "jardin", "chemin": "serre.jpg", "repere": {"octets": 1, "bouts": "a"}}, "nom": "serre.jpg", "genre": "image", "mesures": {"duree_s": 0, "largeur": 1080, "hauteur": 1920, "images_par_s": null, "codec_video": null, "codec_son": null}},
+			{"id": "air", "origine": {"type": "bibliotheque"}, "nom": "Matin au potager", "genre": "son", "mesures": {"duree_s": 180, "largeur": null, "hauteur": null, "images_par_s": null, "codec_video": null, "codec_son": "aac"}},
+			{"id": "notes", "origine": {"type": "bibliotheque"}, "nom": "Consignes", "genre": "son", "mesures": {"duree_s": 3, "largeur": null, "hauteur": null, "images_par_s": null, "codec_video": null, "codec_son": "aac"}},
+			{"id": "pas", "origine": {"type": "bibliotheque"}, "nom": "Pas dans les graviers", "genre": "son", "mesures": {"duree_s": 1, "largeur": null, "hauteur": null, "images_par_s": null, "codec_video": null, "codec_son": "aac"}}
+		],
+		"plans": [
+			{"id": "plan-a", "media": "film", "debut_s": 2, "duree_s": 4, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true},
+			{"id": "plan-b", "media": "film", "debut_s": 10, "duree_s": 6, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true},
+			{"id": "plan-c", "media": "film", "debut_s": 20, "duree_s": 5, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}
+		],
+		"pistes": [
+			{"id": "pv", "sorte": "voix", "coupee": false, "parties": [{"id": "v", "morceau": "notes", "debut_s": 5, "depart_s": 0, "duree_s": 3, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}]},
+			{"id": "pm", "sorte": "musique", "coupee": false, "parties": [{"id": "m", "morceau": "air", "debut_s": 0, "depart_s": 0, "duree_s": 15, "vitesse": 1, "garder_hauteur": true, "volume": -19, "fondu_debut_s": 0, "fondu_fin_s": 0}]},
+			{"id": "pb", "sorte": "bruitage", "coupee": false, "parties": [{"id": "b", "morceau": "pas", "debut_s": 11, "depart_s": 0, "duree_s": null, "vitesse": 1, "garder_hauteur": true, "volume": -12, "fondu_debut_s": 0, "fondu_fin_s": 0}]}
+		],
+		"modifie_le": "2026-01-01T00:00:00Z",
+		"sous_titres": {
+			"style": {"police": "inter", "gras": true, "taille": 64, "couleur": "#ffffff", "contour": null, "fond": null, "alignement": "centre", "largeur": 0.86}, "hauteur": 0.18, "mot_par_mot": false,
+			"medias": [
+				{"media": "film", "phrases": [
+					{"id": "f1", "debut_s": 2.5, "fin_s": 4.5, "mots": [{"debut_s": 2.5, "fin_s": 2.9, "texte": "On"}, {"debut_s": 3.0, "fin_s": 3.5, "texte": "sème"}, {"debut_s": 3.5, "fin_s": 3.8, "texte": "en"}, {"debut_s": 3.9, "fin_s": 4.4, "texte": "mars."}], "corrigee": false},
+					{"id": "f2", "debut_s": 5.0, "fin_s": 7.0, "mots": [{"debut_s": 5.0, "fin_s": 5.4, "texte": "Puis"}, {"debut_s": 5.5, "fin_s": 5.7, "texte": "on"}, {"debut_s": 5.8, "fin_s": 6.6, "texte": "arrose"}, {"debut_s": 6.7, "fin_s": 7.0, "texte": "peu."}], "corrigee": false},
+					{"id": "f3", "debut_s": 9.5, "fin_s": 11.5, "mots": [{"debut_s": 9.6, "fin_s": 9.8, "texte": "La"}, {"debut_s": 9.9, "fin_s": 10.3, "texte": "serre"}, {"debut_s": 10.4, "fin_s": 10.9, "texte": "reste"}, {"debut_s": 11.0, "fin_s": 11.4, "texte": "ouverte."}], "corrigee": false}
+				]},
+				{"media": "notes", "phrases": [
+					{"id": "n1", "debut_s": 0.2, "fin_s": 1.2, "mots": [{"debut_s": 0.2, "fin_s": 0.7, "texte": "Paillez"}, {"debut_s": 0.8, "fin_s": 1.2, "texte": "bien."}], "corrigee": false}
+				]}
+			]
+		}
+	},
+	"cas": [
+		{
+			"nom": "chaque phrase à l'instant où on l'entend, un mot hors du passage en moins",
+			"changements": [],
+			"attendu": [
+				{"media": "film", "id": "f1", "debut_s": 0.5, "fin_s": 2.5, "mots": [{"debut_s": 0.5, "fin_s": 0.9, "texte": "On"}, {"debut_s": 1.0, "fin_s": 1.5, "texte": "sème"}, {"debut_s": 1.5, "fin_s": 1.8, "texte": "en"}, {"debut_s": 1.9, "fin_s": 2.4, "texte": "mars."}]},
+				{"media": "film", "id": "f2", "debut_s": 3.0, "fin_s": 3.7, "mots": [{"debut_s": 3.0, "fin_s": 3.4, "texte": "Puis"}, {"debut_s": 3.5, "fin_s": 3.7, "texte": "on"}]},
+				{"media": "film", "id": "f3", "debut_s": 4.0, "fin_s": 5.5, "mots": [{"debut_s": 4.0, "fin_s": 4.3, "texte": "serre"}, {"debut_s": 4.4, "fin_s": 4.9, "texte": "reste"}, {"debut_s": 5.0, "fin_s": 5.4, "texte": "ouverte."}]},
+				{"media": "notes", "id": "n1", "debut_s": 5.2, "fin_s": 6.2, "mots": [{"debut_s": 5.2, "fin_s": 5.7, "texte": "Paillez"}, {"debut_s": 5.8, "fin_s": 6.2, "texte": "bien."}]}
+			]
+		},
+		{
+			"nom": "un plan coupé au milieu d'un mot : rien ne change",
+			"changements": [{"quoi": "couper_plan", "id": "plan-a", "a_s": 1.2, "neuf": "plan-d"}],
+			"attendu": [
+				{"media": "film", "id": "f1", "debut_s": 0.5, "fin_s": 2.5, "mots": [{"debut_s": 0.5, "fin_s": 0.9, "texte": "On"}, {"debut_s": 1.0, "fin_s": 1.5, "texte": "sème"}, {"debut_s": 1.5, "fin_s": 1.8, "texte": "en"}, {"debut_s": 1.9, "fin_s": 2.4, "texte": "mars."}]},
+				{"media": "film", "id": "f2", "debut_s": 3.0, "fin_s": 3.7, "mots": [{"debut_s": 3.0, "fin_s": 3.4, "texte": "Puis"}, {"debut_s": 3.5, "fin_s": 3.7, "texte": "on"}]},
+				{"media": "film", "id": "f3", "debut_s": 4.0, "fin_s": 5.5, "mots": [{"debut_s": 4.0, "fin_s": 4.3, "texte": "serre"}, {"debut_s": 4.4, "fin_s": 4.9, "texte": "reste"}, {"debut_s": 5.0, "fin_s": 5.4, "texte": "ouverte."}]},
+				{"media": "notes", "id": "n1", "debut_s": 5.2, "fin_s": 6.2, "mots": [{"debut_s": 5.2, "fin_s": 5.7, "texte": "Paillez"}, {"debut_s": 5.8, "fin_s": 6.2, "texte": "bien."}]}
+			]
+		},
+		{
+			"nom": "une moitié déplacée emmène ses mots",
+			"changements": [{"quoi": "couper_plan", "id": "plan-a", "a_s": 1.7, "neuf": "plan-d"}, {"quoi": "poser_plan", "plan": {"id": "plan-d", "media": "film", "debut_s": 3.7, "duree_s": 2.3, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": 9}],
+			"attendu": [
+				{"media": "film", "id": "f1", "debut_s": 0.5, "fin_s": 1.7, "mots": [{"debut_s": 0.5, "fin_s": 0.9, "texte": "On"}, {"debut_s": 1.0, "fin_s": 1.5, "texte": "sème"}, {"debut_s": 1.5, "fin_s": 1.7, "texte": "en"}]},
+				{"media": "film", "id": "f3", "debut_s": 1.7, "fin_s": 3.2, "mots": [{"debut_s": 1.7, "fin_s": 2.0, "texte": "serre"}, {"debut_s": 2.1, "fin_s": 2.6, "texte": "reste"}, {"debut_s": 2.7, "fin_s": 3.1, "texte": "ouverte."}]},
+				{"media": "notes", "id": "n1", "debut_s": 2.9, "fin_s": 3.9, "mots": [{"debut_s": 2.9, "fin_s": 3.4, "texte": "Paillez"}, {"debut_s": 3.5, "fin_s": 3.9, "texte": "bien."}]},
+				{"media": "film", "id": "f1", "debut_s": 12.9, "fin_s": 13.5, "mots": [{"debut_s": 12.9, "fin_s": 13.4, "texte": "mars."}]},
+				{"media": "film", "id": "f2", "debut_s": 14.0, "fin_s": 14.7, "mots": [{"debut_s": 14.0, "fin_s": 14.4, "texte": "Puis"}, {"debut_s": 14.5, "fin_s": 14.7, "texte": "on"}]}
+			]
+		},
+		{
+			"nom": "un plan deux fois plus vite les resserre",
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-b", "media": "film", "debut_s": 10, "duree_s": 3, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true, "vitesse": 2}, "rang": null}],
+			"attendu": [
+				{"media": "film", "id": "f1", "debut_s": 0.5, "fin_s": 2.5, "mots": [{"debut_s": 0.5, "fin_s": 0.9, "texte": "On"}, {"debut_s": 1.0, "fin_s": 1.5, "texte": "sème"}, {"debut_s": 1.5, "fin_s": 1.8, "texte": "en"}, {"debut_s": 1.9, "fin_s": 2.4, "texte": "mars."}]},
+				{"media": "film", "id": "f2", "debut_s": 3.0, "fin_s": 3.7, "mots": [{"debut_s": 3.0, "fin_s": 3.4, "texte": "Puis"}, {"debut_s": 3.5, "fin_s": 3.7, "texte": "on"}]},
+				{"media": "film", "id": "f3", "debut_s": 4.0, "fin_s": 4.75, "mots": [{"debut_s": 4.0, "fin_s": 4.15, "texte": "serre"}, {"debut_s": 4.2, "fin_s": 4.45, "texte": "reste"}, {"debut_s": 4.5, "fin_s": 4.7, "texte": "ouverte."}]},
+				{"media": "notes", "id": "n1", "debut_s": 5.2, "fin_s": 6.2, "mots": [{"debut_s": 5.2, "fin_s": 5.7, "texte": "Paillez"}, {"debut_s": 5.8, "fin_s": 6.2, "texte": "bien."}]}
+			]
+		},
+		{
+			"nom": "un plan muet n'en montre aucun",
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-b", "media": "film", "debut_s": 10, "duree_s": 6, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": true, "compte_comme_voix": true}, "rang": null}],
+			"attendu": [
+				{"media": "film", "id": "f1", "debut_s": 0.5, "fin_s": 2.5, "mots": [{"debut_s": 0.5, "fin_s": 0.9, "texte": "On"}, {"debut_s": 1.0, "fin_s": 1.5, "texte": "sème"}, {"debut_s": 1.5, "fin_s": 1.8, "texte": "en"}, {"debut_s": 1.9, "fin_s": 2.4, "texte": "mars."}]},
+				{"media": "film", "id": "f2", "debut_s": 3.0, "fin_s": 3.7, "mots": [{"debut_s": 3.0, "fin_s": 3.4, "texte": "Puis"}, {"debut_s": 3.5, "fin_s": 3.7, "texte": "on"}]},
+				{"media": "notes", "id": "n1", "debut_s": 5.2, "fin_s": 6.2, "mots": [{"debut_s": 5.2, "fin_s": 5.7, "texte": "Paillez"}, {"debut_s": 5.8, "fin_s": 6.2, "texte": "bien."}]}
+			]
+		},
+		{
+			"nom": "la piste Vidéo coupée non plus",
+			"changements": [{"quoi": "plans_muets", "muets": true}],
+			"attendu": [
+				{"media": "notes", "id": "n1", "debut_s": 5.2, "fin_s": 6.2, "mots": [{"debut_s": 5.2, "fin_s": 5.7, "texte": "Paillez"}, {"debut_s": 5.8, "fin_s": 6.2, "texte": "bien."}]}
+			]
+		},
+		{
+			"nom": "ni une piste de sons coupée",
+			"changements": [{"quoi": "poser_piste", "id": "pv", "sorte": "voix", "coupee": true}],
+			"attendu": [
+				{"media": "film", "id": "f1", "debut_s": 0.5, "fin_s": 2.5, "mots": [{"debut_s": 0.5, "fin_s": 0.9, "texte": "On"}, {"debut_s": 1.0, "fin_s": 1.5, "texte": "sème"}, {"debut_s": 1.5, "fin_s": 1.8, "texte": "en"}, {"debut_s": 1.9, "fin_s": 2.4, "texte": "mars."}]},
+				{"media": "film", "id": "f2", "debut_s": 3.0, "fin_s": 3.7, "mots": [{"debut_s": 3.0, "fin_s": 3.4, "texte": "Puis"}, {"debut_s": 3.5, "fin_s": 3.7, "texte": "on"}]},
+				{"media": "film", "id": "f3", "debut_s": 4.0, "fin_s": 5.5, "mots": [{"debut_s": 4.0, "fin_s": 4.3, "texte": "serre"}, {"debut_s": 4.4, "fin_s": 4.9, "texte": "reste"}, {"debut_s": 5.0, "fin_s": 5.4, "texte": "ouverte."}]}
+			]
+		},
+		{
+			"nom": "un son garde sa propre vitesse",
+			"changements": [{"quoi": "poser_son", "piste": "pm", "son": {"id": "w", "morceau": "notes", "debut_s": 12, "depart_s": 0, "duree_s": null, "vitesse": 0.8, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}}],
+			"attendu": [
+				{"media": "film", "id": "f1", "debut_s": 0.5, "fin_s": 2.5, "mots": [{"debut_s": 0.5, "fin_s": 0.9, "texte": "On"}, {"debut_s": 1.0, "fin_s": 1.5, "texte": "sème"}, {"debut_s": 1.5, "fin_s": 1.8, "texte": "en"}, {"debut_s": 1.9, "fin_s": 2.4, "texte": "mars."}]},
+				{"media": "film", "id": "f2", "debut_s": 3.0, "fin_s": 3.7, "mots": [{"debut_s": 3.0, "fin_s": 3.4, "texte": "Puis"}, {"debut_s": 3.5, "fin_s": 3.7, "texte": "on"}]},
+				{"media": "film", "id": "f3", "debut_s": 4.0, "fin_s": 5.5, "mots": [{"debut_s": 4.0, "fin_s": 4.3, "texte": "serre"}, {"debut_s": 4.4, "fin_s": 4.9, "texte": "reste"}, {"debut_s": 5.0, "fin_s": 5.4, "texte": "ouverte."}]},
+				{"media": "notes", "id": "n1", "debut_s": 5.2, "fin_s": 6.2, "mots": [{"debut_s": 5.2, "fin_s": 5.7, "texte": "Paillez"}, {"debut_s": 5.8, "fin_s": 6.2, "texte": "bien."}]},
+				{"media": "notes", "id": "n1", "debut_s": 12.25, "fin_s": 13.5, "mots": [{"debut_s": 12.25, "fin_s": 12.875, "texte": "Paillez"}, {"debut_s": 13, "fin_s": 13.5, "texte": "bien."}]}
+			]
+		},
+		{
+			"nom": "un son coupé au milieu d'un mot : rien ne change",
+			"changements": [{"quoi": "poser_son", "piste": "pv", "son": {"id": "v", "morceau": "notes", "debut_s": 5, "depart_s": 0, "duree_s": 0.5, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}}, {"quoi": "poser_son", "piste": "pv", "son": {"id": "v2", "morceau": "notes", "debut_s": 5.5, "depart_s": 0.5, "duree_s": 2.5, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}}],
+			"attendu": [
+				{"media": "film", "id": "f1", "debut_s": 0.5, "fin_s": 2.5, "mots": [{"debut_s": 0.5, "fin_s": 0.9, "texte": "On"}, {"debut_s": 1.0, "fin_s": 1.5, "texte": "sème"}, {"debut_s": 1.5, "fin_s": 1.8, "texte": "en"}, {"debut_s": 1.9, "fin_s": 2.4, "texte": "mars."}]},
+				{"media": "film", "id": "f2", "debut_s": 3.0, "fin_s": 3.7, "mots": [{"debut_s": 3.0, "fin_s": 3.4, "texte": "Puis"}, {"debut_s": 3.5, "fin_s": 3.7, "texte": "on"}]},
+				{"media": "film", "id": "f3", "debut_s": 4.0, "fin_s": 5.5, "mots": [{"debut_s": 4.0, "fin_s": 4.3, "texte": "serre"}, {"debut_s": 4.4, "fin_s": 4.9, "texte": "reste"}, {"debut_s": 5.0, "fin_s": 5.4, "texte": "ouverte."}]},
+				{"media": "notes", "id": "n1", "debut_s": 5.2, "fin_s": 6.2, "mots": [{"debut_s": 5.2, "fin_s": 5.7, "texte": "Paillez"}, {"debut_s": 5.8, "fin_s": 6.2, "texte": "bien."}]}
+			]
+		},
+		{
+			"nom": "le même passage posé deux fois les montre deux fois",
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-d", "media": "film", "debut_s": 2, "duree_s": 1.2, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null}],
+			"attendu": [
+				{"media": "film", "id": "f1", "debut_s": 0.5, "fin_s": 2.5, "mots": [{"debut_s": 0.5, "fin_s": 0.9, "texte": "On"}, {"debut_s": 1.0, "fin_s": 1.5, "texte": "sème"}, {"debut_s": 1.5, "fin_s": 1.8, "texte": "en"}, {"debut_s": 1.9, "fin_s": 2.4, "texte": "mars."}]},
+				{"media": "film", "id": "f2", "debut_s": 3.0, "fin_s": 3.7, "mots": [{"debut_s": 3.0, "fin_s": 3.4, "texte": "Puis"}, {"debut_s": 3.5, "fin_s": 3.7, "texte": "on"}]},
+				{"media": "film", "id": "f3", "debut_s": 4.0, "fin_s": 5.5, "mots": [{"debut_s": 4.0, "fin_s": 4.3, "texte": "serre"}, {"debut_s": 4.4, "fin_s": 4.9, "texte": "reste"}, {"debut_s": 5.0, "fin_s": 5.4, "texte": "ouverte."}]},
+				{"media": "notes", "id": "n1", "debut_s": 5.2, "fin_s": 6.2, "mots": [{"debut_s": 5.2, "fin_s": 5.7, "texte": "Paillez"}, {"debut_s": 5.8, "fin_s": 6.2, "texte": "bien."}]},
+				{"media": "film", "id": "f1", "debut_s": 15.5, "fin_s": 15.9, "mots": [{"debut_s": 15.5, "fin_s": 15.9, "texte": "On"}]}
+			]
+		}
+	]
+}

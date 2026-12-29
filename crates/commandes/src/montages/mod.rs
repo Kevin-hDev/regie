@@ -3,6 +3,7 @@ mod ajouter;
 mod apporter;
 mod changer;
 mod copies;
+mod dessus;
 pub(crate) mod export;
 mod prets;
 mod garder;
@@ -13,6 +14,8 @@ mod poser;
 mod reprendre;
 mod retrouver;
 mod sons;
+#[cfg_attr(not(test), expect(dead_code, reason = "l'export des sous-titres et la porte des IA la liront"))]
+mod sous_titres;
 mod temps;
 mod volume;
 mod voix;
@@ -27,7 +30,7 @@ pub(crate) use retrouver::{a_remplacer, dans, noter, retrouver, Monte};
 pub(crate) use vue::voir;
 pub(crate) use ia::{pour_l_ia, PourIa, Lu};
 #[cfg(test)]
-pub(crate) use {changer::appliquer, copies::{lisible, Lisible}, sons::sons_des_plans, voix::{parlantes, passages, Parle}, volume::recouper};
+pub(crate) use {changer::appliquer, copies::{lisible, Lisible}, sons::sons_des_plans, sous_titres::{phrases_vues, PhraseVue}, voix::{parlantes, passages, Parle}, volume::recouper};
 
 use crate::atelier::Atelier;
 use crate::erreurs::{change_ailleurs, refus};
@@ -88,7 +91,7 @@ pub(crate) fn changer(atelier: &mut Atelier, video: &Id, revision: u64, geste: G
     if trace(&apres)? == trace_d_avant {
         return Ok(MontageChange { action: None, revision, modifie_le: avant.modifie_le });
     }
-    let entree = Entree::nouvelle(nommer::nommer(geste, changements), Some(video.clone()), Vec::new());
+    let entree = Entree::nouvelle(nommer::nommer(&avant, geste, changements), Some(video.clone()), Vec::new());
     let action = inscrire(atelier, entree, vec![Changement::Montage(video.clone(), Some(Box::new(apres)))])?;
     let ecrit = lire(&atelier.racine, video)?.ok_or_else(change_ailleurs)?;
     Ok(MontageChange { action, revision: ecrit.revision, modifie_le: ecrit.modifie_le })

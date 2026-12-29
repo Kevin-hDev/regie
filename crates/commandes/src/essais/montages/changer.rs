@@ -1,10 +1,12 @@
 //! `ChangerMontage` : ce qui s'écrit, ce qui se refuse, ce qui s'annule.
+use super::nommer::image;
 use super::*;
 use crate::essais::historique::{actions, basculer};
 use crate::montages::{trace, MontageResume};
 use regie_formats::{CodeErreur, EtatFichier, Evenement};
 
-const PLUS_LA: &str = "Ce plan, ce son ou ce fichier n'est plus dans le montage. Relis-le, puis recommence.";
+const SERT_ENCORE: &str = "Ce fichier sert encore dans le montage. Retire d'abord le plan, l'image ou le son.";
+const PLUS_LA: &str = "Ce plan, ce texte, ce son ou ce fichier n'est plus dans le montage. Relis-le, puis recommence.";
 
 /// Ce que la mémoire en garde dit la même chose que le fichier.
 pub(super) fn resume_juste(scene: &Scene) {
@@ -63,7 +65,10 @@ fn un_changement_refuse_au_milieu_laisse_tout_intact() {
         (json!({ "quoi": "retirer_plan", "id": "absent" }), CodeErreur::Introuvable, PLUS_LA),
         (json!({ "quoi": "retirer_son", "id": "absent" }), CodeErreur::Introuvable, PLUS_LA),
         (json!({ "quoi": "retirer_media", "id": "absent" }), CodeErreur::Introuvable, PLUS_LA),
-        (json!({ "quoi": "retirer_media", "id": "film" }), CodeErreur::DemandeInvalide, "Ce fichier sert encore dans le montage. Retire d'abord le plan ou le son."),
+        (json!({ "quoi": "retirer_dessus", "id": "absent" }), CodeErreur::Introuvable, PLUS_LA),
+        (json!({ "quoi": "poser_phrases", "media": "absent", "phrases": [] }), CodeErreur::Introuvable, PLUS_LA),
+        (json!({ "quoi": "retirer_phrase", "media": "film", "id": "absente" }), CodeErreur::Introuvable, PLUS_LA),
+        (json!({ "quoi": "retirer_media", "id": "film" }), CodeErreur::DemandeInvalide, SERT_ENCORE),
         (poser_son("absente", "n", "air", 0.0), CodeErreur::Introuvable, PLUS_LA),
         (poser_son("p", "n", "inconnu", 0.0), CodeErreur::Introuvable, PLUS_LA),
         (poser_son("p", "a", "air", 0.0), CodeErreur::DemandeInvalide, "Deux éléments de ce montage portent le même identifiant."),
@@ -73,6 +78,9 @@ fn un_changement_refuse_au_milieu_laisse_tout_intact() {
     ] {
         scene.refuse(scene.demande("retirer", json!([muets, mauvais, { "quoi": "retirer_plan", "id": "b" }])), code, phrase);
     }
+    let retirer = |id: &str| json!({ "quoi": "retirer_plan", "id": id });
+    let par_dessus = json!([image("i", 0.5), retirer("a"), retirer("b"), { "quoi": "retirer_media", "id": "film" }]);
+    scene.refuse(scene.demande("retirer", par_dessus), CodeErreur::DemandeInvalide, SERT_ENCORE);
     resume_juste(&scene);
 }
 
