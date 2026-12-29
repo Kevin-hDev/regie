@@ -6,7 +6,7 @@ use crate::bruitages_livres::{trouver, Livre};
 use crate::erreurs::refus;
 use crate::travaux::Suivi;
 use crate::Regie;
-use regie_formats::{CodeErreur, Element, Erreur, GenreTravail, Id, Licence, LicenceNotee, Rayon, Travail};
+use regie_formats::{CodeErreur, Element, Erreur, GenreTravail, Id, LicenceNotee, Rayon, Travail};
 use regie_langues::dit;
 
 struct APoser {
@@ -43,8 +43,8 @@ impl APoser {
         let habiller = |element: &mut Element| {
             element.titre = livre.nom.into();
             element.auteur = livre.auteur.into();
-            element.lien = livre.page();
-            element.licence = Some(LicenceNotee { licence: Licence::Cc0, version_cc: Default::default(), precision: String::new(), fin: None });
+            element.lien = livre.source.into();
+            element.licence = Some(LicenceNotee { licence: livre.licence, version_cc: Default::default(), precision: String::new(), fin: None });
         };
         let son = SonApporte { preparation, video, rayon: Rayon::Bruitage, chemin, fichier: &format!("{}.mp3", livre.nom) };
         son.poser(suivi, habiller, |avant, media, rayon| composer(avant, vec![(media, rayon)], Some(*a_s), None))

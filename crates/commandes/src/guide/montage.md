@@ -56,7 +56,7 @@ Un son qui n'est dans aucun dossier de Régie, musique comprise, est refusé, et
 
 La réponse donne son identifiant, même si la bibliothèque l'avait déjà. Tu le poses avec `element`.
 
-Régie a aussi ses propres bruitages, libres de droits. `lire_bruitages_livres` les donne avec leur `cle`, leur nom, leur famille et leur durée. Tu en poses un seul à la fois, et la première fois il entre dans la bibliothèque :
+Régie a aussi ses propres bruitages, libres de droits. `lire_bruitages_livres` les donne avec leur `cle`, leur nom, leur famille et leur durée. Les familles : Transitions, Impacts, Montées et suspense, Clics et notifications, Drôles, Objets, Gens et Ambiances. Tu choisis d'après le nom et la famille. Tu en poses un seul à la fois, et la première fois il entre dans la bibliothèque :
 
 ```json
 { "type": "ajouter_au_montage", "video": "a1", "ajouts": [{ "type": "livre", "cle": "pop" }], "copier": false, "a_s": 2.5, "remplace": null }

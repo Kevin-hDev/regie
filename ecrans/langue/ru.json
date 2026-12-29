@@ -2184,5 +2184,8 @@
 	"Bonbon": "Конфета",
 	"Se dévoiler": "Раскрытие",
 	"Murmure": "Шёпот",
-	"Couleur du bas": "Цвет внизу"
+	"Couleur du bas": "Цвет внизу",
+	"Toutes les catégories": "Все категории",
+	"Aucun bruitage de ce nom dans cette catégorie.": "В этой категории нет звукового эффекта с таким названием.",
+	"Catégorie": "Категория"
 }

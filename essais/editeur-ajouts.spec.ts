@@ -19,11 +19,29 @@ test('bruitages fournis : écouter, poser à la souris et au clavier ; liste vid
 	const fournis = page.getByRole('region', { name: 'Fournis par Régie' });
 	await fournis.getByRole('button', { name: /Écouter.*Arrosoir/ }).click();
 	expect(poses).toEqual([]);
+	await expect(fournis.getByRole('heading', { name: 'Jardin (1)' })).toBeVisible();
 	await capture(page, 'c2-bruitages');
 	await sansFauteGrave(page);
 	await fournis.getByRole('button', { name: /Râteau/ }).last().focus();
 	await page.keyboard.press('Enter');
 	await expect.poll(() => poses).toEqual([[{ type: 'livre', cle: 'rateau' }]]);
+});
+
+test('la catégorie choisie ne montre qu’elle, et se combine avec la recherche', async ({ page }) => {
+	await ouvrirPlein(page, montagePlein(), { lire_bruitages_livres: LIVRES } as never);
+	await page.locator('.rail-ajouts').getByRole('button', { name: 'Sons' }).click();
+	await page.getByRole('radio', { name: 'Bruitages' }).click();
+	const fournis = page.getByRole('region', { name: 'Fournis par Régie' });
+	await fournis.getByRole('button', { name: /Catégorie/ }).focus();
+	await page.keyboard.press('Enter');
+	await page.getByRole('menuitemradio', { name: 'Outils (1)' }).press('Enter');
+	await expect(fournis.locator('li')).toHaveText([/Râteau/]);
+	await page.getByRole('searchbox').or(page.getByPlaceholder('Rechercher')).first().fill('arrosoir');
+	await expect(fournis.locator('li')).toHaveCount(0);
+	await expect(fournis.getByRole('status')).toHaveText('Aucun bruitage de ce nom dans cette catégorie.');
+	await fournis.getByRole('button', { name: /Catégorie/ }).click();
+	await page.getByRole('menuitemradio', { name: 'Toutes les catégories' }).click();
+	await expect(fournis.locator('li')).toHaveText([/Arrosoir/]);
 });
 
 test('un bruitage fourni illisible le montre ; la recherche qui n’en trouve que là ne dit pas « rien »', async ({ page }) => {

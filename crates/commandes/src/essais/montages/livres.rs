@@ -35,11 +35,12 @@ fn chacun_a_sa_cle_son_nom_et_un_fichier_qui_se_lit_ranges_par_famille() {
     let lus: BTreeSet<Vec<u8>> = livres.iter().map(|livre| fs::read(banc.regie.medias.fichier(&livre.adresse).unwrap()).unwrap()).collect();
     assert!(lus.iter().all(|octets| octets.starts_with(b"ID3") || octets[0] == 0xff));
     let uniques = |lire: fn(&BruitageLivre) -> &String| livres.iter().map(lire).collect::<BTreeSet<_>>().len();
-    assert_eq!([livres.len(), lus.len(), uniques(|l| &l.cle), uniques(|l| &l.nom)], [32; 4]);
+    assert_eq!([livres.len(), lus.len(), uniques(|l| &l.cle), uniques(|l| &l.nom)], [livres.len(); 4]);
+    assert!(livres.len() >= 130, "{}", livres.len());
     assert!(livres.iter().all(|livre| Id::try_from(livre.cle.clone()).is_ok()));
     let mut familles: Vec<&str> = livres.iter().map(|livre| livre.famille.as_str()).collect();
     familles.dedup();
-    assert_eq!(familles, ["Passages", "Interface", "Impacts", "Réussite", "Erreur", "Cloches", "Clavier", "Batterie"]);
+    assert_eq!(familles, ["Transitions", "Impacts", "Montées et suspense", "Clics et notifications", "Drôles", "Objets", "Gens", "Ambiances"]);
     // Redemandés, ils ne se récrivent pas : leurs adresses ouvrent toujours.
     assert_eq!(banc.livres(), livres);
 }
@@ -87,4 +88,29 @@ fn coupe_a_chaque_pas_rien_n_est_a_moitie_fait() {
     let mut atelier = Atelier::neuf(programmes());
     let poser = |atelier: &Atelier, cle: Id| poser_sur_place(&atelier.scene.banc.regie, &atelier.scene.id, &cle, 0.5);
     atelier.couper_partout(|_| Id::try_from("clic".to_owned()).unwrap(), poser, |atelier| [atelier.bruitages().len(), atelier.scene.banc.elements().len(), atelier.fichiers_de_bruitage()]);
+}
+
+/// `SOURCES.txt` se tire du catalogue ; `REGIE_SOURCES=ecrire` le récrit.
+#[test]
+fn les_sources_livrees_sont_celles_du_catalogue() {
+    let ligne = |l: crate::bruitages_livres::Livre| {
+        let licence = if l.licence == Licence::Cc0 { "CC0 1.0" } else { "domaine public" };
+        format!("{} : {}, {licence}, {}\n", l.cle, l.auteur, l.source)
+    };
+    let attendu: String = std::iter::once("Bruitages livrés avec Régie. Chacun a été coupé, fondu et mis à niveau.\n".to_owned()).chain(crate::bruitages_livres::tous().into_iter().map(ligne)).collect();
+    let fichier = concat!(env!("CARGO_MANIFEST_DIR"), "/bruitages/SOURCES.txt");
+    if std::env::var_os("REGIE_SOURCES").is_some() {
+        fs::write(fichier, &attendu).unwrap();
+    }
+    assert_eq!(fs::read_to_string(fichier).unwrap(), attendu);
+}
+
+#[test]
+fn aucune_source_d_une_collection_de_studio_recopiee() {
+    // Ces collections sont de vieux sons de studios recopiés entre monteurs, sans cession de droits connue.
+    for livre in crate::bruitages_livres::tous() {
+        for interdit in ["Red_Library", "SSE_Library", "Gold_Library", "GOLD_TAPE"] {
+            assert!(!livre.source.contains(interdit), "{} : {}", livre.cle, livre.source);
+        }
+    }
 }

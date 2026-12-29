@@ -86,8 +86,7 @@ fn le_guide_principal_s_ouvre_sur_son_titre_et_nomme_tous_les_sujets() {
 fn les_cles_du_montage_existent() {
     let texte = texte(Some(Montage));
     let cles: Vec<&str> = texte.split("\"cle\": \"").skip(1).map(|suite| suite.split('"').next().unwrap()).filter(|c| !c.starts_with("perso-")).collect();
-    let livres = include_str!("../../bruitages_livres.rs");
-    assert!(!cles.is_empty() && cles.iter().all(|c| livres.contains(&format!("\"{c}\""))), "{cles:?}");
+    assert!(!cles.is_empty() && cles.iter().all(|c| crate::bruitages_livres::trouver(c).is_ok()), "{cles:?}");
     let polices = include_str!("../../../../../ecrans/montage/polices.ts");
     let attendues: Vec<&str> = polices.split("cle: '").skip(1).map(|suite| suite.split('\'').next().unwrap()).collect();
     assert_eq!(attendues.len(), 14);

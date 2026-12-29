@@ -2184,5 +2184,8 @@
 	"Bonbon": "Candy",
 	"Se dévoiler": "Reveal",
 	"Murmure": "Murmur",
-	"Couleur du bas": "Bottom color"
+	"Couleur du bas": "Bottom color",
+	"Toutes les catégories": "All categories",
+	"Aucun bruitage de ce nom dans cette catégorie.": "No sound effect by that name in this category.",
+	"Catégorie": "Category"
 }

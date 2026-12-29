@@ -37,6 +37,8 @@
 .media .manque { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--e1); padding: var(--e2); background: var(--voile-image); color: var(--blanc); text-align: center; }
 .son-liste { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--e2); min-height: var(--ligne-liste); }
 .son-liste > p { display: grid; min-width: 0; }
+.son-liste > p > .coupe { white-space: normal; }
+.tete-fournis { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e2); padding-block: var(--e2); background: var(--volet); }
 .zone-depot { border: 1.5px dashed var(--filet-fort); border-radius: var(--rayon-moyen); }
 .ajouts > .zone-depot { height: calc(100% - 2 * var(--e5)); margin: var(--e5); overflow: auto; }
 .ajouts > .zone-depot > .message { min-height: 100%; padding: var(--e4); }
