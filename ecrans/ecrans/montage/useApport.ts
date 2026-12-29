@@ -8,22 +8,25 @@ import type { Id } from '../../plateforme/contrat/Id.ts';
 import type { MediaMontage } from '../../plateforme/contrat/MediaMontage.ts';
 import type { Rayon } from '../../plateforme/contrat/Rayon.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
-import { MONTAGE_MAX_S } from '../../plateforme/contrat/bornes.ts';
+import { MONTAGE_MAX_S, PHOTO_S } from '../../plateforme/contrat/bornes.ts';
 import { usePlateforme } from '../../plateforme/contexte.tsx';
 import { enErreur } from '../../plateforme/plateforme.ts';
 import { SANS_FILM, SEUL_A_RETROUVER, refuse } from '../../textes/montage.ts';
 import { useAjouter } from '../bibliotheque/ajout.ts';
+import { coupeProche, places } from '../../montage/temps.ts';
 import { recevoirDepot } from './depot.ts';
 import type { EtatMontage } from './useMontage.ts';
 
 export type Ailleurs = Extract<Depot, { type: 'ailleurs' }>;
+/** Les plans d'avant le premier ajout, combien il en vient, où finit le dernier, et où était le trait. */
+type Suite = { avant: Set<Id>; attendus: number; finS: number; trait: number };
 /** `remplace` : le fichier manquant que celui-ci remplace. */
 export type Demande = { fichiers: Ailleurs[]; remplace: Id | null };
 
 export const ajoutDe = ({ id, origine }: MediaMontage): AjoutMontage => (origine.type === 'fichier' ? { type: 'fichier', source: origine.source, chemin: origine.chemin } : { type: 'element', element: id });
 const pris = (un: Depot) => un.type === 'connu' || (un.type === 'ailleurs' && ['video', 'son', 'image'].includes(un.genre));
 
-export function useApport(montage: EtatMontage, instant: () => number) {
+export function useApport(montage: EtatMontage, instant: () => number, aller: (secondes: number) => void) {
 	const { agir } = useAction();
 	const plateforme = usePlateforme();
 	const dire = useAvis();
@@ -77,6 +80,29 @@ export function useApport(montage: EtatMontage, instant: () => number) {
 		}
 	};
 
+	/** Des plans posés au trait l'un après l'autre se suivent, même si le premier n'est pas encore arrivé, et le trait passe après eux. */
+	const suite = useRef<Suite | null>(null);
+	const { plans } = montage.vu.montage;
+	useEffect(() => {
+		if (suite.current === null) return;
+		const { avant, attendus, trait } = suite.current;
+		const neufs = plans.filter(({ id }) => !avant.has(id));
+		if (neufs.length === 0) return;
+		// Déplacé entre-temps, le trait reste où on l'a mis.
+		if (instant() !== trait) { suite.current = null; return; }
+		const rang = plans.indexOf(neufs.at(-1)!);
+		aller(places(plans, montage.vu.montage.format.images_par_s)[rang] + plans[rang].duree_s);
+		suite.current = neufs.length < attendus ? { ...suite.current, trait: instant() } : null;
+	}, [plans]);
+	useEffect(() => { if (montage.ajoutRate !== null) suite.current = null; }, [montage.ajoutRate]);
+	const poserAuTrait = (media: MediaMontage) => {
+		const trait = instant();
+		const enCours = suite.current?.trait === trait ? suite.current : { avant: new Set(plans.map(({ id }) => id)), attendus: 0, finS: trait };
+		const { place: debut } = enCours.attendus > 0 ? { place: enCours.finS } : coupeProche(montage.vu.montage, trait);
+		suite.current = { ...enCours, trait, attendus: enCours.attendus + 1, finS: debut + (media.genre === 'image' ? PHOTO_S : media.mesures.duree_s) };
+		montage.ajouter([ajoutDe(media)], enCours.finS);
+	};
+
 	const dernier = useRef(recevoir);
 	dernier.current = recevoir;
 	useEffect(() => recevoirDepot((lieux) => void dernier.current(lieux)), []);
@@ -86,7 +112,7 @@ export function useApport(montage: EtatMontage, instant: () => number) {
 		/** Le même fichier, déjà dans le montage, posé à la fin, même si d'autres arrivent avant lui ; un son, au trait de lecture. */
 		poser: (media: MediaMontage) => montage.ajouter([ajoutDe(media)], media.genre === 'son' ? instant() : MONTAGE_MAX_S),
 		/** Un plan se met à la coupe la plus proche du trait : aucun plan ne se coupe en deux pour lui. */
-		poserAuTrait: (media: MediaMontage) => montage.ajouter([ajoutDe(media)], instant()),
+		poserAuTrait,
 	};
 }
 export type Apport = ReturnType<typeof useApport>;

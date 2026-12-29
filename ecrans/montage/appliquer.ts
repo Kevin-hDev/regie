@@ -13,8 +13,8 @@ import type { Phrase } from '../plateforme/contrat/Phrase.ts';
 import type { Plan } from '../plateforme/contrat/Plan.ts';
 import type { Rayon } from '../plateforme/contrat/Rayon.ts';
 import { demeler } from './demeler.ts';
-import { bords, calee, dureeDe, dureeMesuree, finDuPlan, imageDe, instantDe, mediaDe, plusCourt } from './temps.ts';
-import { decaler, dedans, replacer, voixMenante } from './suivre.ts';
+import { bords, calee, dureeDe, dureeMesuree, finDuPlan, imageDe, instantDe, mediaDe, musiqueSeule, plusCourt } from './temps.ts';
+import { decaler, dedans, faireEntendre, replacer, voixMenante } from './suivre.ts';
 
 export type Empechement = 'introuvable' | 'trop_loin' | 'trop_pres_du_bord' | 'sert_encore' | 'mauvais_genre' | 'reserve_a_la_musique' | 'trop_de_plans' | 'trop_de_sons' | 'trop_de_dessus' | 'trop_long';
 type Suite = Montage | Empechement;
@@ -24,10 +24,11 @@ export function appliquer(montage: Montage, aimant: boolean, changements: Change
 	let apres: Suite = montage;
 	for (const changement of changements) {
 		const avant: Montage = apres;
-		const suivent = aimant && !voixMenante(avant);
+		const suivent = aimant && !voixMenante(avant, changement);
 		apres = changer(avant, suivent, changement);
 		if (typeof apres === 'string') return apres;
 		if (suivent && (changement.quoi === 'poser_plan' || changement.quoi === 'retirer_plan')) apres = demeler(avant, apres);
+		if (musiqueSeule(avant)) apres = faireEntendre(apres);
 	}
 	const range = ranger(apres);
 	return refusDe(range) ?? range;

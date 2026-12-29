@@ -39,7 +39,7 @@ function Ouvert({ recu, titre }: { recu: MontageVu; titre: string }) {
 	const enEntier = recadre !== null && recadre === choisi ? recadre : null;
 	const montre = useMemo(() => (enEntier === null ? vu : planEnEntier(vu, enEntier)), [vu, enEntier]);
 	const lecteur = useLecteurMontage(montre, (media) => plateforme.media(media), useAdressesPolices());
-	const apport = useApport(montage, lecteur.instant);
+	const apport = useApport(montage, lecteur.instant, lecteur.aller);
 	const depuis = useDepuisVolets(montage, lecteur.instant);
 	const volets = useVoletReglages(choisi, montage.gardeDevant);
 	const sortie = useExport(vu, lecteur);

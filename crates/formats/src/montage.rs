@@ -204,6 +204,11 @@ impl Montage {
         self.format.instant_de(self.plans.iter().map(|p| self.format.image_de(p.duree_s)).sum())
     }
 
+    /// Sans plan, voix ni bruitage à accompagner. Un texte posé sur une musique ne la coupe pas.
+    pub fn musique_seule(&self) -> bool {
+        self.plans.is_empty() && self.pistes.iter().all(|p| p.sorte == Rayon::Musique || p.parties.is_empty())
+    }
+
     /// La fin du dernier plan, de la voix, des bruitages, des textes ou des images : poser une image ne raccourcit jamais ce qui
     /// était là. La musique accompagne : elle s'arrête avec le reste, et ne compte que quand elle est seule.
     pub fn duree_s(&self) -> f64 {
@@ -211,8 +216,13 @@ impl Montage {
             let pistes = self.pistes.iter().filter(move |p| (p.sorte == Rayon::Musique) == musique);
             pistes.flat_map(|p| &p.parties).map(|s| s.debut_s + s.duree_s.unwrap_or(f64::INFINITY).min(self.reste_s(s)))
         };
-        let reste = sons(false).chain(self.dessus.iter().map(|d| d.debut_s + d.duree_s)).fold(self.fin_des_plans_s(), f64::max);
-        let fin_s = if reste > 0.0 { reste } else { sons(true).fold(0.0, f64::max) };
+        let plans = self.fin_des_plans_s();
+        let reste = sons(false).chain(self.dessus.iter().map(|d| d.debut_s + d.duree_s)).fold(plans, f64::max);
+        let fin_s = if self.musique_seule() { sons(true).fold(reste, f64::max) } else { reste };
+        // Un son qui déborde des plans de moins d'une image n'en ajoute pas une, qui serait noire.
+        if plans > 0.0 && fin_s - plans < 1.0 / f64::from(self.format.images_par_s) - 1e-6 {
+            return plans;
+        }
         // Un nombre entier d'images, sans couper le bout d'un son. La marge rattrape les traces de calcul.
         self.format.instant_de((fin_s * f64::from(self.format.images_par_s) - 1e-6).ceil() as i64)
     }

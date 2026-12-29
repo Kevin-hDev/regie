@@ -73,7 +73,10 @@ test('sans tirer : le bouton de la vignette et son menu posent au trait de lectu
 	await vignette(page, 'recolte.jpg').click({ button: 'right' });
 	await page.getByRole('menuitem', { name: 'Poser au trait de lecture' }).click();
 	await expect.poll(() => ajouts(demandes)).toHaveLength(2);
-	for (const ajout of ajouts(demandes)) expect((ajout as { a_s: number }).a_s).toBeCloseTo(12, 1);
+	const [premier, second] = ajouts(demandes).map((ajout) => (ajout as { a_s: number }).a_s);
+	expect(premier).toBeCloseTo(12, 1);
+	// La photo se met après la vidéo, qui n'est pas encore arrivée.
+	expect(second).toBeGreaterThan(premier);
 });
 
 test('la recherche des fichiers prend le texte et se laisse sélectionner', async ({ page }) => {

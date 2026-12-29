@@ -29,10 +29,10 @@ What changes in Régie from one version to the next, newest first. The layout fo
 - Your AI can pick any of these styles by its name.
 - 51 transitions between shots, sorted by family (essentials, camera, light, digital, shapes, 3D, textures), each with an animated preview and a search box; a slow zoom in or out on a shot, light, contrast and saturation, and a speed from 0.5× to 2×.
 - Record your voice over an edit with your microphone.
-- Sound effects that come with Régie, your own fonts, and “Duplicate” to start a new video from one you already have.
+- 179 sound effects that come with Régie, in eight categories, your own fonts, and “Duplicate” to start a new video from one you already have.
 - In an edit, removing, moving or trimming a shot never hides a sound behind another: the two go on separate tracks. Music added after the end starts at the beginning, where you can hear it.
 - The disk cleanup shows how much the copies made for editing take, and lets you clear them. They're made again when you open the edit.
-- Your AI can duplicate a video to start a new one from it, place one of the 32 sound effects that now come with Régie, and add or remove your own fonts.
+- Your AI can duplicate a video to start a new one from it, place one of the 179 sound effects that now come with Régie, and add or remove your own fonts.
 
 ### Fixed
 

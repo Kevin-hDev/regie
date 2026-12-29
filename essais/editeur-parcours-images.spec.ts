@@ -16,6 +16,25 @@ test('une image puis une musique de trois minutes : la musique suit la durée de
 	await toutAnnuler(page, parcours);
 });
 
+test('trois photos posées au trait l’une après l’autre se suivent dans cet ordre, et le trait passe après elles', async ({ page }) => {
+	const parcours = await partirDeRien(page);
+	for (const rang of [0, 1, 2]) {
+		await vignette(page, `fleur${rang}.jpg`).hover();
+		await bouton(page, `Poser « fleur${rang}.jpg » au trait de lecture`).click();
+	}
+	await expect.poll(parcours.plans).toEqual(['fleur0 3', 'fleur1 3', 'fleur2 3']);
+	// Le trait est à la fin : une quatrième, bien plus tard, se met encore après.
+	await page.waitForTimeout(400);
+	await vignette(page, 'fleur3.jpg').hover();
+	await bouton(page, 'Poser « fleur3.jpg » au trait de lecture').click();
+	await expect.poll(parcours.plans).toEqual(['fleur0 3', 'fleur1 3', 'fleur2 3', 'fleur3 3']);
+	// Remis au début, le trait décide de nouveau.
+	await auTrait(page, 0);
+	await vignette(page, 'fleur4.jpg').hover();
+	await bouton(page, 'Poser « fleur4.jpg » au trait de lecture').click();
+	await expect.poll(parcours.plans).toEqual(['fleur4 3', 'fleur0 3', 'fleur1 3', 'fleur2 3', 'fleur3 3']);
+});
+
 test('un texte d’abord, puis une vidéo : le texte reste où il est', async ({ page }) => {
 	const parcours = await partirDeRien(page);
 	await bouton(page, 'Textes').click();

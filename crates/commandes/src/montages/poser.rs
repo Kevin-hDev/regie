@@ -66,11 +66,10 @@ fn piste_libre(montage: &Montage, rayon: Rayon, debut_s: f64, fin_s: f64) -> (Id
     piste.map_or_else(|| (nouvel_id(), true), |p| (p.id.clone(), false))
 }
 
-/// Une musique posée là où tout s'arrête ne s'entendrait pas : elle part du début. Seule, elle fait durer le montage et reste où
-/// on la pose. Le même calcul que `departDuSon`, dans la page.
+/// Une musique posée là où tout s'arrête ne s'entendrait pas : elle part du début. Sans rien à accompagner, elle fait durer le montage
+/// et reste où on la pose. Le même calcul que `departDuSon`, dans la page.
 fn depart_du_son(montage: &Montage, rayon: Rayon, a_s: f64) -> f64 {
-    let seule = montage.plans.is_empty() && montage.dessus.is_empty() && montage.pistes.iter().all(|p| p.sorte == Rayon::Musique);
-    if rayon == Rayon::Musique && !seule && a_s + PARTIE_MIN_S > montage.duree_s() { 0.0 } else { a_s }
+    if rayon == Rayon::Musique && !montage.musique_seule() && a_s + PARTIE_MIN_S > montage.duree_s() { 0.0 } else { a_s }
 }
 
 fn son(morceau: &Id, rayon: Rayon, debut_s: f64) -> Partie {

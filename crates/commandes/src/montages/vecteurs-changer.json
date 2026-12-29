@@ -589,6 +589,248 @@
 			"plans": [{"id": "plan-a", "place_s": 0, "debut_s": 2, "duree_s": 4}, {"id": "plan-b", "place_s": 4, "debut_s": 10, "duree_s": 6}, {"id": "plan-c", "place_s": 10, "debut_s": 20, "duree_s": 5}],
 			"sons": {"m": 0, "v": 5, "b": 11.083333333333334, "b2": 11.416666666666666},
 			"durees": {"b": 0.3333333333333333}
+		},
+		{
+			"nom": "le son détaché d'une vidéo suit son image, même coupée",
+			"aimant": true,
+			"changements": [
+				{"quoi": "poser_son", "piste": "pv", "son": {"id": "v", "morceau": "film", "debut_s": 0, "depart_s": 0, "duree_s": 15, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}},
+				{"quoi": "poser_plan", "plan": {"id": "i1", "media": "photo", "debut_s": 0, "duree_s": 3, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": 0}
+			],
+			"plans": [{"id": "i1", "place_s": 0, "debut_s": 0, "duree_s": 3}, {"id": "plan-a", "place_s": 3, "debut_s": 2, "duree_s": 4}, {"id": "plan-b", "place_s": 7, "debut_s": 10, "duree_s": 6}, {"id": "plan-c", "place_s": 13, "debut_s": 20, "duree_s": 5}],
+			"sons": {"m": 0, "v": 3, "b": 14}
+		},
+		{
+			"nom": "une phrase courte à cheval sur une coupe ne retient pas la suite",
+			"aimant": true,
+			"changements": [
+				{"quoi": "poser_son", "piste": "pv", "son": {"id": "v", "morceau": "notes", "debut_s": 3, "depart_s": 0, "duree_s": 3, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}},
+				{"quoi": "poser_dessus", "dessus": {"id": "t", "debut_s": 11, "duree_s": 2, "x": 0, "y": 0, "rotation": 0, "opacite": 1, "arrivee": "aucune", "depart": "aucune", "contenu": {"sorte": "texte", "texte": "Semer à l'abri", "style": {"police": "inter", "gras": true, "taille": 64, "couleur": "#ffffff", "contour": null, "fond": null, "alignement": "centre", "largeur": 0.86}}}, "rang": null},
+				{"quoi": "retirer_plan", "id": "plan-b"}
+			],
+			"plans": [{"id": "plan-a", "place_s": 0, "debut_s": 2, "duree_s": 4}, {"id": "plan-c", "place_s": 4, "debut_s": 20, "duree_s": 5}],
+			"sons": {"m": 0, "v": 3, "b": 5},
+			"dessus": [{"id": "t", "debut_s": 5, "duree_s": 2}],
+			"duree_s": 9
+		},
+		{
+			"nom": "passé la fin de la voix off, le reste suit son image",
+			"aimant": true,
+			"changements": [
+				{"quoi": "poser_son", "piste": "pv", "son": {"id": "v", "morceau": "air", "debut_s": 0, "depart_s": 0, "duree_s": 9, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}},
+				{"quoi": "poser_plan", "plan": {"id": "i1", "media": "photo", "debut_s": 0, "duree_s": 3, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": 2}
+			],
+			"plans": [{"id": "plan-a", "place_s": 0, "debut_s": 2, "duree_s": 4}, {"id": "plan-b", "place_s": 4, "debut_s": 10, "duree_s": 6}, {"id": "i1", "place_s": 10, "debut_s": 0, "duree_s": 3}, {"id": "plan-c", "place_s": 13, "debut_s": 20, "duree_s": 5}],
+			"sons": {"m": 0, "v": 0, "b": 14}
+		},
+		{
+			"nom": "une seconde image glissée devant une voix aussi longue que la première ne la fait pas attendre",
+			"aimant": true,
+			"changements": [
+				{"quoi": "retirer_plan", "id": "plan-c"},
+				{"quoi": "retirer_plan", "id": "plan-b"},
+				{"quoi": "retirer_plan", "id": "plan-a"},
+				{"quoi": "retirer_son", "id": "v"},
+				{"quoi": "retirer_son", "id": "b"},
+				{"quoi": "poser_son", "piste": "pv", "son": {"id": "v", "morceau": "air", "debut_s": 0, "depart_s": 0, "duree_s": 10, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}},
+				{"quoi": "poser_plan", "plan": {"id": "i1", "media": "photo", "debut_s": 0, "duree_s": 10, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null},
+				{"quoi": "poser_plan", "plan": {"id": "i2", "media": "photo", "debut_s": 0, "duree_s": 3, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": 0}
+			],
+			"plans": [{"id": "i2", "place_s": 0, "debut_s": 0, "duree_s": 3}, {"id": "i1", "place_s": 3, "debut_s": 0, "duree_s": 10}],
+			"sons": {"m": 0, "v": 0},
+			"duree_s": 13
+		},
+		{
+			"nom": "un texte posé sur une musique seule ne la coupe pas",
+			"aimant": true,
+			"changements": [
+				{"quoi": "retirer_plan", "id": "plan-c"},
+				{"quoi": "retirer_plan", "id": "plan-b"},
+				{"quoi": "retirer_plan", "id": "plan-a"},
+				{"quoi": "retirer_son", "id": "v"},
+				{"quoi": "retirer_son", "id": "b"},
+				{"quoi": "poser_dessus", "dessus": {"id": "t", "debut_s": 1, "duree_s": 2, "x": 0, "y": 0, "rotation": 0, "opacite": 1, "arrivee": "aucune", "depart": "aucune", "contenu": {"sorte": "texte", "texte": "Semer à l'abri", "style": {"police": "inter", "gras": true, "taille": 64, "couleur": "#ffffff", "contour": null, "fond": null, "alignement": "centre", "largeur": 0.86}}}, "rang": null}
+			],
+			"plans": [],
+			"sons": {"m": 0},
+			"dessus": [{"id": "t", "debut_s": 1, "duree_s": 2}],
+			"duree_s": 15
+		},
+		{
+			"nom": "un son qui dépasse les images de moins d'une image n'ajoute pas une image noire",
+			"aimant": true,
+			"changements": [
+				{"quoi": "retirer_plan", "id": "plan-c"},
+				{"quoi": "retirer_plan", "id": "plan-b"},
+				{"quoi": "retirer_plan", "id": "plan-a"},
+				{"quoi": "retirer_son", "id": "v"},
+				{"quoi": "retirer_son", "id": "b"},
+				{"quoi": "poser_son", "piste": "pv", "son": {"id": "v", "morceau": "air", "debut_s": 0, "depart_s": 169.999, "duree_s": null, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}},
+				{"quoi": "poser_plan", "plan": {"id": "i1", "media": "photo", "debut_s": 0, "duree_s": 10, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null}
+			],
+			"plans": [{"id": "i1", "place_s": 0, "debut_s": 0, "duree_s": 10}],
+			"sons": {"m": 0, "v": 0},
+			"duree_s": 10
+		},
+		{
+			"nom": "une musique seule qui ne s'entendrait plus repart du début",
+			"aimant": true,
+			"changements": [
+				{
+					"quoi": "retirer_plan",
+					"id": "plan-a"
+				},
+				{
+					"quoi": "retirer_plan",
+					"id": "plan-b"
+				},
+				{
+					"quoi": "retirer_plan",
+					"id": "plan-c"
+				},
+				{
+					"quoi": "retirer_son",
+					"id": "v"
+				},
+				{
+					"quoi": "retirer_son",
+					"id": "b"
+				},
+				{
+					"quoi": "retirer_son",
+					"id": "m"
+				},
+				{
+					"quoi": "poser_piste",
+					"id": "pm",
+					"sorte": "musique",
+					"coupee": false
+				},
+				{
+					"quoi": "poser_son",
+					"piste": "pm",
+					"son": {
+						"id": "m",
+						"morceau": "air",
+						"debut_s": 5,
+						"depart_s": 0,
+						"duree_s": 15,
+						"vitesse": 1,
+						"garder_hauteur": true,
+						"volume": 0,
+						"fondu_debut_s": 0,
+						"fondu_fin_s": 0
+					}
+				},
+				{
+					"quoi": "poser_piste",
+					"id": "pb",
+					"sorte": "bruitage",
+					"coupee": false
+				},
+				{
+					"quoi": "poser_son",
+					"piste": "pb",
+					"son": {
+						"id": "b",
+						"morceau": "pas",
+						"debut_s": 2,
+						"depart_s": 0,
+						"duree_s": null,
+						"vitesse": 1,
+						"garder_hauteur": true,
+						"volume": 0,
+						"fondu_debut_s": 0,
+						"fondu_fin_s": 0
+					}
+				}
+			],
+			"plans": [],
+			"sons": {
+				"m": 0,
+				"b": 2
+			},
+			"duree_s": 3
+		},
+		{
+			"nom": "une musique seule qui s'entend encore reste où elle est",
+			"aimant": true,
+			"changements": [
+				{
+					"quoi": "retirer_plan",
+					"id": "plan-a"
+				},
+				{
+					"quoi": "retirer_plan",
+					"id": "plan-b"
+				},
+				{
+					"quoi": "retirer_plan",
+					"id": "plan-c"
+				},
+				{
+					"quoi": "retirer_son",
+					"id": "v"
+				},
+				{
+					"quoi": "retirer_son",
+					"id": "b"
+				},
+				{
+					"quoi": "retirer_son",
+					"id": "m"
+				},
+				{
+					"quoi": "poser_piste",
+					"id": "pm",
+					"sorte": "musique",
+					"coupee": false
+				},
+				{
+					"quoi": "poser_son",
+					"piste": "pm",
+					"son": {
+						"id": "m",
+						"morceau": "air",
+						"debut_s": 1,
+						"depart_s": 0,
+						"duree_s": 15,
+						"vitesse": 1,
+						"garder_hauteur": true,
+						"volume": 0,
+						"fondu_debut_s": 0,
+						"fondu_fin_s": 0
+					}
+				},
+				{
+					"quoi": "poser_piste",
+					"id": "pb",
+					"sorte": "bruitage",
+					"coupee": false
+				},
+				{
+					"quoi": "poser_son",
+					"piste": "pb",
+					"son": {
+						"id": "b",
+						"morceau": "pas",
+						"debut_s": 2,
+						"depart_s": 0,
+						"duree_s": null,
+						"vitesse": 1,
+						"garder_hauteur": true,
+						"volume": 0,
+						"fondu_debut_s": 0,
+						"fondu_fin_s": 0
+					}
+				}
+			],
+			"plans": [],
+			"sons": {
+				"m": 1,
+				"b": 2
+			},
+			"duree_s": 3
 		}
 	]
 }

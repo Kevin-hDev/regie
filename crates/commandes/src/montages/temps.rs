@@ -2,7 +2,7 @@
 //! ou s'en va.
 use crate::pose::mixage::fin_de;
 use regie_formats::bornes::PARTIE_MIN_S;
-use regie_formats::{Dessus, FormatMontage, Id, Montage, Partie, Rayon};
+use regie_formats::{ChangementMontage, Dessus, FormatMontage, Id, Montage, Partie, Rayon};
 use std::collections::HashSet;
 
 /// En images.
@@ -70,16 +70,27 @@ pub(super) fn decaler_le_reste(montage: &mut Montage, partis: &HashSet<Id>, fin:
     replacer(montage, |debut, id, sorte| if partis.contains(id) { debut } else { decaler(debut, sorte, fin, d) });
 }
 
-/// Une voix qui passe par-dessus une coupe, ou qui continue après le dernier plan, n'est posée sur aucun : c'est elle qui mène,
-/// et changer les images ne déplace rien d'autre. Sans cela, une image glissée devant ferait attendre toute la voix off.
-pub(super) fn voix_menante(montage: &Montage) -> bool {
-    let (format, assez) = (montage.format, plus_court(montage.format));
-    let coupes: Vec<i64> = (1..=montage.plans.len()).map(|rang| place(montage, rang)).collect();
-    montage.pistes.iter().filter(|p| p.sorte == Rayon::Voix).flat_map(|p| &p.parties).any(|voix| {
-        let duree_s = voix.duree_s.unwrap_or(f64::INFINITY).min(montage.reste_s(voix));
-        let (debut, fin) = (format.image_de(voix.debut_s), format.image_de(voix.debut_s + duree_s));
-        coupes.iter().any(|coupe| coupe - debut >= assez && fin - coupe >= assez)
-    })
+/// La voix off mène : tant qu'elle parle, changer les images ne déplace rien d'autre, sinon une image glissée devant la ferait
+/// attendre. Elle couvre au moins la moitié des plans, et part du début ou passe par-dessus une coupe. Une phrase courte, ou le son
+/// détaché d'un plan, suit son image.
+pub(super) fn voix_menante(montage: &Montage, changement: &ChangementMontage) -> bool {
+    let (id, vers) = match changement {
+        ChangementMontage::PoserPlan { plan, rang } => (&plan.id, *rang),
+        ChangementMontage::RetirerPlan { id } => (id, None),
+        _ => return false,
+    };
+    let (format, assez, combien) = (montage.format, plus_court(montage.format), montage.plans.len());
+    let ici = montage.plans.iter().position(|p| p.id == *id).unwrap_or(combien);
+    let endroit = place(montage, vers.map_or(ici, |rang| ici.min(rang as usize)));
+    let coupes: Vec<i64> = (1..=combien).map(|rang| place(montage, rang)).collect();
+    let voix = montage.pistes.iter().filter(|p| p.sorte == Rayon::Voix).flat_map(|p| &p.parties);
+    let voix: Vec<(i64, i64)> = voix
+        .filter(|son| montage.plans.iter().all(|p| p.media != son.morceau))
+        .map(|son| (format.image_de(son.debut_s), format.image_de(son.debut_s + son.duree_s.unwrap_or(f64::INFINITY).min(montage.reste_s(son)))))
+        .collect();
+    voix.iter().map(|(debut, fin)| fin - debut).sum::<i64>() * 2 >= place(montage, combien)
+        && voix.iter().any(|(_, fin)| fin - endroit >= assez)
+        && voix.iter().any(|(debut, fin)| *debut == 0 || coupes.iter().any(|coupe| coupe - debut >= assez && fin - coupe >= assez))
 }
 
 /// Ce qui tient en entier dans ce morceau du montage. Un son posé pile à la fin des plans n'est pas dans le dernier, même si rien
@@ -89,4 +100,15 @@ pub(super) fn dedans(montage: &Montage, de: i64, a: i64) -> HashSet<Id> {
     let sons = montage.sons().map(|s| (&s.id, s.debut_s, fin_de(s.debut_s, s.duree_s, montage.reste_s(s), fin_s)));
     let dessus = montage.dessus.iter().map(|d| (&d.id, d.debut_s, d.debut_s + d.duree_s));
     sons.chain(dessus).filter(|(_, debut_s, fin_s)| (de..a).contains(&format.image_de(*debut_s)) && format.image_de(*fin_s) <= a).map(|(id, ..)| id.clone()).collect()
+}
+
+/// Une musique posée seule faisait durer le montage. Quand ce qui arrive finit avant elle, elle repart du début : là où elle est, elle
+/// ne s'entendrait plus et ne se verrait plus.
+pub(super) fn faire_entendre(montage: &mut Montage) {
+    let debuts = montage.pistes.iter().filter(|p| p.sorte == Rayon::Musique).flat_map(|p| &p.parties).map(|s| s.debut_s);
+    let premier_s = debuts.fold(f64::INFINITY, f64::min);
+    if premier_s.is_finite() && !montage.musique_seule() && premier_s + PARTIE_MIN_S > montage.duree_s() {
+        let premier = montage.format.image_de(premier_s);
+        replacer(montage, |debut, _, sorte| if sorte == Some(Rayon::Musique) { debut - premier } else { debut });
+    }
 }

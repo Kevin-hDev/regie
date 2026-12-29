@@ -1,12 +1,12 @@
 // Ce qu'aucun geste ne doit faire à ce que l'utilisateur n'a pas touché, essayé sur des montages tirés au hasard.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PISTES_MAX } from '../../../plateforme/contrat/bornes.ts';
+import { PARTIE_MIN_S, PISTES_MAX } from '../../../plateforme/contrat/bornes.ts';
 import type { Id } from '../../../plateforme/contrat/Id.ts';
 import type { Montage } from '../../../plateforme/contrat/Montage.ts';
 import { appliquer } from '../../../montage/appliquer.ts';
 import { voixMenante } from '../../../montage/suivre.ts';
-import { dureeDe, dureeMesuree, finDesPlans, finDuPlan, imageDe, mediaDe, places, planA, plusCourt } from '../../../montage/temps.ts';
+import { dureeDe, dureeMesuree, finDesPlans, finDuPlan, imageDe, mediaDe, musiqueSeule, places, planA, plusCourt } from '../../../montage/temps.ts';
 import { etendue, gesteTire, hasard, montageTire, type GesteTire } from './montageTire.ts';
 
 const GRAINE = 20261229;
@@ -15,7 +15,6 @@ const GESTES = 5;
 
 const duree = (montage: Montage) => dureeDe(montage, dureeMesuree(montage));
 const sonsDe = (montage: Montage) => montage.pistes.flatMap((piste) => piste.parties.map((son) => ({ son, piste })));
-const seuleMusique = ({ plans, dessus, pistes }: Montage) => plans.length === 0 && dessus.length === 0 && pistes.every(({ sorte }) => sorte === 'musique');
 const sansPlace = <T extends { debut_s: number }>({ debut_s, ...reste }: T) => reste;
 
 /** Ce qui sépare deux sons d'une même piste, en secondes : négatif, ils se jouent en même temps. */
@@ -33,13 +32,13 @@ function vuA(montage: Montage, t: number) {
 	return la === null ? null : { plan: la.plan, t: la.plan.debut_s + (t - la.place) * la.plan.vitesse };
 }
 
-function defauts(avant: Montage, apres: Montage, { nom, touches, ajout }: GesteTire, aimant: boolean): string[] {
+function defauts(avant: Montage, apres: Montage, { nom, changements, touches, ajout }: GesteTire, aimant: boolean): string[] {
 	const [ips, vus] = [apres.format.images_par_s, [] as string[]];
 	const faux = (quoi: string) => { vus.push(`${nom} | ${quoi}`); };
 	const connus = new Set([...avant.plans, ...avant.dessus, ...sonsDe(avant).map(({ son }) => son)].map(({ id }) => id));
 	const surImage = (s: number) => Math.abs(s * ips - Math.round(s * ips)) < 1e-6;
 	const cadence = avant.format.images_par_s !== ips;
-	if (ajout && !seuleMusique(avant) && duree(apres) < duree(avant) - 1e-9) faux('un ajout raccourcit le montage');
+	if (ajout && !musiqueSeule(avant) && duree(apres) < duree(avant) - 1e-9) faux('un ajout raccourcit le montage');
 	if (!Number.isFinite(duree(apres)) || duree(apres) < 0) faux('durée impossible');
 
 	for (const plan of apres.plans) {
@@ -56,11 +55,13 @@ function defauts(avant: Montage, apres: Montage, { nom, touches, ajout }: GesteT
 		if (la === undefined) faux('un plan a disparu');
 		else if (!cadence) { try { assert.deepEqual({ ...la, transition: null }, { ...plan, transition: null }); if (la.id !== dernier) assert.deepEqual(la.transition, plan.transition); } catch { faux('un plan a changé'); } }
 	}
-	const suit = aimant && !voixMenante(avant);
+	const suit = aimant && !changements.some((un) => voixMenante(avant, un));
 	const surLesPlans = nom.includes('plan') || nom.includes('image') || nom.startsWith('enlever');
 	const finAvant = finDesPlans(avant);
 	const verifier = (quoi: string, debut: number, fin: number, la: number | undefined, sorte: string) => {
 		if (la === undefined) return faux(`${quoi} a disparu`);
+		// Seule, puis plus rien d'elle à entendre : elle repart du début.
+		if (sorte === 'musique' && musiqueSeule(avant) && debut + PARTIE_MIN_S > duree(apres)) return;
 		if (cadence) { if (Math.abs(la - debut) > 0.5 / ips + 1e-9) faux(`${quoi} s'est déplacé`); return; }
 		if (!suit || !surLesPlans || debut >= finAvant) { if (Math.abs(la - debut) > 1e-9) faux(`${quoi} a bougé`); return; }
 		// En face de la même image du même plan, tant qu'elle est encore à l'écran.

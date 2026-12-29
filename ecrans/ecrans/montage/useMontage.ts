@@ -112,7 +112,7 @@ export function useMontage(recu: MontageVu) {
 		basculerAimant: () => { noterPreference('montage-aimant', !aimant); setAimant(!aimant); },
 		/** Montre sans envoyer, le temps d'un geste. */ essayer: (changements: ChangementMontage[]) => tenir({ base: tenu.current?.base ?? actuel(), changements }),
 		/** Envoie ce qu'on tient, ou `changements`. */ faire, abandonner: () => tenir(null), ajouter,
-		enAjout: ajout.enRoute, enregistre,
+		enAjout: ajout.enRoute, ajoutRate: ajout.erreur, enregistre,
 		/** Le volet où une prise se fait. */ gardeDevant, garderDevant,
 		preparation: { etat: preparation.etat, erreur: preparation.erreur, relancer: preparer },
 	};

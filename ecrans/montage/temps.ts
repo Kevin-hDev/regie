@@ -34,16 +34,20 @@ export const finDesPlans = ({ format: { images_par_s: ips }, plans }: Montage): 
 const plusTard = (fins: number[], depart = 0): number => fins.reduce((fin, une) => Math.max(fin, une), depart);
 const finsDes = (montage: Montage, musique: boolean, dureeMedia: (id: Id) => number): number[] =>
 	montage.pistes.filter(({ sorte }) => (sorte === 'musique') === musique).flatMap(({ parties }) => parties.map((son) => finDe(son, dureeMedia(son.morceau), Infinity)));
-const sansMusique = (montage: Montage, dureeMedia: (id: Id) => number): number =>
-	plusTard([...finsDes(montage, false, dureeMedia), ...montage.dessus.map(({ debut_s, duree_s }) => debut_s + duree_s)], finDesPlans(montage));
+/** Une musique sans plan, voix ni bruitage à accompagner. Un texte posé dessus ne la coupe pas. */
+export const musiqueSeule = ({ plans, pistes }: Montage): boolean => plans.length === 0 && pistes.every(({ sorte, parties }) => sorte === 'musique' || parties.length === 0);
 
 /**
  * La fin du dernier plan, de la voix, des bruitages, des textes ou des images : poser une image ne raccourcit jamais ce qui était là.
- * La musique accompagne : elle s'arrête avec le reste, et ne compte que quand elle est seule.
+ * La musique accompagne : elle s'arrête avec le reste, et ne compte que sans rien à accompagner.
  */
 export function dureeDe(montage: Montage, dureeMedia: (id: Id) => number): number {
 	const ips = montage.format.images_par_s;
-	const finS = sansMusique(montage, dureeMedia) || plusTard(finsDes(montage, true, dureeMedia));
+	const plans = finDesPlans(montage);
+	const reste = [...finsDes(montage, false, dureeMedia), ...montage.dessus.map(({ debut_s, duree_s }) => debut_s + duree_s)];
+	const finS = plusTard(musiqueSeule(montage) ? [...reste, ...finsDes(montage, true, dureeMedia)] : reste, plans);
+	// Un son qui déborde des plans de moins d'une image n'en ajoute pas une, qui serait noire.
+	if (plans > 0 && finS - plans < 1 / ips - 1e-6) return plans;
 	// Un nombre entier d'images, sans couper le bout d'un son. La marge rattrape les traces de calcul.
 	return Number.isFinite(finS) ? instantDe(Math.max(0, Math.ceil(finS * ips - 1e-6)), ips) : finS;
 }
@@ -51,7 +55,7 @@ export function dureeDe(montage: Montage, dureeMedia: (id: Id) => number): numbe
 /** Jusqu'où peut aller un son de cette sorte : la musique s'arrête avec le reste, les autres font durer le montage. */
 export function limiteDe(montage: Montage, sorte: Rayon): number {
 	const mesuree = dureeMesuree(montage);
-	return sorte !== 'musique' || sansMusique(montage, mesuree) === 0 ? MONTAGE_MAX_S : dureeDe(montage, mesuree);
+	return sorte !== 'musique' || musiqueSeule(montage) ? MONTAGE_MAX_S : dureeDe(montage, mesuree);
 }
 
 /** Où commence un son posé à `t` : une musique posée là où tout s'arrête ne s'entendrait pas, elle part du début. */

@@ -1,9 +1,11 @@
 // Ce qui suit son image quand un plan bouge. Le même calcul que `crates/commandes/src/montages/temps.rs`.
+import type { ChangementMontage } from '../plateforme/contrat/ChangementMontage.ts';
 import type { Id } from '../plateforme/contrat/Id.ts';
 import type { Montage } from '../plateforme/contrat/Montage.ts';
 import type { Rayon } from '../plateforme/contrat/Rayon.ts';
 import { finDe } from '../son/mixage.ts';
-import { bords, dureeMesuree, finDesPlans, imageDe, instantDe, plusCourt } from './temps.ts';
+import { PARTIE_MIN_S } from '../plateforme/contrat/bornes.ts';
+import { bords, dureeDe, dureeMesuree, finDesPlans, imageDe, instantDe, musiqueSeule, plusCourt } from './temps.ts';
 
 /** `vers` reçoit et rend une image. `sorte` : celle de la piste, null par-dessus les plans. */
 export function replacer(montage: Montage, vers: (debut: number, id: Id, sorte: Rayon | null) => number): Montage {
@@ -27,18 +29,24 @@ export function decaler(montage: Montage, ici: number, images: number, fin: numb
 }
 
 /**
- * Une voix qui passe par-dessus une coupe, ou qui continue après le dernier plan, n'est posée sur aucun : c'est elle qui mène, et
- * changer les images ne déplace rien d'autre. Sans cela, une image glissée devant ferait attendre toute la voix off.
+ * La voix off mène : tant qu'elle parle, changer les images ne déplace rien d'autre, sinon une image glissée devant la ferait attendre.
+ * Elle couvre au moins la moitié des plans, et part du début ou passe par-dessus une coupe. Une phrase courte, ou le son détaché
+ * d'un plan, suit son image.
  */
-export function voixMenante(montage: Montage): boolean {
-	const ips = montage.format.images_par_s;
-	const mesuree = dureeMesuree(montage);
-	const coupes = bords(montage.plans, ips).slice(1);
-	const voix = montage.pistes.filter(({ sorte }) => sorte === 'voix').flatMap(({ parties }) => parties);
-	return voix.some((son) => {
-		const [debut, fin] = [imageDe(son.debut_s, ips), imageDe(finDe(son, mesuree(son.morceau), Infinity), ips)];
-		return coupes.some((coupe) => coupe - debut >= plusCourt(ips) && fin - coupe >= plusCourt(ips));
-	});
+export function voixMenante(montage: Montage, changement: ChangementMontage): boolean {
+	if (changement.quoi !== 'poser_plan' && changement.quoi !== 'retirer_plan') return false;
+	const { plans, format: { images_par_s: ips } } = montage;
+	const [places, assez, mesuree] = [bords(plans, ips), plusCourt(ips), dureeMesuree(montage)];
+	const id = changement.quoi === 'poser_plan' ? changement.plan.id : changement.id;
+	const ici = plans.findIndex((plan) => plan.id === id);
+	const vers = changement.quoi === 'poser_plan' ? changement.rang : null;
+	const endroit = places[Math.min(ici === -1 ? plans.length : ici, vers ?? plans.length)];
+	const voix = montage.pistes.filter(({ sorte }) => sorte === 'voix').flatMap(({ parties }) => parties)
+		.filter(({ morceau }) => !plans.some(({ media }) => media === morceau))
+		.map((son) => [imageDe(son.debut_s, ips), imageDe(finDe(son, mesuree(son.morceau), Infinity), ips)]);
+	return voix.reduce((somme, [debut, fin]) => somme + fin - debut, 0) * 2 >= places.at(-1)!
+		&& voix.some(([, fin]) => fin - endroit >= assez)
+		&& voix.some(([debut, fin]) => debut === 0 || places.slice(1).some((coupe) => coupe - debut >= assez && fin - coupe >= assez));
 }
 
 /** Ce qui tient en entier entre ces deux images. Un son posé pile à la fin des plans n'est pas dans le dernier, même si rien n'en dépasse. */
@@ -51,4 +59,16 @@ export function dedans(montage: Montage, de: number, a: number): Set<Id> {
 		...montage.dessus.map((un) => ({ ...un, fin_s: un.debut_s + un.duree_s })),
 	];
 	return new Set(fins.filter(({ debut_s, fin_s }) => imageDe(debut_s, ips) >= de && imageDe(debut_s, ips) < a && imageDe(fin_s, ips) <= a).map(({ id }) => id));
+}
+
+/**
+ * Une musique posée seule faisait durer le montage. Quand ce qui arrive finit avant elle, elle repart du début : là où elle est, elle
+ * ne s'entendrait plus et ne se verrait plus.
+ */
+export function faireEntendre(montage: Montage): Montage {
+	const debuts = montage.pistes.filter(({ sorte }) => sorte === 'musique').flatMap(({ parties }) => parties.map(({ debut_s }) => debut_s));
+	const premierS = Math.min(...debuts);
+	if (debuts.length === 0 || musiqueSeule(montage) || premierS + PARTIE_MIN_S <= dureeDe(montage, dureeMesuree(montage))) return montage;
+	const premier = imageDe(premierS, montage.format.images_par_s);
+	return replacer(montage, (debut, _, sorte) => (sorte === 'musique' ? debut - premier : debut));
 }

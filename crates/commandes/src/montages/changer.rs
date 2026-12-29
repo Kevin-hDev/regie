@@ -3,7 +3,7 @@
 use super::cadence::changer_le_format;
 use super::demeler::demeler;
 use super::dessus;
-use super::temps::{caler_le_son, calee, decaler_le_reste, dedans, place, plus_court, replacer, voix_menante, Decalage};
+use super::temps::{caler_le_son, calee, decaler_le_reste, dedans, faire_entendre, place, plus_court, replacer, voix_menante, Decalage};
 use super::volume::recouper;
 use crate::erreurs::refus;
 use regie_formats::{ChangementMontage, CodeErreur, Erreur, FormatMontage, Genre, Id, MediaMontage, Montage, Mouvement, OrigineMedia, Partie, PisteMontage, Plan, Rayon};
@@ -14,11 +14,14 @@ use std::collections::{BTreeSet, HashSet};
 pub(crate) fn appliquer(montage: &Montage, aimant: bool, changements: &[ChangementMontage]) -> Result<Montage, Erreur> {
     let mut apres = montage.clone();
     changements.iter().try_for_each(|changement| {
-        let suivent = aimant && !voix_menante(&apres);
+        let (suivent, seule) = (aimant && !voix_menante(&apres, changement), apres.musique_seule());
         let avant = (suivent && matches!(changement, ChangementMontage::PoserPlan { .. } | ChangementMontage::RetirerPlan { .. })).then(|| apres.clone());
         changer(&mut apres, suivent, changement)?;
         if let Some(avant) = avant {
             demeler(&avant, &mut apres);
+        }
+        if seule {
+            faire_entendre(&mut apres);
         }
         Ok(())
     })?;
