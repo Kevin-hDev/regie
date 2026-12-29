@@ -37,8 +37,13 @@ export function FournirAvis({ children }: { children: ReactNode }) {
 	const venuDe = useRef<HTMLElement | null>(null);
 	const dire = useCallback<Dire>((texte, options = {}) => {
 		const dit = ++rang.current;
-		// Retiré sous la souris, il ne la verrait jamais partir, et l'avis suivant resterait affiché.
-		const retirer = () => { if (dit === rang.current) { setSurvole(false); setMessage(null); } };
+		const retirer = () => {
+			if (dit !== rang.current) return;
+			if (couche.current) garderClavier(couche.current, [venuDe.current])();
+			// Retiré sous la souris, il ne la verrait jamais partir, et l'avis suivant resterait affiché.
+			setSurvole(false);
+			setMessage(null);
+		};
 		if (texte === '') retirer(); else setMessage({ rang: dit, texte, ...options });
 		return retirer;
 	}, []);

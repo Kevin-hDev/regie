@@ -92,7 +92,8 @@ test('un saut montre son image tout de suite ; dix en une seconde, la dernière'
 	expect(pire.decodeurs).toBeLessThanOrEqual(4);
 	expect(pire.images).toBeLessThanOrEqual(24);
 	const lus = await page.evaluate(() => essai.relever());
-	expect(Math.max(...ecarts(lus.map(({ son, peinte }) => ({ son: son + 0.5, peinte }))).map(Math.abs))).toBeLessThanOrEqual(1);
+	// Tant que le son du dernier saut n'est pas parti, l'image attend sur celle qu'on a demandée.
+	expect(Math.max(...ecarts(lus.map(({ son, peinte }) => ({ son: Math.max(0, son) + 0.5, peinte }))).map(Math.abs))).toBeLessThanOrEqual(1);
 });
 
 test('changer un plan pendant qu’il joue : l’horloge continue, et le nouveau plan prend la place', async ({ page }) => {

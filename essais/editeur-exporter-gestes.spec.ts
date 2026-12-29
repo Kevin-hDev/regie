@@ -94,6 +94,17 @@ test('un nouvel export retire l’avis du précédent, pas celui d’une autre v
 	await expect(avis(page)).toHaveCount(0);
 });
 
+test('un avis qui s’efface seul rend le clavier à ce qui l’avait', async ({ page }) => {
+	const { dire } = await ouvrirAExporter(page, DE_BASE, { video: FINIE });
+	await dire(travailExport({ type: 'echec', message: 'Raté.' }, 'un'));
+	await pose(page, 'f').focus();
+	await expect(pose(page, 'f')).toBeFocused();
+	await avis(page).getByRole('button', { name: 'Recommencer' }).focus();
+	await dire(enCours(0.4, 'deux'));
+	await expect(avis(page)).toHaveCount(0);
+	await expect(pose(page, 'f')).toBeFocused();
+});
+
 test('renoncer pendant que la demande part arrête l’export, et laisse la vidéo à trier', async ({ page }) => {
 	const { envois } = await ouvrirAExporter(page, DE_BASE, { classer: FAIT, videos: A_TRIER });
 	const lacher = await retenir(page, 'exporter_montage');

@@ -90,6 +90,22 @@ for (const statut of [404, 413, 500]) test(`un envoi refusé (${statut}) arrête
 	await expect.poll(() => mene.restes).toEqual([RIEN]);
 });
 
+test('la page se recharge pendant l’export : ses envois coupés ne sont pas une panne, la suivante reprend tout', async ({ page }) => {
+	let refuses = 1;
+	await page.addInitScript(() => {
+		const dire = Worker.prototype.postMessage;
+		Worker.prototype.postMessage = function (this: Worker, message: unknown) {
+			this.addEventListener('message', ({ data }) => {
+				if (data.quoi === 'panne') setTimeout(() => location.reload(), 100);
+			});
+			dire.call(this, message as never);
+		} as typeof dire;
+	});
+	const mene = await mener(page, { repondre: () => (refuses-- > 0 ? 404 : 204) });
+	await expect.poll(mene.finies, { timeout: 15_000 }).toEqual([{ type: 'finir_export', travail: 't1', images: IMAGES, panne: null }]);
+	expect(mene.demandees()).toHaveLength(2);
+});
+
 test('un média qui ne s’ouvre pas se dit, avec l’image où il manque', async ({ page }) => {
 	const mene = await mener(page, { medias: { ...A_DESSINER.medias, autre: 'essai/absent.mp4' } });
 	await expect.poll(mene.finies).toMatchObject([{ panne: expect.stringMatching(/^image 60 : .*Média illisible \(404\)/) }]);

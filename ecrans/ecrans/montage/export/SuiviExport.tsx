@@ -9,6 +9,8 @@ import { enErreur, type Plateforme } from '../../../plateforme/plateforme.ts';
 
 /** Le temps, pour un fil qu'on arrête, de rendre l'encodeur et la carte graphique. */
 const ARRET_MS = 5000;
+/** Rechargée, une page voit ses fils coupés juste avant de partir : dite aussitôt, cette panne arrêterait l'export que la page suivante reprend. */
+const PANNE_MS = 1000;
 
 function mener(plateforme: Plateforme): () => void {
 	const fils = new Map<Id, Worker>();
@@ -21,6 +23,7 @@ function mener(plateforme: Plateforme): () => void {
 		plateforme.agir({ type: 'finir_export', travail, images, panne: panne && [...panne].slice(0, PANNE_CARACTERES).join('') })
 			.catch((cause: unknown) => console.warn('Export déjà terminé', enErreur(cause).message));
 	};
+	const rater = (travail: Id, raison: string) => { setTimeout(finir, PANNE_MS, travail, 0, raison); };
 	async function commencer(travail: Id, secours: boolean): Promise<void> {
 		if (quitte || fils.has(travail)) return;
 		const voulu = await plateforme.agir({ type: 'commencer_export', travail, secours }).catch((cause: unknown) => {
@@ -37,13 +40,13 @@ function mener(plateforme: Plateforme): () => void {
 			if (fils.get(travail) !== fil) return;
 			lacher();
 			if (data.quoi === 'secours') demander(travail, true);
-			else if (data.quoi === 'panne') finir(travail, 0, data.raison);
+			else if (data.quoi === 'panne') rater(travail, data.raison);
 			else finir(travail, data.images, null);
 		};
 		fil.onerror = ({ message }) => {
 			if (fils.get(travail) !== fil) return;
 			lacher();
-			finir(travail, 0, `Fil interrompu : ${message}`);
+			rater(travail, `Fil interrompu : ${message}`);
 		};
 		const medias = Object.fromEntries(Object.entries(voulu.medias).map(([id, adresse]) => [id, plateforme.media(adresse)]));
 		fil.postMessage({ quoi: 'commencer', export: voulu, medias, adresse: plateforme.adresseExport(travail), secours } satisfies VersLeFil);
