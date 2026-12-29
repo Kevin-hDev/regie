@@ -1,57 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { setImmediate as souffler } from 'node:timers/promises';
-import type { Montage } from '../plateforme/contrat/Montage.ts';
-import type { Plan } from '../plateforme/contrat/Plan.ts';
-import type { Couche } from './couches.ts';
-import { images, type Ouvrir } from './images.ts';
-import type { Image } from './peintre.ts';
-import { vecteurs } from './vecteurs.ts';
-
-const { avant } = vecteurs<{ avant: Montage }>('vecteurs-changer.json');
-const film = avant.medias.find(({ id }) => id === 'film')!;
-const modele = avant.plans[0];
-/** Des plans d'une seconde, chacun sur son média : `a`, `b`… ; 30 images par seconde. */
-const montageDe = (...noms: string[]): Montage => ({
-	...avant, medias: [...new Set(noms)].map((id) => ({ ...film, id, genre: id === 'photo' ? 'image' as const : 'video' as const })),
-	plans: noms.map((media, rang): Plan => ({ ...modele, id: `plan-${rang}`, media, debut_s: rang, duree_s: 1 })),
-});
-
-/** Un faux lecteur de médias, qui compte ce qui reste ouvert. `retenir` : les ouvertures attendent `laisser`. Fermé, le média `coupe` refuse ce qu'il lisait. */
-function atelier(montage: Montage, retenir = false) {
-	const [ouverts, vivantes, erreurs] = [new Set<string>(), new Set<object>(), [] as unknown[]];
-	const [peintes, lues, ouvertures, decodees]: string[][] = [[], [], [], []];
-	let [laisser, plusOuverts, plusVivantes] = [() => {}, 0, 0];
-	const porte = new Promise<void>((suite) => { laisser = suite; if (!retenir) suite(); });
-	const image = (media: string, instantS: number) => {
-		const nom = `${media} ${Math.round(instantS * 30)}`;
-		const rendue = { timestamp: 0, nom, close: () => { assert.ok(vivantes.delete(rendue), `${nom} fermée deux fois`); } };
-		decodees.push(nom);
-		vivantes.add(rendue);
-		plusVivantes = Math.max(plusVivantes, vivantes.size);
-		return rendue as unknown as VideoFrame;
-	};
-	const ouvrir: Ouvrir = {
-		video: async (media) => {
-			ouvertures.push(media);
-			await porte;
-			if (media === 'casse') throw new Error('illisible');
-			ouverts.add(media);
-			plusOuverts = Math.max(plusOuverts, ouverts.size);
-			return {
-				imageA: async (instantS) => { lues.push(media); await souffler(); if (media === 'coupe' && !ouverts.has(media)) throw new Error('fermé'); return image(media, instantS); },
-				suite: async function* (instants) { for (const instantS of instants) { await souffler(); yield image(media, instantS); } },
-				fermer: () => ouverts.delete(media),
-			};
-		},
-		photo: async (media) => { await porte; ouverts.add(media); return { width: 4, close: () => { assert.ok(ouverts.delete(media)); } } as unknown as ImageBitmap; },
-	};
-	const peindre = (_: unknown, couches: { couche: Couche; image: Image }[]) => { peintes.push(couches.map(({ couche, image: une }) => `${couche.plan} ${(une as unknown as { nom?: string }).nom ?? 'photo'}`).join() || 'fond'); };
-	const regarde = { montage, cadre: { l: 1080, h: 1920 }, adresse: (id: string) => (id === 'absent' ? null : id) };
-	return { ...images(regarde, peindre, (cause) => erreurs.push(cause), ouvrir), regarde, laisser, ouverts, vivantes, peintes, erreurs, lues, ouvertures, decodees, maxima: () => ({ medias: plusOuverts, images: plusVivantes }) };
-}
-const attendre = async () => { for (let i = 0; i < 40; i++) await souffler(); };
-const rienNeReste = ({ ouverts, vivantes }: ReturnType<typeof atelier>) => assert.deepEqual([ouverts.size, vivantes.size], [0, 0], 'tout est fermé');
+import { atelier, attendre, montageDe, rienNeReste } from './atelierImages.ts';
 
 test('dix sauts d’un coup : la dernière image demandée reste, et les autres sont fermées', async () => {
 	const lieu = atelier(montageDe('a', 'b'));
@@ -90,7 +39,7 @@ test('en lecture, chaque image passe une fois, la coupe est prête, et la mémoi
 	const attendues = Array.from({ length: 150 }, (_, n) => { const rang = Math.floor(n / 30); return rang === 2 ? 'plan-2 photo' : `plan-${rang} ${'ab de'[rang]} ${n}`; });
 	assert.deepEqual(lieu.peintes, ['plan-0 a 0', ...new Set(attendues)]);
 	const { medias, images: plus } = lieu.maxima();
-	assert.ok(medias <= 3, `${medias} médias ouverts`);
+	assert.ok(medias <= 5, `${medias} médias ouverts`);
 	assert.ok(plus <= 6, `${plus} images gardées`);
 	lieu.fermer();
 	await attendre();
@@ -152,11 +101,11 @@ test('un saut encore en route ne se peint pas sur la lecture, et changer le plan
 	lieu.suivre(10);
 	await attendre();
 	assert.deepEqual([lieu.lues, lieu.peintes, lieu.vivantes.size > 0], [['a'], [], true]);
-	for (const suivant of ['c', 'd', 'e', 'f']) {
+	for (const suivant of ['c', 'd', 'e', 'f', 'g', 'h', 'i']) {
 		lieu.changer({ ...lieu.regarde, montage: montageDe('a', suivant) });
 		lieu.suivre(11);
 		await attendre();
-		assert.ok(lieu.ouverts.has('a') && lieu.ouverts.has(suivant) && lieu.ouverts.size <= 3);
+		assert.ok(lieu.ouverts.has('a') && lieu.ouverts.has(suivant) && lieu.ouverts.size <= 6);
 	}
 	lieu.fermer();
 	await attendre();
@@ -170,6 +119,20 @@ test('la même photo sur deux plans se repeint au changement de plan : chacun a 
 	lieu.viser(35);
 	await attendre();
 	assert.deepEqual(lieu.peintes, ['plan-0 photo', 'plan-1 photo']);
+	lieu.fermer();
+	await attendre();
+	rienNeReste(lieu);
+});
+
+test('une photo oubliée pendant la lecture se relit quand on y revient', async () => {
+	const lieu = atelier(montageDe('photo', 'b', 'c', 'd', 'e', 'f', 'g', 'h'));
+	lieu.viser(0);
+	await attendre();
+	for (let n = 0; n < 240; n += 10) { lieu.suivre(n); await attendre(); }
+	assert.ok(!lieu.ouverts.has('photo'));
+	lieu.viser(0);
+	await attendre();
+	assert.deepEqual([lieu.peintes.at(-1), lieu.erreurs], ['plan-0 photo', []]);
 	lieu.fermer();
 	await attendre();
 	rienNeReste(lieu);

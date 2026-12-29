@@ -3,22 +3,11 @@ import { ENVOI_OCTETS, IMAGES_BANDE_PX } from '../../plateforme/contrat/bornes.t
 import type { ExportEnCours } from '../../plateforme/contrat/ExportEnCours.ts';
 import type { Id } from '../../plateforme/contrat/Id.ts';
 import { peintre } from '../peintre.ts';
+import { colonnes, instantEcrit } from './cases.ts';
 import type { Envoi } from './envois.ts';
 import { images } from './images.ts';
 
 const QUALITE = 0.85;
-
-/** Autant de colonnes qu'il en faut pour que la planche soit la plus proche d'un carré. */
-export function colonnes(total: number, largeur: number, hauteur: number): number {
-	const ecart = (c: number) => Math.abs(Math.log((c * largeur) / (Math.ceil(total / c) * (hauteur + IMAGES_BANDE_PX))));
-	return Array.from({ length: total }, (_, i) => i + 1).reduce((mieux, c) => (ecart(c) < ecart(mieux) ? c : mieux));
-}
-
-/** `0:05,0` : minutes, secondes, dixième. */
-export function instantEcrit(secondes: number): string {
-	const dixiemes = Math.round(secondes * 10);
-	return `${Math.floor(dixiemes / 600)}:${String(Math.floor(dixiemes / 10) % 60).padStart(2, '0')},${dixiemes % 10}`;
-}
 
 /** Rend le nombre d'images dessinées ; `null` : arrêté. */
 export async function planche(voulu: ExportEnCours, medias: Record<Id, string>, envoi: Envoi, arrete: () => boolean): Promise<number | null> {

@@ -1,0 +1,54 @@
+// Les polices d'un montage, dans la fenêtre comme dans le fil d'export. Elles passent par leurs octets : la page n'a le droit de lire
+// une police ni dans une adresse `blob:`, ni dans une adresse `data:`.
+import type { Id } from '../plateforme/contrat/Id.ts';
+import type { Montage } from '../plateforme/contrat/Montage.ts';
+import { lireOctets } from '../plateforme/octets.ts';
+import { POLICES } from './polices.ts';
+
+/** Elle écrit ce qu'une police introuvable aurait écrit. */
+const SECOURS = 'inter';
+const CHINOISE = 'noto-sans-tc';
+const CARACTERE_CHINOIS = /\p{Script=Han}/u;
+
+/** Au plus les livrées et celles de l'atelier, que le moteur borne. */
+const demandees = new Map<Id, Promise<void>>();
+const pretes = new Set<Id>();
+
+/** La police s'emploie ensuite sous le nom de sa clé. `adresse` : celle d'une police de l'utilisateur.
+ * Ne rejette jamais : une police qui manque est remplacée, `policesManquantes` la nomme, et la demander à nouveau la recharge. */
+export function chargerPolice(cle: Id, adresse?: string): Promise<void> {
+	const deja = demandees.get(cle);
+	if (deja !== undefined) return deja;
+	const demande = ouvrir(cle, adresse).then(() => { pretes.add(cle); }, () => { demandees.delete(cle); });
+	demandees.set(cle, demande);
+	return demande;
+}
+
+async function ouvrir(cle: Id, adresse: string | undefined): Promise<void> {
+	const livree = POLICES.find((une) => une.cle === cle);
+	const lieu = adresse ?? (livree && `/polices/${cle}.woff2`);
+	if (lieu === undefined) throw new Error(`Police sans adresse : ${cle}`);
+	const police = await new FontFace(cle, await lireOctets(lieu), livree && { weight: `${livree.min} ${livree.max}` }).load();
+	// Un fil n'a pas de document : ses polices sont à lui.
+	(globalThis.document ?? (globalThis as unknown as { fonts: FontFaceSet })).fonts.add(police);
+}
+
+export const chargerPolicesDe = async (montage: Montage, adresses: Record<Id, string> = {}): Promise<void> => {
+	await Promise.all(policesDe(montage).map((cle) => chargerPolice(cle, adresses[cle])));
+};
+
+/** Celles que ce montage demande et qu'on n'a pas, une fois leur chargement fini. */
+export const policesManquantes = (montage: Montage): Id[] => policesDe(montage).filter((cle) => !pretes.has(cle));
+
+function policesDe({ dessus, sous_titres }: Montage): Id[] {
+	const textes = dessus.flatMap(({ contenu }) => (contenu.sorte === 'texte' ? [contenu] : []));
+	const mots = sous_titres.medias.flatMap(({ phrases }) => phrases.flatMap((phrase) => phrase.mots));
+	if (textes.length + mots.length === 0) return [];
+	const voulues = new Set([SECOURS, ...textes.map(({ style }) => style.police)]);
+	if (mots.length > 0) voulues.add(sous_titres.style.police);
+	if ([...textes, ...mots].some(({ texte }) => CARACTERE_CHINOIS.test(texte))) voulues.add(CHINOISE);
+	return [...voulues];
+}
+
+/** Dans l'ordre où chercher un caractère, comme les écrit CSS. Seulement les prêtes : une police arrivée depuis change la liste, donc l'image. */
+export const familles = (cle: Id): string => [...[cle, SECOURS, CHINOISE].filter((une) => pretes.has(une)).map((une) => `"${une}"`), 'sans-serif'].join(', ');

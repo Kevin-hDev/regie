@@ -2,6 +2,7 @@
 // la page parle au moteur pour lui.
 import type { ExportEnCours } from '../../plateforme/contrat/ExportEnCours.ts';
 import type { Id } from '../../plateforme/contrat/Id.ts';
+import { chargerPolicesDe } from '../chargerPolices.ts';
 import { peintre, type Peintre } from '../peintre.ts';
 import { coder, EncodageImpossible, envoyerEntieres, type Sortie } from './encodeur.ts';
 import { envoyer, type Envoi } from './envois.ts';
@@ -9,8 +10,8 @@ import { images } from './images.ts';
 import { planche } from './planche.ts';
 
 export type VersLeFil =
-	/** `medias` et `adresse` : celles que rend la plateforme. */
-	| { quoi: 'commencer'; export: ExportEnCours; medias: Record<Id, string>; adresse: string; secours: boolean }
+	/** `medias` et `adresse` : celles que rend la plateforme. `polices` : celles de l'utilisateur, par clé. */
+	| { quoi: 'commencer'; export: ExportEnCours; medias: Record<Id, string>; polices?: Record<Id, string>; adresse: string; secours: boolean }
 	| { quoi: 'arreter' };
 export type DuFil = { quoi: 'fini'; images: number } | { quoi: 'secours' } | { quoi: 'panne'; raison: string };
 
@@ -22,11 +23,12 @@ const ESSAI_IMAGES = 10;
 let arrete = false;
 
 /** `null` : arrêté, il n'y a rien à dire. */
-async function dessiner({ export: voulu, medias, adresse, secours }: Extract<VersLeFil, { quoi: 'commencer' }>): Promise<DuFil | null> {
+async function dessiner({ export: voulu, medias, polices, adresse, secours }: Extract<VersLeFil, { quoi: 'commencer' }>): Promise<DuFil | null> {
 	const envoi: Envoi = (place, image, octets) => envoyer(adresse, place, image, octets);
 	let faites = 0;
 	let [dessin, sortie]: [Peintre | null, Sortie | null] = [null, null];
 	try {
+		await chargerPolicesDe(voulu.montage, polices);
 		if (voulu.instants) {
 			const rendues = await planche(voulu, medias, envoi, () => arrete);
 			return rendues === null ? null : { quoi: 'fini', images: rendues };

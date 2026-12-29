@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Lecteur } from '../lecteur/useLecteur.ts';
 import type { FormatMontage } from '../plateforme/contrat/FormatMontage.ts';
+import type { Id } from '../plateforme/contrat/Id.ts';
 import type { MontageVu } from '../plateforme/contrat/MontageVu.ts';
 import { sortieDuSon } from '../son/contexte.ts';
 import type { Taille } from './cadrage.ts';
+import { chargerPolicesDe, policesManquantes } from './chargerPolices.ts';
 import { images, type Regarde } from './images.ts';
 import { peintre } from './peintre.ts';
 import { jouerMontage, type SonEnLecture } from './son.ts';
@@ -115,8 +117,11 @@ function conduire(toile: HTMLCanvasElement, place: { instant: number; vitesse: n
 	};
 }
 
-/** `adresse` : celle de la plateforme (`Plateforme.media`). */
-export function useLecteurMontage(vu: MontageVu, adresse: (media: string) => string): LecteurMontage {
+const AUCUNE_POLICE: Record<Id, string> = {};
+
+/** `adresse` : celle de la plateforme (`Plateforme.media`). `polices` : les adresses de celles de l'utilisateur, par clé ; le même objet tant
+ * qu'elles ne changent pas. */
+export function useLecteurMontage(vu: MontageVu, adresse: (media: string) => string, polices = AUCUNE_POLICE): LecteurMontage {
 	const [toile, setToile] = useState<HTMLCanvasElement | null>(null);
 	const [tour, setTour] = useState(0);
 	const [etat, setEtat] = useState<Etat>({ pret: false, panne: false, lecture: false, vitesse: 1, muet: false });
@@ -124,6 +129,8 @@ export function useLecteurMontage(vu: MontageVu, adresse: (media: string) => str
 	const entree = useRef<Entree>({ vu, dureeS, adresse });
 	entree.current = { vu, dureeS, adresse };
 	const place = useRef({ instant: 0, vitesse: 1, muet: false });
+	const lettres = useRef(polices);
+	lettres.current = polices;
 	const conduite = useRef<Conduite | null>(null);
 	const abonnes = useRef(new Set<() => void>());
 
@@ -133,20 +140,32 @@ export function useLecteurMontage(vu: MontageVu, adresse: (media: string) => str
 		const dire = (neuf: Partial<Etat>) => setEtat((avant) => (Object.entries(neuf).every(([nom, valeur]) => avant[nom as keyof Etat] === valeur) ? avant : { ...avant, ...neuf }));
 		const reprendre = () => setTour((avant) => avant + 1);
 		toile.addEventListener('webglcontextrestored', reprendre);
-		try {
-			conduite.current = conduire(toile, place.current, () => entree.current, dire, () => { for (const quand of abonnes.current) quand(); });
-		} catch (cause) {
-			console.warn('Montage impossible à montrer', cause);
-			dire({ panne: true });
-		}
+		let parti = false;
+		// Un texte peint avant sa police changerait de forme sous les yeux.
+		void chargerPolicesDe(entree.current.vu.montage, lettres.current).then(() => {
+			if (parti) return;
+			try {
+				conduite.current = conduire(toile, place.current, () => entree.current, dire, () => { for (const quand of abonnes.current) quand(); });
+			} catch (cause) {
+				console.warn('Montage impossible à montrer', cause);
+				dire({ panne: true });
+			}
+		});
 		return () => {
+			parti = true;
 			toile.removeEventListener('webglcontextrestored', reprendre);
 			conduite.current?.fermer();
 			conduite.current = null;
 			dire({ pret: false, lecture: false });
 		};
 	}, [toile, tour]);
-	useEffect(() => conduite.current?.changer(), [vu]);
+	useEffect(() => {
+		const changer = () => conduite.current?.changer();
+		if (policesManquantes(vu.montage).length === 0) { changer(); return; }
+		let depasse = false;
+		void chargerPolicesDe(vu.montage, polices).then(() => { if (!depasse) changer(); });
+		return () => { depasse = true; };
+	}, [vu, polices]);
 
 	const { proportions, images_par_s } = vu.montage.format;
 	const instant = useCallback(() => conduite.current?.instant() ?? place.current.instant, []);

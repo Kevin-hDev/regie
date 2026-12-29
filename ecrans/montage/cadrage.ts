@@ -16,7 +16,15 @@ export function cadrage({ mode, zoom, rotation, x, y, miroir, coupe }: CadragePl
 	const garde = { x: coupe.gauche, y: coupe.haut, l: 1 - coupe.gauche - coupe.droite, h: 1 - coupe.haut - coupe.bas };
 	const [sl, sh] = [garde.l * source.l, garde.h * source.h];
 	const echelle = zoom * (mode === 'remplir' ? Math.max(cadre.l / sl, cadre.h / sh) : Math.min(cadre.l / sl, cadre.h / sh));
-	const [cos, sin] = [Math.cos((rotation * Math.PI) / 180), Math.sin((rotation * Math.PI) / 180)];
-	const [large, haut] = [sl * echelle * (miroir ? -1 : 1), sh * echelle];
-	return { matrice: [cos * large, sin * large, -sin * haut, cos * haut, cadre.l * (0.5 + x), cadre.h * (0.5 + y)], coupe: garde };
+	return { matrice: poser({ l: sl * echelle * (miroir ? -1 : 1), h: sh * echelle }, rotation, cadre.l * (0.5 + x), cadre.h * (0.5 + y)), coupe: garde };
 }
+
+/** Un rectangle de cette taille, tourné autour de son centre, qui tombe en `x`, `y`, en points du cadre. `rotation` : en degrés, dans le sens des aiguilles. */
+export function poser({ l, h }: Taille, rotation: number, x: number, y: number): Matrice {
+	const [cos, sin] = [Math.cos((rotation * Math.PI) / 180), Math.sin((rotation * Math.PI) / 180)];
+	return [cos * l, sin * l, -sin * h, cos * h, x, y];
+}
+
+/** Grossi autour du centre du cadre. */
+export const grossir = ([a, b, c, d, e, f]: Matrice, fois: number, cadre: Taille): Matrice =>
+	[a * fois, b * fois, c * fois, d * fois, cadre.l / 2 + (e - cadre.l / 2) * fois, cadre.h / 2 + (f - cadre.h / 2) * fois];

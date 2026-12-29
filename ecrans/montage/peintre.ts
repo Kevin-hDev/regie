@@ -1,81 +1,37 @@
 // Le seul endroit qui dessine un montage : l'aperçu, l'export et les images pour une IA passent par lui, sur la carte graphique.
 import type { Fond } from '../plateforme/contrat/Fond.ts';
+import { cachee, lacher, programme, texture, type Cachee, type Carte } from './carte.ts';
 import type { Couche } from './couches.ts';
+import { REGLER, reglages } from './couleurs.ts';
+import { serreur } from './nv12.ts';
+import { textesPeints } from './textesPeints.ts';
+import { transitions } from './transitions.ts';
 
 export type Image = VideoFrame | ImageBitmap;
+/** `image` : null pour un texte, et pour un média qui n'a rien à montrer. */
+export type APeindre = { couche: Couche; image: Image | null };
 export type Peintre = {
-	peindre: (fond: Fond, couches: { couche: Couche; image: Image }[]) => void;
+	peindre: (fond: Fond, couches: APeindre[]) => void;
 	/** Ce qui vient d'être peint, la première ligne d'abord : `rgba`, 4 octets par point, ou `nv12`, 1,5. */
 	lire: (format: 'rgba' | 'nv12', dans: Uint8Array) => void;
 	fermer: () => void;
 };
 
-// `sens` à -1 range l'image la tête en bas : c'est l'ordre dans lequel readPixels rend la première ligne d'abord.
-const PLACER = `#version 300 es
-in vec2 coin; uniform vec4 coupe; uniform mat3x2 matrice; uniform vec2 cadre; uniform float sens; out vec2 uv;
+// Les couleurs arrivent déjà mêlées à leur opacité : on l'en sort le temps de les régler.
+const COLORER = `uniform sampler2D image; uniform float opacite;
+${REGLER}
 void main() {
-	uv = coupe.xy + coin * coupe.zw;
-	vec2 part = matrice * vec3(coin - .5, 1) / cadre;
-	gl_Position = vec4(part.x * 2. - 1., (1. - part.y * 2.) * sens, 0, 1);
+	couleur = texture(image, uv);
+	if (couleurs != vec3(0) && couleur.a > 0.) couleur.rgb = regler(couleur.rgb / couleur.a) * couleur.a;
+	couleur *= opacite;
 }`;
-const COLORER = `#version 300 es
-precision highp float; in vec2 uv; uniform sampler2D image; uniform float opacite; out vec4 couleur;
-void main() { couleur = texture(image, uv) * opacite; }`;
-// Quatre octets de NV12 par point : d'abord la lumière, puis les couleurs, une moyenne de 2 × 2 points (BT.709, plage limitée).
-const SERRER = `#version 300 es
-precision highp float; uniform sampler2D image; uniform int haut; out vec4 couleur;
-vec3 point(int x, int y) { return texelFetch(image, ivec2(x, y), 0).rgb; }
-float lumiere(int x, int y) { return 16. / 255. + dot(point(x, y), vec3(.182586, .614231, .062007)); }
-vec2 teinte(int x, int y) {
-	vec3 m = (point(x, y) + point(x + 1, y) + point(x, y + 1) + point(x + 1, y + 1)) * .25;
-	return 128. / 255. + vec2(dot(m, vec3(-.100644, -.338572, .439216)), dot(m, vec3(.439216, -.398942, -.040274)));
-}
-void main() {
-	ivec2 q = ivec2(gl_FragCoord.xy); int x = q.x * 4;
-	if (q.y < haut) couleur = vec4(lumiere(x, q.y), lumiere(x + 1, q.y), lumiere(x + 2, q.y), lumiere(x + 3, q.y));
-	else { int y = (q.y - haut) * 2; couleur = vec4(teinte(x, y), teinte(x + 2, y)); }
-}`;
-
-type Carte = WebGL2RenderingContext;
-
-function programme(gl: Carte, points: string): { p: WebGLProgram; u: (nom: string) => WebGLUniformLocation | null } {
-	const p = gl.createProgram();
-	for (const [sorte, texte] of [[gl.VERTEX_SHADER, PLACER], [gl.FRAGMENT_SHADER, points]] as const) {
-		const morceau = gl.createShader(sorte)!;
-		gl.shaderSource(morceau, texte);
-		gl.compileShader(morceau);
-		gl.attachShader(p, morceau);
-		gl.deleteShader(morceau);
-	}
-	gl.bindAttribLocation(p, 0, 'coin');
-	gl.linkProgram(p);
-	if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`Dessin impossible : ${gl.getProgramInfoLog(p)}`);
-	return { p, u: (nom) => gl.getUniformLocation(p, nom) };
-}
-
-function texture(gl: Carte): WebGLTexture {
-	const rendue = gl.createTexture();
-	gl.bindTexture(gl.TEXTURE_2D, rendue);
-	for (const [cle, valeur] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, cle, valeur);
-	return rendue;
-}
-
-/** Une image qu'on peint sans la montrer, pour la relire. */
-function cachee(gl: Carte, l: number, h: number) {
-	const dessus = texture(gl);
-	gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, l, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-	const cadre = gl.createFramebuffer();
-	gl.bindFramebuffer(gl.FRAMEBUFFER, cadre);
-	gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, dessus, 0);
-	return { dessus, cadre, lacher: () => { gl.deleteFramebuffer(cadre); gl.deleteTexture(dessus); } };
-}
 
 /** `toile` garde la taille qu'on lui donne : c'est celle du cadre, à changer avant de peindre. */
 export function peintre(toile: HTMLCanvasElement | OffscreenCanvas): Peintre {
 	const gl = toile.getContext('webgl2', { alpha: false, antialias: false }) as Carte | null;
 	if (gl === null || gl.isContextLost()) throw new Error('La carte graphique ne répond pas');
-	const [placer, serrer] = [programme(gl, COLORER), programme(gl, SERRER)];
-	const u = { coupe: placer.u('coupe'), matrice: placer.u('matrice'), cadre: placer.u('cadre'), sens: placer.u('sens'), opacite: placer.u('opacite') };
+	const placer = programme(gl, COLORER);
+	const [nv12, textes, passages] = [serreur(gl), textesPeints(gl), transitions(gl)];
 	const coins = gl.createBuffer();
 	gl.bindBuffer(gl.ARRAY_BUFFER, coins);
 	gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
@@ -83,47 +39,84 @@ export function peintre(toile: HTMLCanvasElement | OffscreenCanvas): Peintre {
 	gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 	gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-	/** Une par couche, avec l'image qu'elle porte : une photo ne remonte pas sur la carte à chaque image. */
-	const portees: { dessus: WebGLTexture; image: Image }[] = [];
-	let peint: { fond: Fond; couches: Couche[] } = { fond: 'noir', couches: [] };
+	/** Celles de la dernière peinture : une photo ne remonte pas sur la carte à chaque image. */
+	let portees = new Map<Image, WebGLTexture>();
+	/** Les deux plans d'une transition, chacun entier. Gardés d'une image à l'autre. */
+	let plans: [Cachee, Cachee] | null = null;
+	let peint: { fond: Fond; couches: { couche: Couche; dessus: WebGLTexture | null }[] } = { fond: 'noir', couches: [] };
 
-	function porter(rang: number, image: Image): void {
-		if (portees[rang]?.image === image) return;
-		const dessus = portees[rang]?.dessus ?? texture(gl!);
+	function porter(voulues: Set<Image>): void {
+		const libres = [...portees].filter(([image]) => !voulues.has(image)).map(([, dessus]) => dessus);
+		portees = new Map([...voulues].map((image) => [image, portees.get(image) ?? charger(image, libres.pop() ?? texture(gl!))]));
+		for (const dessus of libres) gl!.deleteTexture(dessus);
+	}
+	function charger(image: Image, dessus: WebGLTexture): WebGLTexture {
 		gl!.bindTexture(gl!.TEXTURE_2D, dessus);
 		gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA8, gl!.RGBA, gl!.UNSIGNED_BYTE, image);
 		// Une photo peut faire sept fois la largeur du cadre : réduite d'un coup, ses détails clignotent en escaliers.
 		const photo = image instanceof ImageBitmap;
 		if (photo) gl!.generateMipmap(gl!.TEXTURE_2D);
 		gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, photo ? gl!.LINEAR_MIPMAP_LINEAR : gl!.LINEAR);
-		portees[rang] = { dessus, image };
+		return dessus;
 	}
-	function dessiner(vers: WebGLFramebuffer | null, sens: 1 | -1): void {
-		const { width: l, height: h } = toile;
+
+	function viser(vers: WebGLFramebuffer | null): void {
 		gl!.bindFramebuffer(gl!.FRAMEBUFFER, vers);
-		gl!.viewport(0, 0, l, h);
+		gl!.viewport(0, 0, toile.width, toile.height);
+	}
+	function vider(): void {
 		const clair = peint.fond === 'blanc' ? 1 : 0;
 		gl!.clearColor(clair, clair, clair, 1);
 		gl!.clear(gl!.COLOR_BUFFER_BIT);
-		gl!.useProgram(placer.p);
-		gl!.enable(gl!.BLEND);
-		gl!.uniform2f(u.cadre, l, h);
-		gl!.uniform1f(u.sens, sens);
-		for (const [rang, { coupe, matrice, opacite }] of peint.couches.entries()) {
-			gl!.bindTexture(gl!.TEXTURE_2D, portees[rang].dessus);
-			gl!.uniform4f(u.coupe, coupe.x, coupe.y, coupe.l, coupe.h);
-			gl!.uniformMatrix3x2fv(u.matrice, false, matrice);
-			gl!.uniform1f(u.opacite, opacite);
+	}
+	function poser(couches: typeof peint.couches, sens: 1 | -1): void {
+		const cadre = { l: toile.width, h: toile.height };
+		for (const { couche, dessus } of couches) {
+			const { dessus: sienne, matrice } = couche.sorte === 'texte' ? textes.prendre(couche, cadre) : { dessus, matrice: couche.matrice };
+			if (sienne === null) continue;
+			const { x, y, l, h } = couche.sorte === 'texte' ? { x: 0, y: 0, l: 1, h: 1 } : couche.coupe;
+			gl!.useProgram(placer.p);
+			gl!.enable(gl!.BLEND);
+			gl!.bindTexture(gl!.TEXTURE_2D, sienne);
+			gl!.uniform2f(placer.u('cadre'), cadre.l, cadre.h);
+			gl!.uniform1f(placer.u('sens'), sens);
+			gl!.uniform4f(placer.u('coupe'), x, y, l, h);
+			gl!.uniformMatrix3x2fv(placer.u('matrice'), false, matrice);
+			gl!.uniform1f(placer.u('opacite'), couche.opacite);
+			gl!.uniform3f(placer.u('couleurs'), ...reglages(couche.sorte === 'texte' ? null : couche.couleurs));
 			gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
 		}
+	}
+	function dessiner(vers: WebGLFramebuffer | null, sens: 1 | -1): void {
+		const [bas, haut, ...reste] = peint.couches;
+		const passage = haut?.couche.sorte === 'image' ? haut.couche.passage : null;
+		if (passage === null) {
+			viser(vers);
+			vider();
+			poser(peint.couches, sens);
+			return;
+		}
+		const { width: l, height: h } = toile;
+		if (plans?.[0].l !== l || plans[0].h !== h) {
+			plans?.forEach((un) => lacher(gl!, un));
+			plans = [cachee(gl!, l, h), cachee(gl!, l, h)];
+		}
+		for (const [rang, un] of [bas, haut].entries()) {
+			viser(plans[rang].cadre);
+			vider();
+			poser([un], 1);
+		}
+		viser(vers);
+		passages.meler(passage.sorte, passage.part, plans[0], plans[1], sens);
+		poser(reste, sens);
 	}
 	/** Une carte graphique qui a lâché ne dessine plus rien, sans une erreur : l'image resterait noire. */
 	const verifier = () => { if (gl.isContextLost()) throw new Error('La carte graphique ne répond plus'); };
 
 	return {
 		peindre: (fond, couches) => {
-			for (const [rang, { image }] of couches.entries()) porter(rang, image);
-			peint = { fond, couches: couches.map(({ couche }) => couche) };
+			porter(new Set(couches.flatMap(({ image }) => image ?? [])));
+			peint = { fond, couches: couches.map(({ couche, image }) => ({ couche, dessus: image && portees.get(image)! })) };
 			dessiner(null, 1);
 			verifier();
 		},
@@ -135,28 +128,20 @@ export function peintre(toile: HTMLCanvasElement | OffscreenCanvas): Peintre {
 			const scene = cachee(gl, l, h);
 			const sortie = format === 'rgba' ? scene : cachee(gl, large, haut);
 			dessiner(scene.cadre, -1);
-			if (format === 'nv12') {
-				gl.bindFramebuffer(gl.FRAMEBUFFER, sortie.cadre);
-				gl.viewport(0, 0, large, haut);
-				gl.useProgram(serrer.p);
-				gl.disable(gl.BLEND);
-				gl.bindTexture(gl.TEXTURE_2D, scene.dessus);
-				gl.uniform1i(serrer.u('haut'), h);
-				gl.uniformMatrix3x2fv(serrer.u('matrice'), false, [1, 0, 0, 1, 0.5, 0.5]);
-				gl.uniform2f(serrer.u('cadre'), 1, 1);
-				gl.uniform1f(serrer.u('sens'), 1);
-				gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-			}
+			if (format === 'nv12') nv12.serrer(scene, sortie);
+			gl.bindFramebuffer(gl.FRAMEBUFFER, sortie.cadre);
 			gl.readPixels(0, 0, large, haut, gl.RGBA, gl.UNSIGNED_BYTE, dans);
-			scene.lacher();
-			sortie.lacher();
+			for (const une of new Set([scene, sortie])) lacher(gl, une);
 			verifier();
 		},
 		fermer: () => {
-			for (const { dessus } of portees.splice(0)) gl.deleteTexture(dessus);
+			for (const dessus of portees.values()) gl.deleteTexture(dessus);
+			portees.clear();
+			plans?.forEach((un) => lacher(gl, un));
+			for (const un of [nv12, textes, passages]) un.fermer();
 			gl.deleteBuffer(coins);
-			for (const { p } of [placer, serrer]) gl.deleteProgram(p);
-			peint = { fond: 'noir', couches: [] };
+			gl.deleteProgram(placer.p);
+			[plans, peint] = [null, { fond: 'noir', couches: [] }];
 		},
 	};
 }

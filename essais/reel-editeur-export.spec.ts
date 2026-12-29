@@ -73,6 +73,7 @@ async function ecarts(page: Page, reel: VraiBanc, voulu: ExportEnCours, finale: 
 		const [apercu, rendus] = [new Uint8Array(poids), [] as number[]];
 		for (const [rang, n] of images.entries()) {
 			const [couche] = couches(voulu.montage, (n + 0.01) / voulu.images_par_s, cadre);
+			if (couche.sorte !== 'image') throw new Error('Un plan est une image');
 			const [adresse, photo] = [`/essai/${voulu.medias[couche.media]}`, voulu.montage.medias.find(({ id }) => id === couche.media)!.genre === 'image'];
 			const media = photo ? null : await ouvrirVideo(adresse);
 			const image = media ? (await media.imageA(couche.instantS))! : await ouvrirPhoto(adresse);

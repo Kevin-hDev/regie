@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { colonnes, instantEcrit } from './planche.ts';
+import { colonnes, instantEcrit } from './cases.ts';
 
 test('les colonnes rendent la planche la plus proche d\'un carré', () => {
 	const pour = (l: number, h: number) => [2, 3, 4, 5, 9, 12].map((n) => colonnes(n, l, h));

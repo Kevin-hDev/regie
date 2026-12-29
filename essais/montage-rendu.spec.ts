@@ -36,7 +36,7 @@ test.describe('peintre', () => {
 			for (const [couleur, x, y] of [['#f00', 0, 0], ['#0f0', 160, 0], ['#00f', 0, 80], ['#fff', 160, 80]] as const) { dessin.fillStyle = couleur; dessin.fillRect(x, y, 160, 80); }
 			const image = await createImageBitmap(mire);
 			const main = peintre(new OffscreenCanvas(cadre.l, cadre.h));
-			main.peindre(fond, [{ couche: { plan: 'p', media: 'm', instantS: 0, opacite: cadrage.opacite, ...calcul.cadrage(cadrage, { l: 320, h: 160 }, cadre) }, image }]);
+			main.peindre(fond, [{ couche: { sorte: 'image', cle: 'p', media: 'm', instantS: 0, opacite: cadrage.opacite, couleurs: null, passage: null, ...calcul.cadrage(cadrage, { l: 320, h: 160 }, cadre) }, image }]);
 			image.close();
 			const lus = new Uint8Array(cadre.l * cadre.h * 4);
 			main.lire('rgba', lus);
@@ -76,7 +76,7 @@ test.describe('peintre', () => {
 			for (let y = 0; y < h; y++) for (let x = 0; x < l; x++) { const [i, j] = [x >> 1, y >> 1]; points.data.set([i * 8, j * 16, (i * j * 7) % 256, 255], (y * l + x) * 4); }
 			const image = await createImageBitmap(points);
 			const main = peintre(new OffscreenCanvas(l, h));
-			main.peindre('noir', [{ couche: { plan: 'p', media: 'm', instantS: 0, opacite: 1, matrice: [l, 0, 0, h, l / 2, h / 2], coupe: { x: 0, y: 0, l: 1, h: 1 } }, image }]);
+			main.peindre('noir', [{ couche: { sorte: 'image', cle: 'p', media: 'm', instantS: 0, opacite: 1, couleurs: null, passage: null, matrice: [l, 0, 0, h, l / 2, h / 2], coupe: { x: 0, y: 0, l: 1, h: 1 } }, image }]);
 			const [rgba, nv12] = [new Uint8Array(l * h * 4), new Uint8Array(l * h * 1.5)];
 			main.lire('rgba', rgba);
 			main.lire('nv12', nv12);
