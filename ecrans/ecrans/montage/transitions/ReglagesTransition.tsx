@@ -10,6 +10,7 @@ import { fr } from '../../../textes/francais.ts';
 import * as T from '../../../textes/transitions.ts';
 import { secondes } from '../../video/musique/CurseursSon.tsx';
 import { dureeTransition } from '../../../montage/temps.ts';
+import { FAMILLES, TABLE } from '../../../montage/transitions/table.ts';
 import type { Reglages } from '../reglages/useReglages.ts';
 import type { EtatMontage } from '../useMontage.ts';
 import { mettrePartout, PAS_TRANSITION_S, poserTransition, SORTES_TRANSITION, type CibleTransition } from './transitions.ts';
@@ -31,7 +32,7 @@ export function ReglagesTransition({ montage, cible: { plan, rang }, fige, regla
 		<fieldset disabled={fige}>
 			<div className="ligne-menu">
 				<span className="discret">{fr(T.SORTE)}</span>
-				<Menu nom={T.SORTE} texte={T.NOMS_TRANSITIONS[transition.sorte]} sections={[{ unSeul: true, entrees: SORTES_TRANSITION.map((sorte) => ({ cle: sorte, texte: T.NOMS_TRANSITIONS[sorte], coche: sorte === transition.sorte, faire: () => reglages.faire('transition', change({ sorte })) })) }]} />
+				<Menu nom={T.SORTE} texte={T.NOMS_TRANSITIONS[transition.sorte]} sections={FAMILLES.map((famille) => ({ titre: T.NOMS_FAMILLES[famille], unSeul: true, entrees: SORTES_TRANSITION.filter((sorte) => TABLE[sorte].famille === famille).map((sorte) => ({ cle: sorte, texte: T.NOMS_TRANSITIONS[sorte], coche: sorte === transition.sorte, faire: () => reglages.faire('transition', change({ sorte })) })) }))} />
 			</div>
 			<Curseur nom={T.DUREE} valeur={transition.duree_s} min={TRANSITION_MIN_S} max={TRANSITION_MAX_S} pas={PAS_TRANSITION_S} texte={secondes(transition.duree_s)} quand={(valeur) => reglages.essayer('transition', change({ duree_s: Math.round(valeur * 10) / 10 }))} />
 			{effective < transition.duree_s && <p className="discret">{fr(T.plusCourte(secondes(effective), ecrit.plans[rang + 1].duree_s <= plan.duree_s))}</p>}

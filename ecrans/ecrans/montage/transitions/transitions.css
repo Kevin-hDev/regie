@@ -1,17 +1,9 @@
-/* Les vignettes du volet : deux « images » de couleurs, et ce que la transition en fait au milieu. */
-.passage { display: grid; gap: var(--e2); min-width: 0; font-size: var(--texte-petit); border-radius: var(--rayon); }
+/* Les vignettes du volet, par famille. */
+.famille-passages { display: grid; gap: var(--e3); margin-bottom: var(--e5); }
+.grille-passages { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: var(--e3); align-items: start; }
+.passage { display: grid; gap: var(--e2); min-width: 0; font-size: var(--texte-petit); line-height: 1.25; border-radius: var(--rayon); overflow-wrap: anywhere; }
 .passage:disabled { opacity: .45; }
-.passage .vue { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: var(--rayon); }
-.passage i { position: absolute; inset: 0; background: linear-gradient(160deg, #8a3b4a 0 45%, #c7605a 45% 62%, #2f4a2c 62%); }
-.passage i + i { background: linear-gradient(20deg, #24402b 0 38%, #4d7a3a 38% 58%, #d9a441 58% 72%, #7fa7c4 72%); }
-.passage[data-sorte='fondu'] i + i { opacity: .5; }
-.passage[data-sorte='glisser'] i:first-child { translate: -55% 0; }
-.passage[data-sorte='glisser'] i + i { translate: 45% 0; }
-.passage[data-sorte='volet'] i + i { clip-path: inset(0 0 0 50%); }
-.passage[data-sorte='zoom'] i + i { scale: .62; border-radius: 6px; }
-.passage[data-sorte='flou'] i { filter: blur(6px); }
-.passage[data-sorte='flou'] i + i { opacity: .5; }
-.passage[data-sorte='cercle'] i + i { clip-path: circle(34%); }
+.passage canvas { width: 100%; aspect-ratio: 1; border-radius: var(--rayon); }
 
 .pistes-montage .jointure-place { position: absolute; top: 50%; width: 0; height: 0; z-index: 5; }
 .pistes-montage .jointure { position: absolute; width: 22px; height: 22px; margin: -11px; display: grid; place-items: center; border-radius: 6px; background: var(--feuille); color: var(--encre); box-shadow: 0 0 0 1px var(--filet-fort), 0 1px 4px rgb(0 0 0 / .35); }

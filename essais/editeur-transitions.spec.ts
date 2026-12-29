@@ -7,6 +7,7 @@ import { capture, sansFauteGrave, suivreErreurs, auClavier } from './regard.ts';
 const rail = (page: Page, nom: string) => page.locator('.rail-ajouts').getByRole('button', { name: nom });
 const marques = (page: Page) => page.locator('.jointure');
 const volet = (page: Page) => page.locator('.volet-reglages');
+const passage = (page: Page, nom: string) => page.getByRole('button', { name: nom, exact: true });
 const posees = ({ etat }: { etat: { vu: { montage: { plans: Plan[] } } } }) => etat.vu.montage.plans.map(({ id, transition }) => (transition ? `${id} ${transition.sorte} ${transition.duree_s}` : id));
 
 test('un clic pose la transition sur la coupe la plus proche du trait, la marque se choisit et se règle', async ({ page }) => {
@@ -14,7 +15,7 @@ test('un clic pose la transition sur la coupe la plus proche du trait, la marque
 	const vivant = await ouvrirPlein(page);
 	await rail(page, 'Transitions').click();
 	await auTrait(page, 9.5);
-	await page.locator('.passage', { hasText: 'Fondu' }).click();
+	await passage(page, 'Fondu').click();
 	await expect.poll(() => posees(vivant)).toEqual(['a', 'b fondu 0.4', 'c', 'd', 'e', 'f']);
 	expect(vivant.gestes[0]).toMatchObject({ geste: 'transition' });
 	await expect(marques(page)).toHaveCount(1);
@@ -39,7 +40,7 @@ test('au clavier : poser, choisir la marque, allonger la durée, la supprimer', 
 	// La première ouverture dépasse parfois les 5 s d'attente sur une machine chargée.
 	await expect(page.locator('.rail-ajouts')).toBeVisible({ timeout: 60_000 });
 	await auClavier(page, 'Transitions');
-	await page.locator('.passage', { hasText: 'Zoom' }).focus();
+	await passage(page, 'Zoom').focus();
 	await page.keyboard.press('Enter');
 	await expect.poll(() => posees(vivant)).toEqual(['a zoom 0.4', 'b']);
 	await marques(page).focus();
@@ -58,7 +59,34 @@ test('avec un seul plan, le volet dit pourquoi rien ne se pose', async ({ page }
 	await ouvrirPlein(page, montagePlein({ plans: [plan('a', 'semis', 4)] }));
 	await rail(page, 'Transitions').click();
 	await expect(page.getByText('Une transition va entre deux plans')).toBeVisible();
-	await expect(page.locator('.passage', { hasText: 'Fondu' })).toBeDisabled();
+	await expect(passage(page, 'Fondu')).toBeDisabled();
+});
+
+test('le volet range les transitions par famille, les cherche, et anime celle qu’on survole au clavier', async ({ page }) => {
+	const erreurs = suivreErreurs(page);
+	await ouvrirPlein(page);
+	await rail(page, 'Transitions').click();
+	await expect(page.getByRole('heading', { name: 'Caméra' })).toBeVisible();
+	const toile = passage(page, 'Filé à gauche').locator('canvas');
+	const image = () => toile.evaluate((un) => (un as HTMLCanvasElement).toDataURL());
+	// Les vignettes se peignent une à une.
+	await expect.poll(async () => (await image()).length, { timeout: 20_000 }).toBeGreaterThan(3000);
+	const repos = await image();
+	await passage(page, 'Filé à gauche').focus();
+	await expect.poll(image).not.toBe(repos);
+	await passage(page, 'Fondu').focus();
+	await expect.poll(image).toBe(repos);
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await passage(page, 'Filé à gauche').focus();
+	await page.waitForTimeout(300);
+	expect(await image()).toBe(repos);
+	await capture(page, `c1-volet-${process.env.REGIE_THEME ?? 'dark'}`);
+	await sansFauteGrave(page);
+	await page.getByRole('textbox', { name: 'Rechercher une transition' }).fill('coeur');
+	await expect(page.locator('.passage')).toHaveText(['Cœur']);
+	await page.getByRole('textbox', { name: 'Rechercher une transition' }).fill('zzz');
+	await expect(page.getByText('Aucune transition de ce nom.')).toBeVisible();
+	expect(erreurs).toEqual([]);
 });
 
 test('les trois faces d’un plan : la vitesse garde le passage, le mouvement et les couleurs partent au moteur', async ({ page }) => {

@@ -200,7 +200,7 @@ Le `mouvement` grossit ou rapetisse l'image d'un bout à l'autre du plan, en plu
 { "quoi": "poser_plan", "rang": null, "plan": { "id": "p1", "media": "m1", "duree_s": 3, "couleurs": { "lumiere": 0.1, "contraste": 0.2, "saturation": -0.3 } } }
 ```
 
-La `transition` passe de ce plan au suivant : `sorte` vaut « fondu », « glisser », « volet », « zoom », « flou » ou « cercle », `duree_s` de 0,1 à 2. Elle est à cheval sur la coupe et ne change pas la durée du montage. Le dernier plan n'en a pas.
+La `transition` passe de ce plan au suivant : `sorte` vaut l'un de ces noms (essentielles : « fondu », « fondu_noir », « fondu_blanc », « glisser », « pousser_haut », « pousser_bas », « volet », « zoom », « flou », « cercle »; caméra : « file_gauche », « file_droite », « file_haut », « file_bas », « rotation », « zoom_file », « zoom_arriere », « tourbillon », « secousse »; lumière : « flash », « flash_photo », « surexposition », « fuite », « brulure », « eblouissement »; numérique : « glitch », « decalage », « pixels », « mosaique », « neige », « balayage », « onde »; formes : « coeur », « etoile », « triangle », « losanges », « points », « hexagones », « damier », « stores », « horloge »; en relief : « cube », « carte », « porte », « page », « pli »; matières : « encre », « papier », « vent », « goutte », « dissolution »), `duree_s` de 0,1 à 2. Elle est à cheval sur la coupe et ne change pas la durée du montage. Le dernier plan n'en a pas.
 
 ```json
 { "quoi": "poser_plan", "rang": null, "plan": { "id": "p1", "media": "m1", "duree_s": 3, "transition": { "sorte": "fondu", "duree_s": 0.5 } } }

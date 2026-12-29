@@ -7,8 +7,9 @@ import type { Plan } from '../../../plateforme/contrat/Plan.ts';
 import type { SorteTransition } from '../../../plateforme/contrat/SorteTransition.ts';
 import type { Transition } from '../../../plateforme/contrat/Transition.ts';
 import { bords, instantDe } from '../../../montage/temps.ts';
+import { TABLE } from '../../../montage/transitions/table.ts';
 
-export const SORTES_TRANSITION: SorteTransition[] = ['fondu', 'glisser', 'volet', 'zoom', 'flou', 'cercle'];
+export const SORTES_TRANSITION = Object.keys(TABLE) as SorteTransition[];
 export const DUREE_DEPART_S = 0.4;
 export const PAS_TRANSITION_S = TRANSITION_MIN_S;
 

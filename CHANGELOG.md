@@ -24,7 +24,7 @@ What changes in Régie from one version to the next, newest first. The layout fo
 - A shot that is sped up or slowed down keeps its sound in step with its picture, with or without its original pitch.
 - Text on top of the picture in an edit, with six starting styles, and images or videos laid over your shots.
 - Change how subtitles look, correct or remove a line, or have them appear word by word.
-- Transitions between shots (fade, slide, wipe, zoom, blur, circle), a slow zoom in or out on a shot, light, contrast and saturation, and a speed from 0.5× to 2×.
+- 51 transitions between shots, sorted by family (essentials, camera, light, digital, shapes, 3D, textures), each with an animated preview and a search box; a slow zoom in or out on a shot, light, contrast and saturation, and a speed from 0.5× to 2×.
 - Record your voice over an edit with your microphone.
 - Sound effects that come with Régie, your own fonts, and “Duplicate” to start a new video from one you already have.
 - The disk cleanup shows how much the copies made for editing take, and lets you clear them. They're made again when you open the edit.
