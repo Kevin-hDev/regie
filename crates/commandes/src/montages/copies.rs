@@ -18,12 +18,16 @@ pub(crate) enum Lisible {
     ParCopie,
 }
 
-/// H.264 8 bits 4:2:0 en couleurs ordinaires, dans un MP4 ou un MOV ; le HEVC de même sur Mac. Le reste, la page ne le lit pas.
+/// Au-delà, l'image lue par la page se verrait en retard sur le son préparé par FFmpeg.
+const DEPART_MAX_S: f64 = 0.01;
+
+/// H.264 8 bits 4:2:0 en couleurs ordinaires, dans un MP4 ou un MOV qui commence à zéro ; le HEVC de même sur Mac. Le reste, la page ne le lit pas.
 pub(crate) fn lisible(sonde: &Sonde, sur_mac: bool) -> Lisible {
     let Some(images) = sonde.images() else { return Lisible::ParCopie };
     let codec = images.codec == "h264" || sur_mac && images.codec == "hevc";
     let ordinaire = matches!(images.points, "yuv420p" | "yuvj420p") && !legere::hdr(images.transfert);
-    if codec && ordinaire && images.conteneur.contains("mp4") { Lisible::Directement } else { Lisible::ParCopie }
+    let a_zero = images.depart_s.abs() <= DEPART_MAX_S;
+    if codec && ordinaire && a_zero && images.conteneur.contains("mp4") { Lisible::Directement } else { Lisible::ParCopie }
 }
 
 /// Ce qu'il faut à un média avant qu'on puisse le monter ; les copies pleine taille viennent après, pour tous.

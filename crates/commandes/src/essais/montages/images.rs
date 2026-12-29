@@ -121,6 +121,7 @@ fn la_page_ne_lit_tel_quel_que_le_h264_ordinaire_et_le_hevc_sur_mac() {
         ("c.mp4", "-c:v libx264 -pix_fmt yuv444p", false, false),
         ("d.mp4", "-c:v libx265 -x265-params log-level=none -pix_fmt yuv420p", false, true),
         ("e.mkv", "-c:v libx264 -pix_fmt yuv420p", false, false),
+        ("tardive.mp4", "-c:v libx264 -pix_fmt yuv420p -output_ts_offset 0.5", false, false),
     ];
     for (nom, encodage, ailleurs, sur_mac) in cas {
         let sortie = dossier.path().join(nom);

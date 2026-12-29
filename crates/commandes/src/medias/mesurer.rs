@@ -9,7 +9,7 @@ use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 const DUREE_MAX: Duration = Duration::from_secs(30);
-const CHAMPS: &str = "format=duration,format_name:stream=codec_type,codec_name,channels,sample_rate,width,height,sample_aspect_ratio,pix_fmt,color_transfer,avg_frame_rate,r_frame_rate,duration:stream_disposition=attached_pic:stream_side_data=rotation:stream_tags=rotate,DURATION:stream_group";
+const CHAMPS: &str = "format=start_time,duration,format_name:stream=codec_type,codec_name,channels,sample_rate,width,height,sample_aspect_ratio,pix_fmt,color_transfer,avg_frame_rate,r_frame_rate,duration:stream_disposition=attached_pic:stream_side_data=rotation:stream_tags=rotate,DURATION:stream_group";
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
@@ -39,6 +39,7 @@ struct Taille {
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct Format {
+    start_time: Option<String>,
     duration: Option<String>,
     format_name: Option<String>,
 }
@@ -169,6 +170,8 @@ pub(crate) struct Images<'s> {
     pub codec: &'s str,
     pub points: &'s str,
     pub transfert: &'s str,
+    /// L'instant où le fichier commence : FFmpeg le ramène à zéro, la page le lit tel quel.
+    pub depart_s: f64,
 }
 
 fn ecrit(champ: &Option<String>) -> &str {
@@ -178,7 +181,7 @@ fn ecrit(champ: &Option<String>) -> &str {
 impl Sonde {
     pub(crate) fn images(&self) -> Option<Images<'_>> {
         let image = image_de(&self.streams)?;
-        Some(Images { conteneur: ecrit(&self.format.format_name), codec: ecrit(&image.codec_name), points: ecrit(&image.pix_fmt), transfert: ecrit(&image.color_transfer) })
+        Some(Images { conteneur: ecrit(&self.format.format_name), codec: ecrit(&image.codec_name), points: ecrit(&image.pix_fmt), transfert: ecrit(&image.color_transfer), depart_s: ecrit(&self.format.start_time).parse().unwrap_or(0.0) })
     }
 }
 
