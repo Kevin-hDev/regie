@@ -1,9 +1,8 @@
 // La seule porte de l'écran vers le montage : ce qui est montré, ce qu'on tient, et ce qui part vers le moteur.
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useAvis } from '../../composants/Avis.tsx';
 import { cleDe } from '../../donnees/cles.ts';
-import { aSonTour } from '../../donnees/envois.ts';
 import { lirePreference, noterPreference } from '../../donnees/preferences.ts';
 import { useAction } from '../../donnees/useAction.ts';
 import { useAnnulation } from '../../donnees/useAnnulation.ts';
@@ -19,6 +18,10 @@ import type { MontageVu } from '../../plateforme/contrat/MontageVu.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
 import { CHANGE_AILLEURS, EMPECHEMENTS, RETIRE } from '../../textes/montage.ts';
 import { heure } from '../../textes/temps.ts';
+import { attendu, enregistrer, envoyer, suivre } from './envois.ts';
+
+/** Ce qu'on tient, et le montage d'où il part : ce qu'on lit entre-temps ne bouge pas sous la souris. */
+type Essai = { base: MontageVu; changements: ChangementMontage[] };
 
 export function useMontage(recu: MontageVu) {
 	const video = recu.montage.video;
@@ -27,49 +30,53 @@ export function useMontage(recu: MontageVu) {
 	const dire = useAvis();
 	const { agir } = useAction();
 	const { direAvecAnnuler } = useAnnulation(video);
-	// Lu dans le cache, pas seulement reçu : un geste s'y pose avant la réponse du moteur.
 	const lu = useLecture({ type: 'lire_montage', video });
-	const vu = lu.donnees?.type === 'ouvert' ? lu.donnees.vu : recu;
+	const enRoute = useSyncExternalStore(suivre, () => attendu(video));
+	const vu = enRoute ?? (lu.donnees?.type === 'ouvert' ? lu.donnees.vu : recu);
 	const [aimant, setAimant] = useState(() => lirePreference('montage-aimant') !== false);
 	const [voulu, choisir] = useState<Id | null>(null);
-	const [essai, setEssai] = useState<ChangementMontage[] | null>(null);
-	const tenu = useRef<ChangementMontage[] | null>(null);
+	const [essai, setEssai] = useState<Essai | null>(null);
+	const tenu = useRef<Essai | null>(null);
 	const [enregistre, setEnregistre] = useState<string | null>(null);
-	/** Change à chaque refus : ce qui attendait derrière ne part plus. */
-	const tour = useRef(0);
 
-	const tenir = (changements: ChangementMontage[] | null) => { tenu.current = changements; setEssai(changements); };
-	const montre = useMemo((): MontageVu => {
-		const apres = essai === null ? null : appliquer(vu.montage, aimant, essai);
-		return apres === null || typeof apres === 'string' ? vu : { ...vu, montage: apres };
-	}, [vu, essai, aimant]);
-
-	const actuel = () => {
+	const actuel = (): MontageVu => {
 		const garde = client.getQueryData<MontageLu>(cle);
-		return garde?.type === 'ouvert' ? garde.vu : vu;
+		return attendu(video) ?? (garde?.type === 'ouvert' ? garde.vu : vu);
 	};
-	const poser = (changer: (avant: MontageVu) => MontageVu) => client.setQueryData<MontageLu>(cle, { type: 'ouvert', vu: changer(actuel()) });
+	const tenir = (suivant: Essai | null) => { tenu.current = suivant; setEssai(suivant); };
+	const montre = useMemo((): MontageVu => {
+		if (essai === null) return vu;
+		const apres = appliquer(essai.base.montage, aimant, essai.changements);
+		return { ...vu, montage: typeof apres === 'string' ? essai.base.montage : apres };
+	}, [vu, essai, aimant]);
+	const relire = () => client.invalidateQueries({ queryKey: cle, exact: true });
 
-	const faire = (geste: GesteMontage, changements = tenu.current ?? []) => {
+	const faire = (geste: GesteMontage, voulus?: ChangementMontage[]) => {
+		const [tient, base] = [tenu.current, actuel()];
+		const changements = voulus ?? tient?.changements ?? [];
 		tenir(null);
-		if (vu.lecture_seule || changements.length === 0) return;
-		const apres = appliquer(actuel().montage, aimant, changements);
+		if (base.lecture_seule || changements.length === 0) return;
+		// Ce qu'on tenait a été calculé sur un montage que quelqu'un d'autre a changé depuis : l'envoyer écraserait son travail.
+		if (voulus === undefined && tient?.base.montage.revision !== base.montage.revision) return dire(CHANGE_AILLEURS, { erreur: true });
+		const apres = appliquer(base.montage, aimant, changements);
 		if (typeof apres === 'string') return dire(EMPECHEMENTS[apres], { erreur: true });
-		poser((avant) => ({ ...avant, montage: apres }));
-		const demande = tour.current;
-		void aSonTour(video, async () => {
-			if (demande !== tour.current) return;
-			try {
-				const fait = await agir({ type: 'changer_montage', video, revision: actuel().montage.revision, geste, aimant, changements });
-				poser((avant) => ({ ...avant, montage: { ...avant.montage, revision: fait.revision, modifie_le: fait.modifie_le } }));
-				setEnregistre(heure(fait.modifie_le));
-				if (geste === 'retirer') direAvecAnnuler(RETIRE, fait);
-			} catch (cause) {
-				tour.current += 1;
-				const erreur = enErreur(cause);
-				dire(erreur.code === 'change_ailleurs' ? CHANGE_AILLEURS : erreur.message, { erreur: true });
-				await client.invalidateQueries({ queryKey: cle, exact: true });
-			}
+		const agirSur = async (revision: number) => {
+			const fait = await agir({ type: 'changer_montage', video, revision, geste, aimant, changements });
+			// Le geste d'après se tenait déjà : il suit celui-ci, pas un autre.
+			if (tenu.current?.base.montage.revision === revision) tenu.current = { ...tenu.current, base: enregistrer(tenu.current.base, fait) };
+			return fait;
+		};
+		envoyer(video, { ...base, montage: apres }, agirSur, (acquis, dernier) => {
+			client.setQueryData<MontageLu>(cle, { type: 'ouvert', vu: acquis });
+			if (dernier) void relire();
+		}).then((fait) => {
+			if (fait === null) return;
+			setEnregistre(heure(fait.modifie_le));
+			if (geste === 'retirer') direAvecAnnuler(RETIRE, fait);
+		}, (cause: unknown) => {
+			const erreur = enErreur(cause);
+			dire(erreur.code === 'change_ailleurs' ? CHANGE_AILLEURS : erreur.message, { erreur: true });
+			return relire();
 		});
 	};
 
@@ -97,9 +104,9 @@ export function useMontage(recu: MontageVu) {
 	});
 
 	return {
-		vu: montre, lecture: { etat: lu.etat, reessayer: lu.reessayer }, choisi: voulu, choisir, aimant,
+		vu: montre, /** Celui d'avant le geste qu'on tient. */ base: essai?.base ?? vu, /** Celui de maintenant, gestes envoyés compris. */ actuel, tenu: essai !== null, lecture: { etat: lu.etat, reessayer: lu.reessayer }, choisi: voulu, choisir, aimant,
 		basculerAimant: () => { noterPreference('montage-aimant', !aimant); setAimant(!aimant); },
-		/** Montre sans envoyer, le temps d'un geste. */ essayer: (changements: ChangementMontage[]) => tenir(changements),
+		/** Montre sans envoyer, le temps d'un geste. */ essayer: (changements: ChangementMontage[]) => tenir({ base: tenu.current?.base ?? actuel(), changements }),
 		/** Envoie ce qu'on tient, ou `changements`. */ faire, abandonner: () => tenir(null), ajouter,
 		empeche: ajout.erreur, enAjout: ajout.enRoute, enregistre,
 		preparation: { etat: preparation.etat, erreur: preparation.erreur, relancer: preparer },

@@ -3,6 +3,7 @@ import type { Montage } from '../plateforme/contrat/Montage.ts';
 import type { MontageVu } from '../plateforme/contrat/MontageVu.ts';
 import type { Partie } from '../plateforme/contrat/Partie.ts';
 import type { Plan } from '../plateforme/contrat/Plan.ts';
+import type { SonVu } from '../plateforme/contrat/SonVu.ts';
 import { HERTZ } from '../son/contexte.ts';
 import { BORD_S, finDe, gainA, pistesEntendues, type PartieBornee } from '../son/mixage.ts';
 import { GRILLE_S, LISSAGE_S } from '../son/monterMelange.ts';
@@ -35,19 +36,25 @@ export function sonsDesPlans(montage: Montage): Partie[] {
 /** `origine` : où elle commence dans le son lu, en trames. `allure` : combien de trames elle y avance par trame jouée. */
 type Sonore = PartieBornee & { adresse: string; origine: number; allure: number; baisse: number };
 
+/** Celui qui est déjà à la vitesse de la partie, sinon celui d'origine : pas encore étiré, il se joue plus vite ou plus lentement. */
+export function sonPret(sons: SonVu[], { morceau, vitesse, garder_hauteur }: Partie): { son: SonVu | undefined; etire: boolean } {
+	const siens = sons.filter(({ media }) => media === morceau);
+	const etire = siens.find((son) => son.vitesse === vitesse && (vitesse === 1 || son.garder_hauteur === garder_hauteur));
+	return { son: etire ?? siens.find((son) => son.vitesse === 1), etire: etire !== undefined };
+}
+
 /** Chaque piste à part : deux sons ne se croisent que sur la même. Celui dont rien n'est prêt se tait. */
 function sonores(vu: MontageVu): Sonore[][] {
 	const { montage, sons } = vu;
 	const mesuree = dureeMesuree(montage);
 	const dureeS = dureeDe(montage, mesuree);
 	return [sonsDesPlans(montage), ...pistesEntendues(montage.pistes).map(({ parties }) => parties)].map((parties) => parties.map((partie): Sonore => {
-		const { morceau, vitesse, garder_hauteur, depart_s } = partie;
-		const siens = sons.filter(({ media }) => media === morceau);
-		// Pas encore étiré, il se joue plus vite ou plus lentement : sa hauteur change, sa place est déjà la bonne.
-		const etire = siens.find((son) => son.vitesse === vitesse && (vitesse === 1 || son.garder_hauteur === garder_hauteur));
+		const { morceau, vitesse, depart_s } = partie;
+		// Joué plus vite faute d'être étiré, il change de hauteur ; sa place est déjà la bonne.
+		const { son, etire } = sonPret(sons, partie);
 		return {
 			...partie, fin_s: finDe(partie, mesuree(morceau), dureeS), baisse: partie.baisse_db ?? 0,
-			adresse: (etire ?? siens.find((son) => son.vitesse === 1))?.adresse ?? '',
+			adresse: son?.adresse ?? '',
 			origine: Math.round((depart_s / (etire ? vitesse : 1)) * HERTZ), allure: etire ? 1 : vitesse,
 		};
 	}));

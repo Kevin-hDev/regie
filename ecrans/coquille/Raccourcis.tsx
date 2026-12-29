@@ -27,7 +27,8 @@ export function Raccourcis() {
 		ajuster();
 		const surTouche = (evenement: KeyboardEvent) => {
 			const sens = sensDuZoom(evenement);
-			if (sens === null) return;
+			// Un montage garde ces touches pour ses pistes.
+			if (sens === null || evenement.defaultPrevented) return;
 			evenement.preventDefault();
 			dire(zoom(changerZoom(sens)));
 		};

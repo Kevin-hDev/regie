@@ -11,8 +11,9 @@ export type Tirage = {
 	/** La piste sous le doigt ; leur nombre : une nouvelle, qui portera idPiste pendant tout le geste. */
 	versPiste: number; idPiste: Id;
 	lectureS: number; /** À cette distance, un bord se colle. */ seuilS: number;
+	/** D'autres instants où s'arrêter, hors de ces pistes. */ aimants?: number[];
 };
-export const GESTES: Record<Prise, GesteMusique> = { corps: 'deplacer', debut: 'raccourcir', fin: 'raccourcir', fonduDebut: 'fondu', fonduFin: 'fondu' };
+export const GESTES = { corps: 'deplacer', debut: 'raccourcir', fin: 'raccourcir', fonduDebut: 'fondu', fonduFin: 'fondu' } as const satisfies Record<Prise, GesteMusique>;
 
 /** Les instants où les bords s'arrêtent d'eux-mêmes : le début, la fin, la lecture, les bords des autres parties. */
 const aimantsDe = <P extends Piste>(pistes: P[], id: Id, lectureS: number, cadre: Cadre<P>): number[] =>
@@ -24,12 +25,12 @@ export function coller(instantS: number, aimants: number[], seuilS: number): num
 	return Math.abs(proche - instantS) <= seuilS ? proche : instantS;
 }
 
-export function tirer<P extends Piste>(pistes: P[], id: Id, { prise, deltaS, versPiste, idPiste, lectureS, seuilS }: Tirage, cadre: Cadre<P>): Resultat<P> {
+export function tirer<P extends Piste>(pistes: P[], id: Id, { prise, deltaS, versPiste, idPiste, lectureS, seuilS, aimants: ailleurs = [] }: Tirage, cadre: Cadre<P>): Resultat<P> {
 	const partie = trouver(pistes, id)?.partie;
 	if (partie === undefined) return rien(pistes);
 	const { debut, fin } = etendueDe(partie, cadre);
 	const longueur = fin - debut;
-	const aimants = aimantsDe(pistes, id, lectureS, cadre);
+	const aimants = [...aimantsDe(pistes, id, lectureS, cadre), ...ailleurs];
 	const aimanter = (instantS: number) => coller(instantS, aimants, seuilS);
 	if (prise === 'debut' || prise === 'fin') return rogner(pistes, id, prise, aimanter((prise === 'debut' ? debut : fin) + deltaS), cadre);
 	if (prise === 'corps') {

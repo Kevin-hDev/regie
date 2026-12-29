@@ -16,7 +16,10 @@ const RECETTES: Record<string, string[]> = {
 	// Du bruit, pour dépasser un mégaoctet : c'est là que le moteur coupe.
 	'longue.mp4': [...NUMEROTEE(8), '-vf', 'noise=alls=20:allf=t', ...H264, '-b:v', '3M'],
 	'autre.mp4': [...NUMEROTEE(3), ...H264],
+	// Un couchant qui se déplace : de quoi reconnaître une image de film sur une capture.
+	'jardin.mp4': ['-f', 'lavfi', '-i', 'gradients=s=360x640:r=30:d=21:c0=0x24402a:c1=0xd9a441:c2=0x7a9a4a:n=3:speed=0.02', ...H264],
 	'droite.mp4': [...QUATRE_COINS, ...H264],
+	'recolte.png': ['-f', 'lavfi', '-i', 'gradients=s=640x800:d=1:c0=0x6b8f3a:c1=0xd8572a:n=2', '-frames:v', '1'],
 	'son-seul.mp4': ['-f', 'lavfi', '-i', 'sine=d=1', '-c:a', 'aac'],
 	'photo.png': ['-f', 'lavfi', '-i', 'color=black@0:s=400x400,format=rgba,drawbox=x=0:y=0:w=200:h=400:color=red@1:t=fill:replace=1', '-frames:v', '1'],
 };
@@ -49,7 +52,7 @@ const rampe = (creux: number, haut: number) => (rang: number) => creux + ((haut 
 
 const SONS: Record<string, (sortie: string) => void> = {
 	'longue.wav': wav(8, rampe(0.1, 0.3)), 'autre.wav': wav(3, rampe(0.05, 0.15)),
-	'voix.wav': wav(6, rampe(-0.2, -0.05)), 'musique.wav': wav(20, rampe(0.02, 0.22)),
+	'voix.wav': wav(6, rampe(-0.2, -0.05)), 'musique.wav': wav(20, rampe(0.02, 0.22)), 'jardin.wav': wav(42, rampe(0.02, 0.22)),
 };
 
 export function fichier(nom: string): string {

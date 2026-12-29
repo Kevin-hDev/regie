@@ -1,5 +1,5 @@
 /* La disposition : ajouter à gauche, lecteur au centre, réglages à droite (quand ils sont là), pistes en bas. */
-.montage { --rail-ajouts: 72px; --ajouts: min(252px, 38vw); grid-row: 1 / -1; display: grid; grid-template-columns: var(--rail-ajouts) var(--ajouts) minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; overflow: auto; }
+.montage { --rail-ajouts: 72px; --ajouts: min(252px, 38vw); grid-row: 1 / -1; display: grid; grid-template-columns: var(--rail-ajouts) var(--ajouts) minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; overflow: auto; user-select: none; }
 .montage > .bandeau { grid-row: 1; grid-column: 1 / -1; }
 .montage > :is(.rail-ajouts, .ajouts, .lecteur, .volet-reglages) { grid-row: 2; min-height: 0; }
 .montage > .volet-reglages { width: min(var(--inspecteur), 28vw); border-inline-start: var(--trait) solid var(--filet); background: var(--volet); }
@@ -25,6 +25,11 @@
 .media .duree { position: absolute; left: var(--e2); bottom: var(--e2); padding: 0 var(--e2); border-radius: 4px; background: var(--voile-image); color: var(--blanc); font-size: var(--texte-mini); }
 .media .coche { position: absolute; right: var(--e2); top: var(--e2); width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-fort); color: var(--blanc); }
 .media .coche > .icone { width: 12px; stroke-width: 3; }
+.grille-medias > li { position: relative; min-width: 0; }
+/* « Poser au trait » : sur l'image, au survol, au clavier, et sur celle qu'on a choisie. */
+.grille-medias .poser { position: absolute; right: var(--e2); bottom: calc(var(--texte-petit) * 1.5 + var(--e2) + var(--e2)); background: var(--accent-fort); color: var(--blanc); opacity: 0; }
+.grille-medias .poser:hover { background: var(--accent-fort-survol); color: var(--blanc); }
+.grille-medias > li:is(:hover, :focus-within) .poser, .media[aria-pressed='true'] + .poser { opacity: 1; }
 .media .manque { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--e1); padding: var(--e2); background: var(--voile-image); color: var(--blanc); text-align: center; }
 .son-liste { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--e2); min-height: var(--ligne-liste); }
 .son-liste > p { display: grid; min-width: 0; }

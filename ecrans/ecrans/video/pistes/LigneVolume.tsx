@@ -10,6 +10,8 @@ import { horloge } from '../../../textes/temps.ts';
 import { PAS_DB, deplacerPoint, retirerPoint } from './volume.ts';
 
 export const PLAGE_DB = VOLUME_MAX_DB - VOLUME_MIN_DB;
+/** La hauteur d'une onde dit son volume. */
+export const ampleurDe = (volume: Volume): number => (typeof volume === 'number' ? 0.12 + 0.88 * ((volume - VOLUME_MIN_DB) / PLAGE_DB) : 0.7);
 const hauteur = (niveau: number) => ((VOLUME_MAX_DB - niveau) / PLAGE_DB) * 100;
 
 export type GestesVolume = { essayer: (volume: Volume, glisse: boolean) => void; lacher: () => void; abandonner: () => void };

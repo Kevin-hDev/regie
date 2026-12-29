@@ -9,7 +9,7 @@ const prets = async (reel: VraiBanc, video: string) => {
 	const lu = await reel.agir<'lire_montage'>({ type: 'lire_montage', video });
 	return lu.type === 'ouvert' ? { plans: lu.vu.montage.plans.length, medias: lu.vu.montage.medias.length, reste: lu.vu.a_preparer } : null;
 };
-const fichiers = (page: Page) => page.getByRole('list', { name: 'Fichiers du montage' }).getByRole('button');
+const fichiers = (page: Page) => page.getByRole('list', { name: 'Fichiers du montage' }).locator('.media');
 
 test('« Nouveau montage » : deux vidéos et une photo d’ailleurs entrent, se préparent, et l’onglet survit à un rechargement', async ({ page, reel }) => {
 	test.setTimeout(90_000);

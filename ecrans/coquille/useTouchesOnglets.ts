@@ -1,10 +1,8 @@
 // Les onglets au clavier, et un lien ouvert à côté : ⌘ clic ou clic du milieu.
 import { useEffect } from 'react';
-import { SUR_MAC } from '../plateforme/surMac.ts';
+import { commandeTenue as commande } from '../plateforme/surMac.ts';
 import { useOnglets, voisin } from './onglets.ts';
 import { useGestesOnglets } from './useGestesOnglets.ts';
-
-const commande = ({ metaKey, ctrlKey }: MouseEvent | KeyboardEvent) => (SUR_MAC ? metaKey && !ctrlKey : ctrlKey && !metaKey);
 
 export function useTouchesOnglets(): void {
 	const { choisi } = useOnglets();

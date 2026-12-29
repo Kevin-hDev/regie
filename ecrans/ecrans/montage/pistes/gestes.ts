@@ -1,0 +1,108 @@
+// Les outils des pistes : chacun part du montage et du trait de lecture, et rend ce qu'il faut envoyer, ou dit pourquoi il ne peut rien.
+import type { ChangementMontage } from '../../../plateforme/contrat/ChangementMontage.ts';
+import type { GesteMontage } from '../../../plateforme/contrat/GesteMontage.ts';
+import type { Id } from '../../../plateforme/contrat/Id.ts';
+import type { Montage } from '../../../plateforme/contrat/Montage.ts';
+import type { Partie } from '../../../plateforme/contrat/Partie.ts';
+import type { Plan } from '../../../plateforme/contrat/Plan.ts';
+import type { Rayon } from '../../../plateforme/contrat/Rayon.ts';
+import { bords, dureeDe, dureeMesuree, imageDe, instantDe, planA, plusCourt } from '../../../montage/temps.ts';
+import * as M from '../../video/pistes/montage.ts';
+import { dureeDuFichier, rogner } from './glisserPlan.ts';
+import { surLesSons } from './sonsDe.ts';
+
+export type Raison = 'rien_dessous' | 'choisir_dabord' | 'trop_pres_du_bord' | 'dans_un_fondu' | 'trop_de_sons';
+export type Voulu = { geste: GesteMontage; changements: ChangementMontage[]; choisi: Id | null; /** Où va le trait de lecture ; absent, il reste. */ instantS?: number };
+export type Cible = { id: Id; debutS: number; finS: number } & ({ genre: 'plan'; plan: Plan; rang: number } | { genre: 'son'; son: Partie; sorte: Rayon; piste: Id });
+
+const RAISONS = { hors_du_morceau: 'trop_pres_du_bord', dans_un_fondu: 'dans_un_fondu', trop_de_morceaux: 'trop_de_sons', trop_de_pistes: 'trop_de_sons' } as const satisfies Record<string, Raison>;
+const deSons = (geste: GesteMontage, fait: ReturnType<typeof surLesSons>): Voulu | Raison => (typeof fait === 'string' ? RAISONS[fait] : { geste, ...fait });
+
+/** Tous les plans, puis tous les sons, dans l'ordre où on les voit. */
+export function cibles(montage: Montage): Cible[] {
+	const ips = montage.format.images_par_s;
+	const suite = bords(montage.plans, ips).map((image) => instantDe(image, ips));
+	const cadre = { dureeDe: dureeMesuree(montage), dureeS: montage.plans.length > 0 ? suite.at(-1)! : dureeDe(montage, dureeMesuree(montage)) };
+	return [
+		...montage.plans.map((plan, rang) => ({ genre: 'plan' as const, id: plan.id, plan, rang, debutS: suite[rang], finS: suite[rang + 1] })),
+		...montage.pistes.flatMap(({ id: piste, sorte, parties }) => parties.map((son) => { const { debut, fin } = M.etendueDe(son, cadre); return { genre: 'son' as const, id: son.id, son, sorte, piste, debutS: debut, finS: fin }; })),
+	];
+}
+export const cibleDe = (montage: Montage, id: Id | null): Cible | null => (id === null ? null : cibles(montage).find((cible) => cible.id === id) ?? null);
+const dessous = ({ debutS, finS }: Cible, t: number) => t >= debutS && t < finS;
+
+/** Le choisi quand le trait est dessus, sinon le plan sous le trait. */
+export function sousLeTrait(montage: Montage, choisi: Id | null, t: number): Cible | null {
+	const vise = cibleDe(montage, choisi);
+	return vise !== null && dessous(vise, t) ? vise : cibleDe(montage, planA(montage, t)?.plan.id ?? null);
+}
+
+const passees = (montage: Montage, cible: Cible, t: number) => { const ips = montage.format.images_par_s; const passe = imageDe(t, ips) - imageDe(cible.debutS, ips); return { passe, reste: imageDe(cible.finS, ips) - imageDe(t, ips), min: plusCourt(ips) }; };
+
+function couper(montage: Montage, cible: Cible, t: number, neuf: Id): Voulu | Raison {
+	if (cible.genre === 'son') return deSons('couper', surLesSons(montage, cible.sorte, (pistes, cadre) => M.couper(pistes, cible.id, t, cadre, neuf)));
+	const { passe, reste, min } = passees(montage, cible, t);
+	return passe < min || reste < min ? 'trop_pres_du_bord' : { geste: 'couper', changements: [{ quoi: 'couper_plan', id: cible.id, a_s: t, neuf }], choisi: neuf };
+}
+export function couperIci(montage: Montage, choisi: Id | null, t: number, neuf = M.nouvelId()): Voulu | Raison {
+	const cible = sousLeTrait(montage, choisi, t);
+	return cible === null ? 'rien_dessous' : couper(montage, cible, t, neuf);
+}
+
+/** Tout ce qui est sous le trait et peut se couper là ; le reste ne bouge pas. */
+export function couperPartout(montage: Montage, t: number, neuf: () => Id = M.nouvelId): Voulu | Raison {
+	const sous = cibles(montage).filter((cible) => dessous(cible, t));
+	if (sous.length === 0) return 'rien_dessous';
+	const coupes = sous.map((cible) => couper(montage, cible, t, neuf()));
+	const faites = coupes.filter((coupe) => typeof coupe !== 'string');
+	return faites.length === 0 ? (coupes[0] as Raison) : { geste: 'couper', changements: faites.flatMap(({ changements }) => changements), choisi: faites[0].choisi };
+}
+
+/** Enlever ce qui est avant le trait, ou après. Sur un plan, le trait suit l'image qu'il montrait. */
+export function enlever(montage: Montage, choisi: Id | null, t: number, cote: 'avant' | 'apres'): Voulu | Raison {
+	const cible = sousLeTrait(montage, choisi, t);
+	if (cible === null) return 'rien_dessous';
+	const { passe, reste, min } = passees(montage, cible, t);
+	if (cote === 'avant' ? passe === 0 || reste < min : passe < min) return 'trop_pres_du_bord';
+	const bord = cote === 'avant' ? 'debut' : 'fin';
+	if (cible.genre === 'son') return deSons('raccourcir', surLesSons(montage, cible.sorte, (pistes, cadre) => M.rogner(pistes, cible.id, bord, t, cadre)));
+	const ips = montage.format.images_par_s;
+	const plan = rogner(cible.plan, bord, instantDe(cote === 'avant' ? passe : -reste, ips), dureeDuFichier(montage, cible.plan.media), ips);
+	return { geste: 'raccourcir', changements: [{ quoi: 'poser_plan', plan, rang: null }], choisi, ...(cote === 'avant' && { instantS: cible.debutS }) };
+}
+
+export function dupliquer(montage: Montage, id: Id | null, t: number, neuf = M.nouvelId()): Voulu | Raison {
+	const cible = cibleDe(montage, id);
+	if (cible === null) return 'choisir_dabord';
+	if (cible.genre === 'son') return deSons('dupliquer', surLesSons(montage, cible.sorte, (pistes, cadre) => M.dupliquer(pistes, cible.id, t, cadre, neuf)));
+	return { geste: 'dupliquer', changements: [{ quoi: 'poser_plan', plan: { ...cible.plan, id: neuf }, rang: cible.rang + 1 }], choisi: neuf };
+}
+
+export function supprimer(montage: Montage, id: Id | null): Voulu | Raison {
+	const cible = cibleDe(montage, id);
+	if (cible === null) return 'choisir_dabord';
+	return { geste: 'retirer', changements: [cible.genre === 'plan' ? { quoi: 'retirer_plan', id: cible.id } : { quoi: 'retirer_son', id: cible.id }], choisi: null };
+}
+
+/** Celui qui prend le clavier quand `id` s'en va : le suivant de la même piste, sinon le précédent. */
+export function voisin(montage: Montage, id: Id): Id | null {
+	const suite = [montage.plans, ...montage.pistes.map(({ parties }) => parties)].find((piste) => piste.some((un) => un.id === id)) ?? [];
+	const rang = suite.findIndex((un) => un.id === id);
+	return (suite[rang + 1] ?? suite[rang - 1] ?? montage.plans[0])?.id ?? null;
+}
+
+/**
+ * Au clavier : un plan avance ou recule d'un rang ; un son, de `dx` images, ou change de piste.
+ * `montre` : le montage tel qu'on le voit, touche encore tenue ; ce qui est rendu part de `montage`, celui d'avant la touche.
+ */
+export function deplacer(montage: Montage, montre: Montage, id: Id | null, dx: number, dy: number): Voulu | Raison {
+	const [cible, ici] = [cibleDe(montage, id), cibleDe(montre, id)];
+	if (cible === null || ici === null) return 'choisir_dabord';
+	if (cible.genre === 'plan') {
+		const rang = Math.max(0, Math.min(montage.plans.length - 1, montre.plans.findIndex((plan) => plan.id === id) + Math.sign(dx)));
+		return { geste: 'deplacer', changements: rang === cible.rang ? [] : [{ quoi: 'poser_plan', plan: cible.plan, rang }], choisi: id };
+	}
+	const piste = M.trouver(montre.pistes.filter(({ sorte }) => sorte === cible.sorte), id)!.piste + dy;
+	if (piste < 0) return { geste: 'deplacer', changements: [], choisi: id };
+	return deSons('deplacer', surLesSons(montage, cible.sorte, (pistes, cadre) => M.deplacer(pistes, cible.id, ici.debutS + dx / montage.format.images_par_s, piste, cadre)));
+}

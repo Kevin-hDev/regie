@@ -11,7 +11,7 @@ const vide = () => ouvert(montageVu({ medias: [], pose: [] }));
 const demandees = (demandes: Action[], type: Action['type']) => demandes.filter((action) => action.type === type);
 /** Le message passe aussi par la zone lue à voix haute : le dernier est celui qu'on voit. */
 const message = (page: Page, texte: string) => page.getByText(texte, { exact: true }).last();
-const vignettes = (page: Page) => page.getByRole('list', { name: 'Fichiers du montage' }).getByRole('button');
+const vignettes = (page: Page) => page.getByRole('list', { name: 'Fichiers du montage' }).locator('.media');
 
 test('un montage vide dit quoi faire et propose de choisir', async ({ page }) => {
 	const erreurs = suivreErreurs(page);

@@ -15,12 +15,13 @@ import { contient, fr } from '../../textes/francais.ts';
 import * as T from '../../textes/montage.ts';
 import { horloge } from '../../textes/temps.ts';
 import { CHEMINS } from '../bibliotheque/rayons.ts';
+import type { Prendre } from './Ajouter.tsx';
 import type { EtatMontage } from './useMontage.ts';
 
 type RayonSon = keyof typeof T.RAYONS_SONS;
 const RAYONS = (Object.keys(T.RAYONS_SONS) as RayonSon[]).map((valeur) => ({ valeur, texte: T.RAYONS_SONS[valeur] }));
 
-export function VoletSons({ montage, instant }: { montage: EtatMontage; instant: () => number }) {
+export function VoletSons({ montage, instant, prendre }: { montage: EtatMontage; instant: () => number; prendre: Prendre }) {
 	const { vu: { montage: ecrit, lecture_seule: fige } } = montage;
 	const [rayon, setRayon] = useState<RayonSon>('musique');
 	const [mots, setMots] = useState('');
@@ -50,7 +51,7 @@ export function VoletSons({ montage, instant }: { montage: EtatMontage; instant:
 							const joue = ecoute === un.id && son.etat.lecture;
 							const rate = ecoute === un.id && son.etat.panne;
 							return (
-								<li key={un.id} className="son-liste">
+								<li key={un.id} className="son-liste" onPointerDown={(evenement) => { if (!fige) prendre(evenement, { nom: un.titre, ajout: { type: 'element', element: un.id }, genre: 'son', sorte: rayon, dureeS: un.mesures?.duree_s ?? 0 }); }}>
 									{un.adresse === null || rate
 										? <span role="img" aria-label={SON_ILLISIBLE} title={SON_ILLISIBLE}><TriangleAlert className="icone petite" aria-hidden /></span>
 										: <BoutonIcone icone={joue ? Pause : Play} nom={ecouter(un.titre)} aria-pressed={joue} onClick={() => jouer(un.id, un.adresse!)} />}

@@ -14,7 +14,7 @@ type Props = {
 type Outil = { icone: LucideIcon; nom: string; touche?: string; /** Pourquoi il ne sert à rien en ce moment. */ raison: string | null; faire: () => void };
 
 /** Impossible, il reste à sa place et son nom dit pourquoi : disparu, on le chercherait. */
-const Outil = ({ icone, nom, touche, raison, faire }: Outil) =>
+export const Outil = ({ icone, nom, touche, raison, faire }: Outil) =>
 	<BoutonIcone icone={icone} nom={raison === null ? nom : T.impossible(nom, raison)} touche={raison === null ? touche : undefined} aria-disabled={raison !== null || undefined} onClick={raison === null ? faire : undefined} />;
 
 export function Outils({ aller, ouvrirHistorique, gestes, choisi, zoom, agrandir }: Props) {

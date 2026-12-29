@@ -1,0 +1,43 @@
+/* Les pistes d'un montage. Les plans et les ondes sont peints sur une toile par piste ; ce qui se clique est posé dessus, transparent. */
+.pistes-montage { grid-row: 3; grid-column: 1 / -1; display: grid; grid-template-rows: minmax(0, 1fr); min-width: 0; max-height: 45dvh; }
+.pistes-montage > .pistes { min-height: 0; padding-inline-start: var(--e6); }
+.pistes-montage .outils-pistes { flex-wrap: nowrap; min-width: 0; overflow: hidden; padding: var(--e1) var(--e6) var(--e1) 0; }
+.pistes-montage .enregistre { flex: 0 1 auto; min-width: 0; margin-inline-start: var(--e6); font-size: var(--texte-petit); }
+.pistes-montage .loupe { align-items: center; gap: var(--e1); }
+.pistes-montage .loupe input { width: 96px; }
+/* La place de la barre est prise d'avance : agrandir les pistes ne fait pas bouger l'image au-dessus. */
+.pistes-montage .pistes-defile { overflow-x: scroll; }
+.pistes-montage .rail { overflow: visible; }
+.pistes-montage .piste { flex-grow: 0; }
+.pistes-montage .piste:is(.voix, .musique, .bruitage) .rail { background: var(--rayure); }
+.piste.film .rail { min-height: 50px; }
+.piste.sons .rail { min-height: 32px; }
+.piste.sons.bruitage .rail { min-height: 24px; }
+
+.peinture { position: absolute; top: 0; height: 100%; pointer-events: none; }
+.piste.film .peinture { color: var(--manque-trait); outline-color: var(--vide-image); }
+.piste.voix .peinture { color: var(--onde-voix); outline-color: var(--fond-voix); border-color: color-mix(in srgb, var(--onde-voix) 45%, transparent); }
+.piste.musique .peinture { color: var(--onde-musique); outline-color: var(--fond-musique); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.piste.bruitage .peinture { color: color-mix(in srgb, var(--onde) 45%, transparent); outline-color: var(--bouton); border-color: var(--filet-fort); }
+.piste.film .peinture.tenue { z-index: 6; opacity: .85; filter: drop-shadow(0 4px 10px rgb(0 0 0 / .5)); }
+
+.pistes-montage .morceau:not([data-absent]) .morceau-corps, .plan .morceau-corps, .plan[data-absent] .morceau-corps { background: none; box-shadow: none; }
+.plan[data-absent] .morceau-corps { outline: var(--trait) dashed var(--manque-trait); outline-offset: calc(-1 * var(--trait)); }
+.pistes-montage .morceau[data-choisi] .morceau-corps { box-shadow: inset 0 0 0 var(--e1) var(--accent); }
+.plan[data-tenu] .morceau-corps { border: var(--trait-point) dashed var(--accent); box-shadow: none; }
+.plan[data-tenu] .morceau-corps > *, .plan[data-tenu] .bout { display: none; }
+.plan .morceau-nom { display: flex; align-items: center; gap: var(--e1); inset: auto auto 3px 4px; max-width: calc(100% - 8px); padding: 0 5px; border-radius: 4px; background: var(--voile-image); color: var(--blanc); }
+.plan[data-absent] .morceau-nom { color: var(--blanc); }
+.plan .morceau-nom .icone { flex: none; }
+.piste.sons .morceau-nom { inset: auto auto 2px 4px; max-width: calc(100% - 8px); padding: 0 4px; border-radius: 4px; background: var(--pistes); }
+.plan .retrouver { position: absolute; inset: 4px 14px auto auto; height: auto; min-height: 0; padding: 1px var(--e4); background: var(--opaque); font-size: var(--texte-mini); }
+.pistes-montage .piste-nom:not(:has(.rond)):has(.coupe:not(:empty)) { padding-inline-start: calc(var(--e9) + var(--e1)); }
+.pistes-montage .bout::after { background: var(--blanc); box-shadow: 0 0 0 var(--trait) rgb(0 0 0 / .35); }
+/* Trop étroit pour son nom : une pastille vide ne dirait rien, et le bouton couvrirait tout le plan. Le menu et le volet le portent aussi. */
+@container (max-width: 3em) { .pistes-montage .morceau-nom { display: none; } }
+@container (max-width: 11em) { .plan .retrouver { display: none; } }
+
+.coupe-visee { position: absolute; z-index: 6; top: calc(-1 * var(--e2)); bottom: calc(-1 * var(--e2)); width: 3px; margin-inline-start: -1.5px; border-radius: var(--rond); background: var(--accent); pointer-events: none; }
+.a-poser-ici { position: absolute; inset-block: 0; z-index: 6; min-width: var(--e5); border: var(--trait-point) dashed var(--accent); border-radius: var(--rayon); background: color-mix(in srgb, var(--accent) 20%, transparent); pointer-events: none; }
+@media (max-width: 760px) { .pistes-montage .enregistre { display: none; } }
+@media (max-width: 600px) { .pistes-montage .loupe input { display: none; } }

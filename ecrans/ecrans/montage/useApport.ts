@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAvis } from '../../composants/Avis.tsx';
 import { useAction } from '../../donnees/useAction.ts';
+import type { AjoutMontage } from '../../plateforme/contrat/AjoutMontage.ts';
 import type { Depot } from '../../plateforme/contrat/Depot.ts';
 import type { Id } from '../../plateforme/contrat/Id.ts';
 import type { MediaMontage } from '../../plateforme/contrat/MediaMontage.ts';
@@ -18,6 +19,7 @@ export type Ailleurs = Extract<Depot, { type: 'ailleurs' }>;
 /** `remplace` : le fichier manquant que celui-ci remplace. */
 export type Demande = { fichiers: Ailleurs[]; remplace: Id | null };
 
+export const ajoutDe = ({ id, origine }: MediaMontage): AjoutMontage => (origine.type === 'fichier' ? { type: 'fichier', source: origine.source, chemin: origine.chemin } : { type: 'element', element: id });
 const pris = (un: Depot) => un.type === 'connu' || (un.type === 'ailleurs' && ['video', 'son', 'image'].includes(un.genre));
 
 export function useApport(montage: EtatMontage, instant: () => number) {
@@ -83,9 +85,10 @@ export function useApport(montage: EtatMontage, instant: () => number) {
 		/** Le même fichier, déjà dans le montage, posé à la fin ; un son, au trait de lecture. */
 		poser: (media: MediaMontage) => {
 			const fin = montage.vu.montage.plans.reduce((total, { duree_s }) => total + duree_s, 0);
-			const { origine } = media;
-			montage.ajouter([origine.type === 'fichier' ? { type: 'fichier', source: origine.source, chemin: origine.chemin } : { type: 'element', element: media.id }], media.genre === 'son' ? instant() : fin);
+			montage.ajouter([ajoutDe(media)], media.genre === 'son' ? instant() : fin);
 		},
+		/** Un plan se met à la coupe la plus proche du trait : aucun plan ne se coupe en deux pour lui. */
+		poserAuTrait: (media: MediaMontage) => montage.ajouter([ajoutDe(media)], instant()),
 	};
 }
 export type Apport = ReturnType<typeof useApport>;
