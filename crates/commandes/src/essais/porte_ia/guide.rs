@@ -89,8 +89,13 @@ fn les_cles_du_montage_existent() {
     assert!(!cles.is_empty() && cles.iter().all(|c| crate::bruitages_livres::trouver(c).is_ok()), "{cles:?}");
     let polices = include_str!("../../../../../ecrans/montage/polices.ts");
     let attendues: Vec<&str> = polices.split("cle: '").skip(1).map(|suite| suite.split('\'').next().unwrap()).collect();
-    assert_eq!(attendues.len(), 14);
-    assert!(texte.contains(&format!("leur clé dans `police` : {}.", attendues.join(", "))), "{attendues:?}");
+    assert_eq!(attendues.len(), 60);
+    let familles = texte.split("Les polices livrées s'écrivent par leur clé").nth(1).unwrap().split("Celles que l'utilisateur").next().unwrap();
+    let mut dites: Vec<&str> = familles.lines().filter(|l| l.starts_with("- ")).flat_map(|l| l.split(" : ").nth(1).unwrap().split(", ")).collect();
+    let mut attendues = attendues;
+    dites.sort_unstable();
+    attendues.sort_unstable();
+    assert_eq!(dites, attendues);
 }
 
 /// Une IA ne choisit un style par son nom que si le guide le lui dit : ceux des volets, tous, dans le même ordre.

@@ -28,7 +28,7 @@ fn accent_en_couleur(finale: &Path, rang: usize) {
     const LARGEUR: usize = 720;
     let filtre = format!("select=eq(n\\,{})", rang * IMAGES_PAR_PLAN + IMAGES_PAR_PLAN / 2);
     let lu = Command::new("ffmpeg").args(["-v", "error", "-i"]).arg(finale).args(["-vf", &filtre, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]).output().unwrap();
-    let premiere = |est: fn(&[u8]) -> bool| lu.stdout.chunks_exact(3).position(est).map(|point| point / LARGEUR).unwrap();
+    let premiere = |est: fn(&[u8]) -> bool| lu.stdout.as_chunks::<3>().0.iter().position(|point| est(point)).map(|point| point / LARGEUR).unwrap();
     let contour = premiere(|c| c[0] < 90 && c[1] < 30 && c[2] < 30);
     let jaune = premiere(|c| c[0] > 220 && c[1] > 190 && c[2] < 140);
     assert!(jaune - contour < 15, "accent sans couleur : contour à {contour}, couleur à {jaune}");

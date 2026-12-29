@@ -40,7 +40,8 @@ test('ajouter, choisir, couper, déplacer, raccourcir, supprimer, annuler : tout
 	await jusqua(page, '[data-partie="neuf"]');
 	await page.keyboard.press('Enter');
 	await expect(pose(page, 'neuf')).toHaveAttribute('aria-pressed', 'true');
-	for (let fois = 0; fois < 6; fois += 1) await page.keyboard.press('Shift+ArrowRight');
+	// Le trait est passé après la photo de 3 s : deux secondes en arrière.
+	for (let fois = 0; fois < 12; fois += 1) await page.keyboard.press('Shift+ArrowLeft');
 	await page.keyboard.press('Meta+b');
 	await expect.poll(() => suite(vivant).slice(0, 3)).toEqual(['neuf 1', 'neuf 2', 'a 4']);
 	const droite = vivant.etat.vu.montage.plans[1].id;
