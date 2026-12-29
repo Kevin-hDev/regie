@@ -5,6 +5,7 @@ import type { MediaVu } from '../ecrans/plateforme/contrat/MediaVu.ts';
 import type { MontageLu } from '../ecrans/plateforme/contrat/MontageLu.ts';
 import type { MontageVu } from '../ecrans/plateforme/contrat/MontageVu.ts';
 import type { Page } from '@playwright/test';
+import { MONTAGE_NEUTRE, PLAN_NEUTRE } from '../ecrans/montage/neutre.ts';
 import { banc, detail } from './videoDonnees.ts';
 import { video } from './donneesEcrans.ts';
 
@@ -19,9 +20,8 @@ export const MEDIAS = [media('m1', 'semis.mp4', 8), media('m2', 'arrosage.mp4', 
 export function montageVu({ medias = MEDIAS, pose = ['m1', 'm2'], suite = {} as Partial<MontageVu>, vus = {} as Record<string, MediaVu> } = {}): MontageVu {
 	return {
 		montage: {
-			version: 1, video: 'v1', revision: 3, format: { proportions: '9:16', images_par_s: 30, fond: 'noir' }, plans_muets: false, medias,
-			plans: pose.map((id, rang) => ({ id: `p${rang}`, media: id, debut_s: 0, duree_s: 3, cadrage: { mode: 'remplir', zoom: 1, rotation: 0, x: 0, y: 0, opacite: 1, miroir: false, coupe: { gauche: 0, haut: 0, droite: 0, bas: 0 } }, volume: 1, fondu_debut_s: 0, fondu_fin_s: 0, muet: false, compte_comme_voix: false })),
-			pistes: [], modifie_le: '2026-03-04T10:20:00Z',
+			...MONTAGE_NEUTRE, video: 'v1', revision: 3, medias,
+			plans: pose.map((id, rang) => ({ ...PLAN_NEUTRE, id: `p${rang}`, media: id, duree_s: 3, volume: 1, compte_comme_voix: false })),
 		},
 		medias: Object.fromEntries(medias.map((un, rang) => [un.id, vus[un.id] ?? mediaVu({ bande: bande(rang) })])),
 		sons: [], voix: [], a_preparer: 0, lecture_seule: false, ...suite,

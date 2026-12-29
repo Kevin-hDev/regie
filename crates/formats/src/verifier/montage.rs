@@ -2,12 +2,12 @@
 //! hors d'elles ferait un film que l'aperçu et la fabrication ne montreraient pas pareil.
 use regie_langues::dit;
 use super::finition::{entre, partie, volume};
-use super::{chemins_courts, noms_courts, refus};
-use crate::{bornes::*, AjoutMontage, CadragePlan, ChangementMontage, Coupe, Erreur, Genre, Id, MediaMontage, Montage, OrigineMedia, Partie, Plan, Rayon};
+use super::{chemins_courts, montage_dessus, noms_courts, refus};
+use crate::{bornes::*, AjoutMontage, CadragePlan, ChangementMontage, ContenuDessus, Coupe, Erreur, Genre, Id, MediaMontage, Montage, OrigineMedia, Partie, Plan, Rayon};
 use std::collections::{BTreeSet, HashSet};
 
 /// Deux bords justes, additionnés, dépassent parfois leur limite d'un milliardième.
-const CALCUL: f64 = 1e-9;
+pub(super) const CALCUL: f64 = 1e-9;
 
 pub(super) fn changements(changements: &[ChangementMontage]) -> Result<(), Erreur> {
     if changements.len() > CHANGEMENTS_MAX {
@@ -19,7 +19,12 @@ pub(super) fn changements(changements: &[ChangementMontage]) -> Result<(), Erreu
         ChangementMontage::PoserPiste { sorte: s, .. } => sorte(*s),
         ChangementMontage::PoserSon { son: s, .. } => son(s),
         ChangementMontage::Format { format } => cadence(format.images_par_s),
-        ChangementMontage::CouperPlan { .. } | ChangementMontage::RetirerPlan { .. } | ChangementMontage::RetirerSon { .. } | ChangementMontage::RetirerMedia { .. } | ChangementMontage::PlansMuets { .. } => Ok(()),
+        ChangementMontage::PoserDessus { dessus, .. } => montage_dessus::dessus(dessus),
+        ChangementMontage::StyleSousTitres { style, hauteur, .. } => montage_dessus::style_des_sous_titres(style, *hauteur),
+        ChangementMontage::PoserPhrases { phrases, .. } => montage_dessus::phrases(phrases),
+        ChangementMontage::PoserPhrase { phrase, .. } => montage_dessus::phrase(phrase),
+        ChangementMontage::CouperPlan { .. } | ChangementMontage::RetirerPlan { .. } | ChangementMontage::RetirerSon { .. } | ChangementMontage::RetirerMedia { .. } => Ok(()),
+        ChangementMontage::RetirerDessus { .. } | ChangementMontage::RetirerPhrase { .. } | ChangementMontage::PlansMuets { .. } => Ok(()),
     })
 }
 
@@ -61,6 +66,7 @@ fn plan(plan: &Plan) -> Result<(), Erreur> {
     if !volume(&plan.volume) {
         return Err(refus(&dit!("Volume de {VOLUME_MIN_DB} à {VOLUME_MAX_DB} dB, en {POINTS_VOLUME_MAX} points au plus.")));
     }
+    montage_dessus::effets(plan)?;
     cadrage(&plan.cadrage)
 }
 
@@ -129,6 +135,7 @@ impl Montage {
         self.plans.iter().try_for_each(plan)?;
         self.pistes.iter().try_for_each(|piste| sorte(piste.sorte))?;
         self.sons().try_for_each(son)?;
+        montage_dessus::tout(self)?;
         if self.pistes.iter().filter(|p| p.sorte != Rayon::Musique).flat_map(|p| &p.parties).any(|s| s.vitesse != 1.0 || s.baisse_db.is_some()) {
             return Err(refus(dit!("La vitesse et « Baisser sous la voix » ne se règlent que sur une musique.")));
         }
@@ -139,15 +146,23 @@ impl Montage {
     /// Chaque identifiant une fois, et rien qui désigne un fichier absent, ou d'un autre genre.
     fn se_tient(&self) -> Result<(), Erreur> {
         let mut vus = HashSet::new();
-        let poses = self.plans.iter().map(|p| &p.id).chain(self.pistes.iter().map(|p| &p.id)).chain(self.sons().map(|s| &s.id));
+        let poses = self.plans.iter().map(|p| &p.id).chain(self.pistes.iter().map(|p| &p.id)).chain(self.sons().map(|s| &s.id)).chain(self.dessus.iter().map(|d| &d.id));
+        let mut sous_titres = HashSet::new();
         let medias: BTreeSet<&Id> = self.medias.iter().map(|m| &m.id).collect();
-        if !poses.into_iter().all(|id| vus.insert(id)) || medias.len() < self.medias.len() {
+        if !poses.into_iter().all(|id| vus.insert(id)) || medias.len() < self.medias.len() || !self.sous_titres.medias.iter().all(|m| sous_titres.insert(&m.media)) {
             return Err(refus(dit!("Deux éléments de ce montage portent le même identifiant.")));
         }
         let genre = |id: &Id| self.media(id).map(|m| m.genre).ok_or_else(illisible);
         for plan in &self.plans {
             if genre(&plan.media)? == Genre::Son {
                 return Err(refus(dit!("Un son ne va pas parmi les plans. Pose-le sur une piste de son.")));
+            }
+        }
+        for dessus in &self.dessus {
+            if let ContenuDessus::Media { media, .. } = &dessus.contenu {
+                if genre(media)? == Genre::Son {
+                    return Err(refus(dit!("Un son ne se voit pas. Pose-le sur une piste de son.")));
+                }
             }
         }
         for son in self.sons() {

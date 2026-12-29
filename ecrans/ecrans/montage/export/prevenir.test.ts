@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { EtatFichier } from '../../../plateforme/contrat/EtatFichier.ts';
 import type { MontageVu } from '../../../plateforme/contrat/MontageVu.ts';
 import type { Rayon } from '../../../plateforme/contrat/Rayon.ts';
+import { MONTAGE_NEUTRE, PLAN_NEUTRE } from '../../../montage/neutre.ts';
 import { avertissements, empechement } from './prevenir.ts';
 
 const media = (id: string, duree_s: number, codec_son: string | null = 'aac') => ({ id, nom: `${id}.mp4`, mesures: { duree_s, codec_son } });
@@ -12,7 +13,7 @@ const piste = (sorte: Rayon, parties: ReturnType<typeof son>[], coupee = false) 
 const vu = (pistes: ReturnType<typeof piste>[] = [], autour: { plans_muets?: boolean; fichiers?: Record<string, EtatFichier> } = {}): MontageVu => {
 	const medias = [media('semis', 20), media('pluie', 4), media('guitare', 60)];
 	return {
-		montage: { format: { images_par_s: 30 }, plans_muets: autour.plans_muets ?? false, medias, plans: [{ media: 'semis', duree_s: 6 }], pistes },
+		montage: { ...MONTAGE_NEUTRE, plans_muets: autour.plans_muets ?? false, medias, plans: [{ ...PLAN_NEUTRE, media: 'semis', duree_s: 6 }], pistes },
 		medias: Object.fromEntries(medias.map(({ id }) => [id, { fichier: autour.fichiers?.[id] ?? 'present' }])),
 	} as unknown as MontageVu;
 };

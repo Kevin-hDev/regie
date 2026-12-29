@@ -4,11 +4,9 @@ import type { MediaVu } from '../../ecrans/plateforme/contrat/MediaVu.ts';
 import type { MontageVu } from '../../ecrans/plateforme/contrat/MontageVu.ts';
 import type { Partie } from '../../ecrans/plateforme/contrat/Partie.ts';
 import type { Plan } from '../../ecrans/plateforme/contrat/Plan.ts';
+import { MONTAGE_NEUTRE, PLAN_NEUTRE } from '../../ecrans/montage/neutre.ts';
 
-export const plan = (id: string, media: string, debut_s: number, duree_s: number, suite: Partial<Plan> = {}): Plan => ({
-	id, media, debut_s, duree_s, volume: 0, fondu_debut_s: 0, fondu_fin_s: 0, muet: false, compte_comme_voix: false,
-	cadrage: { mode: 'remplir', zoom: 1, rotation: 0, x: 0, y: 0, opacite: 1, miroir: false, coupe: { gauche: 0, haut: 0, droite: 0, bas: 0 } }, ...suite,
-});
+export const plan = (id: string, media: string, debut_s: number, duree_s: number, suite: Partial<Plan> = {}): Plan => ({ ...PLAN_NEUTRE, id, media, debut_s, duree_s, compte_comme_voix: false, ...suite });
 export const son = (id: string, morceau: string, debut_s: number, duree_s: number, suite: Partial<Partie> = {}): Partie => ({
 	id, morceau, debut_s, depart_s: 0, duree_s, vitesse: 1, garder_hauteur: true, volume: 0, fondu_debut_s: 0, fondu_fin_s: 0, ...suite,
 });
@@ -19,7 +17,7 @@ const legere = (nom: string): MediaVu => ({ fichier: 'present', legere: nom, ori
 
 export const FILM: MontageVu = {
 	montage: {
-		version: 1, video: 'tomates', revision: 1, format: { proportions: '9:16', images_par_s: 30, fond: 'noir' }, plans_muets: false, modifie_le: '2026-03-04T10:20:00Z',
+		...MONTAGE_NEUTRE, video: 'tomates',
 		medias: Object.entries(DUREES).map(([id, duree_s]) => ({ id, nom: id, origine: { type: 'bibliotheque' }, genre: duree_s === 8 || duree_s === 3 ? 'video' : 'son', mesures: { duree_s, ...(duree_s === 8 || duree_s === 3 ? IMAGE : SON) } })),
 		plans: [plan('semis', 'longue', 2, 2), plan('arrosage', 'autre', 0, 1.5), plan('recolte', 'longue', 5, 2)],
 		pistes: [

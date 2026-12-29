@@ -5,6 +5,7 @@ import type { MontageVu } from '../ecrans/plateforme/contrat/MontageVu.ts';
 import type { Partie } from '../ecrans/plateforme/contrat/Partie.ts';
 import type { PisteMontage } from '../ecrans/plateforme/contrat/PisteMontage.ts';
 import type { Plan } from '../ecrans/plateforme/contrat/Plan.ts';
+import { MONTAGE_NEUTRE, PLAN_NEUTRE } from '../ecrans/montage/neutre.ts';
 import { element, media, mediaVu } from './editeurDonnees.ts';
 import { servir } from './montageFichiers.ts';
 import { ouvrirVivant } from './moteurMontage.ts';
@@ -17,10 +18,7 @@ const VOIX = [son('v1', 'Au printemps', 7), son('v2', "L'arrosage du soir", 9), 
 const SONS = [son('matin', 'Matin au jardin', 42), son('secateur', 'Coup de sécateur', 1.2), son('porte', 'Porte du jardin', 2)];
 export const BIBLIOTHEQUE = [element('matin', 'Matin au jardin'), element('pluie', 'Pluie douce'), element('secateur', 'Coup de sécateur', 'bruitage'), element('porte', 'Porte du jardin', 'bruitage'), element('v1', 'Au printemps', 'voix')];
 
-export const plan = (id: string, de: string, duree_s: number, suite: Partial<Plan> = {}): Plan => ({
-	id, media: de, debut_s: 0, duree_s, cadrage: { mode: 'remplir', zoom: 1, rotation: 0, x: 0, y: 0, opacite: 1, miroir: false, coupe: { gauche: 0, haut: 0, droite: 0, bas: 0 } },
-	volume: 0, fondu_debut_s: 0, fondu_fin_s: 0, muet: false, compte_comme_voix: true, ...suite,
-});
+export const plan = (id: string, de: string, duree_s: number, suite: Partial<Plan> = {}): Plan => ({ ...PLAN_NEUTRE, id, media: de, duree_s, ...suite });
 export const partie = (id: string, morceau: string, debut_s: number, duree_s: number | null, suite: Partial<Partie> = {}): Partie =>
 	({ id, morceau, debut_s, depart_s: 0, duree_s, vitesse: 1, garder_hauteur: true, volume: 0, fondu_debut_s: 0, fondu_fin_s: 0, ...suite });
 export const piste = (id: string, sorte: PisteMontage['sorte'], ...parties: Partie[]): PisteMontage => ({ id, sorte, coupee: false, parties });
@@ -36,7 +34,7 @@ const PISTES = [
 export function montagePlein({ plans = PLANS, pistes = PISTES, suite = {} as Partial<MontageVu>, perdu = null as string | null } = {}): MontageVu {
 	const medias = [...VIDEOS, PHOTO, ...VOIX, ...SONS];
 	return {
-		montage: { version: 1, video: 'v1', revision: 3, format: { proportions: '9:16', images_par_s: 30, fond: 'noir' }, plans_muets: false, medias, plans, pistes, modifie_le: '2026-03-04T10:20:00Z' },
+		montage: { ...MONTAGE_NEUTRE, video: 'v1', revision: 3, medias, plans, pistes },
 		medias: Object.fromEntries(medias.map(({ id, genre, mesures: { duree_s } }) => [id, mediaVu({
 			fichier: id === perdu ? 'introuvable' : 'present', legere: genre === 'son' || id === perdu ? null : genre === 'image' ? 'essai/recolte.png' : 'essai/jardin.mp4',
 			bande: genre === 'video' && id !== perdu ? { adresse: `m/images-${id}.svg`, pas_s: PAS_S, colonnes: 25, nombre: Math.ceil(duree_s / PAS_S), largeur: 54, hauteur: 96 } : null,

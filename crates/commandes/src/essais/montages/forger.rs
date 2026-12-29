@@ -2,8 +2,8 @@
 use super::*;
 use crate::auteur::au_nom_de_l_ia;
 use crate::essais::historique::actions;
-use regie_formats::bornes::{CHEMIN_CARACTERES, MEDIAS_MAX, MONTAGE_OCTETS, PLANS_MAX, POINTS_VOLUME_MAX, SONS_MONTAGE_MAX};
-use regie_formats::{CodeErreur, PointVolume, Volume};
+use regie_formats::bornes::{CHEMIN_CARACTERES, IMAGES_DESSUS_MAX, MEDIAS_MAX, MONTAGE_OCTETS, PLANS_MAX, POINTS_VOLUME_MAX, SONS_MONTAGE_MAX, SOUS_TITRES_MAX, TEXTES_MAX, TEXTE_MONTAGE_CARACTERES};
+use regie_formats::{Animation, CodeErreur, ContenuDessus, Dessus, MotDit, Phrase, PhrasesMedia, PointVolume, Volume};
 
 #[test]
 fn une_entree_forgee_ne_pose_rien_de_faux() {
@@ -38,18 +38,24 @@ fn un_montage_change_ailleurs_ne_se_recouvre_pas() {
 fn un_montage_plein_se_relit_et_un_trop_lourd_ne_s_ecrit_pas() {
     let scene = Scene::montee();
     let id = |lettre: &str, rang: usize| Id::try_from(format!("{lettre}{rang:0>39}")).unwrap();
-    let remplir = |montage: &mut Montage, lettre: &str| {
+    let remplir = |montage: &mut Montage, mots: usize| {
         let volume = Volume::Points((0..POINTS_VOLUME_MAX).map(|i| PointVolume { t: 0.123 + i as f64, db: -12.345 }).collect());
         let (film, plan, son) = (montage.media(&montage.plans[0].media).unwrap().clone(), montage.plans[0].clone(), montage.pistes[0].parties[0].clone());
-        montage.medias.extend((montage.medias.len()..MEDIAS_MAX).map(|i| MediaMontage { id: id("m", i), nom: lettre.repeat(CHEMIN_CARACTERES), ..film.clone() }));
+        montage.medias.extend((montage.medias.len()..MEDIAS_MAX).map(|i| MediaMontage { id: id("m", i), nom: "a".repeat(CHEMIN_CARACTERES), ..film.clone() }));
         montage.plans = (0..PLANS_MAX).map(|i| regie_formats::Plan { id: id("p", i), volume: volume.clone(), ..plan.clone() }).collect();
+        let dessus = |rang: usize, contenu: ContenuDessus| Dessus { id: id("d", rang), debut_s: 0.123, duree_s: 2.345, x: 0.123, y: -0.123, rotation: 12.345, opacite: 0.987, arrivee: Animation::Glisser, depart: Animation::Glisser, contenu };
+        montage.dessus = (0..TEXTES_MAX).map(|i| dessus(i, ContenuDessus::Texte { texte: "a".repeat(TEXTE_MONTAGE_CARACTERES), style: montage.sous_titres.style.clone() })).collect();
+        montage.dessus.extend((0..IMAGES_DESSUS_MAX).map(|i| dessus(TEXTES_MAX + i, ContenuDessus::Media { media: film.id.clone(), depart_s: 1.234, largeur: 0.567 })));
+        let mot = MotDit { debut_s: 1234.567, fin_s: 1234.678, texte: "jardin".into() };
+        let phrases = (0..SOUS_TITRES_MAX).map(|i| Phrase { id: id("t", i), debut_s: 1234.567, fin_s: 1235.678, mots: vec![mot.clone(); mots], corrigee: false }).collect();
+        montage.sous_titres.medias = vec![PhrasesMedia { media: film.id.clone(), phrases }];
         montage.pistes[0].parties = (0..SONS_MONTAGE_MAX).map(|i| regie_formats::Partie { id: id("s", i), volume: volume.clone(), ..son.clone() }).collect();
     };
     let avant = scene.banc.photo("Regie");
-    // Un caractère invisible en prend six dans le fichier.
-    let refus = scene.poser_sans_page(|montage| remplir(montage, "\u{1}")).unwrap_err();
+    let refus = scene.poser_sans_page(|montage| remplir(montage, 40)).unwrap_err();
     assert_eq!((refus.code, scene.banc.photo("Regie")), (CodeErreur::Plein, avant));
-    scene.poser_sans_page(|montage| remplir(montage, "a")).unwrap();
+    // Quatre mots par sous-titre : vingt mille, deux heures de paroles.
+    scene.poser_sans_page(|montage| remplir(montage, 4)).unwrap();
     assert!(scene.octets().len() as u64 > MONTAGE_OCTETS / 4);
     assert_eq!((scene.montage().plans.len(), scene.montage().medias.len()), (PLANS_MAX, MEDIAS_MAX));
 }

@@ -28,10 +28,11 @@ export function bords(plans: Plan[], ips: number): number[] {
 
 export const places = (plans: Plan[], ips: number): number[] => bords(plans, ips).slice(0, -1).map((image) => instantDe(image, ips));
 
-/** Celle des plans ; sans plan, la fin du dernier son. */
-export function dureeDe({ format, plans, pistes }: Montage, dureeMedia: (id: Id) => number): number {
+/** Celle des plans ; sans plan, la fin du dernier son, texte ou image. */
+export function dureeDe({ format, plans, pistes, dessus }: Montage, dureeMedia: (id: Id) => number): number {
 	if (plans.length > 0) return instantDe(bords(plans, format.images_par_s).at(-1)!, format.images_par_s);
-	return pistes.flatMap(({ parties }) => parties).reduce((fin, son) => Math.max(fin, finDe(son, dureeMedia(son.morceau), Infinity)), 0);
+	const sons = pistes.flatMap(({ parties }) => parties).map((son) => finDe(son, dureeMedia(son.morceau), Infinity));
+	return [...sons, ...dessus.map(({ debut_s, duree_s }) => debut_s + duree_s)].reduce((fin, une) => Math.max(fin, une), 0);
 }
 
 /** Celle que le moteur a mesurée. Un fichier inconnu ne dure rien. */

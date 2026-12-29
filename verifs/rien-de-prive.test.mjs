@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { chercher } from './rien-de-prive.mjs';
+import { chercher, police } from './rien-de-prive.mjs';
 
 const PERSONNE = ['/Users', 'dupont', 'Films'].join('/');
 const ADRESSE = ['dupont', 'courrier.fr'].join('@');
@@ -46,5 +46,16 @@ test('un fichier nettoyé sans être redonné à Git est refusé quand même', (
 		assert.equal(controler(), 0);
 	} finally {
 		rmSync(depot, { recursive: true });
+	}
+});
+
+test('chaque police livrée se lit : son auteur, et rien que des textes', () => {
+	const dossier = fileURLToPath(new URL('../ecrans/public/polices/', import.meta.url));
+	const polices = readdirSync(dossier).filter((nom) => nom.endsWith('.woff2'));
+	assert.ok(polices.length >= 14);
+	for (const nom of polices) {
+		const dit = police(readFileSync(join(dossier, nom))).toString('latin1').replaceAll('\0', '');
+		assert.match(dit, /Copyright|\(c\)|©|SIL Open Font/i, nom);
+		assert.deepEqual(chercher(nom, dit, []), []);
 	}
 });

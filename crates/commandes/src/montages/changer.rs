@@ -60,6 +60,13 @@ fn changer(montage: &mut Montage, aimant: bool, changement: &ChangementMontage) 
             montage.plans_muets = *muets;
             Ok(())
         }
+        // Jetable : disparaît quand ces changements auront leur règle ici et dans `appliquer.ts`.
+        ChangementMontage::PoserDessus { .. }
+        | ChangementMontage::RetirerDessus { .. }
+        | ChangementMontage::StyleSousTitres { .. }
+        | ChangementMontage::PoserPhrases { .. }
+        | ChangementMontage::PoserPhrase { .. }
+        | ChangementMontage::RetirerPhrase { .. } => Err(refus(CodeErreur::DemandeInvalide, "Pas encore possible.")),
     }
 }
 

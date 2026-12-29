@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CADENCES } from '../plateforme/contrat/bornes.ts';
+import type { Dessus } from '../plateforme/contrat/Dessus.ts';
 import type { Montage } from '../plateforme/contrat/Montage.ts';
 import { calee, coupeProche, dureeDe, dureeMesuree, imageVue, instantDuMedia, places, planA, plusCourt } from './temps.ts';
 import { vecteurs } from './vecteurs.ts';
@@ -41,11 +42,13 @@ test('la coupe la plus proche, bouts compris', () => {
 	assert.deepEqual(coupeProche({ ...avant, plans: [] }, 3), { rang: 0, place: 0 });
 });
 
-test('un montage dure ce que durent ses plans ; sans plan, jusqu’au dernier son', () => {
+test('un montage dure ce que durent ses plans ; sans plan, jusqu’au dernier son, texte ou image', () => {
 	assert.equal(dureeDe(avant, dureeMesuree(avant)), 15);
 	const sansPlan = { ...avant, plans: [], pistes: avant.pistes.filter(({ id }) => id === 'pv') };
 	assert.equal(dureeDe(sansPlan, dureeMesuree(avant)), 8);
 	assert.equal(dureeDe({ ...sansPlan, pistes: [] }, dureeMesuree(avant)), 0);
+	const texte: Dessus = { id: 't', debut_s: 7, duree_s: 2, x: 0, y: 0, rotation: 0, opacite: 1, arrivee: 'aucune', depart: 'aucune', contenu: { sorte: 'texte', texte: 'Semer', style: avant.sous_titres.style } };
+	assert.equal(dureeDe({ ...sansPlan, dessus: [texte] }, dureeMesuree(avant)), 9);
 });
 
 test('l’instant dans le média passe la milliseconde d’avance', () => {

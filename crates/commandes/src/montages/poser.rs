@@ -78,7 +78,7 @@ fn retrouver(avant: &Montage, id: &Id, neuf: MediaMontage) -> Result<Montage, Er
     let mut apres = avant.clone();
     let format = apres.format;
     let duree = neuf.mesures.duree_s + format.instant_de(1) + 1e-9;
-    let plans = apres.plans.iter().filter(|p| p.media == *id && neuf.genre != Genre::Image).map(|p| p.debut_s + p.duree_s);
+    let plans = apres.plans.iter().filter(|p| p.media == *id && neuf.genre != Genre::Image).map(|p| p.fin_s());
     let sons = apres.sons().filter(|s| s.morceau == *id).map(|s| s.depart_s + s.duree_s.unwrap_or(0.0) * s.vitesse);
     let trop_court = plans.chain(sons).any(|fin| fin > duree);
     let ancien = apres.medias.iter_mut().find(|m| m.id == *id).ok_or_else(|| refus(CodeErreur::Introuvable, dit!("Ce plan, ce son ou ce fichier n'est plus dans le montage. Relis-le, puis recommence.")))?;

@@ -6,7 +6,7 @@ use crate::essais::plateau::{media, programmes};
 use crate::essais::poser::{a, regle, FINALE};
 use crate::fabriques::fraicheur::reglages_du_montage;
 use crate::pose::Pose;
-use regie_formats::{CodeErreur, EtatPose, Exigence, Fabrique, Role};
+use regie_formats::{CodeErreur, EtatPose, Exigence, Fabrique, Role, VERSION_MONTAGE};
 
 const DANS_SON_MONTAGE: &str = "La musique de cette vidéo se règle dans son montage.";
 
@@ -27,7 +27,7 @@ fn un_fichier_de_montage_ne_se_jette_pas() {
     let phrase = "Régie ne peut pas lire en entier le montage de « Vidéo 0 », et ne sait pas s'il se sert de ce fichier. Ouvre ce montage pour voir quoi faire.";
     let fichier = super::fichier(&banc, &id);
     let entier = fs::read_to_string(&fichier).unwrap();
-    for abime in [entier[..entier.len() / 2].to_owned(), entier.replacen("\"version\":1", "\"version\":99", 1)] {
+    for abime in [entier[..entier.len() / 2].to_owned(), entier.replacen(&format!("\"version\":{VERSION_MONTAGE}"), "\"version\":99", 1)] {
         fs::write(&fichier, abime).unwrap();
         assert_eq!(jeter(&banc, &["a.mp4"]).unwrap_err().message, phrase);
         assert!(banc.photo("corbeille").is_empty());
@@ -148,7 +148,7 @@ fn une_sauvegarde_rend_le_montage_et_une_video_retiree_le_garde() {
     banc.ok(json!({ "type": "annuler", "action": null }));
     assert_eq!(nu(scene.montage()), voulu);
     // Écrit par une Régie plus récente, il ne se remplace pas.
-    let recent = fs::read_to_string(scene.fichier()).unwrap().replacen("\"version\":1", "\"version\":99", 1);
+    let recent = fs::read_to_string(scene.fichier()).unwrap().replacen(&format!("\"version\":{VERSION_MONTAGE}"), "\"version\":99", 1);
     fs::write(scene.fichier(), &recent).unwrap();
     assert!(banc.agir(json!({ "type": "revenir_a_sauvegarde", "nom": faite })).is_err());
     assert_eq!(fs::read_to_string(scene.fichier()).unwrap(), recent);

@@ -1,10 +1,10 @@
 //! Le montage d'une vidéo, `montages/<vidéo>.json` : ses fichiers, ses plans bout à bout, et ses sons.
 //! Les instants s'écrivent en secondes et se calculent en images.
-use crate::{Genre, Id, Mesures, Partie, Rayon, Repere, Volume};
+use crate::{Couleurs, Dessus, Genre, Id, Mesures, Mouvement, Partie, Rayon, Repere, SousTitres, Transition, Volume};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-pub const VERSION_MONTAGE: u32 = 1;
+pub const VERSION_MONTAGE: u32 = 2;
 
 /// Un champ inconnu ne le rend pas illisible : une Régie plus récente a pu l'écrire, et il s'ouvre alors en lecture seule.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -22,6 +22,11 @@ pub struct Montage {
     pub plans: Vec<Plan>,
     /// Voix, Musique, Bruitages, puis dans l'ordre où elles ont été créées. Les sons d'une piste vont par `debut_s`.
     pub pistes: Vec<PisteMontage>,
+    /// Textes et images par-dessus les plans : le dernier passe devant.
+    #[serde(default)]
+    pub dessus: Vec<Dessus>,
+    #[serde(default)]
+    pub sous_titres: SousTitres,
     pub modifie_le: String,
 }
 
@@ -100,14 +105,40 @@ pub struct Plan {
     pub media: Id,
     /// Dans le média.
     pub debut_s: f64,
+    /// Dans le montage : le fichier en donne `duree_s × vitesse`.
     pub duree_s: f64,
+    #[serde(default = "normale")]
+    pub vitesse: f64,
+    #[serde(default = "gardee")]
+    pub garder_hauteur: bool,
     pub cadrage: CadragePlan,
+    #[serde(default)]
+    pub mouvement: Option<Mouvement>,
+    #[serde(default)]
+    pub couleurs: Couleurs,
+    #[serde(default)]
+    pub transition: Option<Transition>,
     pub volume: Volume,
     pub fondu_debut_s: f64,
     pub fondu_fin_s: f64,
     pub muet: bool,
     /// Une musique qui baisse sous la voix baisse aussi sous lui.
     pub compte_comme_voix: bool,
+}
+
+fn normale() -> f64 {
+    1.0
+}
+
+fn gardee() -> bool {
+    true
+}
+
+impl Plan {
+    /// Dans le média.
+    pub fn fin_s(&self) -> f64 {
+        self.debut_s + self.duree_s * self.vitesse
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -169,56 +200,12 @@ impl Montage {
         self.media(&son.morceau).map_or(0.0, |m| (m.mesures.duree_s - son.depart_s) / son.vitesse).max(0.0)
     }
 
-    /// Celle des plans ; sans plan, la fin du dernier son.
+    /// Celle des plans ; sans plan, la fin du dernier son, texte ou image.
     pub fn duree_s(&self) -> f64 {
         if self.plans.is_empty() {
-            return self.sons().map(|s| s.debut_s + s.duree_s.unwrap_or(f64::INFINITY).min(self.reste_s(s))).fold(0.0, f64::max);
+            let sons = self.sons().map(|s| s.debut_s + s.duree_s.unwrap_or(f64::INFINITY).min(self.reste_s(s)));
+            return sons.chain(self.dessus.iter().map(|d| d.debut_s + d.duree_s)).fold(0.0, f64::max);
         }
         self.format.instant_de(self.plans.iter().map(|p| self.format.image_de(p.duree_s)).sum())
     }
-}
-
-/// Un geste de l'utilisateur en fait un ou plusieurs, dans l'ordre : tous, ou aucun.
-#[derive(Clone, Debug, PartialEq, Deserialize, TS)]
-#[serde(tag = "quoi", rename_all = "snake_case", deny_unknown_fields)]
-#[ts(export)]
-pub enum ChangementMontage {
-    /// Même identifiant : remplace, et déplace si `rang` change. `rang` : sa place dans la liste finale ; absent, il garde la
-    /// sienne, ou va à la fin.
-    PoserPlan { plan: Plan, rang: Option<u32> },
-    RetirerPlan { id: Id },
-    /// `a_s` : instant du montage. La seconde moitié porte `neuf`.
-    CouperPlan { id: Id, a_s: f64, neuf: Id },
-    PoserPiste { id: Id, sorte: Rayon, coupee: bool },
-    /// Même identifiant : remplace, et change de piste au besoin.
-    PoserSon { piste: Id, son: Partie },
-    RetirerSon { id: Id },
-    /// Refusé tant qu'un plan ou un son s'en sert.
-    RetirerMedia { id: Id },
-    Format { format: FormatMontage },
-    PlansMuets { muets: bool },
-}
-
-/// Ce que l'utilisateur vient de faire : le nom de l'action dans l'historique.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, TS)]
-#[serde(rename_all = "snake_case")]
-#[ts(export)]
-pub enum GesteMontage {
-    Ajouter,
-    Retirer,
-    Deplacer,
-    Raccourcir,
-    Couper,
-    Dupliquer,
-    Remplacer,
-    Cadrer,
-    Volume,
-    Fondu,
-    Vitesse,
-    Hauteur,
-    BaisserSousLaVoix,
-    Silence,
-    Detacher,
-    Format,
-    Piste,
 }

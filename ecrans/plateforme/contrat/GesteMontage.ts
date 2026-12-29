@@ -3,4 +3,4 @@
 /**
  * Ce que l'utilisateur vient de faire : le nom de l'action dans l'historique.
  */
-export type GesteMontage = "ajouter" | "retirer" | "deplacer" | "raccourcir" | "couper" | "dupliquer" | "remplacer" | "cadrer" | "volume" | "fondu" | "vitesse" | "hauteur" | "baisser_sous_la_voix" | "silence" | "detacher" | "format" | "piste";
+export type GesteMontage = "ajouter" | "retirer" | "deplacer" | "raccourcir" | "couper" | "dupliquer" | "remplacer" | "cadrer" | "volume" | "fondu" | "vitesse" | "hauteur" | "baisser_sous_la_voix" | "silence" | "detacher" | "format" | "piste" | "texte" | "sous_titres" | "transition" | "mouvement" | "couleurs";

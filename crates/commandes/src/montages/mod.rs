@@ -34,7 +34,7 @@ use crate::erreurs::{change_ailleurs, refus};
 use crate::fiches::ids;
 use crate::historique::{inscrire, Changement, Entree};
 use garder::{lire, DOSSIER};
-use regie_formats::{ChangementMontage, CodeErreur, Erreur, Fond, FormatMontage, Genre, GesteMontage, Id, MediaMontage, Montage, MontageChange, OrigineMedia, Proportions, Rayon, VERSION_MONTAGE};
+use regie_formats::{ChangementMontage, CodeErreur, Erreur, Fond, FormatMontage, Genre, GesteMontage, Id, MediaMontage, Montage, MontageChange, OrigineMedia, Proportions, Rayon, SousTitres, VERSION_MONTAGE};
 use regie_langues::dit;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -64,7 +64,7 @@ pub(crate) fn charger(racine: &Path) -> Result<BTreeMap<Id, MontageResume>, Erre
 /// Celui d'une vidéo neuve : rien n'y est encore posé.
 pub(crate) fn vide(video: Id) -> Montage {
     let format = FormatMontage { proportions: Proportions::Vertical, images_par_s: 30, fond: Fond::Noir };
-    Montage { version: VERSION_MONTAGE, video, revision: 0, format, plans_muets: false, medias: Vec::new(), plans: Vec::new(), pistes: Vec::new(), modifie_le: String::new() }
+    Montage { version: VERSION_MONTAGE, video, revision: 0, format, plans_muets: false, medias: Vec::new(), plans: Vec::new(), pistes: Vec::new(), dessus: Vec::new(), sous_titres: SousTitres::default(), modifie_le: String::new() }
 }
 
 fn sans_montage() -> Erreur {

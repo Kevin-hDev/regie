@@ -56,7 +56,7 @@ fn place_libre(regie: &Regie, video: &Id) -> Result<bool, Erreur> {
     let libre = sauve.is_none();
     match sauve {
         // Une page ou une IA a pu lire celui d'avant : ce numéro, plus grand que tous les siens, l'oblige à relire.
-        Some((_, sauve)) => ecrire(&place, en_texte(&Montage { revision: millis(), modifie_le: maintenant(), ..sauve })?.as_bytes()).map_err(disque)?,
+        Some((_, sauve)) => ecrire(&place, en_texte(&Montage { version: VERSION_MONTAGE, revision: millis(), modifie_le: maintenant(), ..sauve })?.as_bytes()).map_err(disque)?,
         None => effacer(&place).map_err(disque)?,
     }
     atelier.montages.remove(video);

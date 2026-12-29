@@ -29,6 +29,8 @@ pub(super) fn nommer(geste: GesteMontage, changements: &[ChangementMontage]) -> 
         GesteMontage::Detacher => dit!("Son détaché de son plan"),
         GesteMontage::Format => dit!("Format du montage changé"),
         GesteMontage::Piste => dit!("Piste changée"),
+        // Jetable : disparaît avec les noms de ces gestes.
+        GesteMontage::Texte | GesteMontage::SousTitres | GesteMontage::Transition | GesteMontage::Mouvement | GesteMontage::Couleurs => "Montage changé",
     };
     let nombre = if plans > 0 { plans } else { sons };
     let se_compte = matches!(geste, GesteMontage::Ajouter | GesteMontage::Retirer | GesteMontage::Deplacer | GesteMontage::Dupliquer);

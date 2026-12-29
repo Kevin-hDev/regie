@@ -3,6 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { brotliDecompressSync } from 'node:zlib';
 
 const PUBLIC = /kevin-hdev/gi;
 const REGLES = [
@@ -27,7 +28,40 @@ export function chercher(nom, contenu, mots) {
 
 /** Les textes cachés dans un média (titre, auteur, fichier de départ). Moins de huit lettres de suite, ce sont des octets au hasard. */
 const dedans = (octets) => (octets.toString('latin1').match(/[\x20-\x7e\xa0-\xff]{8,}|(?:[\x20-\x7e]\0){8,}/g) ?? []).join('\n');
-const lire = (nom, octets) => (MEDIA.test(nom) || /\.(?:woff2|icns|ico)$/.test(nom) ? dedans(octets) : octets.toString('utf8'));
+
+/**
+ * Ce qu'une police woff2 dit d'elle (sa table « name ») et ce qui suit ses tables.
+ * Lus bruts, ses tracés compressés imitent une adresse au hasard, et ses textes restent cachés.
+ */
+export function police(octets) {
+	let place = 48;
+	const entier = () => {
+		let valeur = 0;
+		for (;;) {
+			const octet = octets[place++];
+			valeur = valeur * 128 + (octet & 0x7f);
+			if (octet < 0x80) return valeur;
+		}
+	};
+	let [depart, debut, fin] = [0, 0, 0];
+	for (let reste = octets.readUInt16BE(12); reste > 0; reste--) {
+		const drapeau = octets[place++];
+		const [table, sorte] = [drapeau & 0x3f, drapeau >> 6];
+		if (table === 0x3f) place += 4;
+		let longueur = entier();
+		// glyf (10) et loca (11) sont transformées quand leur sorte est 0, les autres quand elle ne l'est pas.
+		if (table === 10 || table === 11 ? sorte === 0 : sorte !== 0) longueur = entier();
+		if (table === 5) [debut, fin] = [depart, depart + longueur];
+		depart += longueur;
+	}
+	const suite = place + octets.readUInt32BE(20);
+	return Buffer.concat([brotliDecompressSync(octets.subarray(place, suite)).subarray(debut, fin), octets.subarray(suite)]);
+}
+
+const lire = (nom, octets) => {
+	if (/\.woff2$/i.test(nom)) return dedans(police(octets));
+	return MEDIA.test(nom) || /\.(?:icns|ico)$/.test(nom) ? dedans(octets) : octets.toString('utf8');
+};
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
 	const octets = (...suite) => execFileSync('git', suite, { maxBuffer: 256 * 1024 * 1024 });

@@ -5,7 +5,7 @@ import essais from '../../essais/playwright.config.ts';
 import { HAUTEUR, LARGEUR } from './dessins.mjs';
 
 export const PAR_SECONDE = 30;
-const POLICE = readFileSync(new URL('../../ecrans/public/polices/InterVariable.woff2', import.meta.url)).toString('base64');
+const POLICE = readFileSync(new URL('../../ecrans/public/polices/inter.woff2', import.meta.url)).toString('base64');
 const PAGE = `<!doctype html><style>
 @font-face { font-family: Dessin; src: url(data:font/woff2;base64,${POLICE}); font-weight: 100 900; }
 body { margin: 0; } svg { display: block; font-family: Dessin; text-rendering: geometricPrecision; }

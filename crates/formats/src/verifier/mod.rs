@@ -7,6 +7,7 @@ mod controle;
 mod finition;
 mod idees;
 mod montage;
+mod montage_dessus;
 mod questions;
 mod outils;
 mod paroles;

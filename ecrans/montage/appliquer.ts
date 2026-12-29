@@ -54,6 +54,8 @@ function changer(montage: Montage, aimant: boolean, c: ChangementMontage): Suite
 			return servis(montage).has(c.id) ? 'sert_encore' : { ...montage, medias: medias.filter(({ id }) => id !== c.id) };
 		case 'format': return changerLeFormat(montage, c.format);
 		case 'plans_muets': return { ...montage, plans_muets: c.muets };
+		// Jetable : disparaît quand ces changements auront leur règle ici et dans `changer.rs`.
+		case 'poser_dessus': case 'retirer_dessus': case 'style_sous_titres': case 'poser_phrases': case 'poser_phrase': case 'retirer_phrase': return 'introuvable';
 	}
 }
 

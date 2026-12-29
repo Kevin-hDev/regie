@@ -122,8 +122,8 @@ pub const FONDU_MAX_S: f64 = 10.0;
 pub const VITESSE_MIN: f64 = 0.7;
 pub const VITESSE_MAX: f64 = 1.2;
 
-/// Un montage plein, plans et sons aux volumes pleins de points, y tient.
-pub const MONTAGE_OCTETS: u64 = 4 * 1024 * 1024;
+/// Un montage plein, plans et sons aux volumes pleins de points, y tient, et deux heures de paroles en sous-titres avec lui.
+pub const MONTAGE_OCTETS: u64 = 8 * 1024 * 1024;
 pub const MONTAGE_MAX_S: f64 = 7_200.0;
 pub const PLANS_MAX: usize = 500;
 pub const SONS_MONTAGE_MAX: usize = 300;
@@ -145,6 +145,30 @@ pub const ROTATION_PLAN_MAX: f64 = 360.0;
 /// Ce qu'on enlève au plus d'un bord, puis de deux bords opposés, en part de l'image.
 pub const COUPE_MAX: f64 = 0.9;
 pub const COUPES_OPPOSEES_MAX: f64 = 0.95;
+pub const VITESSE_PLAN_MIN: f64 = 0.5;
+pub const VITESSE_PLAN_MAX: f64 = 2.0;
+/// L'image grossit au plus d'autant ; à 1, elle garde sa taille.
+pub const MOUVEMENT_MAX: f64 = 2.0;
+pub const TRANSITION_MIN_S: f64 = 0.1;
+pub const TRANSITION_MAX_S: f64 = 2.0;
+/// L'arrivée et le départ d'un texte ou d'une image.
+pub const ANIMATION_S: f64 = 0.3;
+/// Le petit côté du cadre, en points : l'unité des tailles de texte.
+pub const PETIT_COTE: f64 = 1_080.0;
+pub const TEXTES_MAX: usize = 500;
+/// Images et vidéos sans son posées par-dessus les plans.
+pub const IMAGES_DESSUS_MAX: usize = 200;
+pub const TEXTE_MONTAGE_CARACTERES: usize = 500;
+pub const TAILLE_TEXTE_MIN: f64 = 10.0;
+pub const TAILLE_TEXTE_MAX: f64 = 400.0;
+/// En part de la taille du texte.
+pub const CONTOUR_TEXTE_MAX: f64 = 0.3;
+/// En part de la largeur du cadre.
+pub const LARGEUR_DESSUS_MIN: f64 = 0.02;
+pub const LARGEUR_DESSUS_MAX: f64 = 4.0;
+/// Tous médias du montage ensemble.
+pub const SOUS_TITRES_MAX: usize = 5_000;
+pub const SOUS_TITRE_CARACTERES: usize = 300;
 /// De combien une musique baisse sous la voix.
 pub const BAISSE_MIN_DB: f64 = 3.0;
 pub const BAISSE_MAX_DB: f64 = 24.0;

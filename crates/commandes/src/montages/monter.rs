@@ -13,7 +13,7 @@ use crate::pose::regarder_le_depart;
 use crate::reperes::repere;
 use crate::Regie;
 use regie_formats::bornes::{CADENCES, PHOTO_S};
-use regie_formats::{CadragePlan, ChoixMusique, CodeErreur, Coupe, Erreur, Evenement, Fait, Fiche, FormatMontage, Genre, GenreTravail, Id, MediaMontage, Mesures, ModeCadrage, Montage, Musique, OrigineMedia, PisteMontage, Plan, Proportions, Rayon, Volume};
+use regie_formats::{CadragePlan, ChoixMusique, CodeErreur, Couleurs, Coupe, Erreur, Evenement, Fait, Fiche, FormatMontage, Genre, GenreTravail, Id, MediaMontage, Mesures, ModeCadrage, Montage, Musique, OrigineMedia, PisteMontage, Plan, Proportions, Rayon, Volume};
 use regie_langues::dit;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -90,7 +90,23 @@ fn le_plus_proche(mesures: &Mesures, depart: FormatMontage) -> FormatMontage {
 pub(super) fn premier_plan(film: &MediaMontage, format: FormatMontage) -> Plan {
     let cadrage = CadragePlan { mode: ModeCadrage::Remplir, zoom: 1.0, rotation: 0.0, x: 0.0, y: 0.0, opacite: 1.0, miroir: false, coupe: Coupe::default() };
     let duree_s = if film.genre == Genre::Image { PHOTO_S } else { film.mesures.duree_s };
-    Plan { id: nouvel_id(), media: film.id.clone(), debut_s: 0.0, duree_s: calee(format, duree_s), cadrage, volume: Volume::Constant(0.0), fondu_debut_s: 0.0, fondu_fin_s: 0.0, muet: false, compte_comme_voix: true }
+    Plan {
+        id: nouvel_id(),
+        media: film.id.clone(),
+        debut_s: 0.0,
+        duree_s: calee(format, duree_s),
+        vitesse: 1.0,
+        garder_hauteur: true,
+        cadrage,
+        mouvement: None,
+        couleurs: Couleurs::default(),
+        transition: None,
+        volume: Volume::Constant(0.0),
+        fondu_debut_s: 0.0,
+        fondu_fin_s: 0.0,
+        muet: false,
+        compte_comme_voix: true,
+    }
 }
 
 fn poser_les_pistes(atelier: &Atelier, montage: &mut Montage, musique: Musique) -> Result<(), Erreur> {

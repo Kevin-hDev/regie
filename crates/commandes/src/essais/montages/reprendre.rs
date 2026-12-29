@@ -3,7 +3,7 @@ use super::*;
 use crate::essais::coupures::couper;
 use crate::essais::historique::{actions, basculer};
 use regie_formats::bornes::MONTAGE_OCTETS;
-use regie_formats::{CodeErreur, Fait};
+use regie_formats::{CodeErreur, Fait, VERSION_MONTAGE};
 
 const ILLISIBLE: &str = "Ce montage ne se lit pas.";
 
@@ -77,7 +77,7 @@ fn une_sauvegarde_inutilisable_laisse_sa_place_a_la_precedente() {
     let scene = Scene::montee();
     let bon = nu(scene.montage());
     let premiere = scene.banc.sauvegarder();
-    let futur = String::from_utf8(scene.octets()).unwrap().replacen("\"version\":1", "\"version\":2", 1);
+    let futur = String::from_utf8(scene.octets()).unwrap().replacen(&format!("\"version\":{VERSION_MONTAGE}"), &format!("\"version\":{}", VERSION_MONTAGE + 1), 1);
     for contenu in [futur.as_str(), "{"] {
         fs::write(scene.fichier(), contenu).unwrap();
         let faite = scene.banc.dossier_des_sauvegardes().join(scene.banc.sauvegarder());
@@ -160,7 +160,7 @@ fn hors_bornes_d_une_autre_video_ou_enorme_il_est_illisible_aussi() {
 fn d_une_version_plus_recente_il_se_montre_sans_se_changer() {
     let scene = Scene::montee();
     let mut futur: Value = serde_json::from_slice(&scene.octets()).unwrap();
-    (futur["version"], futur["textes"]) = (json!(2), json!(["Semer"]));
+    (futur["version"], futur["textes"]) = (json!(VERSION_MONTAGE + 1), json!(["Semer"]));
     fs::write(scene.fichier(), serde_json::to_vec(&futur).unwrap()).unwrap();
     let vu = scene.vu();
     assert_eq!((vu.lecture_seule, vu.montage.plans.len()), (true, 2));
