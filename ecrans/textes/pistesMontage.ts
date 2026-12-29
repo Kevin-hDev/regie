@@ -27,6 +27,7 @@ export const RAISONS = {
 	trop_pres_du_bord: dit("le trait est trop près d'un bord"),
 	dans_un_fondu: dit('ici, le son monte ou descend'),
 	trop_de_sons: dit('ce montage a trop de sons ou de pistes'),
+	suit_la_voix: dit('un sous-titre suit la voix, il ne se règle pas ici'),
 	lecture_seule: dit('mets Régie à jour pour modifier ce montage'),
 };
 /** Une piste de sons refuse un geste. */

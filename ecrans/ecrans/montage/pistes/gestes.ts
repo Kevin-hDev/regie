@@ -10,10 +10,11 @@ import { bords, dureeDe, dureeMesuree, imageDe, instantDe, planA, plusCourt } fr
 import * as M from '../../video/pistes/montage.ts';
 import { dureeDuFichier, rogner } from './glisserPlan.ts';
 import { surLesSons } from './sonsDe.ts';
+import { ciblesDessus, couperDessus, deplacerDessus, dupliquerDessus, enleverDessus, retirerDessus, type CibleDessus } from './gestesDessus.ts';
 
-export type Raison = 'rien_dessous' | 'choisir_dabord' | 'trop_pres_du_bord' | 'dans_un_fondu' | 'trop_de_sons';
+export type Raison = 'rien_dessous' | 'choisir_dabord' | 'trop_pres_du_bord' | 'dans_un_fondu' | 'trop_de_sons' | 'suit_la_voix';
 export type Voulu = { geste: GesteMontage; changements: ChangementMontage[]; choisi: Id | null; /** Où va le trait de lecture ; absent, il reste. */ instantS?: number };
-export type Cible = { id: Id; debutS: number; finS: number } & ({ genre: 'plan'; plan: Plan; rang: number } | { genre: 'son'; son: Partie; sorte: Rayon; piste: Id });
+export type Cible = { id: Id; debutS: number; finS: number } & ({ genre: 'plan'; plan: Plan; rang: number } | { genre: 'son'; son: Partie; sorte: Rayon; piste: Id }) | CibleDessus;
 
 const RAISONS = { hors_du_morceau: 'trop_pres_du_bord', dans_un_fondu: 'dans_un_fondu', trop_de_morceaux: 'trop_de_sons', trop_de_pistes: 'trop_de_sons' } as const satisfies Record<string, Raison>;
 const deSons = (geste: GesteMontage, fait: ReturnType<typeof surLesSons>): Voulu | Raison => (typeof fait === 'string' ? RAISONS[fait] : { geste, ...fait });
@@ -26,6 +27,7 @@ export function cibles(montage: Montage): Cible[] {
 	return [
 		...montage.plans.map((plan, rang) => ({ genre: 'plan' as const, id: plan.id, plan, rang, debutS: suite[rang], finS: suite[rang + 1] })),
 		...montage.pistes.flatMap(({ id: piste, sorte, parties }) => parties.map((son) => { const { debut, fin } = M.etendueDe(son, cadre); return { genre: 'son' as const, id: son.id, son, sorte, piste, debutS: debut, finS: fin }; })),
+		...ciblesDessus(montage),
 	];
 }
 export const cibleDe = (montage: Montage, id: Id | null): Cible | null => (id === null ? null : cibles(montage).find((cible) => cible.id === id) ?? null);
@@ -41,6 +43,7 @@ const passees = (montage: Montage, cible: Cible, t: number) => { const ips = mon
 
 function couper(montage: Montage, cible: Cible, t: number, neuf: Id): Voulu | Raison {
 	if (cible.genre === 'son') return deSons('couper', surLesSons(montage, cible.sorte, (pistes, cadre) => M.couper(pistes, cible.id, t, cadre, neuf)));
+	if (cible.genre !== 'plan') return couperDessus(montage, cible, t, neuf);
 	const { passe, reste, min } = passees(montage, cible, t);
 	return passe < min || reste < min ? 'trop_pres_du_bord' : { geste: 'couper', changements: [{ quoi: 'couper_plan', id: cible.id, a_s: t, neuf }], choisi: neuf };
 }
@@ -62,6 +65,7 @@ export function couperPartout(montage: Montage, t: number, neuf: () => Id = M.no
 export function enlever(montage: Montage, choisi: Id | null, t: number, cote: 'avant' | 'apres'): Voulu | Raison {
 	const cible = sousLeTrait(montage, choisi, t);
 	if (cible === null) return 'rien_dessous';
+	if (cible.genre !== 'plan' && cible.genre !== 'son') return enleverDessus(montage, cible, t, cote);
 	const { passe, reste, min } = passees(montage, cible, t);
 	if (cote === 'avant' ? passe === 0 || reste < min : passe < min) return 'trop_pres_du_bord';
 	const bord = cote === 'avant' ? 'debut' : 'fin';
@@ -75,18 +79,20 @@ export function dupliquer(montage: Montage, id: Id | null, t: number, neuf = M.n
 	const cible = cibleDe(montage, id);
 	if (cible === null) return 'choisir_dabord';
 	if (cible.genre === 'son') return deSons('dupliquer', surLesSons(montage, cible.sorte, (pistes, cadre) => M.dupliquer(pistes, cible.id, t, cadre, neuf)));
+	if (cible.genre !== 'plan') return dupliquerDessus(cible, neuf);
 	return { geste: 'dupliquer', changements: [{ quoi: 'poser_plan', plan: { ...cible.plan, id: neuf }, rang: cible.rang + 1 }], choisi: neuf };
 }
 
 export function supprimer(montage: Montage, id: Id | null): Voulu | Raison {
 	const cible = cibleDe(montage, id);
 	if (cible === null) return 'choisir_dabord';
+	if (cible.genre !== 'plan' && cible.genre !== 'son') return retirerDessus(cible);
 	return { geste: 'retirer', changements: [cible.genre === 'plan' ? { quoi: 'retirer_plan', id: cible.id } : { quoi: 'retirer_son', id: cible.id }], choisi: null };
 }
 
 /** Celui qui prend le clavier quand `id` s'en va : le suivant de la même piste, sinon le précédent. */
 export function voisin(montage: Montage, id: Id): Id | null {
-	const suite = [montage.plans, ...montage.pistes.map(({ parties }) => parties)].find((piste) => piste.some((un) => un.id === id)) ?? [];
+	const suite = [montage.plans, ...montage.pistes.map(({ parties }) => parties), ciblesDessus(montage)].find((piste) => piste.some((un) => un.id === id)) ?? [];
 	const rang = suite.findIndex((un) => un.id === id);
 	return (suite[rang + 1] ?? suite[rang - 1] ?? montage.plans[0])?.id ?? null;
 }
@@ -102,6 +108,7 @@ export function deplacer(montage: Montage, montre: Montage, id: Id | null, dx: n
 		const rang = Math.max(0, Math.min(montage.plans.length - 1, montre.plans.findIndex((plan) => plan.id === id) + Math.sign(dx)));
 		return { geste: 'deplacer', changements: rang === cible.rang ? [] : [{ quoi: 'poser_plan', plan: cible.plan, rang }], choisi: id };
 	}
+	if (cible.genre !== 'son') return deplacerDessus(montage, cible, ici as CibleDessus, dx);
 	const piste = M.trouver(montre.pistes.filter(({ sorte }) => sorte === cible.sorte), id)!.piste + dy;
 	if (piste < 0) return { geste: 'deplacer', changements: [], choisi: id };
 	return deSons('deplacer', surLesSons(montage, cible.sorte, (pistes, cadre) => M.deplacer(pistes, cible.id, ici.debutS + dx / montage.format.images_par_s, piste, cadre)));

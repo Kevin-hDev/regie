@@ -1,0 +1,104 @@
+// Les sous-titres du montage : les demander, les lire en choisissant leur instant, les corriger à leur place.
+import { Captions, LoaderCircle, Palette, Pencil, RefreshCw, Trash2, TriangleAlert } from 'lucide-react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Bouton, BoutonIcone } from '../../composants/Bouton.tsx';
+import { Champ } from '../../composants/Champ.tsx';
+import { Feuille } from '../../composants/Feuille.tsx';
+import { AvanceeTravail, BoutonTravail } from '../../composants/SuiviTravail.tsx';
+import { Message } from '../../composants/Zone.tsx';
+import { phrasesVues, type PhraseVue } from '../../montage/sousTitres.ts';
+import { SOUS_TITRE_CARACTERES } from '../../plateforme/contrat/bornes.ts';
+import { fr } from '../../textes/francais.ts';
+import * as T from '../../textes/montageDessus.ts';
+import { horloge } from '../../textes/temps.ts';
+import { useEcriture } from './dessus/ecrireSousTitres.ts';
+import { corriger } from './dessus/reglerDessus.ts';
+import { idPhrase } from './pistes/gestesDessus.ts';
+import type { EtatMontage } from './useMontage.ts';
+import './voletSousTitres.css';
+
+const texteDe = ({ mots }: PhraseVue) => mots.map(({ texte }) => texte).join(' ');
+/** Au-delà, la liste se coupe : un montage de deux heures en a des milliers. */
+const MONTREES_MAX = 500;
+
+type Props = { montage: EtatMontage; allerA: (t: number) => void; /** Montre les réglages de la phrase choisie. */ choisirStyle: () => void };
+
+export function VoletSousTitres({ montage, allerA, choisirStyle }: Props) {
+	const { vu: { montage: ecrit, lecture_seule: fige }, choisi, choisir } = montage;
+	const travail = useEcriture(ecrit.video);
+	const phrases = phrasesVues(ecrit);
+	const [demande, demander] = useState(false);
+	const [corrige, setCorrige] = useState<{ id: string; texte: string } | null>(null);
+	const zone = useRef<HTMLUListElement>(null);
+	const aRendre = useRef<string | null>(null);
+	useEffect(() => {
+		if (aRendre.current === null || corrige !== null) return;
+		zone.current?.querySelector<HTMLButtonElement>(`[data-phrase="${CSS.escape(aRendre.current)}"]`)?.focus();
+		aRendre.current = null;
+	});
+
+	const corrigees = ecrit.sous_titres.medias.some((media) => media.phrases.some(({ corrigee }) => corrigee));
+	const refaire = () => (corrigees ? demander(true) : travail.ecrire(false));
+	const lancer = (garder: boolean) => { demander(false); travail.ecrire(garder); };
+	const aller = (phrase: PhraseVue) => { allerA(phrase.debut_s); choisir(idPhrase(phrase)); };
+	const fermer = () => { aRendre.current = corrige?.id ?? null; setCorrige(null); };
+	const enregistrer = (phrase: PhraseVue) => {
+		if (corrige !== null) montage.faire('sous_titres', corriger(phrase.media, phrase.id, corrige.texte)(montage.actuel().montage) as never);
+		fermer();
+	};
+	const surTouche = (evenement: KeyboardEvent, phrase: PhraseVue) => {
+		if (evenement.nativeEvent.isComposing) return;
+		const faire = { Enter: () => enregistrer(phrase), Escape: fermer }[evenement.key];
+		if (faire === undefined) return;
+		evenement.preventDefault();
+		evenement.stopPropagation();
+		faire();
+	};
+
+	if (phrases.length === 0) {
+		if (travail.enRoute) return <div className="panneau"><Message icone={LoaderCircle} tourne texte={T.ECRITURE} action={<><AvanceeTravail travail={travail} nom={T.ECRITURE} /><BoutonTravail travail={travail} lancer={() => travail.ecrire(false)}>{T.ECRIRE}</BoutonTravail></>} /></div>;
+		const bouton = !fige && <BoutonTravail travail={travail} lancer={() => travail.ecrire(false)} icone={Captions}>{T.ECRIRE}</BoutonTravail>;
+		return <div className="panneau"><Message icone={travail.erreur === null ? Captions : TriangleAlert} texte={travail.erreur ?? T.EXPLICATION} action={bouton} /></div>;
+	}
+	const premiere = phrases.find((phrase) => idPhrase(phrase) === choisi) ?? phrases[0];
+	return (
+		<div className="panneau">
+			<div className="tete-volet">
+				<p className="petit discret pousse">{fr(T.ECRITS_VOIX)}</p>
+				{!fige && !travail.enRoute && <BoutonIcone icone={RefreshCw} nom={T.REFAIRE} onClick={refaire} />}
+			</div>
+			<AvanceeTravail travail={travail} nom={T.ECRITURE} />
+			{travail.enRoute && <BoutonTravail travail={travail} lancer={refaire}>{T.REFAIRE}</BoutonTravail>}
+			<div className="defile">
+				<ul ref={zone} className="phrases-montage" aria-label={fr(T.LISTE)}>
+					{phrases.slice(0, MONTREES_MAX).map((phrase) => {
+						const [id, texte] = [idPhrase(phrase), texteDe(phrase)];
+						const cle = `${id} ${phrase.debut_s}`;
+						if (corrige?.id === id) {
+							return <li key={cle}><Champ nom={T.PHRASE_A_CORRIGER} valeur={corrige.texte} lignes={3} max={SOUS_TITRE_CARACTERES} focus aide={T.RELIRE} quand={(suite) => setCorrige({ id, texte: suite })} auClavier={(evenement) => surTouche(evenement, phrase)} quandQuitte={() => enregistrer(phrase)} /></li>;
+						}
+						return (
+							<li key={cle} data-choisi={choisi === id || undefined}>
+								<button type="button" className="phrase-montage" data-phrase={id} aria-current={choisi === id || undefined} onClick={() => aller(phrase)}>
+									<span className="instant">{horloge(phrase.debut_s)}</span><span>{texte}</span>
+								</button>
+								{!fige && (
+									<span className="actions">
+										<BoutonIcone icone={Pencil} nom={T.corrigerCette(texte)} onClick={() => setCorrige({ id, texte })} />
+										<BoutonIcone icone={Trash2} nom={T.retirerCette(texte)} onClick={() => montage.faire('retirer', [{ quoi: 'retirer_phrase', media: phrase.media, id: phrase.id }])} />
+									</span>
+								)}
+							</li>
+						);
+					})}
+				</ul>
+			</div>
+			<Bouton icone={Palette} onClick={() => { choisir(idPhrase(premiere)); choisirStyle(); }}>{T.CHANGER_STYLE}</Bouton>
+			{demande && (
+				<Feuille titre={T.REFAIRE} quandFerme={() => demander(false)} actions={<><Bouton onClick={() => lancer(false)}>{T.TOUT_REFAIRE}</Bouton><Bouton genre="fort" autoFocus onClick={() => lancer(true)}>{T.GARDER}</Bouton></>}>
+					<p>{fr(T.CORRIGEES)}</p>
+				</Feuille>
+			)}
+		</div>
+	);
+}

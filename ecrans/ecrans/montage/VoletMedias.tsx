@@ -15,7 +15,9 @@ import { contient, fr } from '../../textes/francais.ts';
 import * as T from '../../textes/montage.ts';
 import { AU_TRAIT, poserAuTrait } from '../../textes/pistesMontage.ts';
 import { ENTREE, avecCommande } from '../../textes/raccourcis.ts';
+import { POSER_DESSUS } from '../../textes/montageDessus.ts';
 import { horloge } from '../../textes/temps.ts';
+import { poserDessus } from './dessus/poserDessus.ts';
 import { introuvable } from './introuvable.ts';
 import { Vignette } from './Vignette.tsx';
 import { VoletVide } from './MontageVide.tsx';
@@ -23,14 +25,14 @@ import type { Prendre } from './Ajouter.tsx';
 import { ajoutDe, type Apport } from './useApport.ts';
 import type { EtatMontage } from './useMontage.ts';
 
-export function VoletMedias({ montage, apport, prendre }: { montage: EtatMontage; apport: Apport; prendre: Prendre }) {
+export function VoletMedias({ montage, apport, prendre, instant }: { montage: EtatMontage; apport: Apport; prendre: Prendre; instant: () => number }) {
 	const { vu: { montage: ecrit, medias, lecture_seule: fige }, preparation, enAjout } = montage;
 	const [mots, setMots] = useState('');
 	const [choisi, choisir] = useState<Id | null>(null);
 	const [menu, setMenu] = useState<{ point: Point; media: MediaMontage } | null>(null);
 	const trouves = ecrit.medias.filter(({ nom }) => mots === '' || contient(nom, mots));
 	const { visibles, fin } = useMorceaux(trouves.length, mots);
-	const servis = new Set([...ecrit.plans.map(({ media }) => media), ...ecrit.pistes.flatMap(({ parties }) => parties.map(({ morceau }) => morceau))]);
+	const servis = new Set([...ecrit.plans.map(({ media }) => media), ...ecrit.pistes.flatMap(({ parties }) => parties.map(({ morceau }) => morceau)), ...ecrit.dessus.flatMap(({ contenu }) => (contenu.sorte === 'media' ? [contenu.media] : []))]);
 	const part = preparation.etat?.type === 'en_cours' ? preparation.etat.part : 0;
 
 	const surMenu = (evenement: MouseEvent, media: MediaMontage) => {
@@ -58,6 +60,7 @@ export function VoletMedias({ montage, apport, prendre }: { montage: EtatMontage
 			...(manque ? [] : [{ cle: 'ajouter', texte: T.AJOUTER_AU_MONTAGE, faire: () => apport.poser(media) }]),
 			...(manque || media.genre === 'son' ? [] : [{ cle: 'au_trait', texte: AU_TRAIT, faire: () => apport.poserAuTrait(media) }]),
 			...(manque && media.origine.type === 'fichier' ? [{ cle: 'retrouver', texte: T.RETROUVER, faire: () => void apport.choisir(media.id) }] : []),
+			...(manque || media.genre === 'son' ? [] : [{ cle: 'dessus', texte: POSER_DESSUS, faire: () => poserDessus(montage, media, instant()) }]),
 			{ cle: 'retirer', texte: T.RETIRER_DU_MONTAGE, faire: () => montage.faire('retirer', [{ quoi: 'retirer_media', id: media.id }]) },
 		];
 	};

@@ -8,20 +8,24 @@ import { COUPER, DUPLIQUER, SUPPRIMER } from '../../../textes/musique.ts';
 import { DETACHER } from '../../../textes/pistesMontage.ts';
 import { introuvable } from '../introuvable.ts';
 import { detacher } from '../menuPlan.ts';
+import { mediaDeCible, mettreDessus, nomDeCible } from '../dessus/poserDessus.ts';
+import { METTRE_DESSUS } from '../../../textes/montageDessus.ts';
 import type { EtatMontage } from '../useMontage.ts';
 import { couperIci, sousLeTrait, type Cible } from './gestes.ts';
 import type { Gestes } from './useGestesMontage.ts';
 
 type Props = { montage: EtatMontage; cible: Cible; point: Point; /** Le trait de lecture. */ t: number; gestes: Gestes; retrouver: (media: Id) => void; fermer: () => void };
-export function MenuPiste({ montage: { vu: { montage, medias } }, cible, point, t, gestes, retrouver, fermer }: Props) {
+export function MenuPiste({ montage: montageEcran, cible, point, t, gestes, retrouver, fermer }: Props) {
+	const { vu: { montage, medias } } = montageEcran;
 	const { id } = cible;
-	const media = mediaDe(montage, cible.genre === 'plan' ? cible.plan.media : cible.son.morceau);
-	const nom = media?.nom ?? INTROUVABLE;
+	const media = mediaDe(montage, mediaDeCible(cible) ?? '');
+	const nom = nomDeCible(cible) ?? media?.nom ?? INTROUVABLE;
 	const seCoupe = sousLeTrait(montage, id, t)?.id === id && typeof couperIci(montage, id, t) !== 'string';
 	const entrees: (Entree | false)[] = [
 		seCoupe && { cle: 'couper', texte: COUPER, faire: gestes.couper },
-		{ cle: 'dupliquer', texte: DUPLIQUER, faire: () => gestes.dupliquer(id) },
+		cible.genre !== 'sous-titre' && { cle: 'dupliquer', texte: DUPLIQUER, faire: () => gestes.dupliquer(id) },
 		cible.genre === 'plan' && typeof detacher(montage, id) !== 'string' && { cle: 'detacher', texte: DETACHER, faire: () => gestes.detacher(id) },
+		cible.genre === 'plan' && { cle: 'dessus', texte: METTRE_DESSUS, faire: () => mettreDessus(montageEcran, cible, t) },
 		media?.origine.type === 'fichier' && introuvable(medias[media.id]) && { cle: 'retrouver', texte: RETROUVER, faire: () => retrouver(media.id) },
 		{ cle: 'supprimer', texte: SUPPRIMER, faire: () => gestes.supprimer(id) },
 	];

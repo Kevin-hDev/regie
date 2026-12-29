@@ -1,0 +1,171 @@
+// Les textes et les images posés sur la vidéo : les poser, les régler, les prendre sur l'image et sur les pistes, à la souris et au clavier.
+import type { Dessus } from '../ecrans/plateforme/contrat/Dessus.ts';
+import type { MontageVu } from '../ecrans/plateforme/contrat/MontageVu.ts';
+import { montagePlein, ouvrirPlein, pose, pxParS, auTrait } from './montagePlein.ts';
+import { expect, test, type Page } from './page.ts';
+import { auClavier, capture, sansFauteGrave, suivreErreurs } from './regard.ts';
+import { bouton } from './videoDonnees.ts';
+
+const THEME = process.env.REGIE_THEME === 'light' ? 'clair' : 'sombre';
+const STYLE = { police: 'inter', gras: true, taille: 96, couleur: '#ffffff', contour: null, fond: null, alignement: 'centre' as const, largeur: 0.86 };
+const texte = (id: string, mot: string, debut_s: number, duree_s: number, y = 0): Dessus =>
+	({ id, debut_s, duree_s, x: 0, y, rotation: 0, opacite: 1, arrivee: 'aucune', depart: 'aucune', contenu: { sorte: 'texte', texte: mot, style: STYLE } });
+const image = (id: string, debut_s: number, duree_s: number): Dessus =>
+	({ id, debut_s, duree_s, x: 0.2, y: -0.25, rotation: 0, opacite: 1, arrivee: 'aucune', depart: 'aucune', contenu: { sorte: 'media', media: 'recolte', depart_s: 0, largeur: 0.4 } });
+function avec(...dessus: Dessus[]): MontageVu {
+	const vu = montagePlein();
+	vu.montage.dessus = dessus;
+	return vu;
+}
+const dessusDe = ({ etat }: { etat: { vu: MontageVu } }) => etat.vu.montage.dessus;
+const styleDe = (vivant: Parameters<typeof dessusDe>[0], id = 't') => {
+	const contenu = dessusDe(vivant).find((un) => un.id === id)!.contenu;
+	return contenu.sorte === 'texte' ? contenu.style : null;
+};
+const boite = (page: Page, id: string) => page.locator(`[data-boite="${id}"]`);
+const saisie = (page: Page) => page.getByRole('textbox', { name: 'Texte', exact: true });
+const tirer = async (page: Page, deX: number, deY: number, dx: number, dy: number) => {
+	await page.mouse.move(deX, deY);
+	await page.mouse.down();
+	await page.mouse.move(deX + dx / 2, deY + dy / 2);
+	await page.mouse.move(deX + dx, deY + dy);
+	await page.mouse.up();
+};
+const centreDe = async (locator: ReturnType<typeof boite>) => {
+	const { x, y, width, height } = (await locator.boundingBox())!;
+	return [x + width / 2, y + height / 2] as const;
+};
+
+test('un style de départ pose un texte au trait, choisi, prêt à écrire ; ce qu’on tape part une fois', async ({ page }) => {
+	const erreurs = suivreErreurs(page);
+	const vivant = await ouvrirPlein(page);
+	await auTrait(page, 2);
+	await bouton(page, 'Textes').click();
+	for (const nom of ['Titre', 'Phrase', 'Étiquette', 'Contour', 'Surligné', 'Machine']) await expect(bouton(page, `Poser un texte : ${nom}`)).toBeVisible();
+	await sansFauteGrave(page);
+	await capture(page, `c1-textes-${THEME}`);
+	await bouton(page, 'Poser un texte : Titre').click();
+	await expect.poll(() => dessusDe(vivant)).toHaveLength(1);
+	expect(dessusDe(vivant)[0]).toMatchObject({ debut_s: 2, duree_s: 3, x: 0, y: 0, contenu: { sorte: 'texte', texte: 'Texte', style: { taille: 96, police: 'inter' } } });
+	await expect(saisie(page)).toBeFocused();
+	const avant = vivant.gestes.length;
+	await page.keyboard.type('Semis de printemps');
+	await expect(boite(page, dessusDe(vivant)[0].id)).toBeVisible();
+	expect(vivant.gestes).toHaveLength(avant);
+	await page.keyboard.press('Tab');
+	await expect.poll(() => (dessusDe(vivant)[0].contenu as { texte: string }).texte).toBe('Semis de printemps');
+	expect(vivant.gestes).toHaveLength(avant + 1);
+	await sansFauteGrave(page);
+	await capture(page, `c1-texte-choisi-${THEME}`);
+	expect(erreurs).toEqual([]);
+});
+
+test('au clavier, un style se pose et Échap rend le texte d’avant', async ({ page }) => {
+	const vivant = await ouvrirPlein(page);
+	await auClavier(page, 'Textes');
+	await auClavier(page, 'Poser un texte : Phrase');
+	await expect(saisie(page)).toBeFocused();
+	await page.keyboard.type('Rien de tout cela');
+	await page.keyboard.press('Escape');
+	await expect(saisie(page)).toHaveValue('Texte');
+	await page.keyboard.press('Tab');
+	expect((dessusDe(vivant)[0].contenu as { texte: string }).texte).toBe('Texte');
+});
+
+test('les réglages d’un texte : couleur, code, police, contour, fond, arrivée et place', async ({ page }) => {
+	const erreurs = suivreErreurs(page);
+	const vivant = await ouvrirPlein(page, avec(texte('t', 'Arroser le soir', 0, 4)));
+	await pose(page, 't').click();
+	await bouton(page, 'Couleur : Jaune').click();
+	await expect.poll(() => styleDe(vivant)?.couleur).toBe('#f2b632');
+	const code = page.getByRole('textbox', { name: 'Code de la couleur' }).first();
+	await code.fill('#12ab34');
+	await code.press('Enter');
+	await expect.poll(() => styleDe(vivant)?.couleur).toBe('#12ab34');
+	await code.fill('rouge');
+	await code.press('Tab');
+	await expect(code).toHaveValue('#12ab34');
+	await page.getByRole('button', { name: /^Police/ }).click();
+	await page.getByRole('menuitemradio', { name: /Oswald/ }).click();
+	await expect.poll(() => styleDe(vivant)?.police).toBe('oswald');
+	await page.getByRole('switch', { name: 'Contour du texte' }).click();
+	await page.getByRole('switch', { name: 'Fond', exact: true }).click();
+	await expect.poll(() => styleDe(vivant)).toMatchObject({ contour: { couleur: '#000000', epaisseur: 0.12 }, fond: { couleur: '#000000', opacite: 0.6 } });
+	await page.getByRole('button', { name: /^Arrivée/ }).click();
+	await page.getByRole('menuitemradio', { name: 'Fondu' }).click();
+	await expect.poll(() => dessusDe(vivant)[0].arrivee).toBe('fondu');
+	const largeur = page.getByRole('slider', { name: 'Gauche-droite' });
+	await largeur.focus();
+	await page.keyboard.press('ArrowRight');
+	await expect.poll(() => dessusDe(vivant)[0].x).toBeCloseTo(0.01);
+	await sansFauteGrave(page);
+	await capture(page, `c1-reglages-texte-${THEME}`);
+	expect(erreurs).toEqual([]);
+});
+
+test('sur l’image : cliquer choisit, tirer déplace, un coin agrandit, la poignée tourne, un double clic écrit', async ({ page }) => {
+	const vivant = await ouvrirPlein(page, avec(texte('t', 'Radis', 0, 4)));
+	await boite(page, 't').click();
+	await expect(boite(page, 't')).toHaveAttribute('data-choisi', 'true');
+	await tirer(page, ...(await centreDe(boite(page, 't'))), 30, 40);
+	await expect.poll(() => dessusDe(vivant)[0].y).toBeGreaterThan(0.02);
+	expect(dessusDe(vivant)[0].x).toBeGreaterThan(0.02);
+	const coin = boite(page, 't').locator('.coin').nth(2);
+	await tirer(page, ...(await centreDe(coin)), 30, 20);
+	await expect.poll(() => styleDe(vivant)!.taille).toBeGreaterThan(96);
+	await tirer(page, ...(await centreDe(boite(page, 't').locator('.tour'))), 40, 10);
+	await expect.poll(() => dessusDe(vivant)[0].rotation).toBeGreaterThan(5);
+	await boite(page, 't').dblclick();
+	await expect(saisie(page)).toBeFocused();
+});
+
+test('une image se pose par-dessus depuis les fichiers et depuis un plan, et passe devant ou derrière', async ({ page }) => {
+	const erreurs = suivreErreurs(page);
+	const vivant = await ouvrirPlein(page);
+	await page.getByRole('list', { name: 'Fichiers du montage' }).locator('.media').filter({ hasText: 'recolte.jpg' }).click({ button: 'right' });
+	await page.getByRole('menuitem', { name: 'Poser par-dessus' }).click();
+	await expect.poll(() => dessusDe(vivant)).toHaveLength(1);
+	expect(dessusDe(vivant)[0]).toMatchObject({ duree_s: 3, contenu: { sorte: 'media', media: 'recolte', largeur: 0.4 } });
+	await pose(page, 'b').click({ button: 'right' });
+	await page.getByRole('menuitem', { name: 'Mettre par-dessus' }).click();
+	await expect.poll(() => dessusDe(vivant)).toHaveLength(2);
+	expect(dessusDe(vivant)[1]).toMatchObject({ duree_s: 10, contenu: { media: 'arrosage', depart_s: 2 } });
+	const neuf = dessusDe(vivant)[1].id;
+	await bouton(page, 'Passer derrière').click();
+	await expect.poll(() => dessusDe(vivant)[0].id).toBe(neuf);
+	await bouton(page, 'Passer devant').click();
+	await expect.poll(() => dessusDe(vivant)[1].id).toBe(neuf);
+	await sansFauteGrave(page);
+	await capture(page, `c1-image-dessus-${THEME}`);
+	expect(erreurs).toEqual([]);
+});
+
+test('sur les pistes : deux qui se chevauchent ont deux rangées ; tirer, raccourcir, couper, et le clavier fait pareil', async ({ page }) => {
+	const erreurs = suivreErreurs(page);
+	const vivant = await ouvrirPlein(page, avec(texte('t', 'Premier', 2, 6), image('i', 5, 6)));
+	await expect(page.locator('.pistes-montage .dessus-piste')).toHaveCount(2);
+	expect((await pose(page, 'i').boundingBox())!.y).toBeLessThan((await pose(page, 't').boundingBox())!.y);
+	await capture(page, `c1-pistes-${THEME}`);
+	const s = await pxParS(page);
+	await tirer(page, ...(await centreDe(pose(page, 't'))), s, 0);
+	await expect.poll(() => dessusDe(vivant)[0].debut_s).toBeGreaterThan(2.5);
+	const debut = dessusDe(vivant)[0].debut_s;
+	const fin = page.locator('.morceau', { has: pose(page, 't') }).locator('[data-bout="fin"]');
+	await tirer(page, ...(await centreDe(fin)), -2 * s, 0);
+	await expect.poll(() => dessusDe(vivant)[0].duree_s).toBeLessThan(5);
+	await auTrait(page, debut + 1);
+	await pose(page, 't').focus();
+	await page.keyboard.press('Enter');
+	await page.keyboard.press('ControlOrMeta+b');
+	await expect.poll(() => dessusDe(vivant)).toHaveLength(3);
+	await pose(page, 'i').focus();
+	await page.keyboard.press('Enter');
+	const avant = dessusDe(vivant).find((un) => un.id === 'i')!.debut_s;
+	await page.keyboard.press('Alt+ArrowRight');
+	await expect.poll(() => dessusDe(vivant).find((un) => un.id === 'i')!.debut_s).toBeCloseTo(avant + 1 / 30);
+	await page.keyboard.press('ControlOrMeta+d');
+	await expect.poll(() => dessusDe(vivant)).toHaveLength(4);
+	await page.keyboard.press('Delete');
+	await expect.poll(() => dessusDe(vivant)).toHaveLength(3);
+	expect(erreurs).toEqual([]);
+});

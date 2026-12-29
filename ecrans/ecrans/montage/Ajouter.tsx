@@ -1,8 +1,9 @@
 // La colonne « Ajouter » et le volet qu'elle choisit ; quand la fenêtre est étroite, elle mène aussi aux réglages.
-import { AudioLines, Film, SlidersHorizontal } from 'lucide-react';
+import { AudioLines, Captions, Film, SlidersHorizontal, Type } from 'lucide-react';
 import { useState, type PointerEvent, type ReactNode } from 'react';
 import { fr } from '../../textes/francais.ts';
 import * as T from '../../textes/montage.ts';
+import * as D from '../../textes/montageDessus.ts';
 import { REGLAGES } from '../../textes/reglagesMontage.ts';
 import type { Apporte } from './pistes/ouPoser.ts';
 import type { Apport } from './useApport.ts';
@@ -10,17 +11,20 @@ import type { EtatMontage } from './useMontage.ts';
 import type { useVoletReglages } from './useVoletReglages.ts';
 import { VoletMedias } from './VoletMedias.tsx';
 import { VoletSons } from './VoletSons.tsx';
+import { VoletSousTitres } from './VoletSousTitres.tsx';
+import { VoletTextes } from './VoletTextes.tsx';
 
-const VOLETS = [{ cle: 'medias', nom: T.MEDIAS, icone: Film }, { cle: 'sons', nom: T.SONS, icone: AudioLines }] as const;
+const VOLETS = [{ cle: 'medias', nom: T.MEDIAS, icone: Film }, { cle: 'sons', nom: T.SONS, icone: AudioLines }, { cle: 'textes', nom: D.TEXTES, icone: Type }, { cle: 'sous-titres', nom: D.SOUS_TITRES, icone: Captions }] as const;
+type Volet = (typeof VOLETS)[number]['cle'];
 const REGLER = { cle: 'reglages', nom: REGLAGES, icone: SlidersHorizontal } as const;
 
 /** `prendre` : tirer un fichier ou un son vers les pistes. */
 export type Prendre = (evenement: PointerEvent, apporte: Apporte) => void;
-type Props = { montage: EtatMontage; apport: Apport; instant: () => number; prendre: Prendre; volets: ReturnType<typeof useVoletReglages>; exporter: ReactNode };
-export function Ajouter({ montage, apport, instant, prendre, volets: { devant, mettreDevant }, exporter }: Props) {
-	const [ouvert, setOuvert] = useState<'medias' | 'sons'>('medias');
+type Props = { montage: EtatMontage; apport: Apport; instant: () => number; allerA: (t: number) => void; prendre: Prendre; volets: ReturnType<typeof useVoletReglages>; exporter: ReactNode };
+export function Ajouter({ montage, apport, instant, allerA, prendre, volets: { devant, mettreDevant }, exporter }: Props) {
+	const [ouvert, setOuvert] = useState<Volet>('medias');
 	const ici = devant === 'reglages' ? devant : ouvert;
-	const aller = (cle: 'medias' | 'sons' | 'reglages') => { mettreDevant(cle === 'reglages' ? cle : 'ajouts'); if (cle !== 'reglages') setOuvert(cle); };
+	const aller = (cle: Volet | 'reglages') => { mettreDevant(cle === 'reglages' ? cle : 'ajouts'); if (cle !== 'reglages') setOuvert(cle); };
 	return (
 		<>
 			<nav className="rail-ajouts" aria-label={T.COMMANDES_AJOUT}>
@@ -30,7 +34,10 @@ export function Ajouter({ montage, apport, instant, prendre, volets: { devant, m
 				{exporter}
 			</nav>
 			<section className="ajouts" aria-label={VOLETS.find(({ cle }) => cle === ouvert)!.nom}>
-				{ouvert === 'medias' ? <VoletMedias montage={montage} apport={apport} prendre={prendre} /> : <VoletSons montage={montage} instant={instant} prendre={prendre} />}
+				{ouvert === 'medias' ? <VoletMedias montage={montage} apport={apport} prendre={prendre} instant={instant} />
+					: ouvert === 'sons' ? <VoletSons montage={montage} instant={instant} prendre={prendre} />
+					: ouvert === 'textes' ? <VoletTextes montage={montage} instant={instant} />
+					: <VoletSousTitres montage={montage} allerA={allerA} choisirStyle={() => aller('reglages')} />}
 			</section>
 		</>
 	);

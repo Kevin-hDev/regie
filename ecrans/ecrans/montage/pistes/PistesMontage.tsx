@@ -14,6 +14,7 @@ import type { EtatMontage } from '../useMontage.ts';
 import { aMontrer } from './aMontrer.ts';
 import { cibles, type Cible } from './gestes.ts';
 import { MenuPiste } from './MenuPiste.tsx';
+import { PistesDessus } from './PistesDessus.tsx';
 import { OutilsMontage } from './OutilsMontage.tsx';
 import { echelleNotee, noterEchelle } from './usePlace.ts';
 import { PistesSons } from './PistesSons.tsx';
@@ -68,6 +69,7 @@ export function PistesMontage({ montage, lecteur, retrouver, depuis: { place, vi
 	return (
 		<div className="pistes-montage" onContextMenu={surMenu}>
 			<Pistes lecteur={lecteur} reperes={[]} zoom={zoom.zoom} porteeS={zoom.porteeS} cadre={zoom.cadre} traits={traits} pas={[1 / ips, 5 / ips]} outils={<OutilsMontage montage={montage} lecteur={lecteur} zoom={zoom} gestes={gestes} />}>
+				<PistesDessus {...vue} />
 				<PisteVideo {...vue} retrouver={retrouver} coupeS={place !== null && place.son === null ? place.instantS : null} />
 				{(['voix', 'musique', 'bruitage'] as const).map((sorte) => <PistesSons key={sorte} {...vue} sorte={sorte} apporte={place} />)}
 			</Pistes>

@@ -1,0 +1,10 @@
+/* Ce qui est posé sur l'image a ses rangées, plus basses que la vidéo : un mot et son icône. */
+.pistes-dessus { display: contents; }
+.pistes-montage .piste.dessus-piste .rail { min-height: 26px; }
+.pistes-montage .morceau.dessus:not([data-absent]) .morceau-corps { background: var(--bouton); box-shadow: inset 0 0 0 var(--trait) var(--filet); }
+.pistes-montage .morceau.sous-titre .morceau-corps { background: var(--champ); }
+.pistes-montage .morceau.dessus[data-choisi] .morceau-corps { box-shadow: inset 0 0 0 var(--e1) var(--accent); }
+.morceau.dessus .morceau-nom { display: flex; align-items: center; gap: var(--e2); position: absolute; inset: 0; padding: 0 var(--e3); font-size: var(--texte-petit); }
+.morceau.dessus .morceau-nom .icone { flex: none; }
+/* Sans haut-parleur devant, le retrait des autres noms couperait « Par-dessus 2 ». */
+.pistes-montage .dessus-piste > .piste-nom:has(.coupe:not(:empty)):not(:has(.rond)) { padding-inline-start: var(--e3); }

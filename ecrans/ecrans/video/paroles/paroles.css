@@ -25,3 +25,7 @@
 /* Posés par-dessus le bas de la liste : ils vont et viennent sans la pousser. */
 .hors-de-vue { position: sticky; bottom: var(--e3); z-index: 1; height: 0; display: flex; flex-wrap: wrap-reverse; align-content: end; justify-content: center; align-items: end; gap: var(--e3); }
 .hors-de-vue .bouton { background: var(--opaque); box-shadow: var(--ombre-flottante); }
+.paroles-du-montage { display: grid; gap: var(--e3); padding-bottom: var(--e5); border-bottom: var(--trait) solid var(--filet); }
+.paroles-du-montage ul { list-style: none; margin: 0; padding: 0; max-height: 14em; overflow-y: auto; }
+.paroles-du-montage li { display: grid; grid-template-columns: 2.6em minmax(0, 1fr); gap: var(--e3); padding-block: var(--e2); line-height: 1.6; }
+.paroles-du-montage > .bouton { justify-self: start; }

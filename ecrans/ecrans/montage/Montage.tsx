@@ -10,6 +10,7 @@ import type { MontageVu } from '../../plateforme/contrat/MontageVu.ts';
 import { TITRES } from '../../textes/ecrans.ts';
 import { TROP_RECENT } from '../../textes/montage.ts';
 import { Ajouter } from './Ajouter.tsx';
+import { CadreDuDessus } from './dessus/CadreDuDessus.tsx';
 import { CadreDuPlan } from './CadreDuPlan.tsx';
 import { EtatsMontage } from './EtatsMontage.tsx';
 import { BoutonExport, useExport } from './export/BoutonExport.tsx';
@@ -43,7 +44,7 @@ function Ouvert({ recu, titre }: { recu: MontageVu; titre: string }) {
 	const sortie = useExport(vu, lecteur);
 	usePlace(montage, lecteur);
 	useMenuAuClavier();
-	const vide = vu.montage.plans.length === 0 && vu.montage.pistes.every(({ parties }) => parties.length === 0);
+	const vide = vu.montage.plans.length === 0 && vu.montage.dessus.length === 0 && vu.montage.pistes.every(({ parties }) => parties.length === 0);
 	// Échap sort d'abord de « Recadrer » ; le suivant, celui des pistes, laisse le plan.
 	const surTouche = (evenement: KeyboardEvent) => {
 		if (enEntier === null || evenement.key !== 'Escape' || evenement.defaultPrevented || document.querySelector(OUVERTS) !== null) return;
@@ -54,9 +55,9 @@ function Ouvert({ recu, titre }: { recu: MontageVu; titre: string }) {
 		<main ref={volets.ecran} className="montage" tabIndex={-1} aria-label={titre} data-devant={volets.devant ?? undefined} onKeyDown={surTouche}>
 			<h1 className="lu-seulement">{titre}</h1>
 			{vu.lecture_seule && <Bandeau texte={TROP_RECENT} />}
-			<Ajouter montage={montage} apport={apport} instant={lecteur.instant} prendre={depuis.prendre} volets={volets} exporter={volets.devant !== null && <BoutonExport sortie={sortie} dansRail />} />
+			<Ajouter montage={montage} apport={apport} instant={lecteur.instant} allerA={lecteur.aller} prendre={depuis.prendre} volets={volets} exporter={volets.devant !== null && <BoutonExport sortie={sortie} dansRail />} />
 			<Lecteur montage={montage} lecteur={lecteur}>
-				{enEntier === null ? <CadreDuPlan montage={montage} lecteur={lecteur} /> : <Recadrer montage={montage} lecteur={lecteur} id={enEntier} />}
+				{enEntier === null ? <><CadreDuPlan montage={montage} lecteur={lecteur} /><CadreDuDessus montage={montage} lecteur={lecteur} /></> : <Recadrer montage={montage} lecteur={lecteur} id={enEntier} />}
 			</Lecteur>
 			<Reglages montage={montage} lecteur={lecteur} recadrage={{ ouvert: enEntier !== null, basculer: () => recadrer(enEntier === null ? choisi : null) }} exporter={volets.devant === null && <BoutonExport sortie={sortie} />} />
 			{vide ? <PistesVides /> : <PistesMontage montage={montage} lecteur={lecteur} retrouver={(media) => void apport.choisir(media)} depuis={depuis} exporter={sortie.ouvrir} />}

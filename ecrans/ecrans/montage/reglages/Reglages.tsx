@@ -7,6 +7,8 @@ import { mediaDe } from '../../../montage/temps.ts';
 import { fr } from '../../../textes/francais.ts';
 import * as T from '../../../textes/reglagesMontage.ts';
 import { cibleDe } from '../pistes/gestes.ts';
+import { mediaDeCible } from '../dessus/poserDessus.ts';
+import { enteteDessus, ReglagesDessus } from '../dessus/ReglagesDessus.tsx';
 import type { EtatMontage } from '../useMontage.ts';
 import { ReglagesMontage } from './ReglagesMontage.tsx';
 import { ReglagesPlan, type Onglet, type Recadrage } from './ReglagesPlan.tsx';
@@ -23,10 +25,11 @@ export function Reglages({ montage, lecteur, recadrage, exporter }: { montage: E
 	/** Gardé d'un plan à l'autre : on règle souvent la même chose sur plusieurs. */
 	const [onglet, changerOnglet] = useState<Onglet>('image');
 	const cible = cibleDe(ecrit, choisi);
-	const media = cible === null ? undefined : mediaDe(ecrit, cible.genre === 'plan' ? cible.plan.media : cible.son.morceau);
+	const media = cible === null ? undefined : mediaDe(ecrit, mediaDeCible(cible) ?? '');
 	const photo = media?.genre === 'image';
 	const [Icone, nom, sorte] = cible === null ? [SlidersHorizontal, fr(T.CE_MONTAGE), T.RIEN_DE_CHOISI]
 		: cible.genre === 'plan' ? [photo ? Image : Film, media?.nom, photo ? T.PHOTO : T.VIDEO]
+		: cible.genre !== 'son' ? enteteDessus(cible, media?.nom)
 		: [ICONES[cible.sorte], media?.nom, cible.sorte === 'image' ? T.PHOTO : T.SORTES[cible.sorte]];
 	const commun = { fige, reglages, instant: lecteur.instant };
 	return (
@@ -34,6 +37,7 @@ export function Reglages({ montage, lecteur, recadrage, exporter }: { montage: E
 			<header><Icone className="icone" aria-hidden /><div><h2 className="coupe">{nom}</h2><p className="discret">{fr(sorte)}</p></div>{exporter}</header>
 			{cible === null ? <ReglagesMontage {...commun} format={ecrit.format} />
 				: cible.genre === 'son' ? <ReglagesSon {...commun} cible={cible} coupee={ecrit.pistes.some(({ id, coupee }) => id === cible.piste && coupee)} />
+				: cible.genre !== 'plan' ? <ReglagesDessus cible={cible} montage={montage} reglages={reglages} />
 				: <ReglagesPlan {...commun} cible={cible} muets={ecrit.plans_muets} sansSon={media?.mesures.codec_son == null} onglet={onglet} changerOnglet={changerOnglet} recadrage={recadrage}
 					voir={() => { const t = lecteur.instant(); if (t < cible.debutS || t >= cible.finS) lecteur.aller(cible.debutS); }} />}
 		</section>
