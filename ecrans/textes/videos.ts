@@ -43,6 +43,7 @@ export const RETOURS_OUVERTS = dit('Retours ouverts');
 export const RETIRER_FILTRES = dit('Retirer les filtres');
 
 export const VIDE = {
+	montages: dit("Aucun montage pour l'instant. Commence par « Nouveau montage », ou choisis « Monter » sur une vidéo."),
 	'a-trier': dit("Rien à trier : chaque vidéo a son étape."),
 	finir: dit('Rien à finir pour le moment. Une vidéo reste ici jusqu’à ce qu’elle soit prête.'),
 	pretes: dit('Aucune vidéo n’attend sa date. Une vidéo arrive ici à la dernière étape de sa liste, et passe dans « Programmées » dès qu’elle a un jour de sortie.'),

@@ -24,6 +24,7 @@ import { Reglages } from './ecrans/reglages/Reglages.tsx';
 import { categorieDe } from './ecrans/reglages/categories.ts';
 import { Retours } from './ecrans/retours/Retours.tsx';
 import { Video } from './ecrans/video/Video.tsx';
+import { Montage } from './ecrans/montage/Montage.tsx';
 import { FeuilleEnvoi } from './ecrans/envoi/FeuilleEnvoi.tsx';
 import { EcranMenage } from './ecrans/menage/EcranMenage.tsx';
 import { SuiviMetricool } from './ecrans/metricool/SuiviMetricool.tsx';
@@ -33,6 +34,8 @@ import { Videos, estVue } from './ecrans/videos/Videos.tsx';
 
 function EcranDe({ route: { chemin, parametres } }: { route: Route }) {
 	if (chemin.startsWith('video/')) return <Video id={idVideo(chemin)} parametres={parametres} />;
+	// La clé : d'un montage à l'autre, ce qu'on tenait ne suit pas.
+	if (chemin.startsWith('montage/')) return <Montage key={chemin} id={idVideo(chemin)} />;
 	if (chemin.startsWith('videos/')) {
 		const vue = chemin.slice('videos/'.length);
 		if (estVue(vue)) return <Videos key={vue} vue={vue} />;

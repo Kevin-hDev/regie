@@ -26,6 +26,11 @@ export const EXPLICATIONS: Record<string, Explication> = {
 		vient: dit("De tes dossiers. Régie les lit, elle n'y déplace rien."),
 		faire: dit("Donne une étape à chacune. Tu peux en choisir plusieurs à la fois, ou demander à ton IA : elle s'aide du nom des dossiers."),
 	},
+	'videos/montages': {
+		sert: dit('Les vidéos que tu assembles dans Régie, avec tes fichiers et tes sons.'),
+		vient: dit('Des vidéos qui ont un montage, commencé avec « Nouveau montage » ou « Monter ».'),
+		faire: dit('Ouvre un montage pour le continuer. Tes fichiers ne sont jamais modifiés.'),
+	},
 	'videos/finir': {
 		sert: dit('Les vidéos en cours de fabrication.'),
 		vient: dit("De l'étape donnée à chaque vidéo. Tu choisis tes étapes dans les réglages."),

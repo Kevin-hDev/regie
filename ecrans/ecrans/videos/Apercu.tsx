@@ -16,9 +16,9 @@ import { Classer, type Classement } from './Classer.tsx';
 import { sectionsEtapes } from './classement.ts';
 import { genreFichier, useAffiche } from './LigneVideo.tsx';
 
-type Props = { video: VideoVue; listes: ListeEtapes[]; ouvrir: (id: string) => void; classement: Classement };
+type Props = { video: VideoVue; listes: ListeEtapes[]; ouvrir: (id: string) => void; texte?: string; classement: Classement };
 
-export function Apercu({ video, listes, ouvrir, classement }: Props) {
+export function Apercu({ video, listes, ouvrir, texte = OUVRIR, classement }: Props) {
 	const { classer, retirer } = classement;
 	const aTrier = video.etape.type === 'a_trier';
 	const affiche = useAffiche();
@@ -44,7 +44,7 @@ export function Apercu({ video, listes, ouvrir, classement }: Props) {
 			{fichier && <div className="pieces"><Etat genre={genreFichier(video.fichier)} texte={fichier.nom} /><p className="discret petit">{fr(fichier.quoiFaire)}</p></div>}
 			{manques.length > 0 && <div className="pieces">{manques.map(({ quoi, maintenant }) => <Etat key={quoi} genre={maintenant ? 'manque' : 'neutre'} texte={maintenant ? MANQUES[quoi] : plusTard(MANQUES[quoi])} />)}</div>}
 			{aTrier && <div className="pieces"><p className="discret">{CLASSER_CELLE_CI}</p><Classer key={video.id} nom={CLASSER_CELLE_CI} ids={[video.id]} listes={listes} classement={classement} /></div>}
-			<Bouton genre="fort" onClick={() => ouvrir(video.id)}>{OUVRIR}</Bouton>
+			<Bouton genre="fort" onClick={() => ouvrir(video.id)}>{texte}</Bouton>
 		</aside>
 	);
 }

@@ -1,5 +1,5 @@
 // Les rubriques de la barre latérale. Une fonction qui n'est pas encore là n'a pas de rubrique.
-import { AudioLines, CalendarDays, ChartNoAxesColumn, CircleCheck, Clapperboard, Clock, Film, HardDrive, House, Image, Inbox, Lightbulb, type LucideIcon, MessageSquare, Mic, PackageCheck, Send, Settings, ShieldAlert, Volume2, Wrench } from 'lucide-react';
+import { AudioLines, CalendarDays, ChartNoAxesColumn, CircleCheck, Clapperboard, Clock, Film, HardDrive, House, Image, Inbox, Lightbulb, type LucideIcon, MessageSquare, Mic, PackageCheck, Scissors, Send, Settings, ShieldAlert, Volume2, Wrench } from 'lucide-react';
 import type { Comptes } from '../donnees/comptes.ts';
 import { estADater, estPrete, estSortie } from '../donnees/etapes.ts';
 import type { ListeEtapes } from '../plateforme/contrat/ListeEtapes.ts';
@@ -13,6 +13,7 @@ export const REGLAGES: Rubrique = { chemin: 'reglages', nom: TITRES.reglages, ic
 export const FAMILLES: { nom: string; rubriques: Rubrique[] }[] = [
 	{ nom: GROUPES.videos, rubriques: [
 		{ chemin: 'videos/a-trier', nom: TITRES.aTrier, icone: Inbox, compte: 'aTrier', siBesoin: true },
+		{ chemin: 'videos/montages', nom: TITRES.montages, icone: Scissors, compte: 'montages' },
 		{ chemin: 'videos/finir', nom: TITRES.finir, icone: Clapperboard, compte: 'aFinir' },
 		{ chemin: 'videos/pretes', nom: TITRES.pretes, icone: PackageCheck, compte: 'pretes' },
 		{ chemin: 'videos/toutes', nom: TITRES.toutes, icone: Film },
@@ -43,6 +44,7 @@ const PAR_ETAPE = { a_trier: 'videos/a-trier', en_cours: 'videos/finir', publiee
 /** La rubrique à allumer : l'écran lui-même, ou celle où se trouve la vidéo ouverte. Aucune tant que la liste n'est pas lue. */
 export function rubriqueDe(chemin: string, videos: VideoVue[] | undefined, listes: ListeEtapes[]): string | null {
 	if (chemin.startsWith(`${REGLAGES.chemin}/`)) return REGLAGES.chemin;
+	if (chemin.startsWith('montage/')) return 'videos/montages';
 	if (!chemin.startsWith('video/')) return chemin;
 	const video = videos?.find(({ id }) => id === idVideo(chemin));
 	if (video === undefined) return null;

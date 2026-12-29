@@ -7,7 +7,7 @@ import { FeuilleIdee } from '../ecrans/idees/FeuilleIdee.tsx';
 import { dansFenetre } from '../plateforme/dansFenetre.ts';
 import { AIDE_TITRE, zoom } from '../textes/coquille.ts';
 import { RACCOURCIS, chercher } from '../textes/raccourcis.ts';
-import { idVideo, lireRoute } from './route.ts';
+import { idVideo, lireRoute, surUneVideo } from './route.ts';
 import { useTouchesOnglets } from './useTouchesOnglets.ts';
 import { appliquerZoom, changerZoom, sensDuZoom } from './zoom.ts';
 import './raccourcis.css';
@@ -43,7 +43,7 @@ export function Raccourcis() {
 			const commande = metaKey || ctrlKey;
 			// Un « Annuler » à l'écran dit ce qu'il défait : la touche ne défait pas autre chose.
 			const { chemin } = lireRoute(location.hash);
-			const video = chemin.startsWith('video/') ? idVideo(chemin) || null : null;
+			const video = surUneVideo(chemin) ? idVideo(chemin) || null : null;
 			const defaire = () => { const propose = document.querySelector<HTMLElement>('.avis .annuler'); if (propose) propose.click(); else aller('annuler', video); };
 			// Dans un navigateur, ⌘I appartient au navigateur.
 			const noter = key.toLowerCase() === 'i' && !shiftKey && dansFenetre() ? () => setIdee(true) : undefined;

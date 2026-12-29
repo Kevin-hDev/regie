@@ -10,12 +10,13 @@ import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
 import { contient } from '../../textes/francais.ts';
 import { estDans, lieuDe } from './dossiers.ts';
 
-export type Vue = 'a-trier' | 'finir' | 'pretes' | 'toutes' | 'programmees' | 'publiees';
+export type Vue = 'montages' | 'a-trier' | 'finir' | 'pretes' | 'toutes' | 'programmees' | 'publiees';
 export type Tri = 'date' | 'titre' | 'duree' | 'sortie' | 'dossier';
 export type Filtres = { mots: string; etapes: string[]; manque: Exigence[]; retours: boolean; /** Un lieu : voir dossiers.ts. */ dossier: string | null; tri: Tri };
 
 const GARDER: Record<Vue, (video: VideoVue, listes: ListeEtapes[]) => boolean> = {
 	'a-trier': ({ etape }) => etape.type === 'a_trier',
+	montages: ({ montage }) => montage,
 	finir: estAFinir,
 	pretes: estADater,
 	toutes: () => true,

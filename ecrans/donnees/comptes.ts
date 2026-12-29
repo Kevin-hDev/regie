@@ -5,11 +5,12 @@ import { estADater, estAFinir } from './etapes.ts';
 import { estProgrammee } from './sorties.ts';
 
 /** `programmees` : les vidéos, pas leurs sorties ; `retours` : les retours ouverts ; `aRetoucher` : les vidéos qui en ont. */
-export type Comptes = { aTrier: number; aFinir: number; pretes: number; programmees: number; retours: number; aRetoucher: number };
+export type Comptes = { montages: number; aTrier: number; aFinir: number; pretes: number; programmees: number; retours: number; aRetoucher: number };
 
 export function compter(videos: VideoVue[], listes: ListeEtapes[]): Comptes {
 	const combien = (garder: (video: VideoVue) => boolean) => videos.filter(garder).length;
 	return {
+		montages: combien(({ montage }) => montage),
 		aTrier: combien(({ etape }) => etape.type === 'a_trier'),
 		aFinir: combien((video) => estAFinir(video, listes)),
 		pretes: combien((video) => estADater(video, listes)),

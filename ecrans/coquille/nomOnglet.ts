@@ -6,7 +6,7 @@ import { nomDeDossier } from '../textes/coquille.ts';
 import { TITRES } from '../textes/ecrans.ts';
 import { VIDEO_INTROUVABLE } from '../textes/onglets.ts';
 import type { Onglet } from './listeOnglets.ts';
-import { idVideo, lireRoute } from './route.ts';
+import { idVideo, lireRoute, surUneVideo } from './route.ts';
 import { ACCUEIL, FAMILLES, REGLAGES, rubriqueDe, type Rubrique } from './rubriques.ts';
 
 type Page = Pick<Rubrique, 'nom' | 'icone'>;
@@ -17,7 +17,7 @@ function pageDe(chemin: string, videos: VideoVue[] | undefined, atelier: Atelier
 	const rubrique = RUBRIQUES.get(rubriqueDe(chemin, videos, atelier?.fiche.listes ?? []) ?? '');
 	if (chemin === 'recherche') return RECHERCHE;
 	// Toute adresse inconnue mène à l'accueil.
-	if (!chemin.startsWith('video/')) return rubrique ?? ACCUEIL;
+	if (!surUneVideo(chemin)) return rubrique ?? ACCUEIL;
 	const titre = videos === undefined ? TITRES.video : videos.find(({ id }) => id === idVideo(chemin))?.titre ?? VIDEO_INTROUVABLE;
 	return { nom: titre, icone: rubrique?.icone ?? Film };
 }

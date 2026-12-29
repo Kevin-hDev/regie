@@ -6,7 +6,7 @@ import { Champ } from '../../composants/Champ.tsx';
 import { Feuille } from '../../composants/Feuille.tsx';
 import { Interrupteur } from '../../composants/Interrupteur.tsx';
 import { Menu } from '../../composants/Menu.tsx';
-import { aller, lienVideo } from '../../coquille/route.ts';
+import { aller, lienMontage, lienVideo } from '../../coquille/route.ts';
 import { useEtroit } from '../../coquille/useEtroit.ts';
 import { useAction } from '../../donnees/useAction.ts';
 import { useAnnulation } from '../../donnees/useAnnulation.ts';
@@ -20,6 +20,7 @@ import { enErreur } from '../../plateforme/plateforme.ts';
 import { RENONCER } from '../../textes/composants.ts';
 import { fr } from '../../textes/francais.ts';
 import * as T from '../../textes/idees.ts';
+import { NOUVEAU_MONTAGE } from '../../textes/montage.ts';
 import '../idees/idees.css';
 
 type Choix = { id: Id | null; nom: string };
@@ -43,9 +44,9 @@ function Choisir({ nom, choix, valeur, quand, autre }: { nom: string; choix: Cho
 	);
 }
 
-type Props = { /** Celle dont la vidéo part, s'il y en a une. */ idee?: Idee; accroches?: Idee[]; quandFerme: () => void };
+type Props = { /** Celle dont la vidéo part, s'il y en a une. */ idee?: Idee; accroches?: Idee[]; /** Créée avec son montage, qui s'ouvre aussitôt. */ montage?: boolean; quandFerme: () => void };
 
-export function NouvelleVideo({ idee, accroches = [], quandFerme }: Props) {
+export function NouvelleVideo({ idee, accroches = [], montage = false, quandFerme }: Props) {
 	const { agir, enCours } = useAction();
 	const { direAvecAnnuler } = useAnnulation();
 	const atelier = useLecture({ type: 'demarrage' }).donnees?.atelier;
@@ -82,10 +83,10 @@ export function NouvelleVideo({ idee, accroches = [], quandFerme }: Props) {
 		if (titre.trim() === '') return setErreur(T.TITRE_VIDE);
 		parti.current = true;
 		try {
-			const { video, action } = await agir({ type: 'creer_video', titre: titre.trim(), liste: choisie, idee: dUneAccroche ? null : idee?.id ?? null, accroche: dUneAccroche ? idee.id : accroche, source: lieu === null ? source : null, lieu, places: chezRegie || places });
+			const { video, action } = await agir({ type: 'creer_video', titre: titre.trim(), liste: choisie, idee: dUneAccroche ? null : idee?.id ?? null, accroche: dUneAccroche ? idee.id : accroche, source: lieu === null ? source : null, lieu, places: chezRegie || places, ...(montage && { montage }) });
 			direAvecAnnuler(T.CREEE, { action });
 			quandFerme();
-			aller(lienVideo(video, 'script'));
+			aller(montage ? lienMontage(video) : lienVideo(video, 'script'));
 		} catch (cause) {
 			setErreur(enErreur(cause).message);
 		} finally {
@@ -93,7 +94,7 @@ export function NouvelleVideo({ idee, accroches = [], quandFerme }: Props) {
 		}
 	};
 	return (
-		<Feuille titre={idee ? T.EN_FAIRE_UNE_VIDEO : T.NOUVELLE_VIDEO} quandFerme={renoncer}
+		<Feuille titre={idee ? T.EN_FAIRE_UNE_VIDEO : montage ? NOUVEAU_MONTAGE : T.NOUVELLE_VIDEO} quandFerme={renoncer}
 			actions={<><Bouton onClick={renoncer}>{RENONCER}</Bouton><Bouton genre="fort" enCours={enCours} onClick={() => void creer()}>{T.CREER}</Bouton></>}>
 			<div className="feuille-idee">
 				<Champ nom={T.TITRE_VIDEO} valeur={titre} quand={(ecrit) => { setTitre(ecrit); setErreur(null); }} max={NOM_CARACTERES} erreur={erreur} fige={enCours} focus
@@ -110,15 +111,16 @@ export function NouvelleVideo({ idee, accroches = [], quandFerme }: Props) {
 	);
 }
 
-export function BoutonNouvelle({ genre }: { genre?: 'fort' }) {
+export function BoutonNouvelle({ genre, montage = false }: { genre?: 'fort'; montage?: boolean }) {
+	const nom = montage ? NOUVEAU_MONTAGE : T.NOUVELLE_VIDEO;
 	const [ouverte, setOuverte] = useState(false);
 	const etroit = useEtroit();
 	return (
 		<>
 			{etroit && !genre
-				? <BoutonIcone icone={Plus} nom={T.NOUVELLE_VIDEO} onClick={() => setOuverte(true)} />
-				: <Bouton genre={genre} icone={Plus} onClick={() => setOuverte(true)}>{T.NOUVELLE_VIDEO}</Bouton>}
-			{ouverte && <NouvelleVideo quandFerme={() => setOuverte(false)} />}
+				? <BoutonIcone icone={Plus} nom={nom} onClick={() => setOuverte(true)} />
+				: <Bouton genre={genre} icone={Plus} onClick={() => setOuverte(true)}>{nom}</Bouton>}
+			{ouverte && <NouvelleVideo montage={montage} quandFerme={() => setOuverte(false)} />}
 		</>
 	);
 }

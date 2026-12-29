@@ -1,9 +1,11 @@
 // La vidéo au centre, les volets à droite, la bande du temps en bas.
+import { Scissors } from 'lucide-react';
 import { useEffect, useId, useMemo, useState } from 'react';
+import { Bouton } from '../../composants/Bouton.tsx';
 import { Poignee } from '../../composants/Poignee.tsx';
 import { Bandeau, Message, Zone } from '../../composants/Zone.tsx';
 import { noterPlace, placeNotee } from '../../coquille/onglets.ts';
-import { noterParametres } from '../../coquille/route.ts';
+import { aller, lienMontage, noterParametres } from '../../coquille/route.ts';
 import type { EtatLecture } from '../../donnees/useLecture.ts';
 import { useBande } from '../../lecteur/bande.ts';
 import { Lecteur } from '../../lecteur/Lecteur.tsx';
@@ -14,6 +16,7 @@ import type { Id } from '../../plateforme/contrat/Id.ts';
 import type { Reseau } from '../../plateforme/contrat/Reseau.ts';
 import type { VideoDetail } from '../../plateforme/contrat/VideoDetail.ts';
 import { useMelange } from '../../son/useMelange.ts';
+import { MUSIQUE_AU_MONTAGE, OUVRIR_MONTAGE } from '../../textes/montage.ts';
 import { retourA } from '../../textes/retours.ts';
 import { horloge } from '../../textes/temps.ts';
 import * as T from '../../textes/video.ts';
@@ -138,7 +141,8 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 			<aside className="inspecteur" aria-label={T.INSPECTEUR}>
 				<Onglets volet={volet} onglet={onglet} retours={vue.retours_ouverts} choisir={(nom) => { if (nom === 'musique') musique.choisir(null); choisirOnglet(nom); }} />
 				<div id={volet} className="volet defile" role="tabpanel" aria-label={T.ONGLETS[onglet]}>
-					{onglet === 'musique' && <VoletMusique musique={musique} pose={pose} prise={prise} cadre={cadre} lecteur={lecteur} supprimer={gestes.supprimer} etatMelange={melange.etat} reessayer={melange.reessayer} />}
+					{onglet === 'musique' && vue.montage && <Message icone={Scissors} texte={MUSIQUE_AU_MONTAGE} action={<Bouton genre="fort" onClick={() => aller(lienMontage(fiche.id))}>{OUVRIR_MONTAGE}</Bouton>} />}
+					{onglet === 'musique' && !vue.montage && <VoletMusique musique={musique} pose={pose} prise={prise} cadre={cadre} lecteur={lecteur} supprimer={gestes.supprimer} etatMelange={melange.etat} reessayer={melange.reessayer} />}
 					{onglet === 'couverture' && <VoletCouverture video={fiche.id} lecteur={lecteur} avecImage={lisible && avecImage && lecteur.pret} format={avecImage ? (mesures?.largeur && mesures.hauteur ? mesures.largeur / mesures.hauteur : lecteur.format) : null} posee={couverture} />}
 					{onglet === 'legende' && <VoletLegende detail={detail} />}
 					{onglet === 'retours' && <VoletRetours retours={retours} lisible={lisible} image={lisible && !son} />}

@@ -21,7 +21,7 @@ test('la barre montre ses rubriques, leurs nombres et les travaux', async ({ pag
 	const erreurs = suivreErreurs(page);
 	await banc(page);
 	await page.goto('/');
-	await expect(barre(page).getByRole('link')).toHaveText(['Accueil', 'À trier1', 'À finir2', 'Prêtes', 'Toutes', 'Programmées', 'En ligne', 'Calendrier', 'Chiffres', 'Retours3', 'Automations', 'Idées', 'Musiques', 'Bruitages', 'Voix', 'Images', 'Boîte à outils', 'Ménage', 'Erreurs à ne plus refaire', 'Réglages']);
+	await expect(barre(page).getByRole('link')).toHaveText(['Accueil', 'À trier1', 'Montages', 'À finir2', 'Prêtes', 'Toutes', 'Programmées', 'En ligne', 'Calendrier', 'Chiffres', 'Retours3', 'Automations', 'Idées', 'Musiques', 'Bruitages', 'Voix', 'Images', 'Boîte à outils', 'Ménage', 'Erreurs à ne plus refaire', 'Réglages']);
 	await expect(barre(page).getByRole('list', { name: 'Travaux en cours' })).toContainText('40');
 	await expect(page.getByRole('heading', { name: 'Accueil' })).toBeVisible();
 	await capture(page, 'coquille-ouverte');
@@ -35,7 +35,7 @@ test('la barre montre ses rubriques, leurs nombres et les travaux', async ({ pag
 test('sans rien à trier ni travail, leurs places disparaissent', async ({ page }) => {
 	await banc(page, { videos: [], travaux: [] });
 	await page.goto('/');
-	await expect(barre(page).getByRole('link')).toHaveText(['Accueil', 'À finir', 'Prêtes', 'Toutes', 'Programmées', 'En ligne', 'Calendrier', 'Chiffres', 'Retours', 'Automations', 'Idées', 'Musiques', 'Bruitages', 'Voix', 'Images', 'Boîte à outils', 'Ménage', 'Erreurs à ne plus refaire', 'Réglages']);
+	await expect(barre(page).getByRole('link')).toHaveText(['Accueil', 'Montages', 'À finir', 'Prêtes', 'Toutes', 'Programmées', 'En ligne', 'Calendrier', 'Chiffres', 'Retours', 'Automations', 'Idées', 'Musiques', 'Bruitages', 'Voix', 'Images', 'Boîte à outils', 'Ménage', 'Erreurs à ne plus refaire', 'Réglages']);
 	await expect(page.getByRole('list', { name: 'Travaux en cours' })).toHaveCount(0);
 });
 
