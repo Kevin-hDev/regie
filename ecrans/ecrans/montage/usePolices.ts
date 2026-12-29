@@ -1,9 +1,10 @@
 // Les polices d'un texte : les livrées, puis celles que l'utilisateur a ajoutées, qu'il ajoute et retire d'ici.
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useAvis } from '../../composants/Avis.tsx';
 import { useAction } from '../../donnees/useAction.ts';
 import { useAnnulation } from '../../donnees/useAnnulation.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
+import { oublierPolices } from '../../montage/chargerPolices.ts';
 import { POLICES } from '../../montage/polices.ts';
 import { usePlateforme } from '../../plateforme/contexte.tsx';
 import type { PoliceVue } from '../../plateforme/contrat/PoliceVue.ts';
@@ -21,7 +22,10 @@ const adresses = (lues: PoliceVue[], plateforme: Plateforme): Record<Id, string>
 export function useAdressesPolices(): Record<Id, string> {
 	const plateforme = usePlateforme();
 	const { donnees } = useLecture({ type: 'lire_polices' });
-	return useMemo(() => adresses(donnees ?? [], plateforme), [donnees, plateforme]);
+	const lues = useMemo(() => adresses(donnees ?? [], plateforme), [donnees, plateforme]);
+	// Avant les effets de qui redessine, qui viennent après ce crochet.
+	useEffect(() => { if (donnees !== undefined) oublierPolices(lues); }, [donnees, lues]);
+	return lues;
 }
 
 /** Les mêmes, hors d'un écran : l'export les lit au moment de partir. */

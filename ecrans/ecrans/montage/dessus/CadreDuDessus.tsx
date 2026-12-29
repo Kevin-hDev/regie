@@ -7,6 +7,7 @@ import type { LecteurMontage } from '../../../montage/useLecteurMontage.ts';
 import { useGlisser } from '../../video/pistes/useGlisser.ts';
 import type { Calcul } from '../reglages/regler.ts';
 import type { EtatMontage } from '../useMontage.ts';
+import { useAdressesPolices } from '../usePolices.ts';
 import { boites, type Boite } from './boites.ts';
 import { aEcrire } from './SaisieDuTexte.tsx';
 import './cadreDessus.css';
@@ -38,7 +39,8 @@ export function CadreDuDessus({ montage, lecteur }: { montage: EtatMontage; lect
 	});
 	// Une police arrivée change la taille du texte : les cadres se remesurent.
 	const [, remesurer] = useState(0);
-	useEffect(() => { void chargerPolicesDe(montage.vu.montage).then(() => remesurer((rang) => rang + 1)); }, [montage.vu.montage]);
+	const polices = useAdressesPolices();
+	useEffect(() => { void chargerPolicesDe(montage.vu.montage, polices).then(() => remesurer((rang) => rang + 1)); }, [montage.vu.montage, polices]);
 	const fige = montage.vu.lecture_seule;
 	const vues = lecteur.lecture ? [] : boites(montage.vu.montage, lecteur.instant(), lecteur.format);
 

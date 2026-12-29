@@ -26,6 +26,19 @@ test('bruitages fournis : écouter, poser à la souris et au clavier ; liste vid
 	await expect.poll(() => poses).toEqual([[{ type: 'livre', cle: 'rateau' }]]);
 });
 
+test('un bruitage fourni illisible le montre ; la recherche qui n’en trouve que là ne dit pas « rien »', async ({ page }) => {
+	await page.route('**/essai/absent.wav', (route) => route.fulfill({ status: 404 }));
+	await ouvrirPlein(page, montagePlein(), { lire_bruitages_livres: [{ ...LIVRES[0], adresse: 'essai/absent.wav' }] } as never);
+	await sons(page);
+	await page.getByRole('radio', { name: 'Bruitages' }).click();
+	const fournis = page.getByRole('region', { name: 'Fournis par Régie' });
+	await fournis.getByRole('button', { name: /Écouter.*Arrosoir/ }).click();
+	await expect(fournis.getByRole('img', { name: /ne se lit pas/ })).toBeVisible();
+	await page.getByRole('searchbox').or(page.getByRole('textbox', { name: /Chercher|Rechercher/ })).first().fill('Arrosoir');
+	await expect(fournis.getByText('Arrosoir')).toBeVisible();
+	await expect(page.getByText('Rien ne correspond.')).toHaveCount(0);
+});
+
 test('sans bruitage fourni, la partie n’apparaît pas', async ({ page }) => {
 	await ouvrirPlein(page, montagePlein(), { lire_bruitages_livres: [] } as never);
 	await sons(page);

@@ -13,24 +13,43 @@ const CARACTERE_CHINOIS = /\p{Script=Han}/u;
 /** Au plus les livrées et celles de l'atelier, que le moteur borne. */
 const demandees = new Map<Id, Promise<void>>();
 const pretes = new Set<Id>();
+const faces = new Map<Id, FontFace>();
+// Un fil n'a pas de document : ses polices sont à lui.
+const polices = (): FontFaceSet => globalThis.document?.fonts ?? (globalThis as unknown as { fonts: FontFaceSet }).fonts;
 
 /** La police s'emploie ensuite sous le nom de sa clé. `adresse` : celle d'une police de l'utilisateur.
  * Ne rejette jamais : une police qui manque est remplacée, `policesManquantes` la nomme, et la demander à nouveau la recharge. */
 export function chargerPolice(cle: Id, adresse?: string): Promise<void> {
 	const deja = demandees.get(cle);
 	if (deja !== undefined) return deja;
-	const demande = ouvrir(cle, adresse).then(() => { pretes.add(cle); }, () => { demandees.delete(cle); });
+	// Retirée pendant son chargement, elle n'entre plus.
+	const demande: Promise<void> = ouvrir(cle, adresse).then((police) => {
+		if (demandees.get(cle) !== demande) return;
+		polices().add(police);
+		faces.set(cle, police);
+		pretes.add(cle);
+	}, () => { if (demandees.get(cle) === demande) demandees.delete(cle); });
 	demandees.set(cle, demande);
 	return demande;
 }
 
-async function ouvrir(cle: Id, adresse: string | undefined): Promise<void> {
+/** Celles de l'utilisateur qui ne sont plus dans `gardees` ne se dessinent plus. */
+export function oublierPolices(gardees: Record<Id, string>): void {
+	for (const cle of demandees.keys()) {
+		if (Object.hasOwn(gardees, cle) || POLICES.some((une) => une.cle === cle)) continue;
+		demandees.delete(cle);
+		pretes.delete(cle);
+		const face = faces.get(cle);
+		if (face) polices().delete(face);
+		faces.delete(cle);
+	}
+}
+
+async function ouvrir(cle: Id, adresse: string | undefined): Promise<FontFace> {
 	const livree = POLICES.find((une) => une.cle === cle);
 	const lieu = adresse ?? (livree && `/polices/${cle}.woff2`);
 	if (lieu === undefined) throw new Error(`Police sans adresse : ${cle}`);
-	const police = await new FontFace(cle, await lireOctets(lieu), livree && { weight: `${livree.min} ${livree.max}` }).load();
-	// Un fil n'a pas de document : ses polices sont à lui.
-	(globalThis.document ?? (globalThis as unknown as { fonts: FontFaceSet })).fonts.add(police);
+	return new FontFace(cle, await lireOctets(lieu), livree && { weight: `${livree.min} ${livree.max}` }).load();
 }
 
 export const chargerPolicesDe = async (montage: Montage, adresses: Record<Id, string> = {}): Promise<void> => {

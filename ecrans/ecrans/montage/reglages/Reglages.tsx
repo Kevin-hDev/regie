@@ -41,7 +41,7 @@ export function Reglages({ montage, lecteur, recadrage, exporter }: { montage: E
 			{cible === null ? <ReglagesMontage {...commun} format={ecrit.format} />
 				: cible.genre === 'transition' ? <ReglagesTransition montage={montage} cible={cible} fige={fige} reglages={reglages} />
 				: cible.genre === 'son' ? <ReglagesSon {...commun} montage={montage} lecteur={lecteur} cible={cible} coupee={ecrit.pistes.some(({ id, coupee }) => id === cible.piste && coupee)} />
-				: cible.genre !== 'plan' ? <ReglagesDessus cible={cible} montage={montage} reglages={reglages} />
+				: cible.genre !== 'plan' ? <ReglagesDessus key={cible.id} cible={cible} montage={montage} reglages={reglages} />
 				: <ReglagesPlan {...commun} cible={cible} muets={ecrit.plans_muets} sansSon={media?.mesures.codec_son == null} photo={photo} onglet={onglet} changerOnglet={changerOnglet} recadrage={recadrage}
 					voir={() => { const t = lecteur.instant(); if (t < cible.debutS || t >= cible.finS) lecteur.aller(cible.debutS); }} />}
 		</section>

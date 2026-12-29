@@ -98,6 +98,17 @@ test('détacher le son : le plan se tait et son double se pose sur une voix, en 
 	await expect(page.getByRole('menuitem', { name: 'Détacher le son' })).toHaveCount(0);
 });
 
+test('détacher le son d’un plan accéléré est refusé en le disant, sans rien envoyer', async ({ page }) => {
+	const vu = montagePlein();
+	// Une copie : les plans du montage joué sont les mêmes objets d'un essai à l'autre.
+	vu.montage.plans = vu.montage.plans.map((plan) => (plan.id === 'c' ? { ...plan, vitesse: 2 } : plan));
+	const vivant = await ouvrirPlein(page, vu);
+	await pose(page, 'c').click({ button: 'right' });
+	await page.getByRole('menuitem', { name: 'Détacher le son' }).click();
+	await expect(page.getByText('remets d\'abord ce plan à la vitesse 1×').last()).toBeVisible();
+	expect(vivant.gestes).toEqual([]);
+});
+
 test('tirer un plan le change de rang, une fois lâché seulement', async ({ page }) => {
 	const vivant = await ouvrirPlein(page);
 	const s = await pxParS(page);

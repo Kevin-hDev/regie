@@ -26,6 +26,12 @@ export const reglerPlan = (id: Id, change: (plan: Plan) => Partial<Plan>): Calcu
 	const plan = { ...avant, ...change(avant) };
 	return pareils(avant, plan) ? [] : [{ quoi: 'poser_plan', plan, rang: null }];
 };
+/** La durée et les points du volume, comptés depuis le début du plan, suivent l'image. Le moteur ne change jamais une vitesse seul. */
+export const aVitesse = (vitesse: number) => ({ vitesse: avant, duree_s, volume }: Plan) => {
+	const suivre = (s: number) => (s * avant) / vitesse;
+	const points = typeof volume === 'number' ? volume : volume.map((point) => ({ ...point, t: Math.round(suivre(point.t) * 1000) / 1000 }));
+	return { vitesse, duree_s: suivre(duree_s), volume: points };
+};
 export const reglerCadrage = (id: Id, change: (cadrage: CadragePlan) => Partial<CadragePlan>): Calcul => reglerPlan(id, ({ cadrage }) => ({ cadrage: { ...cadrage, ...change(cadrage) } }));
 
 export const reglerSon = (id: Id, sorte: Rayon, changement: Partial<Omit<Partie, 'id'>>): Calcul<keyof typeof REFUS> => (montage) => {

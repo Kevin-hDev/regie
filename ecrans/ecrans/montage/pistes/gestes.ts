@@ -13,7 +13,7 @@ import { dureeDuFichier, rogner } from './glisserPlan.ts';
 import { surLesSons } from './sonsDe.ts';
 import { ciblesDessus, couperDessus, deplacerDessus, dupliquerDessus, enleverDessus, retirerDessus, type CibleDessus } from './gestesDessus.ts';
 
-export type Raison = 'rien_dessous' | 'choisir_dabord' | 'trop_pres_du_bord' | 'dans_un_fondu' | 'trop_de_sons' | 'suit_la_voix';
+export type Raison = 'rien_dessous' | 'choisir_dabord' | 'trop_pres_du_bord' | 'dans_un_fondu' | 'trop_de_sons' | 'suit_la_voix' | 'vitesse';
 export type Voulu = { geste: GesteMontage; changements: ChangementMontage[]; choisi: Id | null; /** Où va le trait de lecture ; absent, il reste. */ instantS?: number };
 export type Cible = { id: Id; debutS: number; finS: number } & ({ genre: 'plan'; plan: Plan; rang: number } | { genre: 'son'; son: Partie; sorte: Rayon; piste: Id }) | CibleDessus | CibleTransition;
 
@@ -60,7 +60,8 @@ export function couperPartout(montage: Montage, t: number, neuf: () => Id = M.no
 	if (sous.length === 0) return 'rien_dessous';
 	const coupes = sous.map((cible) => couper(montage, cible, t, neuf()));
 	const faites = coupes.filter((coupe) => typeof coupe !== 'string');
-	return faites.length === 0 ? (coupes[0] as Raison) : { geste: 'couper', changements: faites.flatMap(({ changements }) => changements), choisi: faites[0].choisi };
+	// Le dernier d'abord : chaque copie s'insère après son original, et décalerait le rang de ceux qui viennent après.
+	return faites.length === 0 ? (coupes[0] as Raison) : { geste: 'couper', changements: [...faites].reverse().flatMap(({ changements }) => changements), choisi: faites[0].choisi };
 }
 
 /** Enlever ce qui est avant le trait, ou après. Sur un plan, le trait suit l'image qu'il montrait. */
@@ -83,7 +84,9 @@ export function dupliquer(montage: Montage, id: Id | null, t: number, neuf = M.n
 	if (cible === null || cible.genre === 'transition') return 'choisir_dabord';
 	if (cible.genre === 'son') return deSons('dupliquer', surLesSons(montage, cible.sorte, (pistes, cadre) => M.dupliquer(pistes, cible.id, t, cadre, neuf)));
 	if (cible.genre !== 'plan') return dupliquerDessus(cible, neuf);
-	return { geste: 'dupliquer', changements: [{ quoi: 'poser_plan', plan: { ...cible.plan, id: neuf }, rang: cible.rang + 1 }], choisi: neuf };
+	// La transition va vers le plan suivant : c'est la copie qui le touche désormais.
+	const sans = cible.plan.transition === null ? [] : [poserTransition(cible.plan, null)];
+	return { geste: 'dupliquer', changements: [...sans, { quoi: 'poser_plan', plan: { ...cible.plan, id: neuf }, rang: cible.rang + 1 }], choisi: neuf };
 }
 
 export function supprimer(montage: Montage, id: Id | null): Voulu | Raison {

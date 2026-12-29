@@ -7,13 +7,15 @@ import type { Partie } from '../../plateforme/contrat/Partie.ts';
 import type { Voulu } from './pistes/gestes.ts';
 import { pisteLibre } from './pistes/ouPoser.ts';
 
-export type SansDetacher = 'sans_son' | 'deja_muet';
+export type SansDetacher = 'sans_son' | 'deja_muet' | 'vitesse';
 
 export function detacher(montage: Montage, id: Id, neufs: [son: Id, piste: Id] = [nouvelId(), nouvelId()]): Voulu | SansDetacher {
 	const rang = montage.plans.findIndex((plan) => plan.id === id);
 	const plan = montage.plans[rang];
 	if (plan === undefined || mediaDe(montage, plan.media)?.mesures.codec_son == null) return 'sans_son';
 	if (plan.muet) return 'deja_muet';
+	// Une piste de voix ne se joue qu'à la vitesse 1 : détaché, le son ne suivrait plus l'image.
+	if (plan.vitesse !== 1) return 'vitesse';
 	const debut_s = places(montage.plans, montage.format.images_par_s)[rang];
 	const libre = pisteLibre(montage, 'voix', debut_s, debut_s + plan.duree_s);
 	const [neuf, neuve] = neufs;

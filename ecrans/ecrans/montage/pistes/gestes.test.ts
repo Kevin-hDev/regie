@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { ChangementMontage } from '../../../plateforme/contrat/ChangementMontage.ts';
 import type { Montage } from '../../../plateforme/contrat/Montage.ts';
+import { MONTAGE_NEUTRE } from '../../../montage/neutre.ts';
+import { aVitesse, reglerPlan } from '../reglages/regler.ts';
 import { appliquer } from '../../../montage/appliquer.ts';
 import { detacher } from '../menuPlan.ts';
 import { cibleDe, couperIci, couperPartout, deplacer, dupliquer, enlever, sousLeTrait, supprimer, voisin, type Voulu } from './gestes.ts';
@@ -105,4 +108,32 @@ test('détacher le son : le plan se tait, le même son se pose à la même place
 	assert.equal(detacher(apres, 'b'), 'deja_muet');
 	assert.equal(detacher(montage, 'c'), 'sans_son');
 	assert.equal(detacher(montageJoue({ plans: [planJoue('x', 'muet')] }), 'x'), 'sans_son');
+});
+
+test('couper partout : les textes superposés gardent leur ordre, chaque moitié avec la sienne', () => {
+	const pose = (id: string, debut_s: number, duree_s: number) => ({ id, debut_s, duree_s, x: 0, y: 0, rotation: 0, opacite: 1, arrivee: 'aucune' as const, depart: 'aucune' as const, contenu: { sorte: 'texte' as const, texte: id, style: MONTAGE_NEUTRE.sous_titres.style } });
+	const avec = { ...montage, dessus: [pose('d1', 0, 4), pose('d2', 0, 4), pose('u', 2, 2), pose('d3', 0, 4)] };
+	let rang = 0;
+	const apres = fait(couperPartout(avec, 2, () => `n${rang++}`), avec);
+	// Le plan prend n0, le son n1 et n2 ; les textes, les suivants. « u » commence sous le trait : il ne se coupe pas.
+	assert.deepEqual(apres.dessus.map(({ debut_s, contenu }) => `${contenu.sorte === 'texte' ? contenu.texte : ''}${debut_s === 0 ? '' : '+'}`), ['d1', 'd1+', 'd2', 'd2+', 'u+', 'd3', 'd3+']);
+});
+
+test('dupliquer un plan : la transition suit la copie, qui touche désormais le plan suivant', () => {
+	const fondu = { sorte: 'fondu' as const, duree_s: 0.5 };
+	const avec = { ...montage, plans: montage.plans.map((plan) => (plan.id === 'a' ? { ...plan, transition: fondu } : plan)) };
+	const apres = fait(dupliquer(avec, 'a', 0, 'neuf'), avec);
+	assert.deepEqual(apres.plans.slice(0, 2).map(({ id, transition }) => [id, transition]), [['a', null], ['neuf', fondu]]);
+});
+
+test('une autre vitesse : la courbe de volume reste sur les mêmes images', () => {
+	const avec = { ...montage, plans: montage.plans.map((plan) => (plan.id === 'a' ? { ...plan, volume: [{ t: 1, db: 0 }, { t: 3, db: -12 }] } : plan)) };
+	const [change] = reglerPlan('a', aVitesse(2))(avec) as ChangementMontage[];
+	assert.ok(change.quoi === 'poser_plan');
+	assert.deepEqual([change.plan.duree_s, change.plan.volume], [2, [{ t: 0.5, db: 0 }, { t: 1.5, db: -12 }]]);
+});
+
+test('détacher le son d’un plan accéléré est refusé : une voix ne se joue qu’à la vitesse 1', () => {
+	const avec = { ...montage, plans: montage.plans.map((plan) => ({ ...plan, vitesse: 2 })) };
+	assert.equal(detacher(avec, 'b'), 'vitesse');
 });

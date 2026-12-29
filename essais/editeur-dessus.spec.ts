@@ -103,6 +103,16 @@ test('les réglages d’un texte : couleur, code, police, contour, fond, arrivé
 	expect(erreurs).toEqual([]);
 });
 
+test('un code de couleur tapé reste au texte pour qui il a été tapé, quand on en choisit un autre', async ({ page }) => {
+	const vivant = await ouvrirPlein(page, avec(texte('ta', 'Menthe', 0, 4, -0.2), texte('tb', 'Persil', 0, 4, 0.2)));
+	await boite(page, 'ta').click();
+	await page.getByRole('textbox', { name: 'Code de la couleur' }).first().fill('#ff0000');
+	await boite(page, 'tb').click();
+	await expect.poll(() => styleDe(vivant, 'ta')?.couleur).toBe('#ff0000');
+	expect(styleDe(vivant, 'tb')?.couleur).toBe('#ffffff');
+	await expect(page.getByRole('textbox', { name: 'Code de la couleur' }).first()).toHaveValue('#ffffff');
+});
+
 test('sur l’image : cliquer choisit, tirer déplace, un coin agrandit, la poignée tourne, un double clic écrit', async ({ page }) => {
 	const vivant = await ouvrirPlein(page, avec(texte('t', 'Radis', 0, 4)));
 	await boite(page, 't').click();
@@ -151,16 +161,41 @@ test('ajouter une police la donne au texte ; la retirer le remet dans celle de d
 	await page.route('**/choisir-fichiers', (route) => route.fulfill({ json: ['/Polices/Ma police.woff2'] }));
 	await pose(page, 't').click();
 	const police = page.getByRole('button', { name: /^Police/ });
+	const largeur = async () => Math.round((await boite(page, 't').boundingBox())!.width);
+	const chargee = () => page.evaluate(() => [...document.fonts].some(({ family }) => family.replaceAll('"', '') === 'mienne'));
+	await expect.poll(() => page.evaluate(() => [...document.fonts].some(({ family, status }) => family.replaceAll('"', '') === 'inter' && status === 'loaded'))).toBe(true);
+	const enInter = await largeur();
 	await police.click();
 	await expect(page.getByRole('menuitem', { name: 'Retirer cette police' })).toHaveCount(0);
 	await page.getByRole('menuitem', { name: 'Ajouter une police…' }).click();
 	await expect.poll(() => styleDe(vivant)?.police).toBe('mienne');
 	await expect(police).toContainText('Ma police');
+	await expect.poll(largeur).not.toBe(enInter);
 	await police.click();
 	await capture(page, `polices-${THEME}`);
 	await page.getByRole('menuitem', { name: 'Retirer cette police' }).click();
 	await expect(police).toContainText('Inter');
+	// Retirée, elle ne se dessine plus ; rendue (ce que fait « Annuler »), elle revient.
+	await expect.poll(chargee).toBe(false);
+	await expect.poll(largeur).toBe(enInter);
+	await police.click();
+	await page.getByRole('menuitem', { name: 'Ajouter une police…' }).click();
+	await expect.poll(chargee).toBe(true);
+	await expect.poll(largeur).not.toBe(enInter);
 	expect(erreurs).toEqual([]);
+});
+
+test('des polices illisibles : le menu le dit et permet de relire, sans nommer celle de départ', async ({ page }) => {
+	await ouvrirPlein(page, avec({ ...texte('t', 'Arroser le soir', 0, 4), contenu: { sorte: 'texte', texte: 'Arroser le soir', style: { ...STYLE, police: 'mienne' } } }));
+	let panne = true;
+	await page.route('**/agir', (route) => (panne && (route.request().postDataJSON() as { type: string }).type === 'lire_polices' ? route.fulfill({ status: 400, json: { code: 'disque', message: 'Les polices ne se lisent pas.', reessayable: true } }) : route.fallback()));
+	await page.reload();
+	await pose(page, 't').click();
+	await expect(page.getByText('Les polices ne se lisent pas.')).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Police/ })).not.toContainText('Inter');
+	panne = false;
+	await bouton(page, 'Réessayer').click();
+	await expect(page.getByRole('button', { name: /^Police/ })).toContainText('Inter');
 });
 
 test('sur les pistes : deux qui se chevauchent ont deux rangées ; tirer, raccourcir, couper, et le clavier fait pareil', async ({ page }) => {

@@ -6,13 +6,11 @@ import { VITESSE_PLAN_MAX, VITESSE_PLAN_MIN } from '../../../plateforme/contrat/
 import type { Plan } from '../../../plateforme/contrat/Plan.ts';
 import { fois, VITESSE } from '../../../textes/musique.ts';
 import * as T from '../../../textes/transitions.ts';
-import { reglerPlan } from './regler.ts';
+import { aVitesse, reglerPlan } from './regler.ts';
 import type { Reglages } from './useReglages.ts';
 
 const PAS_VITESSE = 0.05;
 const COURANTES = [0.5, 1, 1.5, 2];
-const aVitesse = (vitesse: number) => ({ vitesse: avant, duree_s }: Plan) => ({ vitesse, duree_s: (duree_s * avant) / vitesse });
-
 export function VitesseDuPlan({ plan: { id, vitesse, garder_hauteur }, fige, reglages }: { plan: Plan; fige: boolean; reglages: Reglages }) {
 	return (
 		<fieldset disabled={fige}>

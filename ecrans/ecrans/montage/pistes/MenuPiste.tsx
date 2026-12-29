@@ -15,6 +15,9 @@ import type { EtatMontage } from '../useMontage.ts';
 import { couperIci, sousLeTrait, type Cible } from './gestes.ts';
 import type { Gestes } from './useGestesMontage.ts';
 
+/** « Détacher » reste proposé à un plan dont la vitesse l'empêche : le geste dit alors pourquoi. */
+const peutSeDire = (voulu: ReturnType<typeof detacher>) => voulu !== 'sans_son' && voulu !== 'deja_muet';
+
 type Props = { montage: EtatMontage; cible: Cible; point: Point; /** Le trait de lecture. */ t: number; gestes: Gestes; retrouver: (media: Id) => void; fermer: () => void };
 export function MenuPiste({ montage: montageEcran, cible, point, t, gestes, retrouver, fermer }: Props) {
 	const { vu: { montage, medias } } = montageEcran;
@@ -26,7 +29,7 @@ export function MenuPiste({ montage: montageEcran, cible, point, t, gestes, retr
 	const entrees: (Entree | false)[] = [
 		seCoupe && { cle: 'couper', texte: COUPER, faire: gestes.couper },
 		cible.genre !== 'sous-titre' && { cle: 'dupliquer', texte: DUPLIQUER, faire: () => gestes.dupliquer(id) },
-		cible.genre === 'plan' && typeof detacher(montage, id) !== 'string' && { cle: 'detacher', texte: DETACHER, faire: () => gestes.detacher(id) },
+		cible.genre === 'plan' && peutSeDire(detacher(montage, id)) && { cle: 'detacher', texte: DETACHER, faire: () => gestes.detacher(id) },
 		cible.genre === 'plan' && { cle: 'dessus', texte: METTRE_DESSUS, faire: () => mettreDessus(montageEcran, cible, t) },
 		media?.origine.type === 'fichier' && introuvable(medias[media.id]) && { cle: 'retrouver', texte: RETROUVER, faire: () => retrouver(media.id) },
 		{ cle: 'supprimer', texte: SUPPRIMER, faire: () => gestes.supprimer(id) },

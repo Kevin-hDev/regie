@@ -1,10 +1,10 @@
 // Les bruitages fournis par Régie : un clic écoute, le bouton pose au trait de lecture.
-import { Check, Pause, Play, Plus } from 'lucide-react';
+import { Check, Pause, Play, Plus, TriangleAlert } from 'lucide-react';
 import { BoutonIcone } from '../../composants/Bouton.tsx';
 import { Zone } from '../../composants/Zone.tsx';
 import { useLecture } from '../../donnees/useLecture.ts';
 import type { AjoutMontage } from '../../plateforme/contrat/AjoutMontage.ts';
-import { ecouter } from '../../textes/bibliotheque.ts';
+import { SON_ILLISIBLE, ecouter } from '../../textes/bibliotheque.ts';
 import { contient, fr } from '../../textes/francais.ts';
 import * as T from '../../textes/montage.ts';
 import { FOURNIS } from '../../textes/bruitages.ts';
@@ -12,12 +12,17 @@ import { horloge } from '../../textes/temps.ts';
 import type { Prendre } from './Ajouter.tsx';
 import type { EtatMontage } from './useMontage.ts';
 
-type Props = { montage: EtatMontage; instant: () => number; prendre: Prendre; mots: string; ecoute: { joue: string | null; jouer: (id: string, adresse: string) => void } };
+/** Les bruitages fournis qui répondent à la recherche : la liste, et ce que dit le volet quand elle est seule à en avoir. */
+export function useLivres(mots: string) {
+	const lus = useLecture({ type: 'lire_bruitages_livres' });
+	return { lus, trouves: (lus.donnees ?? []).filter(({ nom, famille }) => mots === '' || contient(`${nom} ${famille}`, mots)) };
+}
+
+type Props = { montage: EtatMontage; instant: () => number; prendre: Prendre; mots: string; ecoute: { joue: string | null; rate: string | null; jouer: (id: string, adresse: string) => void } };
 export function BruitagesLivres({ montage, instant, prendre, mots, ecoute }: Props) {
 	const { vu: { montage: ecrit, lecture_seule: fige } } = montage;
-	const lus = useLecture({ type: 'lire_bruitages_livres' });
+	const { lus, trouves } = useLivres(mots);
 	const bibliotheque = useLecture({ type: 'bibliotheque' }).donnees;
-	const trouves = (lus.donnees ?? []).filter(({ nom, famille }) => mots === '' || contient(`${nom} ${famille}`, mots));
 	// Posé une fois, un bruitage fourni est un son de la bibliothèque qui porte son nom.
 	const servis = new Set(ecrit.pistes.flatMap(({ parties }) => parties.map(({ morceau }) => morceau)));
 	const dedans = new Set((bibliotheque ?? []).filter(({ id, rayon }) => rayon === 'bruitage' && servis.has(id)).map(({ titre }) => titre));
@@ -37,7 +42,9 @@ export function BruitagesLivres({ montage, instant, prendre, mots, ecoute }: Pro
 								const ajout: AjoutMontage = { type: 'livre', cle };
 								return (
 									<li key={cle} className="son-liste" onPointerDown={(evenement) => { if (!fige) prendre(evenement, { nom, ajout, genre: 'son', sorte: 'bruitage', dureeS: duree_s }); }}>
-										<BoutonIcone icone={joue ? Pause : Play} nom={ecouter(nom)} aria-pressed={joue} onClick={() => ecoute.jouer(cle, adresse)} />
+										{ecoute.rate === cle
+											? <span role="img" aria-label={SON_ILLISIBLE} title={SON_ILLISIBLE}><TriangleAlert className="icone petite" aria-hidden /></span>
+											: <BoutonIcone icone={joue ? Pause : Play} nom={ecouter(nom)} aria-pressed={joue} onClick={() => ecoute.jouer(cle, adresse)} />}
 										<p><span className="coupe">{nom}</span></p>
 										<span className="discret petit">{horloge(duree_s)}</span>
 										{!fige && <BoutonIcone icone={dedans.has(nom) ? Check : Plus} nom={T.ajouterSon(nom)} onClick={() => montage.ajouter([ajout], instant())} />}

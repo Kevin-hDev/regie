@@ -16,7 +16,7 @@ import * as T from '../../textes/montage.ts';
 import { horloge } from '../../textes/temps.ts';
 import { CHEMINS } from '../bibliotheque/rayons.ts';
 import type { Prendre } from './Ajouter.tsx';
-import { BruitagesLivres } from './BruitagesLivres.tsx';
+import { BruitagesLivres, useLivres } from './BruitagesLivres.tsx';
 import { Enregistrer } from './Enregistrer.tsx';
 import type { LecteurMontage } from '../../montage/useLecteurMontage.ts';
 import type { EtatMontage } from './useMontage.ts';
@@ -34,6 +34,7 @@ export function VoletSons({ montage, instant, prendre, lecteur }: Props) {
 	const plateforme = usePlateforme();
 	const son = useEcoute();
 	const trouves = (lus.donnees ?? []).filter((un) => un.rayon === rayon && (mots === '' || contient(`${un.titre} ${un.auteur}`, mots)));
+	const livres = useLivres(mots);
 	const { visibles, fin } = useMorceaux(trouves.length, `${rayon} ${mots}`);
 	const servis = new Set([...ecrit.pistes.flatMap(({ parties }) => parties.map(({ morceau }) => morceau))]);
 	const jouer = (id: string, adresse: string) => {
@@ -49,7 +50,7 @@ export function VoletSons({ montage, instant, prendre, lecteur }: Props) {
 			<div className="defile">
 				<Zone etat={lus.etat} vide={trouves.length === 0} reessayer={lus.reessayer} siVide={mots === ''
 					? <Message texte={T.AUCUN_SON} action={<Bouton onClick={() => aller(lien(CHEMINS[rayon]))}>{T.RAYONS_SONS[rayon]}</Bouton>} />
-					: <Message texte={T.RIEN_TROUVE} />}>
+					: rayon === 'bruitage' && livres.trouves.length > 0 ? null : <Message texte={T.RIEN_TROUVE} />}>
 					<ul className="liste-sons" aria-label={T.LISTE_SONS}>
 						{trouves.slice(0, visibles).map((un) => {
 							const joue = ecoute === un.id && son.etat.lecture;
@@ -68,7 +69,7 @@ export function VoletSons({ montage, instant, prendre, lecteur }: Props) {
 					</ul>
 					<div ref={fin} key={visibles} />
 				</Zone>
-				{rayon === 'bruitage' && <BruitagesLivres montage={montage} instant={instant} prendre={prendre} mots={mots} ecoute={{ joue: son.etat.lecture ? ecoute : null, jouer }} />}
+				{rayon === 'bruitage' && <BruitagesLivres montage={montage} instant={instant} prendre={prendre} mots={mots} ecoute={{ joue: son.etat.lecture ? ecoute : null, rate: son.etat.panne ? ecoute : null, jouer }} />}
 			</div>
 			<Enregistrer key={ecrit.video} montage={montage} lecteur={lecteur} aS={instant} />
 		</div>

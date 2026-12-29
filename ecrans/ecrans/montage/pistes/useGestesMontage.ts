@@ -45,8 +45,8 @@ export function useGestesMontage(montage: EtatMontage, lecteur: Lecteur, montrer
 		enleverApres: () => jouer(ENLEVER_APRES, (ecrit, t) => enlever(ecrit, choisi, t, 'apres')),
 		dupliquer: (id = choisi) => jouer(M.DUPLIQUER, (ecrit, t) => dupliquer(ecrit, id, t)),
 		supprimer: (id = choisi) => jouer(M.SUPPRIMER, (ecrit) => supprimer(ecrit, id)),
-		/** Le menu ne le propose que s'il y a un son à détacher ; s'il vient de partir, il n'y a plus rien à faire. */
-		detacher: (id: Id) => jouer(DETACHER, (ecrit) => { const voulu = detacher(ecrit, id); return typeof voulu === 'string' ? { geste: 'detacher', changements: [], choisi: id } : voulu; }),
+		/** Sans son, ou déjà détaché, il n'y a rien à faire ni à dire. */
+		detacher: (id: Id) => jouer(DETACHER, (ecrit) => { const voulu = detacher(ecrit, id); return voulu === 'sans_son' || voulu === 'deja_muet' ? { geste: 'detacher', changements: [], choisi: id } : voulu; }),
 	};
 }
 export type Gestes = ReturnType<typeof useGestesMontage>;
