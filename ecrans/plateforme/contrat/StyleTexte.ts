@@ -3,6 +3,8 @@ import type { Alignement } from "./Alignement.ts";
 import type { ContourTexte } from "./ContourTexte.ts";
 import type { FondTexte } from "./FondTexte.ts";
 import type { Id } from "./Id.ts";
+import type { LueurTexte } from "./LueurTexte.ts";
+import type { OmbreTexte } from "./OmbreTexte.ts";
 
 export type StyleTexte = { 
 /**
@@ -20,4 +22,16 @@ couleur: string, contour: ContourTexte | null, fond: FondTexte | null, alignemen
 /**
  * Où le texte passe à la ligne, en part de la largeur du cadre.
  */
-largeur: number, };
+largeur: number, 
+/**
+ * Ce champ et les suivants ne s'écrivent que s'ils servent : l'empreinte d'un montage qui les ignore ne change pas.
+ */
+majuscules?: boolean, 
+/**
+ * Ajouté entre deux lettres, en part de la taille du texte.
+ */
+interlettrage?: number, ombre?: OmbreTexte | null, lueur?: LueurTexte | null, 
+/**
+ * La couleur du bas de chaque ligne ; `couleur` est alors celle du haut.
+ */
+degrade?: string | null, };

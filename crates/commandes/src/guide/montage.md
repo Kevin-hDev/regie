@@ -76,7 +76,7 @@ Il rend la `revision`, le format, la durée `duree_s`, les `plans` avec leur pla
 
 `voix` dit où ça parle, pas ce qui est dit : deux phrases rapprochées n'y font qu'un passage. Pour caler une image sur un mot, tu écris les sous-titres, puis tu lis leurs instants.
 
-Un champ absent vaut sa valeur de départ, à la lecture comme à l'écriture. Pour un plan : `vitesse` 1, `garder_hauteur` true, sans `mouvement` ni `transition`, `couleurs` à 0, `volume` 0, `muet` false, `compte_comme_voix` false, `fondu_debut_s` 0, `fondu_fin_s` 0, `debut_s` 0 (dans son fichier), et le cadrage `{ "mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": { "gauche": 0, "haut": 0, "droite": 0, "bas": 0 } }`. Pour un son : `depart_s` 0, `duree_s` null (jusqu'au bout), `vitesse` 1, `garder_hauteur` true, `volume` 0, fondus 0. Pour un texte ou une image par-dessus : `x` 0, `y` 0, `rotation` 0, `opacite` 1, `arrivee` et `depart` « aucune », `depart_s` 0 et, pour un texte, le `style` « Phrase ».
+Un champ absent vaut sa valeur de départ, à la lecture comme à l'écriture. Pour un plan : `vitesse` 1, `garder_hauteur` true, sans `mouvement` ni `transition`, `couleurs` à 0, `volume` 0, `muet` false, `compte_comme_voix` false, `fondu_debut_s` 0, `fondu_fin_s` 0, `debut_s` 0 (dans son fichier), et le cadrage `{ "mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": { "gauche": 0, "haut": 0, "droite": 0, "bas": 0 } }`. Pour un son : `depart_s` 0, `duree_s` null (jusqu'au bout), `vitesse` 1, `garder_hauteur` true, `volume` 0, fondus 0. Pour un texte ou une image par-dessus : `x` 0, `y` 0, `rotation` 0, `opacite` 1, `arrivee` et `depart` « aucune », `depart_s` 0 et, pour un texte, le `style` « phrase ».
 
 ## Changer
 
@@ -172,10 +172,22 @@ Tu peux aussi les écrire toi-même, sans écoute. `poser_phrases` remplace tout
 { "quoi": "retirer_phrase", "media": "m1", "id": "s2" }
 ```
 
-Leur aspect est le même pour tous. `hauteur` va du bas du cadre au bas du texte, de 0 à 1 ; avec `mot_par_mot`, chaque mot apparaît quand il se dit :
+Leur aspect est le même pour tous. Le plus simple est de donner à `style` le nom d'un style prêt, le même que dans le volet Sous-titres. Il apporte aussi sa `hauteur` et `mot_par_mot`, que tu peux donner à côté pour les changer :
 
 ```json
-{ "quoi": "style_sous_titres", "hauteur": 0.18, "mot_par_mot": true, "style": { "police": "inter", "gras": true, "taille": 64, "couleur": "#ffffff", "contour": null, "fond": { "couleur": "#000000", "opacite": 0.6 }, "alignement": "centre", "largeur": 0.86 } }
+{ "quoi": "style_sous_titres", "style": "mot_jaune" }
+```
+
+Styles de sous-titres : mot_jaune, mot_vert, mot_a_mot, mot_geant, impact, cadre_rose, cadre_bleu, cadre_jaune, bande_noire, bande_blanche, ruban_jaune, surligneur, bulle, karaoke, neon_rose, neon_bleu, degrade, feu, bande_dessinee, bonbon, manuscrit, elegant, cinema, ombre_douce, espace, machine, jeu_video.
+
+`lire_montage` rend ce nom tant que rien n'a été retouché, et le style en entier ensuite. Pour un autre aspect, tu le donnes en entier, avec `hauteur` et `mot_par_mot`. `hauteur` va du bas du cadre au bas du texte, de 0 à 1 ; avec `mot_par_mot`, chaque mot apparaît quand il se dit. Aux champs d'un style de texte, décrits plus bas, il ajoute :
+
+- `mots_affiches` : combien de mots se montrent à la fois, de 1 à 6 ; null montre toute la phrase. Un mot trop long pour la ligne rapetisse au lieu d'être coupé.
+- `accent` : comment se voit le mot qui se dit. `couleur` est la sienne, `cadre` celle d'un cadre derrière lui (null : aucun), `agrandi` le grossit un peu, `reste` garde ainsi les mots déjà dits, comme un karaoké.
+- `fondu_mots` : les mots paraissent et s'allument en un dixième de seconde, au lieu d'un coup.
+
+```json
+{ "quoi": "style_sous_titres", "hauteur": 0.18, "mot_par_mot": true, "style": { "police": "inter", "gras": true, "taille": 64, "couleur": "#ffffff", "contour": null, "fond": { "couleur": "#000000", "opacite": 0.6 }, "alignement": "centre", "largeur": 0.86, "mots_affiches": 4, "fondu_mots": true, "accent": { "couleur": "#ffe100", "cadre": null, "agrandi": true, "reste": false } } }
 ```
 
 ## Vitesse, mouvement, couleurs, transition
@@ -208,16 +220,40 @@ La `transition` passe de ce plan au suivant : `sorte` vaut l'un de ces noms (ess
 
 ## Textes par-dessus
 
-Un texte a sa place à lui, comme un son : `debut_s` et `duree_s` dans le montage. `x` et `y` écartent son centre de celui du cadre, en parts de sa largeur et de sa hauteur (`y` négatif : vers le haut). `rotation` est en degrés, `opacite` de 0 à 1. `arrivee` et `depart` : « aucune », « fondu », « zoom » ou « glisser ». Avec `"aimant": true`, il suit son image comme un son. 500 caractères au plus. `rang` est sa place dans l'ordre du dessin : le dernier passe devant.
+Un texte a sa place à lui, comme un son : `debut_s` et `duree_s` dans le montage. `x` et `y` écartent son centre de celui du cadre, en parts de sa largeur et de sa hauteur (`y` négatif : vers le haut). `rotation` est en degrés, `opacite` de 0 à 1. `arrivee` et `depart` : « aucune », « fondu », « zoom », « glisser », « flou », « monter », « descendre », « ouvrir » (il se découvre depuis son milieu) ou « tourner » ; pour un texte seulement, « lettres » (comme à la machine à écrire) ou « mots » (un à un). Avec `"aimant": true`, il suit son image comme un son. 500 caractères au plus. `rang` est sa place dans l'ordre du dessin : le dernier passe devant.
 
 ```json
 { "quoi": "poser_dessus", "rang": null, "dessus": { "id": "titre", "debut_s": 0, "duree_s": 3, "y": -0.3, "arrivee": "fondu", "contenu": { "sorte": "texte", "texte": "Semer en mars" } } }
 ```
 
-Sans `style`, il s'écrit comme « Phrase ». Pour un autre aspect, tu donnes le style en entier. `taille` va de 10 à 400 (comptée sur un petit côté de 1080), `largeur` est la part du cadre où le texte passe à la ligne, les couleurs s'écrivent #rrggbb. `contour` et `fond` valent null quand il n'y en a pas, `alignement` « gauche », « centre » ou « droite » :
+Sans `style`, il s'écrit comme « phrase ». Pour un autre aspect, tu donnes à `style` le nom d'un style prêt, le même que dans le volet Textes. Il apporte aussi son `arrivee`, sauf si tu en donnes une :
 
 ```json
-{ "quoi": "poser_dessus", "rang": null, "dessus": { "id": "titre", "debut_s": 0, "duree_s": 3, "contenu": { "sorte": "texte", "texte": "Semer en mars", "style": { "police": "montserrat", "gras": true, "taille": 96, "couleur": "#ffffff", "contour": { "couleur": "#000000", "epaisseur": 0.1 }, "fond": { "couleur": "#c2185b", "opacite": 1 }, "alignement": "centre", "largeur": 0.86 } } } }
+{ "quoi": "poser_dessus", "rang": null, "dessus": { "id": "titre", "debut_s": 0, "duree_s": 3, "y": -0.3, "contenu": { "sorte": "texte", "texte": "Semer en mars", "style": "affiche" } } }
+```
+
+Styles de texte, par familles :
+
+- titres : titre, phrase, contour, affiche, magazine, grave, aurore.
+- accroches : stop, surligne, impact, bande_dessinee, feu.
+- etiquettes : etiquette, pastille, ruban, bandeau, tampon.
+- citations : citation, carte, murmure.
+- neon : neon_rose, neon_bleu, enseigne, lumiere.
+- retro : machine, terminal, jeu_video, annees_70, journal.
+- manuscrits : feutre, vitrine, carnet, plume.
+- chiffres : chiffre_geant, prix, promo, compteur.
+
+`lire_montage` rend ce nom tant que rien n'a été retouché. Pour composer le tien, tu donnes le style en entier. `taille` va de 10 à 400 (comptée sur un petit côté de 1080), `largeur` est la part du cadre où le texte passe à la ligne, les couleurs s'écrivent #rrggbb. `contour` et `fond` valent null quand il n'y en a pas, `alignement` « gauche », « centre » ou « droite ». Les effets se taisent quand tu n'en veux pas ; leurs mesures sont en parts de la taille des lettres :
+
+- `majuscules` : le texte s'écrit en capitales, sans changer ce qui est tapé.
+- `interlettrage` : l'écart ajouté entre les lettres, de −0,1 à 0,5.
+- `degrade` : une seconde couleur ; les lettres vont de `couleur`, en haut, à celle-ci, en bas.
+- `ombre` : `couleur`, `opacite`, `flou`, et son décalage `x` et `y`. Le flou va de 0 à 0,5, le décalage de −0,5 à 0,5.
+- `lueur` : `couleur` et `force`, de 0 à 1, pour un néon.
+- dans `fond` : `arrondi` (0,18) et `marge` (0,4), de 0 à 1 ; `par_ligne` met un fond derrière chaque ligne au lieu d'un seul bloc.
+
+```json
+{ "quoi": "poser_dessus", "rang": null, "dessus": { "id": "titre", "debut_s": 0, "duree_s": 3, "contenu": { "sorte": "texte", "texte": "Semer en mars", "style": { "police": "montserrat", "gras": true, "taille": 96, "couleur": "#ffffff", "contour": { "couleur": "#000000", "epaisseur": 0.1 }, "fond": { "couleur": "#c2185b", "opacite": 1, "arrondi": 0.3, "marge": 0.4, "par_ligne": true }, "alignement": "centre", "largeur": 0.86, "majuscules": true, "interlettrage": 0.05, "degrade": "#ffe100", "ombre": { "couleur": "#000000", "opacite": 0.5, "flou": 0.2, "x": 0, "y": 0.05 } } } } }
 ```
 
 ```json

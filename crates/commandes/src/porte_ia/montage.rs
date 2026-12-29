@@ -1,6 +1,6 @@
 //! `lire_montage` : le montage en clair, compact, coupé à un début de plan, de texte ou de phrase s'il ne tient pas dans une réponse.
 use super::lectures::TEXTE_MAX;
-use super::montage_ecrit as ecrit;
+use super::{montage_ecrit as ecrit, style_pret};
 use crate::erreurs::refus;
 use crate::montages::{phrases_vues, pour_l_ia, Lu, PhraseVue, PourIa};
 use crate::pose::mixage::fin_de;
@@ -101,11 +101,19 @@ fn reponse(lu: &Lu, plans: &[Place], vues: &[PhraseVue], de: f64, a: f64) -> Val
     if montage.plans_muets {
         rendu["plans_muets"] = true.into();
     }
-    let phrase_style = ecrit::style_phrase();
+    let style_de_depart = style_pret::style_de_depart();
     let dessus: Vec<Value> = montage.dessus.iter().filter(|d| touche(ms(d.debut_s), ms(d.debut_s + d.duree_s))).map(|d| {
         let mut rendu = compact(json!(d), &ecrit::depart_dessus(), [("fin_s", ms(d.debut_s + d.duree_s))]);
         rendu["contenu"] = match d.contenu {
-            ContenuDessus::Texte { .. } => compact(rendu["contenu"].take(), &json!({ "style": phrase_style }), []),
+            ContenuDessus::Texte { ref style, .. } => {
+                let mut contenu = compact(rendu["contenu"].take(), &json!({ "style": style_de_depart }), []);
+                if let Some(nom) = style_pret::nom_du_texte(style).filter(|_| contenu.get("style").is_some()) {
+                    contenu["style"] = nom.into();
+                    // Un style nommé apporte son arrivée : reposé tel qu'il se lit, ce texte doit garder la sienne.
+                    rendu["arrivee"] = json!(d.arrivee);
+                }
+                contenu
+            }
             ContenuDessus::Media { .. } => compact(rendu["contenu"].take(), &json!({ "depart_s": 0.0 }), []),
         };
         rendu
@@ -132,7 +140,8 @@ fn sous_titres<'v>(tous: &SousTitres, vues: impl Iterator<Item = &'v PhraseVue>)
         }
         Some(rendu)
     }).collect();
-    arrondi(json!({ "style": tous.style, "hauteur": tous.hauteur, "mot_par_mot": tous.mot_par_mot, "phrases": phrases }))
+    let style = style_pret::nom_des_sous_titres(&tous.style).map_or_else(|| json!(tous.style), Value::from);
+    arrondi(json!({ "style": style, "hauteur": tous.hauteur, "mot_par_mot": tous.mot_par_mot, "phrases": phrases }))
 }
 
 /// L'objet tel qu'une action le donne, sans les champs à leur valeur de départ, les temps au millième, avec sa place.

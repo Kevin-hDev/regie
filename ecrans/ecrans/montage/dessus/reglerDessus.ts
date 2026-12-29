@@ -3,12 +3,17 @@ import type { ContenuDessus } from '../../../plateforme/contrat/ContenuDessus.ts
 import type { Dessus } from '../../../plateforme/contrat/Dessus.ts';
 import type { Id } from '../../../plateforme/contrat/Id.ts';
 import type { SousTitres } from '../../../plateforme/contrat/SousTitres.ts';
+import type { StyleSousTitres } from '../../../plateforme/contrat/StyleSousTitres.ts';
 import type { StyleTexte } from '../../../plateforme/contrat/StyleTexte.ts';
 import { corrigerPhrase } from '../../../montage/corriger.ts';
 import { phrasesVues } from '../../../montage/sousTitres.ts';
 import { calee, instantDe } from '../../../montage/temps.ts';
 import { nouvelId } from '../../video/pistes/montage.ts';
 import type { Calcul } from '../reglages/regler.ts';
+
+/** `essayer` : pendant qu'un curseur bouge. `poser` : d'un clic. */
+export type Pour<Objet> = { essayer: (change: Partial<Objet>) => void; poser: (change: Partial<Objet>) => void };
+export type PourUnStyle = Pour<StyleTexte> & { style: StyleTexte };
 
 const DUREE_DE_DEPART_S = 3;
 export const LARGEUR_DE_DEPART = 0.4;
@@ -21,7 +26,7 @@ export const reglerDessus = (id: Id, change: (dessus: Dessus) => Partial<Dessus>
 };
 export const reglerStyle = (id: Id, change: Partial<StyleTexte>): Calcul => reglerDessus(id, ({ contenu }) => (contenu.sorte === 'texte' ? { contenu: { ...contenu, style: { ...contenu.style, ...change } } } : {}));
 
-export const reglerSousTitres = (change: { style?: Partial<StyleTexte>; hauteur?: number; mot_par_mot?: boolean }): Calcul => ({ sous_titres }) => {
+export const reglerSousTitres = (change: { style?: Partial<StyleSousTitres>; hauteur?: number; mot_par_mot?: boolean }): Calcul => ({ sous_titres }) => {
 	const suite: Omit<SousTitres, 'medias'> = {
 		style: { ...sous_titres.style, ...change.style },
 		hauteur: change.hauteur ?? sous_titres.hauteur,

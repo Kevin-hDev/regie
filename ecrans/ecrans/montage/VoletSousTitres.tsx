@@ -1,7 +1,8 @@
-// Les sous-titres du montage : les demander, les lire en choisissant leur instant, les corriger à leur place.
-import { Captions, LoaderCircle, Palette, Pencil, RefreshCw, Trash2, TriangleAlert } from 'lucide-react';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+// Les sous-titres du montage : les demander, les lire en choisissant leur instant, les corriger à leur place, choisir leur style.
+import { Captions, LoaderCircle, Pencil, RefreshCw, SlidersHorizontal, Trash2, TriangleAlert } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Bouton, BoutonIcone } from '../../composants/Bouton.tsx';
+import { Capsule } from '../../composants/Capsule.tsx';
 import { Champ } from '../../composants/Champ.tsx';
 import { Feuille } from '../../composants/Feuille.tsx';
 import { AvanceeTravail, BoutonTravail } from '../../composants/SuiviTravail.tsx';
@@ -10,10 +11,12 @@ import { phrasesVues, type PhraseVue } from '../../montage/sousTitres.ts';
 import { SOUS_TITRE_CARACTERES } from '../../plateforme/contrat/bornes.ts';
 import { fr } from '../../textes/francais.ts';
 import * as T from '../../textes/montageDessus.ts';
+import { PHRASES, REGLER_LE_STYLE, STYLES } from '../../textes/stylesPrets.ts';
 import { horloge } from '../../textes/temps.ts';
 import { useEcriture } from './dessus/ecrireSousTitres.ts';
 import { corriger } from './dessus/reglerDessus.ts';
 import { idPhrase } from './pistes/gestesDessus.ts';
+import { StylesDeSousTitres } from './styles/StylesDeSousTitres.tsx';
 import type { EtatMontage } from './useMontage.ts';
 import './voletSousTitres.css';
 
@@ -31,6 +34,8 @@ export function VoletSousTitres({ montage, allerA, choisirStyle }: Props) {
 	const travail = useEcriture(ecrit.video);
 	const phrases = phrasesVues(ecrit);
 	const [demande, demander] = useState(false);
+	const zone = useId();
+	const [onglet, ouvrir] = useState<'phrases' | 'styles'>('phrases');
 	/** `texte` : null tant que rien n'est tapé. */
 	const [corrige, setCorrige] = useState<Ligne & { texte: string | null } | null>(null);
 	const panneau = useRef<HTMLDivElement>(null);
@@ -80,8 +85,9 @@ export function VoletSousTitres({ montage, allerA, choisirStyle }: Props) {
 			</div>
 			<AvanceeTravail travail={travail} nom={T.ECRITURE} />
 			{travail.enRoute && <BoutonTravail travail={travail} lancer={refaire}>{T.REFAIRE}</BoutonTravail>}
-			<div className="defile">
-				<ul className="phrases-montage" aria-label={fr(T.LISTE)}>
+			<Capsule nom={T.SOUS_TITRES} choix={[{ valeur: 'phrases', texte: PHRASES }, { valeur: 'styles', texte: STYLES }]} valeur={onglet} quand={ouvrir} onglets={zone} pleine />
+			<div id={zone} role="tabpanel" className="defile">
+				{onglet === 'styles' ? <StylesDeSousTitres montage={montage} /> : <ul className="phrases-montage" aria-label={fr(T.LISTE)}>
 					{phrases.slice(0, MONTREES_MAX).map((phrase) => {
 						const [id, texte] = [idPhrase(phrase), texteDe(phrase)];
 						const cle = `${id} ${phrase.debut_s}`;
@@ -102,9 +108,9 @@ export function VoletSousTitres({ montage, allerA, choisirStyle }: Props) {
 							</li>
 						);
 					})}
-				</ul>
+				</ul>}
 			</div>
-			<Bouton icone={Palette} onClick={() => { choisir(idPhrase(premiere)); choisirStyle(); }}>{T.CHANGER_STYLE}</Bouton>
+			{onglet === 'styles' && <Bouton icone={SlidersHorizontal} onClick={() => { choisir(idPhrase(premiere)); choisirStyle(); }}>{REGLER_LE_STYLE}</Bouton>}
 			{demande && (
 				<Feuille titre={T.REFAIRE} quandFerme={() => demander(false)} actions={<><Bouton onClick={() => lancer(false)}>{T.TOUT_REFAIRE}</Bouton><Bouton genre="fort" autoFocus onClick={() => lancer(true)}>{T.GARDER}</Bouton></>}>
 					<p>{fr(T.CORRIGEES)}</p>

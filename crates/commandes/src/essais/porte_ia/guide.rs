@@ -93,3 +93,14 @@ fn les_cles_du_montage_existent() {
     assert_eq!(attendues.len(), 14);
     assert!(texte.contains(&format!("leur clé dans `police` : {}.", attendues.join(", "))), "{attendues:?}");
 }
+
+/// Une IA ne choisit un style par son nom que si le guide le lui dit : ceux des volets, tous, dans le même ordre.
+#[test]
+fn les_styles_prets_y_sont_tous() {
+    let texte = texte(Some(Montage));
+    let sous_titres: Vec<&str> = crate::porte_ia::style_pret::SOUS_TITRES.iter().map(|un| un.cle.as_str()).collect();
+    assert!(texte.contains(&format!("Styles de sous-titres : {}.", sous_titres.join(", "))), "{sous_titres:?}");
+    let listes = texte.split("Styles de texte, par familles :").nth(1).unwrap().split("`lire_montage`").next().unwrap();
+    let dites: Vec<&str> = listes.lines().filter_map(|ligne| ligne.strip_prefix("- ")?.strip_suffix('.')?.split_once(" : ")).flat_map(|(_, cles)| cles.split(", ")).collect();
+    assert_eq!(dites, crate::porte_ia::style_pret::TEXTES.iter().map(|un| un.cle.as_str()).collect::<Vec<_>>());
+}

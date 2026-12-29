@@ -19,6 +19,7 @@ mod montage_page;
 mod metricool;
 mod reprises;
 mod sons;
+mod styles_prets;
 
 use super::*;
 use regie_formats::{AdressePorte, Evenement, PorteIaVue, RetourIa, VERSION_PORTE_IA};

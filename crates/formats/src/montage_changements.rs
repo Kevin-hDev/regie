@@ -1,5 +1,5 @@
 //! Ce qu'on demande à un montage.
-use crate::{Dessus, FormatMontage, Id, Partie, Phrase, Plan, Rayon, StyleTexte};
+use crate::{Dessus, FormatMontage, Id, Partie, Phrase, Plan, Rayon, StyleSousTitres};
 use serde::Deserialize;
 use ts_rs::TS;
 
@@ -23,7 +23,7 @@ pub enum ChangementMontage {
     /// Même identifiant : remplace. `rang` : sa place dans l'ordre du dessin ; absent, il garde la sienne, ou passe devant.
     PoserDessus { dessus: Dessus, rang: Option<u32> },
     RetirerDessus { id: Id },
-    StyleSousTitres { style: StyleTexte, hauteur: f64, mot_par_mot: bool },
+    StyleSousTitres { style: StyleSousTitres, hauteur: f64, mot_par_mot: bool },
     /// Toutes celles d'un média, à la place des siennes. Vide : il n'en a plus.
     PoserPhrases { media: Id, phrases: Vec<Phrase> },
     /// Même identifiant : remplace.

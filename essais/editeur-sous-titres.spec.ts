@@ -66,7 +66,8 @@ test('rempli : un clic place la lecture, la phrase se corrige sur place et se re
 	await expect(liste(page)).toContainText('Au printemps on sème');
 	await bouton(page, 'Retirer la phrase « Au printemps on sème »').press('Enter');
 	await expect.poll(() => phrasesDe(vivant)).toEqual(['puis on arrose le matin']);
-	await bouton(page, 'Changer le style').click();
+	await page.getByRole('tab', { name: 'Styles' }).click();
+	await bouton(page, 'Régler le style').click();
 	await expect(page.getByText('Le style vaut pour tous les sous-titres.')).toBeVisible();
 	await page.getByRole('switch', { name: 'Mot par mot' }).click();
 	await expect.poll(() => vivant.etat.vu.montage.sous_titres.mot_par_mot).toBe(true);

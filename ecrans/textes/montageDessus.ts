@@ -6,15 +6,6 @@ import type { Animation } from '../plateforme/contrat/Animation.ts';
 export const TEXTES = dit('Textes');
 export const SOUS_TITRES = dit('Sous-titres');
 export const TEXTE = dit('Texte');
-export const TITRE = dit('Titre');
-export const PHRASE = dit('Phrase');
-export const ETIQUETTE = dit('Étiquette');
-export const STYLE_CONTOUR = dit('Contour');
-export const SURLIGNE = dit('Surligné');
-export const MACHINE = dit('Machine');
-/** Écrit en grand dans chaque style : un mot court du jardin. */
-export const EXEMPLE = dit('Radis');
-export const posCe = (style: string): string => dit`Poser un texte : ${style}`;
 
 export const SOUS_TITRE = dit('Sous-titre');
 export const ECRIT_VOIX = dit("Écrit d'après la voix");
@@ -26,7 +17,6 @@ export const REFAIRE = dit("Refaire d'après la voix");
 export const CORRIGEES = dit('Tu as corrigé des phrases. Que faut-il en faire ?');
 export const GARDER = dit('Garder mes corrections');
 export const TOUT_REFAIRE = dit('Tout refaire');
-export const CHANGER_STYLE = dit('Changer le style');
 export const LISTE = dit('Sous-titres du montage');
 export const corrigerCette = (texte: string): string => dit`Corriger la phrase « ${texte} »`;
 export const retirerCette = (texte: string): string => dit`Retirer la phrase « ${texte} »`;
@@ -52,7 +42,10 @@ export const COULEUR_FOND = dit('Couleur du fond');
 export const OPACITE_FOND = dit('Opacité du fond');
 export const ARRIVEE = dit('Arrivée');
 export const DEPART = dit('Départ');
-export const ANIMATIONS: Record<Animation, string> = { aucune: dit('Aucune'), fondu: dit('Fondu'), zoom: dit('Zoom'), glisser: dit('Glisser') };
+export const ANIMATIONS: Record<Animation, string> = {
+	aucune: dit('Aucune'), fondu: dit('Fondu'), zoom: dit('Zoom'), glisser: dit('Glisser'), monter: dit('Monter¦mouvement'), descendre: dit('Descendre¦mouvement'), flou: dit('Flou'),
+	ouvrir: dit('Se dévoiler'), tourner: dit('Tourner un peu'), lettres: dit('Lettre par lettre'), mots: dit('Mot par mot'),
+};
 export const HAUTEUR = dit('Hauteur');
 export const MOT_PAR_MOT = dit('Mot par mot');
 export const VAUT_POUR_TOUS = dit('Le style vaut pour tous les sous-titres.');

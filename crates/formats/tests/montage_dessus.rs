@@ -106,6 +106,78 @@ fn chaque_reglage_d_un_texte_ou_d_une_image_aussi() {
     }
 }
 
+/// L'empreinte d'un montage se prend sur ce texte : un champ qui ne sert pas ne doit pas y paraître.
+#[test]
+fn un_style_sans_effet_s_ecrit_comme_avant_eux() {
+    let avant = r##"{"police":"inter","gras":true,"taille":64.0,"couleur":"#FFcc00","contour":{"couleur":"#000000","epaisseur":0.1},"fond":{"couleur":"#000000","opacite":0.5},"alignement":"centre","largeur":0.8}"##;
+    assert_eq!(serde_json::to_string(&serde_json::from_str::<StyleTexte>(avant).unwrap()).unwrap(), avant);
+    assert_eq!(serde_json::to_string(&serde_json::from_str::<StyleSousTitres>(avant).unwrap()).unwrap(), avant);
+}
+
+/// Un style où tout sert, et qui se relit comme il s'est écrit.
+fn style_plein() -> Value {
+    let mut un = style();
+    for (nom, valeur) in [
+        ("fond", json!({ "couleur": "#000000", "opacite": 0.5, "arrondi": 0.5, "marge": 0.2, "par_ligne": true })), ("majuscules", json!(true)), ("interlettrage", json!(0.05)), ("degrade", json!("#ff0066")),
+        ("ombre", json!({ "couleur": "#000000", "opacite": 0.5, "flou": 0.1, "x": 0.0, "y": 0.05 })), ("lueur", json!({ "couleur": "#ff00cc", "force": 0.8 })),
+    ] {
+        un[nom] = valeur;
+    }
+    un
+}
+
+fn style_des_mots() -> Value {
+    let mut un = style_plein();
+    un["accent"] = json!({ "couleur": "#ffcc00", "cadre": "#ff0066", "agrandi": true, "reste": true });
+    un["mots_affiches"] = json!(3);
+    un["fondu_mots"] = json!(true);
+    un
+}
+
+#[test]
+fn chaque_effet_d_un_texte_s_ecrit_se_relit_et_s_arrete_a_sa_borne() {
+    assert_eq!(to_value(from_value::<StyleTexte>(style_plein()).unwrap()).unwrap(), style_plein());
+    assert_eq!(to_value(from_value::<StyleSousTitres>(style_des_mots()).unwrap()).unwrap(), style_des_mots());
+    for (place, juste, trop) in [
+        ("/interlettrage", json!(INTERLETTRAGE_MIN), json!(-0.11)), ("/interlettrage", json!(INTERLETTRAGE_MAX), json!(0.51)), ("/degrade", json!("#ABCDEF"), json!("bleu")),
+        ("/fond/arrondi", json!(ARRONDI_FOND_MAX), json!(1.1)), ("/fond/arrondi", json!(0.0), json!(-0.1)), ("/fond/marge", json!(MARGE_FOND_MAX), json!(1.1)), ("/fond/marge", json!(0.0), json!(-0.1)),
+        ("/ombre/couleur", json!("#ffffff"), json!("noir")), ("/ombre/opacite", json!(1.0), json!(1.1)), ("/ombre/flou", json!(OMBRE_TEXTE_MAX), json!(0.51)), ("/ombre/flou", json!(0.0), json!(-0.1)),
+        ("/ombre/x", json!(-OMBRE_TEXTE_MAX), json!(-0.51)), ("/ombre/y", json!(OMBRE_TEXTE_MAX), json!(0.51)), ("/lueur/couleur", json!("#ffffff"), json!("")), ("/lueur/force", json!(1.0), json!(1.1)),
+    ] {
+        for (valeur, tenu) in [(juste, true), (trop, false)] {
+            let pose = avec(texte("t"), "/contenu/style", avec(style_plein(), place, valeur.clone()));
+            let mots = avec(style_des_mots(), place, valeur.clone());
+            assert_eq!((passe(json!({ "quoi": "poser_dessus", "dessus": pose, "rang": null })), des_sous_titres(mots)), (tenu, tenu), "{place} à {valeur}");
+        }
+    }
+}
+
+fn des_sous_titres(style: Value) -> bool {
+    let tenus = [tient(avec(plein(), "/sous_titres/style", style.clone())), passe(json!({ "quoi": "style_sous_titres", "style": style, "hauteur": 0.2, "mot_par_mot": false }))];
+    assert_eq!(tenus[0], tenus[1]);
+    tenus[0]
+}
+
+#[test]
+fn ce_que_font_les_mots_s_arrete_a_sa_borne() {
+    for (place, valeur, tenu) in [
+        ("/mots_affiches", json!(1), true), ("/mots_affiches", json!(MOTS_AFFICHES_MAX), true), ("/mots_affiches", json!(null), true), ("/mots_affiches", json!(0), false), ("/mots_affiches", json!(MOTS_AFFICHES_MAX + 1), false),
+        ("/accent/couleur", json!(null), true), ("/accent/couleur", json!("jaune"), false), ("/accent/cadre", json!("#12345"), false), ("/accent", json!({ "agrandi": true }), true),
+    ] {
+        assert_eq!(des_sous_titres(avec(style_des_mots(), place, valeur.clone())), tenu, "{place} à {valeur}");
+    }
+}
+
+#[test]
+fn seul_un_texte_arrive_par_ses_lettres_ou_ses_mots() {
+    for sorte in ["lettres", "mots", "flou", "monter", "descendre", "ouvrir", "tourner"] {
+        for sens in ["/arrivee", "/depart"] {
+            let vus = [texte("t"), image("i")].map(|un| passe(json!({ "quoi": "poser_dessus", "dessus": avec(un, sens, sorte), "rang": null })));
+            assert_eq!(vus, [true, !matches!(sorte, "lettres" | "mots")], "{sens} : {sorte}");
+        }
+    }
+}
+
 #[test]
 fn un_sous_titre_a_ses_mots_a_leur_place() {
     let trop_long = "a".repeat(SOUS_TITRE_CARACTERES + 1);

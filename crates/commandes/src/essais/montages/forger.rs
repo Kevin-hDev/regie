@@ -44,7 +44,7 @@ fn un_montage_plein_se_relit_et_un_trop_lourd_ne_s_ecrit_pas() {
         montage.medias.extend((montage.medias.len()..MEDIAS_MAX).map(|i| MediaMontage { id: id("m", i), nom: "a".repeat(CHEMIN_CARACTERES), ..film.clone() }));
         montage.plans = (0..PLANS_MAX).map(|i| regie_formats::Plan { id: id("p", i), volume: volume.clone(), ..plan.clone() }).collect();
         let dessus = |rang: usize, contenu: ContenuDessus| Dessus { id: id("d", rang), debut_s: 0.123, duree_s: 2.345, x: 0.123, y: -0.123, rotation: 12.345, opacite: 0.987, arrivee: Animation::Glisser, depart: Animation::Glisser, contenu };
-        montage.dessus = (0..TEXTES_MAX).map(|i| dessus(i, ContenuDessus::Texte { texte: "a".repeat(TEXTE_MONTAGE_CARACTERES), style: montage.sous_titres.style.clone() })).collect();
+        montage.dessus = (0..TEXTES_MAX).map(|i| dessus(i, ContenuDessus::Texte { texte: "a".repeat(TEXTE_MONTAGE_CARACTERES), style: Box::new(montage.sous_titres.style.texte.clone()) })).collect();
         montage.dessus.extend((0..IMAGES_DESSUS_MAX).map(|i| dessus(TEXTES_MAX + i, ContenuDessus::Media { media: film.id.clone(), depart_s: 1.234, largeur: 0.567 })));
         let mot = MotDit { debut_s: 1234.567, fin_s: 1234.678, texte: "jardin".into() };
         let phrases = (0..SOUS_TITRES_MAX).map(|i| Phrase { id: id("t", i), debut_s: 1234.567, fin_s: 1235.678, mots: vec![mot.clone(); mots], corrigee: false }).collect();

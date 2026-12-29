@@ -163,12 +163,22 @@ pub const TAILLE_TEXTE_MIN: f64 = 10.0;
 pub const TAILLE_TEXTE_MAX: f64 = 400.0;
 /// En part de la taille du texte.
 pub const CONTOUR_TEXTE_MAX: f64 = 0.3;
+pub const INTERLETTRAGE_MIN: f64 = -0.1;
+pub const INTERLETTRAGE_MAX: f64 = 0.5;
+/// Le flou d'une ombre, et de combien elle se décale.
+pub const OMBRE_TEXTE_MAX: f64 = 0.5;
+pub const ARRONDI_FOND: f64 = 0.18;
+pub const ARRONDI_FOND_MAX: f64 = 1.0;
+pub const MARGE_FOND: f64 = 0.4;
+pub const MARGE_FOND_MAX: f64 = 1.0;
 /// En part de la largeur du cadre.
 pub const LARGEUR_DESSUS_MIN: f64 = 0.02;
 pub const LARGEUR_DESSUS_MAX: f64 = 4.0;
 /// Tous médias du montage ensemble.
 pub const SOUS_TITRES_MAX: usize = 5_000;
 pub const SOUS_TITRE_CARACTERES: usize = 300;
+/// Des sous-titres montrent toute la phrase, ou de un à autant de mots à la fois.
+pub const MOTS_AFFICHES_MAX: u32 = 6;
 /// De combien une musique baisse sous la voix.
 pub const BAISSE_MIN_DB: f64 = 3.0;
 pub const BAISSE_MAX_DB: f64 = 24.0;

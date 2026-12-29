@@ -18,13 +18,26 @@ export type Peintre = {
 };
 
 // Les couleurs arrivent déjà mêlées à leur opacité : on l'en sort le temps de les régler.
-const COLORER = `uniform sampler2D image; uniform float opacite;
+// Le flou lit autour de chaque point, en spirale, de moins en moins fort vers le bord.
+const COLORER = `uniform sampler2D image; uniform float opacite; uniform vec2 flou;
 ${REGLER}
+vec4 brouiller() {
+	vec4 somme = vec4(0); float poids = 0.;
+	for (float n = .5; n < 96.; n++) {
+		float loin = sqrt(n / 96.), pese = exp(-3. * loin * loin);
+		somme += pese * texture(image, uv + flou * loin * vec2(cos(n * 2.39996), sin(n * 2.39996)));
+		poids += pese;
+	}
+	return somme / poids;
+}
 void main() {
-	couleur = texture(image, uv);
+	couleur = flou == vec2(0) ? texture(image, uv) : brouiller();
 	if (couleurs != vec3(0) && couleur.a > 0.) couleur.rgb = regler(couleur.rgb / couleur.a) * couleur.a;
 	couleur *= opacite;
 }`;
+
+/** Le rayon d'un flou à son plus fort, en part du petit côté du cadre. */
+const FLOU = 0.03;
 
 /** `toile` garde la taille qu'on lui donne : c'est celle du cadre, à changer avant de peindre. */
 export function peintre(toile: HTMLCanvasElement | OffscreenCanvas): Peintre {
@@ -72,9 +85,8 @@ export function peintre(toile: HTMLCanvasElement | OffscreenCanvas): Peintre {
 	function poser(couches: typeof peint.couches, sens: 1 | -1): void {
 		const cadre = { l: toile.width, h: toile.height };
 		for (const { couche, dessus } of couches) {
-			const { dessus: sienne, matrice } = couche.sorte === 'texte' ? textes.prendre(couche, cadre) : { dessus, matrice: couche.matrice };
+			const { dessus: sienne, matrice, coupe: { x, y, l, h } } = couche.sorte === 'texte' ? textes.prendre(couche, cadre) : { ...couche, dessus };
 			if (sienne === null) continue;
-			const { x, y, l, h } = couche.sorte === 'texte' ? { x: 0, y: 0, l: 1, h: 1 } : couche.coupe;
 			gl!.useProgram(placer.p);
 			gl!.enable(gl!.BLEND);
 			gl!.bindTexture(gl!.TEXTURE_2D, sienne);
@@ -83,6 +95,8 @@ export function peintre(toile: HTMLCanvasElement | OffscreenCanvas): Peintre {
 			gl!.uniform4f(placer.u('coupe'), x, y, l, h);
 			gl!.uniformMatrix3x2fv(placer.u('matrice'), false, matrice);
 			gl!.uniform1f(placer.u('opacite'), couche.opacite);
+			const rayon = (couche.flou ?? 0) * FLOU * Math.min(cadre.l, cadre.h);
+			gl!.uniform2f(placer.u('flou'), (rayon * l) / Math.hypot(matrice[0], matrice[1]), (rayon * h) / Math.hypot(matrice[2], matrice[3]));
 			gl!.uniform3f(placer.u('couleurs'), ...reglages(couche.sorte === 'texte' ? null : couche.couleurs));
 			gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
 		}

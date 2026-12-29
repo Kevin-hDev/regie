@@ -3,7 +3,7 @@ use regie_langues::dit;
 use super::finition::entre;
 use super::montage::CALCUL;
 use super::refus;
-use crate::{bornes::*, ContenuDessus, Couleurs, Dessus, Erreur, Montage, Phrase, Plan, SousTitres, StyleTexte};
+use crate::{bornes::*, Animation, ContenuDessus, Couleurs, Dessus, Erreur, Montage, Phrase, Plan, SousTitres, StyleSousTitres, StyleTexte};
 use std::collections::HashSet;
 
 pub(super) fn effets(plan: &Plan) -> Result<(), Erreur> {
@@ -33,6 +33,9 @@ pub(super) fn dessus(dessus: &Dessus) -> Result<(), Erreur> {
             }
             style(s)
         }
+        ContenuDessus::Media { .. } if [dessus.arrivee, dessus.depart].iter().any(|a| matches!(a, Animation::Lettres | Animation::Mots)) => {
+            Err(refus(dit!("Une image n'a ni lettres ni mots : son arrivée et son départ sont d'une autre sorte.")))
+        }
         ContenuDessus::Media { depart_s, largeur, .. } if entre(*depart_s, 0.0, MEDIA_MAX_S) && entre(*largeur, LARGEUR_DESSUS_MIN, LARGEUR_DESSUS_MAX) => Ok(()),
         ContenuDessus::Media { .. } => Err(refus(&dit!("Une image posée sur la vidéo a une largeur de {LARGEUR_DESSUS_MIN} à {LARGEUR_DESSUS_MAX} fois celle du cadre, et part d'un instant de son fichier."))),
     }
@@ -51,17 +54,32 @@ fn style(style: &StyleTexte) -> Result<(), Erreur> {
     let contour = style.contour.as_ref().is_none_or(|c| couleur(&c.couleur) && entre(c.epaisseur, 0.0, CONTOUR_TEXTE_MAX));
     let fond = style.fond.as_ref().is_none_or(|f| couleur(&f.couleur) && entre(f.opacite, 0.0, 1.0));
     if contour && fond && couleur(&style.couleur) && entre(style.taille, TAILLE_TEXTE_MIN, TAILLE_TEXTE_MAX) && entre(style.largeur, LARGEUR_DESSUS_MIN, LARGEUR_DESSUS_MAX) {
-        Ok(())
+        effets_du_style(style)
     } else {
         Err(refus(&dit!("Style d'un texte : taille de {TAILLE_TEXTE_MIN} à {TAILLE_TEXTE_MAX}, contour de {CONTOUR_TEXTE_MAX} au plus, couleurs écrites comme #ffcc00.")))
     }
 }
 
-pub(super) fn style_des_sous_titres(s: &StyleTexte, hauteur: f64) -> Result<(), Erreur> {
+fn effets_du_style(style: &StyleTexte) -> Result<(), Erreur> {
+    let ombre = style.ombre.as_ref().is_none_or(|o| couleur(&o.couleur) && entre(o.opacite, 0.0, 1.0) && entre(o.flou, 0.0, OMBRE_TEXTE_MAX) && [o.x, o.y].iter().all(|pas| entre(*pas, -OMBRE_TEXTE_MAX, OMBRE_TEXTE_MAX)));
+    let lueur = style.lueur.as_ref().is_none_or(|l| couleur(&l.couleur) && entre(l.force, 0.0, 1.0));
+    let fond = style.fond.as_ref().is_none_or(|f| entre(f.arrondi, 0.0, ARRONDI_FOND_MAX) && entre(f.marge, 0.0, MARGE_FOND_MAX));
+    if ombre && lueur && fond && style.degrade.as_deref().is_none_or(couleur) && entre(style.interlettrage, INTERLETTRAGE_MIN, INTERLETTRAGE_MAX) {
+        Ok(())
+    } else {
+        Err(refus(&dit!("Effets d'un texte : écart des lettres de {INTERLETTRAGE_MIN} à {INTERLETTRAGE_MAX}, flou et décalage de l'ombre de {OMBRE_TEXTE_MAX} au plus, arrondi du fond de {ARRONDI_FOND_MAX} au plus et sa marge de {MARGE_FOND_MAX} au plus, force de la lueur de 0 à 1.")))
+    }
+}
+
+pub(super) fn style_des_sous_titres(s: &StyleSousTitres, hauteur: f64) -> Result<(), Erreur> {
     if !entre(hauteur, 0.0, 1.0) {
         return Err(refus(dit!("Les sous-titres restent dans l'image : leur hauteur va de 0 à 1.")));
     }
-    style(s)
+    let accent = [&s.accent.couleur, &s.accent.cadre].into_iter().flatten().all(|c| couleur(c));
+    if !accent || s.mots_affiches.is_some_and(|mots| !(1..=MOTS_AFFICHES_MAX).contains(&mots)) {
+        return Err(refus(&dit!("Des sous-titres montrent toute la phrase ou de 1 à {MOTS_AFFICHES_MAX} mots à la fois, et la couleur du mot dit s'écrit comme #ffcc00.")));
+    }
+    style(&s.texte)
 }
 
 pub(super) fn phrase(phrase: &Phrase) -> Result<(), Erreur> {

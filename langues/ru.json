@@ -975,5 +975,8 @@
 	"Voix enregistrée de nouveau": "Голос записан заново",
 	"Touche de clavier": "Нажатие клавиши",
 	"Bong avec écho": "Гонг с эхом",
-	"mars": "марта"
+	"mars": "марта",
+	"Une image n'a ni lettres ni mots : son arrivée et son départ sont d'une autre sorte.": "У изображения нет ни букв, ни слов: выберите для него другое появление и исчезновение.",
+	"Effets d'un texte : écart des lettres de {INTERLETTRAGE_MIN} à {INTERLETTRAGE_MAX}, flou et décalage de l'ombre de {OMBRE_TEXTE_MAX} au plus, arrondi du fond de {ARRONDI_FOND_MAX} au plus et sa marge de {MARGE_FOND_MAX} au plus, force de la lueur de 0 à 1.": "Эффекты текста: интервал букв от {INTERLETTRAGE_MIN} до {INTERLETTRAGE_MAX}, размытие и сдвиг тени не больше {OMBRE_TEXTE_MAX}, скругление фона не больше {ARRONDI_FOND_MAX}, его поля не больше {MARGE_FOND_MAX}, сила свечения от 0 до 1.",
+	"Des sous-titres montrent toute la phrase ou de 1 à {MOTS_AFFICHES_MAX} mots à la fois, et la couleur du mot dit s'écrit comme #ffcc00.": "Субтитры показывают всю фразу или от 1 до {MOTS_AFFICHES_MAX} слов за раз, а цвет звучащего слова пишется в виде #ffcc00."
 }

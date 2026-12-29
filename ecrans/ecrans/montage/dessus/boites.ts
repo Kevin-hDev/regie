@@ -1,5 +1,6 @@
 // Où est sur l'image ce qu'on voit par-dessus, en parts du cadre, et ce que lui fait un geste : le tirer, l'agrandir, le tourner.
 import { mesurer } from '../../../montage/ecriture.ts';
+import { groupeA } from '../../../montage/motsDits.ts';
 import { mediaDe } from '../../../montage/temps.ts';
 import { phraseA, phrasesVues } from '../../../montage/sousTitres.ts';
 import { DECALAGE_PLAN_MAX, LARGEUR_DESSUS_MAX, LARGEUR_DESSUS_MIN, PETIT_COTE, TAILLE_TEXTE_MAX, TAILLE_TEXTE_MIN } from '../../../plateforme/contrat/bornes.ts';
@@ -39,7 +40,7 @@ export function boites(montage: Montage, t: number, format: number): Boite[] {
 	const phrase = phraseA(phrasesVues(montage), t);
 	if (phrase === undefined || phrase === null) return dessus;
 	const { style, hauteur } = montage.sous_titres;
-	const { largeur: l, hauteur: h } = mesurer(phrase.mots.map((mot) => mot.texte).join(' '), style, cadre);
+	const { largeur: l, hauteur: h } = mesurer(groupeA(phrase, style.mots_affiches, t).map((mot) => mot.texte).join(' '), style, cadre);
 	return [...dessus, {
 		id: idPhrase(phrase), cx: 0.5, cy: 1 - hauteur - h / 2, l, h, rotation: 0, texte: true,
 		deplacer: (_, dy) => reglerSousTitres({ hauteur: borner(hauteur - dy, 0, 1) }),

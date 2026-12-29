@@ -4,23 +4,25 @@ import type { Dessus } from '../plateforme/contrat/Dessus.ts';
 import type { Id } from '../plateforme/contrat/Id.ts';
 import type { Montage } from '../plateforme/contrat/Montage.ts';
 import type { SorteTransition } from '../plateforme/contrat/SorteTransition.ts';
-import type { StyleTexte } from '../plateforme/contrat/StyleTexte.ts';
-import { presence } from './animations.ts';
+import { decouvrir, presence, vuA, type Decouverte } from './animations.ts';
 import { cadrage, grossir, poser, type Matrice, type Rectangle, type Taille } from './cadrage.ts';
-import { compterMots } from './ecriture.ts';
+import { compterMots } from './composition.ts';
+import type { StyleEcrit } from './ecriture.ts';
 import { dure, dureeDuDessus, extraits, type Extrait } from './extraits.ts';
+import { motsDits } from './motsDits.ts';
+import type { Vu } from './morceaux.ts';
 import { phraseA, phrasesVues, type PhraseVue } from './sousTitres.ts';
 import { mediaDe, planA } from './temps.ts';
 
 /** `cle` : celle de son `Extrait`. `instantS` : dans le média. `matrice` et `coupe` : voir `cadrage`. `passage` : la couche se mêle à
- * celle du dessous au lieu de la couvrir ; `part` va de 0 à 1. */
+ * celle du dessous au lieu de la couvrir ; `part` va de 0 à 1. `flou` : voir `Presence`. */
 export type CoucheImage = {
 	sorte: 'image'; cle: string; media: Id; instantS: number; matrice: Matrice; coupe: Rectangle; opacite: number;
-	couleurs: Couleurs | null; passage: { sorte: SorteTransition; part: number } | null;
+	couleurs: Couleurs | null; passage: { sorte: SorteTransition; part: number } | null; flou?: number;
 };
-/** `x`, `y` : son centre, en points du cadre, ou le milieu de son bord du bas. `vus` : voir `ecrire`. */
-export type CoucheTexte = {
-	sorte: 'texte'; texte: string; style: StyleTexte; vus?: number; x: number; y: number; ancre: 'centre' | 'bas'; echelle: number; rotation: number; opacite: number;
+/** `x`, `y` : son centre, en points du cadre, ou le milieu de son bord du bas. */
+export type CoucheTexte = Vu & {
+	sorte: 'texte'; texte: string; style: StyleEcrit; x: number; y: number; ancre: 'centre' | 'bas'; echelle: number; rotation: number; opacite: number; flou?: number; decouverte?: Decouverte;
 };
 export type Couche = CoucheImage | CoucheTexte;
 
@@ -59,14 +61,15 @@ function duPlan(montage: Montage, rang: number, t: number, cadre: Taille): Couch
 }
 
 function duDessus(montage: Montage, un: Dessus, t: number, cadre: Taille): Couche[] {
-	const { contenu, rotation } = un;
-	const { opacite, echelle, baisse } = presence(un, t);
+	const { contenu } = un;
+	const { opacite, echelle, baisse, tourne, flou, decouverte } = presence(un, t);
 	const [x, y] = [cadre.l * (0.5 + un.x), cadre.h * (0.5 + un.y + baisse)];
-	const commun = { rotation, opacite: un.opacite * opacite };
-	if (contenu.sorte === 'texte') return compterMots(contenu.texte) === 0 ? [] : [{ sorte: 'texte', texte: contenu.texte, style: contenu.style, x, y, ancre: 'centre', echelle, ...commun }];
+	const [rotation, commun] = [un.rotation + tourne, { opacite: un.opacite * opacite, ...(flou > 0 && { flou }) }];
+	if (contenu.sorte === 'texte') return compterMots(contenu.texte) === 0 ? [] : [{ sorte: 'texte', texte: contenu.texte, style: contenu.style, ...vuA(contenu.texte, un, t), x, y, ancre: 'centre', echelle, rotation, ...(decouverte && { decouverte }), ...commun }];
 	const source = sourceDe(montage, contenu.media, cadre);
 	const l = contenu.largeur * cadre.l * echelle;
-	return [{ ...image(extraits(montage).dessus.get(un.id)!, t), matrice: poser({ l, h: (l * source.h) / source.l }, rotation, x, y), coupe: { x: 0, y: 0, l: 1, h: 1 }, opacite: commun.opacite }];
+	const [matrice, coupe] = [poser({ l, h: (l * source.h) / source.l }, rotation, x, y), { x: 0, y: 0, l: 1, h: 1 }];
+	return [{ ...image(extraits(montage).dessus.get(un.id)!, t), ...(decouverte ? decouvrir(decouverte, matrice, coupe) : { matrice, coupe }), ...commun }];
 }
 
 const phrases = new WeakMap<Montage, PhraseVue[]>();
@@ -75,9 +78,7 @@ function sousTitre(montage: Montage, t: number, cadre: Taille): CoucheTexte[] {
 	phrases.set(montage, vues);
 	const phrase = phraseA(vues, t);
 	if (phrase === null) return [];
-	const { style, hauteur, mot_par_mot } = montage.sous_titres;
-	const dits = (mots: PhraseVue['mots']) => mots.map((mot) => mot.texte).join(' ');
-	// Un mot corrigé à la main peut en être devenu deux : on compte ceux qui s'écrivent.
-	const vus = compterMots(dits(mot_par_mot ? phrase.mots.filter(({ debut_s }) => debut_s <= t) : phrase.mots));
-	return vus === 0 ? [] : [{ sorte: 'texte', texte: dits(phrase.mots), style, vus, x: cadre.l / 2, y: cadre.h * (1 - hauteur), ancre: 'bas', echelle: 1, rotation: 0, opacite: 1 }];
+	const dits = motsDits(phrase, montage.sous_titres, t);
+	const { style, hauteur } = montage.sous_titres;
+	return dits === null ? [] : [{ sorte: 'texte', style, x: cadre.l / 2, y: cadre.h * (1 - hauteur), ancre: 'bas', echelle: 1, rotation: 0, ...dits }];
 }

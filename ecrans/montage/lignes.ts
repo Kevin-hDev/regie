@@ -14,6 +14,9 @@ const COUPURE = new RegExp([
 ].join('|'), 'gu');
 const caracteres = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
+/** Ce qu'une ligne ne coupe pas, sauf s'il est plus long qu'elle : un mot, ou un seul signe du chinois. */
+export const insecables = (texte: string): string[] => texte.split('\n').flatMap((paragraphe) => paragraphe.split(COUPURE)).map((un) => un.trimEnd());
+
 export function enLignes(texte: string, tient: (morceau: string) => boolean): Ligne[] {
 	const lignes: Ligne[] = [];
 	let ici = 0;

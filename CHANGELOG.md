@@ -23,8 +23,10 @@ What changes in Régie from one version to the next, newest first. The layout fo
 - An export can also save the subtitles in an SRT file next to the video. Export it again without them and Régie removes its old file, unless you've changed it.
 - When an edit has subtitles, the search and your AI read them instead of the transcript of the original video.
 - A shot that is sped up or slowed down keeps its sound in step with its picture, with or without its original pitch.
-- Text on top of the picture in an edit, with six starting styles, and images or videos laid over your shots.
-- Change how subtitles look, correct or remove a line, or have them appear word by word.
+- Text on top of the picture in an edit, with 37 ready-made styles sorted into families (titles, hooks, tags, quotes, neon, retro, handwriting, numbers), and images or videos laid over your shots. Each style is shown as your video will draw it, and moves when you point at it.
+- Subtitles in 27 ready-made styles, one click for all of them: colored or boxed spoken word, one giant word, karaoke, neon, comic book, typewriter and more. Then adjust anything, correct or remove a line, or choose how many words show at a time.
+- Text effects: capitals, letter spacing, gradient, shadow, glow, a rounded background or one per line, and new ways to come in, such as letter by letter or word by word.
+- Your AI can pick any of these styles by its name.
 - 51 transitions between shots, sorted by family (essentials, camera, light, digital, shapes, 3D, textures), each with an animated preview and a search box; a slow zoom in or out on a shot, light, contrast and saturation, and a speed from 0.5× to 2×.
 - Record your voice over an edit with your microphone.
 - Sound effects that come with Régie, your own fonts, and “Duplicate” to start a new video from one you already have.

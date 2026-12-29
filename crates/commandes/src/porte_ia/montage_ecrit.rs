@@ -1,15 +1,8 @@
 //! Ce qu'une IA peut taire en écrivant un montage : un champ à sa valeur de départ, que la lecture masque aussi, et les instants des
 //! mots d'un sous-titre.
+use super::style_pret::{nommer_le_texte, nommer_les_sous_titres, style_de_depart};
 use crate::paroles::mots_de;
-use regie_formats::StyleTexte;
 use serde_json::{json, Value};
-
-/// Le style « Phrase » du volet Textes, celui d'un texte posé sans style.
-const PHRASE: &str = include_str!("style-phrase.json");
-
-pub(super) fn style_phrase() -> Value {
-    serde_json::from_str::<StyleTexte>(PHRASE).map_or(Value::Null, |style| json!(style))
-}
 
 pub(super) fn depart_plan() -> Value {
     let cadrage = json!({ "mode": "remplir", "zoom": 1.0, "rotation": 0.0, "x": 0.0, "y": 0.0, "opacite": 1.0, "miroir": false, "coupe": { "gauche": 0.0, "haut": 0.0, "droite": 0.0, "bas": 0.0 } });
@@ -34,14 +27,16 @@ pub(crate) fn completer(action: &mut Value) {
             Some("poser_plan") => remplir(changement.get_mut("plan"), depart_plan()),
             Some("poser_son") => remplir(changement.get_mut("son"), depart_son()),
             Some("poser_dessus") => {
+                changement.get_mut("dessus").into_iter().for_each(nommer_le_texte);
                 remplir(changement.get_mut("dessus"), depart_dessus());
                 let contenu = changement.get_mut("dessus").and_then(|d| d.get_mut("contenu"));
                 match contenu.as_ref().and_then(|c| c["sorte"].as_str()) {
-                    Some("texte") => remplir(contenu, json!({ "style": style_phrase() })),
+                    Some("texte") => remplir(contenu, json!({ "style": style_de_depart() })),
                     Some("media") => remplir(contenu, json!({ "depart_s": 0.0 })),
                     _ => {}
                 }
             }
+            Some("style_sous_titres") => nommer_les_sous_titres(changement),
             Some("poser_phrase") => changement.get_mut("phrase").into_iter().for_each(repartir_le_texte),
             Some("poser_phrases") => changement.get_mut("phrases").and_then(Value::as_array_mut).into_iter().flatten().for_each(repartir_le_texte),
             _ => {}

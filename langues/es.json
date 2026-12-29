@@ -975,5 +975,8 @@
 	"Voix enregistrée de nouveau": "Voz grabada de nuevo",
 	"Touche de clavier": "Tecla",
 	"Bong avec écho": "Gong con eco",
-	"mars": "marzo"
+	"mars": "marzo",
+	"Une image n'a ni lettres ni mots : son arrivée et son départ sont d'une autre sorte.": "Una imagen no tiene letras ni palabras: su entrada y su salida son de otro tipo.",
+	"Effets d'un texte : écart des lettres de {INTERLETTRAGE_MIN} à {INTERLETTRAGE_MAX}, flou et décalage de l'ombre de {OMBRE_TEXTE_MAX} au plus, arrondi du fond de {ARRONDI_FOND_MAX} au plus et sa marge de {MARGE_FOND_MAX} au plus, force de la lueur de 0 à 1.": "Efectos de un texto: espacio entre letras de {INTERLETTRAGE_MIN} a {INTERLETTRAGE_MAX}, desenfoque y desplazamiento de la sombra de {OMBRE_TEXTE_MAX} como máximo, redondeo del fondo de {ARRONDI_FOND_MAX} como máximo y su margen de {MARGE_FOND_MAX} como máximo, fuerza del resplandor de 0 a 1.",
+	"Des sous-titres montrent toute la phrase ou de 1 à {MOTS_AFFICHES_MAX} mots à la fois, et la couleur du mot dit s'écrit comme #ffcc00.": "Los subtítulos muestran toda la frase o de 1 a {MOTS_AFFICHES_MAX} palabras a la vez, y el color de la palabra dicha se escribe como #ffcc00."
 }
