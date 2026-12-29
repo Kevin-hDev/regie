@@ -128,12 +128,14 @@ fn ce_qui_ne_peut_pas_s_exporter_se_dit_avant_de_lancer() {
     for (nom, images) in [("jardin", 29), ("", 30)] {
         assert_eq!(refus(banc, demande(id, nom, images)).code, CodeErreur::DemandeInvalide, "{nom} {images}");
     }
-    let plans: Vec<Value> = atelier.scene.montage().plans.iter().map(|p| json!({ "quoi": "retirer_plan", "id": p.id })).collect();
+    let montage = atelier.scene.montage();
+    let tout = montage.plans.iter().map(|p| json!({ "quoi": "retirer_plan", "id": p.id })).chain(montage.sons().map(|s| json!({ "quoi": "retirer_son", "id": s.id })));
+    let tout: Vec<Value> = tout.chain(montage.dessus.iter().map(|d| json!({ "quoi": "retirer_dessus", "id": d.id }))).collect();
     fs::rename(atelier.place("film.mp4"), banc.chemin("ailleurs.mp4")).unwrap();
     assert_eq!(refus(banc, demande(id, "jardin", 30)).message, "Il manque « film.mp4 ». Retrouve-le dans le montage, puis exporte.");
     fs::rename(banc.chemin("ailleurs.mp4"), atelier.place("film.mp4")).unwrap();
-    atelier.scene.changer("retirer", json!(plans)).unwrap();
-    assert_eq!(refus(banc, demande(id, "jardin", 30)).message, "Ajoute au moins un plan avant d'exporter.");
+    atelier.scene.changer("retirer", json!(tout)).unwrap();
+    assert_eq!(refus(banc, demande(id, "jardin", 30)).message, "Ajoute une image, une vidéo ou un son avant d'exporter.");
     assert_eq!((banc.travaux().iter().filter(|t| t.genre == regie_formats::GenreTravail::Export).count(), atelier.restes().len()), (0, 0));
 }
 

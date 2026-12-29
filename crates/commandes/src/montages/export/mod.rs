@@ -54,6 +54,8 @@ fn pas_dessinee() -> &'static str {
 struct Export {
     /// Sans ses pistes coupées ni ses médias inutiles.
     ouvert: Ouvert,
+    /// Celle de l'aperçu, pistes coupées comprises.
+    duree_s: f64,
     livraison: Livraison,
     prise: Prise,
     provisoires: PathBuf,
@@ -77,14 +79,16 @@ fn preparer(regie: &Regie, video: &Id, nom: &str, taille: TailleExport, images_p
     if regie.travaux.en_route(GenreTravail::Export) {
         return Err(deja_en_cours());
     }
-    let (ouvert, livraison, srt) = {
+    let (ouvert, livraison, srt, duree_s) = {
         let etat = &mut *regie.etat()?;
         let (sources, srt) = (etat.sources(), srt.then_some(etat.reglages.preferences.sous_titres_caracteres));
         let atelier = etat.atelier(&regie.lieux.donnees)?;
         let fiche = atelier.video(video)?;
         let mut montage = modifiables(&atelier.racine, video)?.ok_or_else(super::sans_montage)?;
-        if montage.plans.is_empty() {
-            return Err(refus(CodeErreur::DemandeInvalide, dit!("Ajoute au moins un plan avant d'exporter.")));
+        // Avant de retirer les pistes coupées : elles gardent leur place, le fichier dure ce que dure l'aperçu.
+        let duree_s = montage.duree_s();
+        if duree_s <= 0.0 {
+            return Err(refus(CodeErreur::DemandeInvalide, dit!("Ajoute une image, une vidéo ou un son avant d'exporter.")));
         }
         let reglages = reglages_du_montage(&trace(&montage)?);
         montage.pistes.retain(|p| !p.coupee);
@@ -92,9 +96,9 @@ fn preparer(regie: &Regie, video: &Id, nom: &str, taille: TailleExport, images_p
         montage.medias.retain(|m| servis.contains(&m.id));
         let sons = montage.medias.iter().filter(|m| matches!(m.origine, OrigineMedia::Bibliotheque {})).map(|m| m.id.clone()).collect();
         let livraison = Livraison::new(regie, atelier, &sources, fiche, nom, reglages, sons)?;
-        (Ouvert::new(atelier, montage, sources), livraison, srt)
+        (Ouvert::new(atelier, montage, sources), livraison, srt, duree_s)
     };
-    let mut export = Export { ouvert, livraison, prise, provisoires: provisoires(&regie.lieux.donnees), taille, images_par_s, qualite, srt };
+    let mut export = Export { ouvert, duree_s, livraison, prise, provisoires: provisoires(&regie.lieux.donnees), taille, images_par_s, qualite, srt };
     situer_les_medias(&mut export.ouvert)?;
     Ok(export)
 }
@@ -157,7 +161,7 @@ impl Export {
         let montage = &self.ouvert.montage;
         let (adresses, sons) = adresses(&self.livraison.medias, montage, situes)?;
         let (largeur, hauteur) = self.taille.cadre(montage.format.proportions);
-        let images = (montage.duree_s() * f64::from(self.images_par_s)).round().max(1.0) as u32;
+        let images = (self.duree_s * f64::from(self.images_par_s)).round().max(1.0) as u32;
         let (debit, codec) = (self.taille.debit(self.qualite, self.images_par_s), self.taille.codec(self.images_par_s).to_owned());
         Ok((ExportEnCours { montage: montage.clone(), medias: adresses, largeur, hauteur, images_par_s: self.images_par_s, images, debit, codec, instants: None }, sons))
     }

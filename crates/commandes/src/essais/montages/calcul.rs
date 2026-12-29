@@ -19,6 +19,7 @@ struct Cas {
     changements: Value,
     #[serde(default)]
     refuse: bool,
+    duree_s: Option<f64>,
     #[serde(default)]
     plans: Vec<Attendu>,
     #[serde(default)]
@@ -78,7 +79,7 @@ fn places(montage: &Montage) -> Vec<f64> {
 #[test]
 fn chaque_geste_deplace_ce_que_disent_les_vecteurs() {
     let vecteurs = vecteurs();
-    assert!(vecteurs.avant.verifier().is_ok() && vecteurs.cas.len() >= 63);
+    assert!(vecteurs.avant.verifier().is_ok() && vecteurs.cas.len() >= 73);
     for cas in vecteurs.cas {
         let rendu = appliquer(&vecteurs.avant, cas.aimant, &changements(cas.changements));
         assert_eq!(rendu.is_err(), cas.refuse, "{}", cas.nom);
@@ -98,6 +99,7 @@ fn chaque_geste_deplace_ce_que_disent_les_vecteurs() {
         assert!(apres.dessus.len() == cas.dessus.len() && dessus, "{} : {:?}", cas.nom, apres.dessus);
         let phrases: BTreeMap<_, Vec<_>> = apres.sous_titres.medias.iter().map(|m| (m.media.to_string(), m.phrases.iter().map(|p| p.id.to_string()).collect())).collect();
         assert_eq!((phrases, apres.sous_titres.hauteur), (cas.phrases, cas.hauteur), "{}", cas.nom);
+        assert!(cas.duree_s.is_none_or(|duree_s| pareil(apres.duree_s(), duree_s)), "{} : dure {}", cas.nom, apres.duree_s());
     }
 }
 

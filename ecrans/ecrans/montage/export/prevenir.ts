@@ -1,9 +1,9 @@
 // Ce que la feuille dit avant l'export : ce qui manquera à la vidéo, et ce qui empêche de la faire.
-import { dureeDe, dureeMesuree, instantDe, mediaDe } from '../../../montage/temps.ts';
+import { dureeDe, dureeMesuree, finDesPlans, mediaDe } from '../../../montage/temps.ts';
 import type { Montage } from '../../../plateforme/contrat/Montage.ts';
 import type { MontageVu } from '../../../plateforme/contrat/MontageVu.ts';
-import { finDe } from '../../../son/mixage.ts';
 import * as T from '../../../textes/exportMontage.ts';
+import { horloge } from '../../../textes/temps.ts';
 import { PISTES_SONS } from '../../../textes/pistesMontage.ts';
 import { VIDEO } from '../../../textes/video.ts';
 import { introuvable } from '../introuvable.ts';
@@ -19,18 +19,17 @@ function coupees(montage: Montage): string[] {
 	})];
 }
 
-/** Ceux qui s'entendraient encore une image après la dernière. Une musique finit là avec son fondu : rien n'y manque. */
-function tropLongs(montage: Montage): string[] {
-	const dureeMedia = dureeMesuree(montage);
-	const finS = dureeDe(montage, dureeMedia) + instantDe(1, montage.format.images_par_s);
-	const sons = montage.pistes.flatMap(({ sorte, coupee, parties }) => (coupee || sorte === 'musique' ? [] : parties)).filter((son) => finDe(son, dureeMedia(son.morceau), Infinity) > finS);
-	return [...new Set(sons.map(({ morceau }) => mediaDe(montage, morceau)!.nom))];
+/** Une voix ou un texte continue après la dernière image : le reste se voit sur fond noir. Une seule image d'écart ne se voit pas. */
+function fondNoir(montage: Montage): string | null {
+	const finS = finDesPlans(montage);
+	if (finS === 0) return T.SANS_IMAGE;
+	return dureeDe(montage, dureeMesuree(montage)) > finS + 1.5 / montage.format.images_par_s ? T.fondNoirDes(horloge(finS)) : null;
 }
 
 /** Sans rien bloquer. */
 export function avertissements({ montage }: MontageVu): string[] {
-	const [muettes, longs] = [coupees(montage), tropLongs(montage)];
-	return [...(muettes.length > 0 ? [T.pistesCoupees(muettes)] : []), ...(longs.length > 0 ? [T.depasse(longs)] : [])];
+	const [muettes, noir] = [coupees(montage), fondNoir(montage)];
+	return [...(muettes.length > 0 ? [T.pistesCoupees(muettes)] : []), ...(noir === null ? [] : [noir])];
 }
 
 /** Le moteur refuserait : autant le dire avant. Un fichier qui ne sert que sur une piste coupée ne manque pas. */

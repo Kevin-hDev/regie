@@ -24,7 +24,7 @@ const deSons = (geste: GesteMontage, fait: ReturnType<typeof surLesSons>): Voulu
 export function cibles(montage: Montage): Cible[] {
 	const ips = montage.format.images_par_s;
 	const suite = bords(montage.plans, ips).map((image) => instantDe(image, ips));
-	const cadre = { dureeDe: dureeMesuree(montage), dureeS: montage.plans.length > 0 ? suite.at(-1)! : dureeDe(montage, dureeMesuree(montage)) };
+	const cadre = { dureeDe: dureeMesuree(montage), dureeS: dureeDe(montage, dureeMesuree(montage)) };
 	return [
 		...montage.plans.map((plan, rang) => ({ genre: 'plan' as const, id: plan.id, plan, rang, debutS: suite[rang], finS: suite[rang + 1] })),
 		...montage.pistes.flatMap(({ id: piste, sorte, parties }) => parties.map((son) => { const { debut, fin } = M.etendueDe(son, cadre); return { genre: 'son' as const, id: son.id, son, sorte, piste, debutS: debut, finS: fin }; })),

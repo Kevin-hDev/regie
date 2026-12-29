@@ -37,8 +37,11 @@ pub(super) fn place(montage: &Montage, rang: usize) -> i64 {
     montage.plans.iter().take(rang).map(|p| montage.format.image_de(p.duree_s)).sum()
 }
 
-fn decaler(debut: i64, sorte: Option<Rayon>, d: Decalage) -> i64 {
+/// `fin` : celle des plans, avant le changement. Ce qui commence après n'est sur aucun plan, et rien ne suit un changement fait au bout.
+fn decaler(debut: i64, sorte: Option<Rayon>, fin: i64, d: Decalage) -> i64 {
     match d {
+        _ if debut >= fin => debut,
+        Decalage::Retire { de, longueur } if de + longueur >= fin => debut,
         // Une musique posée depuis le début accompagne tout le film : un plan glissé devant ne la fait pas attendre.
         Decalage::Ajoute { a: 0, .. } if sorte == Some(Rayon::Musique) && debut == 0 => 0,
         Decalage::Ajoute { a, longueur } if debut >= a => debut + longueur,
@@ -63,13 +66,25 @@ pub(super) fn replacer(montage: &mut Montage, vers: impl Fn(i64, &Id, Option<Ray
 }
 
 /// Les sons, les textes et les images par-dessus. `partis` : ceux qui suivent un plan qu'on déplace ne bougent pas ici.
-pub(super) fn decaler_le_reste(montage: &mut Montage, partis: &HashSet<Id>, d: Decalage) {
-    replacer(montage, |debut, id, sorte| if partis.contains(id) { debut } else { decaler(debut, sorte, d) });
+pub(super) fn decaler_le_reste(montage: &mut Montage, partis: &HashSet<Id>, fin: i64, d: Decalage) {
+    replacer(montage, |debut, id, sorte| if partis.contains(id) { debut } else { decaler(debut, sorte, fin, d) });
+}
+
+/// Une voix qui passe par-dessus une coupe, ou qui continue après le dernier plan, n'est posée sur aucun : c'est elle qui mène,
+/// et changer les images ne déplace rien d'autre. Sans cela, une image glissée devant ferait attendre toute la voix off.
+pub(super) fn voix_menante(montage: &Montage) -> bool {
+    let (format, assez) = (montage.format, plus_court(montage.format));
+    let coupes: Vec<i64> = (1..=montage.plans.len()).map(|rang| place(montage, rang)).collect();
+    montage.pistes.iter().filter(|p| p.sorte == Rayon::Voix).flat_map(|p| &p.parties).any(|voix| {
+        let duree_s = voix.duree_s.unwrap_or(f64::INFINITY).min(montage.reste_s(voix));
+        let (debut, fin) = (format.image_de(voix.debut_s), format.image_de(voix.debut_s + duree_s));
+        coupes.iter().any(|coupe| coupe - debut >= assez && fin - coupe >= assez)
+    })
 }
 
 /// Ce qui tient en entier dans ce morceau du montage.
 pub(super) fn dedans(montage: &Montage, de: i64, a: i64) -> HashSet<Id> {
-    let (format, fin_s) = (montage.format, montage.duree_s());
+    let (format, fin_s) = (montage.format, montage.fin_des_plans_s());
     let sons = montage.sons().map(|s| (&s.id, s.debut_s, fin_de(s.debut_s, s.duree_s, montage.reste_s(s), fin_s)));
     let dessus = montage.dessus.iter().map(|d| (&d.id, d.debut_s, d.debut_s + d.duree_s));
     sons.chain(dessus).filter(|(_, debut_s, fin_s)| format.image_de(*debut_s) >= de && format.image_de(*fin_s) <= a).map(|(id, ..)| id.clone()).collect()

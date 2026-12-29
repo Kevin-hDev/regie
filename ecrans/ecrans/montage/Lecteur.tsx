@@ -36,7 +36,7 @@ export function Lecteur({ montage, lecteur, children }: { montage: EtatMontage; 
 		<section className="lecteur" aria-label={V.LECTEUR}>
 			<div className="scene">
 				<div ref={cadre} className="cadre" style={{ aspectRatio: lecteur.format, '--format': lecteur.format } as CSSProperties}>
-					<canvas ref={lecteur.toile} role="img" aria-label={vu.montage.plans.length === 0 ? T.LECTEUR_VIDE : V.VIDEO} />
+					<canvas ref={lecteur.toile} role="img" aria-label={lecteur.dureeS === 0 ? T.LECTEUR_VIDE : V.VIDEO} />
 					{zones !== null && zonesConnues(vu.montage) && <ZonesCachees reseau={zones} />}
 					{children}
 					{message !== null && <div className="sans-copie" role="status"><p>{fr(message)}</p>{lecteur.panne && <Bouton onClick={lecteur.recharger}>{T.RELANCER}</Bouton>}</div>}

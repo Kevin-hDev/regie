@@ -147,7 +147,7 @@ test('en route : couper le son, changer de vitesse, s’arrêter', async ({ page
 test('des sons sans image, dont la fin tombe entre deux images : « Lire » à la fin repart du début', async ({ page }) => {
 	const sons = avec({}, { revision: 2, plans: [], pistes: [{ id: 'pv', sorte: 'voix', coupee: false, parties: [son('consigne', 'voix', 0, 2.49)] }] });
 	await page.evaluate((vu) => { essai.changer(vu); }, sons);
-	await page.waitForFunction(() => essai.lecteur.dureeS < 2.5);
+	await page.waitForFunction(() => essai.lecteur.dureeS <= 2.5);
 	await page.evaluate(() => essai.lecteur.aller(2.2));
 	await lire(page);
 	await page.waitForFunction(() => essai.lecteur.instant() > 2.4 && !essai.lecteur.lecture);

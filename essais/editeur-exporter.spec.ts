@@ -111,7 +111,7 @@ test('un nom vide ne part pas ; un nom étrange dit sous quel fichier il se rang
 	await expect.poll(() => envois('exporter_montage').map(({ nom }) => nom.length)).toEqual([200]);
 });
 
-test('sans plan, le bouton est éteint et dit pourquoi', async ({ page }) => {
+test('rien dans le montage : le bouton est éteint et dit pourquoi', async ({ page }) => {
 	await ouvrirAExporter(page, montagePlein({ plans: [], pistes: [] }));
 	await expect(bouton(page)).toHaveAttribute('aria-disabled', 'true');
 	await bouton(page).click({ force: true });
@@ -119,7 +119,7 @@ test('sans plan, le bouton est éteint et dit pourquoi', async ({ page }) => {
 	await expect(feuille(page)).toHaveCount(0);
 	await page.mouse.move(0, 0);
 	await bouton(page).hover();
-	await expect(page.getByText("Ajoute au moins un plan avant d'exporter.").last()).toBeVisible();
+	await expect(page.getByText("Ajoute une image, une vidéo ou un son avant d'exporter.").last()).toBeVisible();
 	await capture(page, 'editeur-exporter-vide');
 });
 
@@ -139,7 +139,7 @@ test('une piste coupée et un son trop long se disent, sans empêcher de partir'
 	const { envois } = await ouvrirAExporter(page, quiPrevient(montagePlein()));
 	await bouton(page).click();
 	const ici = feuille(page);
-	await expect(ici.locator('.avertit')).toHaveText([/^Son coupé, absent de la vidéo\s: .+\.$/, /^«\s.+\s» dépasse la dernière image/]);
+	await expect(ici.locator('.avertit')).toHaveText([/^Son coupé, absent de la vidéo\s: .+\.$/, /^Aucune image à partir de .+\s: la fin sera sur fond noir\.$/]);
 	await capture(page, 'editeur-exporter-previent');
 	await ici.getByRole('button', { name: 'Exporter' }).click();
 	await expect.poll(() => envois('exporter_montage')).toEqual([CONSEILLE]);

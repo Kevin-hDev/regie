@@ -6,7 +6,7 @@ import { TITRES } from './ecrans.ts';
 import { horloge, poids } from './temps.ts';
 
 export const EXPORTER = dit('Exporter');
-export const SANS_PLAN = dit("Ajoute au moins un plan avant d'exporter.");
+export const SANS_RIEN = dit("Ajoute une image, une vidéo ou un son avant d'exporter.");
 
 export const NOM = dit('Nom');
 export const SANS_NOM = dit('Donne un nom à la vidéo.');
@@ -24,7 +24,8 @@ export const environ = (octets: number): string => dit`Environ ${poids(octets)}`
 export const CONTINUER = dit("Tu peux continuer à monter pendant l'export : la vidéo garde le montage tel qu'il est maintenant.");
 
 export const pistesCoupees = (noms: string[]): string => dit`Son coupé, absent de la vidéo : ${noms.join(', ')}.`;
-export const depasse = (noms: string[]): string => (noms.length === 1 ? dit`« ${noms[0]} » dépasse la dernière image : la suite ne sera pas dans la vidéo.` : dit`${noms.length} sons dépassent la dernière image : la suite ne sera pas dans la vidéo.`);
+export const fondNoirDes = (instant: string): string => dit`Aucune image à partir de ${instant} : la fin sera sur fond noir.`;
+export const SANS_IMAGE = dit('Aucune image dans ce montage : la vidéo sera sur fond noir.');
 /** Les mots du moteur, qui refuserait. */
 export const manque = (nom: string): string => dit`Il manque « ${nom} ». Retrouve-le dans le montage, puis exporte.`;
 export const enLigne = (nom: string): string => dit`« ${nom} » est resté en ligne. Télécharge-le sur cet ordinateur, puis exporte.`;

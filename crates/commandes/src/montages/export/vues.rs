@@ -5,7 +5,7 @@ use super::{adresses, attendre::Suite, cours::DESSIN, provisoires, situer_les_me
 use crate::couverture::entete::{self, Format};
 use crate::erreurs::{disque, refus};
 use crate::medias::Medias;
-use crate::montages::{copies, garder::modifiables, prets::nommer_la_copie, sans_montage, vue::Ouvert};
+use crate::montages::{copies, dessus, garder::modifiables, prets::nommer_la_copie, sans_montage, vue::Ouvert};
 use crate::pose::Avancee;
 use crate::programmes::arrete;
 use crate::reperes::empreinte;
@@ -35,13 +35,15 @@ pub(crate) fn voir(regie: &Regie, video: Id, instants: &[f64]) -> Result<Attente
         let atelier = etat.atelier(&regie.lieux.donnees)?;
         atelier.video(&video)?;
         let mut montage = modifiables(&atelier.racine, &video)?.ok_or_else(sans_montage)?;
-        if montage.plans.is_empty() {
-            return Err(refus(CodeErreur::DemandeInvalide, "Ajoute au moins un plan avant de demander une image."));
+        if montage.duree_s() <= 0.0 {
+            return Err(refus(CodeErreur::DemandeInvalide, "Ajoute une image, une vidéo, un texte ou un son avant de demander une image."));
         }
         let rangs = rangs(&montage, instants)?;
-        // Seuls les fichiers des plans demandés comptent : ni les sons, ni le reste.
+        // Seuls les fichiers qu'on verra sur ces images comptent : ni les sons, ni le reste.
         montage.pistes.clear();
-        let vus: BTreeSet<Id> = rangs.iter().filter_map(|&n| media_a(&montage, n)).collect();
+        let format = montage.format;
+        montage.dessus.retain(|d| rangs.iter().any(|n| (format.image_de(d.debut_s)..format.image_de(d.debut_s + d.duree_s)).contains(n)));
+        let vus: BTreeSet<Id> = rangs.iter().filter_map(|&n| media_a(&montage, n)).chain(montage.dessus.iter().filter_map(dessus::media).cloned()).collect();
         montage.medias.retain(|m| vus.contains(&m.id));
         (Ouvert::new(atelier, montage, sources), rangs)
     };
@@ -49,7 +51,7 @@ pub(crate) fn voir(regie: &Regie, video: Id, instants: &[f64]) -> Result<Attente
     let montage = &ouvert.montage;
     let cadre = montage.format.proportions.cadre(if rangs.len() == 1 { 1080 } else { 360 });
     let instants: Vec<f64> = rangs.iter().map(|&n| montage.format.instant_de(n)).collect();
-    let vu = serde_json::to_string(&(montage.format, &montage.plans, &montage.medias, &instants, cadre)).map_err(|e| disque(e.into()))?;
+    let vu = serde_json::to_string(&(montage.format, &montage.plans, &montage.dessus, &montage.sous_titres, &montage.medias, &instants, cadre)).map_err(|e| disque(e.into()))?;
     let fichiers: String = situes.iter().map(|s| nommer_la_copie("image montage 1", s)).collect();
     let cle = empreinte(format!("{vu}{fichiers}").as_bytes());
     let medias = Arc::clone(&regie.medias);

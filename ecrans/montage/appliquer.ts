@@ -12,8 +12,8 @@ import type { Montage } from '../plateforme/contrat/Montage.ts';
 import type { Phrase } from '../plateforme/contrat/Phrase.ts';
 import type { Plan } from '../plateforme/contrat/Plan.ts';
 import type { Rayon } from '../plateforme/contrat/Rayon.ts';
-import { finDe } from '../son/mixage.ts';
 import { bords, calee, dureeDe, dureeMesuree, finDuPlan, imageDe, instantDe, mediaDe, plusCourt } from './temps.ts';
+import { decaler, dedans, replacer, voixMenante } from './suivre.ts';
 
 export type Empechement = 'introuvable' | 'trop_loin' | 'trop_pres_du_bord' | 'sert_encore' | 'mauvais_genre' | 'reserve_a_la_musique' | 'trop_de_plans' | 'trop_de_sons' | 'trop_de_dessus' | 'trop_long';
 type Suite = Montage | Empechement;
@@ -22,7 +22,7 @@ type Suite = Montage | Empechement;
 export function appliquer(montage: Montage, aimant: boolean, changements: ChangementMontage[]): Montage | Empechement {
 	let apres: Suite = montage;
 	for (const changement of changements) {
-		apres = changer(apres, aimant, changement);
+		apres = changer(apres, aimant && !voixMenante(apres), changement);
 		if (typeof apres === 'string') return apres;
 	}
 	const range = ranger(apres);
@@ -37,7 +37,8 @@ function changer(montage: Montage, aimant: boolean, c: ChangementMontage): Suite
 			const rang = plans.findIndex(({ id }) => id === c.id);
 			if (rang === -1) return 'introuvable';
 			const reste = { ...montage, plans: plans.toSpliced(rang, 1) };
-			return aimant ? decaler(reste, bords(plans, format.images_par_s)[rang], -imageDe(plans[rang].duree_s, format.images_par_s)) : reste;
+			const places = bords(plans, format.images_par_s);
+			return aimant ? decaler(reste, places[rang], places[rang] - places[rang + 1], places.at(-1)!) : reste;
 		}
 		case 'couper_plan': return couper(montage, c.id, c.a_s, c.neuf);
 		case 'poser_piste': {
@@ -88,24 +89,6 @@ function changerLesPhrases(montage: Montage, media: Id, changer: (siennes: Phras
 	return { ...montage, sous_titres: { ...sous_titres, medias: [...sous_titres.medias.filter((un) => un.media !== media), { media, phrases: changer(siennes) }] } };
 }
 
-/** `vers` reçoit et rend une image. `sorte` : celle de la piste, null par-dessus les plans. */
-function replacer(montage: Montage, vers: (debut: number, id: Id, sorte: Rayon | null) => number): Montage {
-	const ips = montage.format.images_par_s;
-	const ici = <T extends { id: Id; debut_s: number }>(un: T, sorte: Rayon | null): T => ({ ...un, debut_s: instantDe(vers(imageDe(un.debut_s, ips), un.id, sorte), ips) });
-	return { ...montage, pistes: montage.pistes.map((piste) => ({ ...piste, parties: piste.parties.map((son) => ici(son, piste.sorte)) })), dessus: montage.dessus.map((un) => ici(un, null)) };
-}
-
-/** `images` ajoutées à l'image `ici`, ou retirées à partir d'elle quand elles sont négatives. Ceux de `partis` n'y passent pas. */
-function decaler(montage: Montage, ici: number, images: number, partis: ReadonlySet<Id> = new Set()): Montage {
-	const suivre = (debut: number, id: Id, sorte: Rayon | null) => {
-		if (partis.has(id)) return debut;
-		// Une musique posée depuis le début accompagne tout le film : un plan glissé devant ne la fait pas attendre.
-		if (images > 0) return debut < ici || (ici === 0 && debut === 0 && sorte === 'musique') ? debut : debut + images;
-		return debut >= ici - images ? debut + images : Math.min(debut, ici);
-	};
-	return images === 0 ? montage : replacer(montage, suivre);
-}
-
 /** Le plus long qu'un plan puisse durer, en images. Il s'arrête sur une image : sa fin tombe au plus une image après celle du fichier. */
 const auPlus = (ips: number, media: MediaMontage, { debut_s, vitesse }: Plan): number => (media.genre === 'image' ? Infinity : Math.floor(((media.mesures.duree_s - debut_s) / vitesse + 1e-9) * ips) + 1);
 
@@ -137,7 +120,8 @@ function poserPlan(montage: Montage, aimant: boolean, voulu: Plan, rang: number 
 	if (ici === -1) {
 		const la = Math.min(rang ?? Infinity, plans.length);
 		const pose = { ...montage, plans: plans.toSpliced(la, 0, plan) };
-		return aimant ? decaler(pose, bords(plans, ips)[la], imageDe(plan.duree_s, ips)) : pose;
+		const places = bords(plans, ips);
+		return aimant ? decaler(pose, places[la], imageDe(plan.duree_s, ips), places.at(-1)!) : pose;
 	}
 	return deplacer(remplacer(montage, aimant, ici, plan), aimant, ici, Math.min(rang ?? ici, plans.length - 1));
 }
@@ -145,7 +129,8 @@ function poserPlan(montage: Montage, aimant: boolean, voulu: Plan, rang: number 
 /** Un plan raccourci par le début enlève ce début : ce qui se passait ensuite dans l'image garde ses sons et ses textes en face. */
 function remplacer(montage: Montage, aimant: boolean, rang: number, plan: Plan): Montage {
 	const { plans, format: { images_par_s: ips } } = montage;
-	const [avant, ici] = [plans[rang], bords(plans, ips)[rang]];
+	const places = bords(plans, ips);
+	const [avant, ici, finDesPlans] = [plans[rang], places[rang], places.at(-1)!];
 	const [finAvant, finApres] = [finDuPlan(avant), finDuPlan(plan)];
 	const longueur = imageDe(avant.duree_s, ips);
 	const total = imageDe(plan.duree_s, ips) - longueur;
@@ -153,7 +138,7 @@ function remplacer(montage: Montage, aimant: boolean, rang: number, plan: Plan):
 	const fin = memePassage ? imageDe((finApres - finAvant) / plan.vitesse, ips) : total;
 	const bout = ici + longueur + total - fin;
 	const pose = { ...montage, plans: plans.with(rang, plan) };
-	return aimant ? decaler(decaler(pose, ici, total - fin), Math.min(bout, bout + fin), fin) : pose;
+	return aimant ? decaler(decaler(pose, ici, total - fin, finDesPlans), Math.min(bout, bout + fin), fin, finDesPlans + total - fin) : pose;
 }
 
 function deplacer(montage: Montage, aimant: boolean, de: number, vers: number): Montage {
@@ -165,20 +150,9 @@ function deplacer(montage: Montage, aimant: boolean, de: number, vers: number): 
 	const pose = { ...montage, plans: reste.toSpliced(vers, 0, plan) };
 	if (!aimant) return pose;
 	const avecLui = dedans(montage, depart, depart + longueur);
-	const suivi = decaler(decaler(pose, depart, -longueur, avecLui), arrivee, longueur, avecLui);
+	const fin = bords(plans, ips).at(-1)!;
+	const suivi = decaler(decaler(pose, depart, -longueur, fin, avecLui), arrivee, longueur, fin - longueur, avecLui);
 	return replacer(suivi, (debut, id) => (avecLui.has(id) ? debut - depart + arrivee : debut));
-}
-
-/** Ce qui tient en entier entre ces deux images. */
-function dedans(montage: Montage, de: number, a: number): Set<Id> {
-	const ips = montage.format.images_par_s;
-	const mesuree = dureeMesuree(montage);
-	const finS = dureeDe(montage, mesuree);
-	const fins = [
-		...montage.pistes.flatMap(({ parties }) => parties).map((son) => ({ ...son, fin_s: finDe(son, mesuree(son.morceau), finS) })),
-		...montage.dessus.map((un) => ({ ...un, fin_s: un.debut_s + un.duree_s })),
-	];
-	return new Set(fins.filter(({ debut_s, fin_s }) => imageDe(debut_s, ips) >= de && imageDe(fin_s, ips) <= a).map(({ id }) => id));
 }
 
 function couper(montage: Montage, id: Id, aS: number, neuf: Id): Suite {

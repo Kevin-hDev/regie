@@ -7,7 +7,7 @@ use crate::essais::studio::{db, ecouter, note, F};
 use regie_formats::Partie;
 
 /// Un son de la bibliothèque, fabriqué par ce filtre de FFmpeg.
-fn ranger(banc: &Banc, id: &str, duree_s: f64, filtre: &str) {
+pub(super) fn ranger(banc: &Banc, id: &str, duree_s: f64, filtre: &str) {
     changer_l_element(banc, id, |e| (e.titre, e.fichier, e.mesures) = (id.into(), format!("{id}.wav"), Some(mesures(duree_s)))).unwrap();
     fabriquer(&banc.chemin(&format!("Regie/Bibliothèque/Musiques/{id}.wav")), &format!("-f lavfi -i {filtre}"));
 }

@@ -7,12 +7,13 @@ import { Rondeau } from '../../../composants/Progres.tsx';
 import { exportEnCours } from '../../../donnees/relecture.ts';
 import { useAction } from '../../../donnees/useAction.ts';
 import { useLecture } from '../../../donnees/useLecture.ts';
+import { dureeDe, dureeMesuree } from '../../../montage/temps.ts';
 import type { LecteurMontage } from '../../../montage/useLecteurMontage.ts';
 import type { MontageVu } from '../../../plateforme/contrat/MontageVu.ts';
 import type { Travail } from '../../../plateforme/contrat/Travail.ts';
 import { enErreur } from '../../../plateforme/plateforme.ts';
 import { GENRES, arreter, avancee, partDe } from '../../../textes/coquille.ts';
-import { EXPORTER, SANS_PLAN } from '../../../textes/exportMontage.ts';
+import { EXPORTER, SANS_RIEN } from '../../../textes/exportMontage.ts';
 import { fr } from '../../../textes/francais.ts';
 import { TROP_RECENT } from '../../../textes/montage.ts';
 import { avecCommande } from '../../../textes/raccourcis.ts';
@@ -22,9 +23,10 @@ import { fermerExport, ouvrirExport, useExportOuvert } from './demande.ts';
 type Export = { travail: Travail | undefined; /** Ce qui empêche d'exporter. */ raison: string | null; ouverte: boolean; ouvrir: () => void };
 
 /** Le bouton et son raccourci ouvrent la même feuille, aux mêmes conditions. */
-export function useExport({ montage: { video, plans }, lecture_seule }: MontageVu, lecteur: LecteurMontage): Export {
+export function useExport({ montage, lecture_seule }: MontageVu, lecteur: LecteurMontage): Export {
+	const { video } = montage;
 	const travail = exportEnCours(useLecture({ type: 'travaux' }).donnees, video);
-	const raison = lecture_seule ? TROP_RECENT : plans.length === 0 ? SANS_PLAN : null;
+	const raison = lecture_seule ? TROP_RECENT : dureeDe(montage, dureeMesuree(montage)) === 0 ? SANS_RIEN : null;
 	const demandee = useExportOuvert(video);
 	const ouverte = demandee && raison === null;
 	const dire = useAvis();

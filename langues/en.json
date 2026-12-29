@@ -881,7 +881,7 @@
 	"Vidéo exportée": "Video exported",
 	"Un export est déjà en cours. Attends la fin, ou arrête-le.": "An export is already in progress. Wait for it to finish, or stop it.",
 	"Un export est en cours. Change la langue quand il sera fini.": "An export is in progress. Change the language when it's finished.",
-	"Ajoute au moins un plan avant d'exporter.": "Add at least one shot before exporting.",
+	"Ajoute une image, une vidéo ou un son avant d'exporter.": "Add an image, a video or a sound before exporting.",
 	"Cet export n'attend pas d'images en ce moment.": "This export isn't waiting for frames right now.",
 	"« {} » est resté en ligne. Télécharge-le sur cet ordinateur, puis exporte.": "“{}” is still online only. Download it to this computer, then export.",
 	"Il manque « {} ». Retrouve-le dans le montage, puis exporte.": "“{}” is missing. Find it again in the edit, then export.",

@@ -9,13 +9,13 @@ import type { Plan } from '../plateforme/contrat/Plan.ts';
 import type { Volume } from '../plateforme/contrat/Volume.ts';
 import { recouper } from '../ecrans/video/pistes/volume.ts';
 import { appliquer, type Empechement } from './appliquer.ts';
-import { places } from './temps.ts';
+import { dureeDe, dureeMesuree, places } from './temps.ts';
 import { vecteurs } from './vecteurs.ts';
 
 type Attendu = { id: string; place_s: number; debut_s: number; duree_s: number; mouvement?: Mouvement; transition_s?: number };
 type Cas = {
 	nom: string; aimant: boolean; changements: ChangementMontage[]; refuse?: true; plans?: Attendu[]; sons?: Record<string, number>;
-	dessus?: Pick<Dessus, 'id' | 'debut_s' | 'duree_s'>[]; phrases?: Record<string, string[]>; hauteur?: number;
+	dessus?: Pick<Dessus, 'id' | 'debut_s' | 'duree_s'>[]; phrases?: Record<string, string[]>; hauteur?: number; duree_s?: number;
 };
 const { avant, cas } = vecteurs<{ avant: Montage; cas: Cas[] }>('vecteurs-changer.json');
 const [plan] = avant.plans;
@@ -24,8 +24,8 @@ const refus = (changements: ChangementMontage[], montage = avant) => appliquer(m
 const proche = (nom: string, valeur: number, attendue: number) => assert.ok(Math.abs(valeur - attendue) < 1e-9, `${nom} : ${valeur} ≠ ${attendue}`);
 
 test('chaque changement donne ce que donne le moteur', () => {
-	assert.ok(cas.length >= 63);
-	for (const { nom, aimant, changements, refuse, plans, sons, dessus = [], phrases = {}, hauteur = 0.18 } of cas) {
+	assert.ok(cas.length >= 73);
+	for (const { nom, aimant, changements, refuse, plans, sons, dessus = [], phrases = {}, hauteur = 0.18, duree_s: duree } of cas) {
 		const copie = structuredClone(avant);
 		const rendu = appliquer(avant, aimant, changements);
 		assert.deepEqual(avant, copie, `${nom} : le montage de départ a bougé`);
@@ -52,6 +52,7 @@ test('chaque changement donne ce que donne le moteur', () => {
 		}
 		assert.deepEqual(Object.fromEntries(rendu.sous_titres.medias.map((un) => [un.media, un.phrases.map(({ id }) => id)])), phrases, nom);
 		assert.equal(rendu.sous_titres.hauteur, hauteur, nom);
+		if (duree !== undefined) proche(`${nom}, durée`, dureeDe(rendu, dureeMesuree(rendu)), duree);
 	}
 });
 

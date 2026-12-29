@@ -24,15 +24,19 @@ test('rien à dire quand tout s’entend et tient dans la vidéo', () => {
 	assert.deepEqual(avertissements(vu([piste('voix', [], true)])), [], 'une piste coupée et vide n’enlève rien');
 });
 
-test('un son dépasse dès qu’il s’entendrait plus d’une image après la dernière', () => {
+test('la fin sur fond noir se dit dès qu’un son, coupé ou non, passe la dernière image', () => {
 	assert.deepEqual(avertissements(vu([piste('bruitage', [son('pluie', 2 + 1 / 30)])])), []);
-	assert.match(avertissements(vu([piste('bruitage', [son('pluie', 2.1)])])).join(), /^« pluie\.mp4 » dépasse la dernière image/);
-	assert.match(avertissements(vu([piste('voix', [son('guitare', 0)]), piste('bruitage', [son('pluie', 5)])])).join(), /^2 sons dépassent/);
+	assert.deepEqual(avertissements(vu([piste('bruitage', [son('pluie', 3)])])), ['Aucune image à partir de 0:06 : la fin sera sur fond noir.']);
 	assert.deepEqual(avertissements(vu([piste('musique', [son('guitare', 0)])])), [], 'une musique plus longue finit avec son fondu');
 });
 
-test('une piste coupée se nomme, et ce qui y dépasse ne compte plus', () => {
-	assert.deepEqual(avertissements(vu([piste('voix', [son('pluie', 0)]), piste('voix', [son('guitare', 0)], true)], { plans_muets: true })), ['Son coupé, absent de la vidéo : Vidéo, Voix 2.']);
+test('un montage de sons seuls sera sur fond noir', () => {
+	const seul = vu([piste('voix', [son('pluie', 0)])]);
+	assert.deepEqual(avertissements({ ...seul, montage: { ...seul.montage, plans: [] } }), ['Aucune image dans ce montage : la vidéo sera sur fond noir.']);
+});
+
+test('une piste coupée se nomme', () => {
+	assert.deepEqual(avertissements(vu([piste('voix', [son('pluie', 0)]), piste('voix', [son('guitare', 0, 5)], true)], { plans_muets: true })), ['Son coupé, absent de la vidéo : Vidéo, Voix 2.']);
 });
 
 test('un fichier perdu ou resté en ligne empêche, sauf s’il ne sert pas', () => {

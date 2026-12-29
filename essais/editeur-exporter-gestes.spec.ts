@@ -13,9 +13,9 @@ const DE_BASE = montagePlein({ pistes: [piste('pv', 'voix', partie('sv1', 'v1', 
 const lu = detail('vertical');
 const FINIE = { ...lu, fiche: { ...lu.fiche, fabriques: { finale: { chemin: 'film/jardin-finale.mp4', repere: { octets: 1, bouts: 'x' } } } } };
 const A_TRIER = [video(1, { id: 'v1', titre: 'Recette du pain', montage: true, affiche: null, etape: { type: 'a_trier' } })];
-const SANS_PLAN = "Ajoute au moins un plan avant d'exporter.";
-const vider = (montage: MontageVu['montage']) => ({ ...montage, plans: [] });
-const rendre = (montage: MontageVu['montage']) => ({ ...montage, plans: DE_BASE.montage.plans });
+const SANS_PLAN = "Ajoute une image, une vidéo ou un son avant d'exporter.";
+const vider = (montage: MontageVu['montage']) => ({ ...montage, plans: [], pistes: [] });
+const rendre = (montage: MontageVu['montage']) => ({ ...montage, plans: DE_BASE.montage.plans, pistes: DE_BASE.montage.pistes });
 
 async function partir(page: Page) {
 	await bouton(page).click();

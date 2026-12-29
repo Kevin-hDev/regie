@@ -200,12 +200,20 @@ impl Montage {
         self.media(&son.morceau).map_or(0.0, |m| (m.mesures.duree_s - son.depart_s) / son.vitesse).max(0.0)
     }
 
-    /// Celle des plans ; sans plan, la fin du dernier son, texte ou image.
-    pub fn duree_s(&self) -> f64 {
-        if self.plans.is_empty() {
-            let sons = self.sons().map(|s| s.debut_s + s.duree_s.unwrap_or(f64::INFINITY).min(self.reste_s(s)));
-            return sons.chain(self.dessus.iter().map(|d| d.debut_s + d.duree_s)).fold(0.0, f64::max);
-        }
+    pub fn fin_des_plans_s(&self) -> f64 {
         self.format.instant_de(self.plans.iter().map(|p| self.format.image_de(p.duree_s)).sum())
+    }
+
+    /// La fin du dernier plan, de la voix, des bruitages, des textes ou des images : poser une image ne raccourcit jamais ce qui
+    /// était là. La musique accompagne : elle s'arrête avec le reste, et ne compte que quand elle est seule.
+    pub fn duree_s(&self) -> f64 {
+        let sons = |musique: bool| {
+            let pistes = self.pistes.iter().filter(move |p| (p.sorte == Rayon::Musique) == musique);
+            pistes.flat_map(|p| &p.parties).map(|s| s.debut_s + s.duree_s.unwrap_or(f64::INFINITY).min(self.reste_s(s)))
+        };
+        let reste = sons(false).chain(self.dessus.iter().map(|d| d.debut_s + d.duree_s)).fold(self.fin_des_plans_s(), f64::max);
+        let fin_s = if reste > 0.0 { reste } else { sons(true).fold(0.0, f64::max) };
+        // Un nombre entier d'images, sans couper le bout d'un son. La marge rattrape les traces de calcul.
+        self.format.instant_de((fin_s * f64::from(self.format.images_par_s) - 1e-6).ceil() as i64)
     }
 }

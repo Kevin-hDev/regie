@@ -1,10 +1,11 @@
 // Le temps du montage, compté en images : les places s'additionnent sans jamais dériver. Le même calcul que
 // `crates/commandes/src/montages/temps.rs`.
-import { PARTIE_MIN_S } from '../plateforme/contrat/bornes.ts';
+import { MONTAGE_MAX_S, PARTIE_MIN_S } from '../plateforme/contrat/bornes.ts';
 import type { Id } from '../plateforme/contrat/Id.ts';
 import type { MediaMontage } from '../plateforme/contrat/MediaMontage.ts';
 import type { Montage } from '../plateforme/contrat/Montage.ts';
 import type { Plan } from '../plateforme/contrat/Plan.ts';
+import type { Rayon } from '../plateforme/contrat/Rayon.ts';
 import { finDe } from '../son/mixage.ts';
 
 export const imageDe = (t: number, ips: number): number => Math.round(t * ips);
@@ -28,11 +29,29 @@ export function bords(plans: Plan[], ips: number): number[] {
 
 export const places = (plans: Plan[], ips: number): number[] => bords(plans, ips).slice(0, -1).map((image) => instantDe(image, ips));
 
-/** Celle des plans ; sans plan, la fin du dernier son, texte ou image. */
-export function dureeDe({ format, plans, pistes, dessus }: Montage, dureeMedia: (id: Id) => number): number {
-	if (plans.length > 0) return instantDe(bords(plans, format.images_par_s).at(-1)!, format.images_par_s);
-	const sons = pistes.flatMap(({ parties }) => parties).map((son) => finDe(son, dureeMedia(son.morceau), Infinity));
-	return [...sons, ...dessus.map(({ debut_s, duree_s }) => debut_s + duree_s)].reduce((fin, une) => Math.max(fin, une), 0);
+export const finDesPlans = ({ format: { images_par_s: ips }, plans }: Montage): number => instantDe(bords(plans, ips).at(-1)!, ips);
+
+const plusTard = (fins: number[], depart = 0): number => fins.reduce((fin, une) => Math.max(fin, une), depart);
+const finsDes = (montage: Montage, musique: boolean, dureeMedia: (id: Id) => number): number[] =>
+	montage.pistes.filter(({ sorte }) => (sorte === 'musique') === musique).flatMap(({ parties }) => parties.map((son) => finDe(son, dureeMedia(son.morceau), Infinity)));
+const sansMusique = (montage: Montage, dureeMedia: (id: Id) => number): number =>
+	plusTard([...finsDes(montage, false, dureeMedia), ...montage.dessus.map(({ debut_s, duree_s }) => debut_s + duree_s)], finDesPlans(montage));
+
+/**
+ * La fin du dernier plan, de la voix, des bruitages, des textes ou des images : poser une image ne raccourcit jamais ce qui était là.
+ * La musique accompagne : elle s'arrête avec le reste, et ne compte que quand elle est seule.
+ */
+export function dureeDe(montage: Montage, dureeMedia: (id: Id) => number): number {
+	const ips = montage.format.images_par_s;
+	const finS = sansMusique(montage, dureeMedia) || plusTard(finsDes(montage, true, dureeMedia));
+	// Un nombre entier d'images, sans couper le bout d'un son. La marge rattrape les traces de calcul.
+	return Number.isFinite(finS) ? instantDe(Math.max(0, Math.ceil(finS * ips - 1e-6)), ips) : finS;
+}
+
+/** Jusqu'où peut aller un son de cette sorte : la musique s'arrête avec le reste, les autres font durer le montage. */
+export function limiteDe(montage: Montage, sorte: Rayon): number {
+	const mesuree = dureeMesuree(montage);
+	return sorte !== 'musique' || sansMusique(montage, mesuree) === 0 ? MONTAGE_MAX_S : dureeDe(montage, mesuree);
 }
 
 /** Celle que le moteur a mesurée. Un fichier inconnu ne dure rien. */

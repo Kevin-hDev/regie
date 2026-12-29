@@ -1,7 +1,7 @@
 //! Ce qu'un geste change au montage, et ce qui le suit. La même règle que `ecrans/montage/appliquer.ts` : la page montre le résultat
 //! sans attendre le moteur, et les deux lisent les mêmes vecteurs, posés à côté de ce fichier.
 use super::dessus;
-use super::temps::{caler_le_dessus, caler_le_son, calee, decaler_le_reste, dedans, place, plus_court, replacer, Decalage};
+use super::temps::{caler_le_dessus, caler_le_son, calee, decaler_le_reste, dedans, place, plus_court, replacer, voix_menante, Decalage};
 use super::volume::recouper;
 use crate::erreurs::refus;
 use regie_formats::{ChangementMontage, CodeErreur, Erreur, FormatMontage, Genre, Id, MediaMontage, Montage, Mouvement, OrigineMedia, Partie, PisteMontage, Plan, Rayon};
@@ -11,7 +11,10 @@ use std::collections::{BTreeSet, HashSet};
 /// Dans l'ordre, tous ou aucun. `aimant` : sons, textes et images par-dessus suivent leur plan.
 pub(crate) fn appliquer(montage: &Montage, aimant: bool, changements: &[ChangementMontage]) -> Result<Montage, Erreur> {
     let mut apres = montage.clone();
-    changements.iter().try_for_each(|changement| changer(&mut apres, aimant, changement))?;
+    changements.iter().try_for_each(|changement| {
+        let suivent = aimant && !voix_menante(&apres);
+        changer(&mut apres, suivent, changement)
+    })?;
     ranger(&mut apres);
     apres.verifier()?;
     Ok(apres)
@@ -27,8 +30,9 @@ fn changer(montage: &mut Montage, aimant: bool, changement: &ChangementMontage) 
         ChangementMontage::RetirerPlan { id } => {
             let rang = rang_de(montage, id)?;
             let de = place(montage, rang);
+            let fin = place(montage, montage.plans.len());
             let longueur = montage.format.image_de(montage.plans.remove(rang).duree_s);
-            suivre(montage, aimant, Decalage::Retire { de, longueur });
+            suivre(montage, aimant, fin, Decalage::Retire { de, longueur });
             Ok(())
         }
         ChangementMontage::CouperPlan { id, a_s, neuf } => couper(montage, id, *a_s, neuf),
@@ -78,9 +82,9 @@ fn rang_de(montage: &Montage, id: &Id) -> Result<usize, Erreur> {
     montage.plans.iter().position(|p| p.id == *id).ok_or_else(plus_la)
 }
 
-fn suivre(montage: &mut Montage, aimant: bool, d: Decalage) {
+fn suivre(montage: &mut Montage, aimant: bool, fin: i64, d: Decalage) {
     if aimant {
-        decaler_le_reste(montage, &HashSet::new(), d);
+        decaler_le_reste(montage, &HashSet::new(), fin, d);
     }
 }
 
@@ -102,9 +106,9 @@ fn poser_plan(montage: &mut Montage, aimant: bool, voulu: &Plan, rang: Option<us
     }
     let Ok(ici) = rang_de(montage, &plan.id) else {
         let rang = rang.unwrap_or(usize::MAX).min(montage.plans.len());
-        let (a, longueur) = (place(montage, rang), format.image_de(plan.duree_s));
+        let (a, longueur, fin) = (place(montage, rang), format.image_de(plan.duree_s), place(montage, montage.plans.len()));
         montage.plans.insert(rang, plan);
-        suivre(montage, aimant, Decalage::Ajoute { a, longueur });
+        suivre(montage, aimant, fin, Decalage::Ajoute { a, longueur });
         return Ok(());
     };
     remplacer(montage, aimant, ici, plan);
@@ -118,6 +122,7 @@ fn poser_plan(montage: &mut Montage, aimant: bool, voulu: &Plan, rang: Option<us
 /// Un plan raccourci par le début enlève ce début : ce qui se passait ensuite dans l'image garde ses sons et ses textes en face.
 fn remplacer(montage: &mut Montage, aimant: bool, rang: usize, plan: Plan) {
     let (format, ici) = (montage.format, place(montage, rang));
+    let mut fin_des_plans = place(montage, montage.plans.len());
     let avant = std::mem::replace(&mut montage.plans[rang], plan);
     let apres = &montage.plans[rang];
     let (fin_d_avant, fin_d_apres) = (avant.fin_s(), apres.fin_s());
@@ -129,7 +134,8 @@ fn remplacer(montage: &mut Montage, aimant: bool, rang: usize, plan: Plan) {
     let bout = ici + longueur + debut;
     for (instant, images) in [(ici, debut), (bout.min(bout + fin), fin)] {
         if images != 0 {
-            suivre(montage, aimant, if images > 0 { Decalage::Ajoute { a: instant, longueur: images } } else { Decalage::Retire { de: instant, longueur: -images } });
+            suivre(montage, aimant, fin_des_plans, if images > 0 { Decalage::Ajoute { a: instant, longueur: images } } else { Decalage::Retire { de: instant, longueur: -images } });
+            fin_des_plans += images;
         }
     }
 }
@@ -138,14 +144,15 @@ fn deplacer(montage: &mut Montage, aimant: bool, de: usize, vers: usize) {
     let (format, depart) = (montage.format, place(montage, de));
     let longueur = format.image_de(montage.plans[de].duree_s);
     let avec_lui = if aimant { dedans(montage, depart, depart + longueur) } else { HashSet::new() };
+    let fin = place(montage, montage.plans.len());
     let plan = montage.plans.remove(de);
     let arrivee = place(montage, vers);
     montage.plans.insert(vers, plan);
     if !aimant {
         return;
     }
-    decaler_le_reste(montage, &avec_lui, Decalage::Retire { de: depart, longueur });
-    decaler_le_reste(montage, &avec_lui, Decalage::Ajoute { a: arrivee, longueur });
+    decaler_le_reste(montage, &avec_lui, fin, Decalage::Retire { de: depart, longueur });
+    decaler_le_reste(montage, &avec_lui, fin - longueur, Decalage::Ajoute { a: arrivee, longueur });
     replacer(montage, |debut, id, _| if avec_lui.contains(id) { debut - depart + arrivee } else { debut });
 }
 

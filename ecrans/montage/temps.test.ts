@@ -42,11 +42,16 @@ test('la coupe la plus proche, bouts compris', () => {
 	assert.deepEqual(coupeProche({ ...avant, plans: [] }, 3), { rang: 0, place: 0 });
 });
 
-test('un montage dure ce que durent ses plans ; sans plan, jusqu’au dernier son, texte ou image', () => {
+test('un montage dure jusqu’au dernier plan, voix, bruitage, texte ou image ; la musique ne compte que seule', () => {
 	assert.equal(dureeDe(avant, dureeMesuree(avant)), 15);
 	const sansPlan = { ...avant, plans: [], pistes: avant.pistes.filter(({ id }) => id === 'pv') };
 	assert.equal(dureeDe(sansPlan, dureeMesuree(avant)), 8);
 	assert.equal(dureeDe({ ...sansPlan, pistes: [] }, dureeMesuree(avant)), 0);
+	const image = { ...a, duree_s: 3, transition: null };
+	assert.equal(dureeDe({ ...sansPlan, plans: [image] }, dureeMesuree(avant)), 8, 'une image posée ne raccourcit pas la voix');
+	const musique = avant.pistes.filter(({ sorte }) => sorte === 'musique');
+	assert.ok(musique.length > 0 && dureeDe({ ...sansPlan, pistes: musique }, dureeMesuree(avant)) > 3);
+	assert.equal(dureeDe({ ...sansPlan, plans: [image], pistes: musique }, dureeMesuree(avant)), 3, 'la musique accompagne');
 	const texte: Dessus = { id: 't', debut_s: 7, duree_s: 2, x: 0, y: 0, rotation: 0, opacite: 1, arrivee: 'aucune', depart: 'aucune', contenu: { sorte: 'texte', texte: 'Semer', style: avant.sous_titres.style } };
 	assert.equal(dureeDe({ ...sansPlan, dessus: [texte] }, dureeMesuree(avant)), 9);
 });
