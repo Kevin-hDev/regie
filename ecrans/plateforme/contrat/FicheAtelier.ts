@@ -10,6 +10,6 @@ import type { Source } from "./Source.ts";
  */
 export type FicheAtelier = { version: number, id: Id, revision: number, listes: Array<ListeEtapes>, sources: Array<Source>, comptes: Array<Compte>, lecons: Array<Lecon>, 
 /**
- * Leur fichier reste dans le dossier des polices.
+ * Leur fichier reste dans le dossier des polices. Vide, la liste ne s'écrit pas : l'historique de la 1.0.0 a noté l'empreinte d'une fiche sans elle.
  */
-polices_retirees: Array<Id>, cree_le: string, };
+polices_retirees?: Array<Id>, cree_le: string, };

@@ -66,8 +66,8 @@ pub struct FicheAtelier {
     pub comptes: Vec<Compte>,
     #[serde(default)]
     pub lecons: Vec<Lecon>,
-    /// Leur fichier reste dans le dossier des polices.
-    #[serde(default)]
+    /// Leur fichier reste dans le dossier des polices. Vide, la liste ne s'écrit pas : l'historique de la 1.0.0 a noté l'empreinte d'une fiche sans elle.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub polices_retirees: Vec<Id>,
     pub cree_le: String,
 }
