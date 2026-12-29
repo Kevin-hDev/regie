@@ -26,6 +26,8 @@ pub(crate) struct Rapproche {
     pub introuvables: u32,
     /// Fichiers des fiches qui sont là, retrouvés compris.
     pub presents: u32,
+    /// Ses vidéos sont des sons.
+    pub podcast: bool,
 }
 
 /// Les rôles reconnus sans la version finale de Régie, qui, plus récente, passerait pour la vidéo à regarder.
@@ -76,10 +78,13 @@ fn memes_fichiers(a: &Fiche, b: &Fiche) -> bool {
 
 /// `places` : combien de vidéos l'atelier peut encore recevoir.
 pub(crate) fn rapprocher(source: &Source, fiches: &[&Fiche], terrain: &Terrain<'_>, reperes: &mut Reperes, places: usize) -> Rapproche {
-    let mut rendu = Rapproche::default();
+    if source.de_sons() {
+        return Rapproche::default();
+    }
     let est_un_son = |f: &Fiche| f.pieces.get(&Role::Regarder).is_some_and(|p| genre(Path::new(&p.chemin)) == Genre::Son);
     // Ce que la source était à l'ajout le reste : une vidéo n'écarte pas les podcasts, des vidéos parties n'y font pas entrer les musiques.
     let sons = if fiches.is_empty() { !a_des_videos(terrain.releve) } else { fiches.iter().any(|f| est_un_son(f)) };
+    let mut rendu = Rapproche { podcast: sons, ..Default::default() };
     let ignores: HashSet<_> = source.ignores.iter().map(|i| compose(i)).collect();
     // Un dossier ignoré l'est avec tout ce qu'il contient.
     let ignore = |chemin: &str| lignee(&compose(chemin)).any(|c| ignores.contains(c));

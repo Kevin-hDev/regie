@@ -199,5 +199,5 @@ fn reposer_atelier(base: &FicheAtelier, voulue: &FicheAtelier, sur_disque: &Fich
     let en_valeur = |f: &FicheAtelier| serde_json::to_value(FicheAtelier { revision: 0, ..f.clone() }).map_err(|e| disque(e.into()));
     let fusion = fusionner(&en_valeur(base)?, &en_valeur(voulue)?, &en_valeur(sur_disque)?).ok_or_else(change_ailleurs)?;
     let rendue: FicheAtelier = serde_json::from_value(fusion).map_err(|_| change_ailleurs())?;
-    Ok(FicheAtelier { revision: sur_disque.revision.saturating_add(1), ..rendue })
+    Ok(FicheAtelier { version: rendue.version_voulue(), revision: sur_disque.revision.saturating_add(1), ..rendue })
 }

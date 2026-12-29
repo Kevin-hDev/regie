@@ -6,6 +6,18 @@ What changes in Régie from one version to the next, newest first. The layout fo
 
 ## [Unreleased]
 
+### Added
+
+- Tabs at the top of the window, so you can work on several videos and projects at once. Each tab keeps its page, its folder and its own Back and Forward, and your tabs come back when you reopen Régie. Open one with “+”, with ⌘T (Ctrl+T on Windows), or by ⌘-clicking a link.
+- Sounds in your folders: Régie finds the music, voice and sound effect files next to your videos and lists them under “In your folders” in the Library. A file is copied only when you add it.
+- Folders that hold only sounds. When you add one, Régie asks whether to use its sounds in your videos or to publish them as podcasts.
+- A “Voice” section in the Library, next to Music, Sound effects and Images.
+
+### Fixed
+
+- In a video, the handles that resize the tracks and the side panel sit on the edge they move.
+- In the calendar, the times on days of the previous and next month are easier to read.
+
 ## [1.0.0] - 2026-12-28
 
 First public version. It has everything listed under 0.9.0 and 0.9.1, plus this:

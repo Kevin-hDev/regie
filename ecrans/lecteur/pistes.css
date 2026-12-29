@@ -1,4 +1,4 @@
-.pistes { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--e2); min-width: 0; max-height: 45dvh; padding: var(--e3) 0 var(--e4) var(--e7); background: var(--pistes); border-top: var(--trait) solid var(--filet); }
+.pistes { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--e2); min-width: 0; padding: var(--e3) 0 var(--e4) var(--e7); background: var(--pistes); border-top: var(--trait) solid var(--filet); }
 .pistes-defile { grid-row: 2; min-height: 0; overflow: auto; overscroll-behavior-x: contain; padding: 0 var(--e7) var(--e2) 0; }
 /* La bande tirée vers le haut agrandit les rangées, au lieu de laisser du vide dessous. */
 .pistes-large { position: relative; display: flex; flex-direction: column; gap: var(--e2); min-height: 100%; width: calc(var(--piste-nom) + (100% - var(--piste-nom)) * var(--zoom-pistes)); }

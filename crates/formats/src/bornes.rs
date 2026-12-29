@@ -53,6 +53,10 @@ pub const JOURNAL_OCTETS: u64 = 5 * 1024 * 1024;
 pub const INSTANT_MAX_S: f64 = 43_200.0;
 
 pub const ELEMENTS_MAX: usize = 5_000;
+/// Les sons des dossiers reliés que Régie retient, tous dossiers ensemble.
+pub const SONS_TROUVES_MAX: usize = 5_000;
+/// Ceux qu'une page montre, et mesure.
+pub const SONS_PAGE: usize = 200;
 /// Un son ou une image de la bibliothèque.
 pub const ELEMENT_FICHIER_OCTETS: u64 = 2 * 1024 * 1024 * 1024;
 /// Sa fiche : cinquante réclamations de 2 000 caractères y tiennent.

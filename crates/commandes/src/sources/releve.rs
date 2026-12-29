@@ -43,7 +43,7 @@ impl Trace {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Fichier {
     /// Relatif à la source, séparé par des « / », écrit comme sur le disque.
     pub chemin: String,

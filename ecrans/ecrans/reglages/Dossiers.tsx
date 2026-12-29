@@ -1,4 +1,4 @@
-// Mes dossiers de vidéos.
+// Mes dossiers.
 import { RefreshCw, Trash2 } from 'lucide-react';
 import { useAvis } from '../../composants/Avis.tsx';
 import { Bouton, BoutonIcone } from '../../composants/Bouton.tsx';
@@ -11,6 +11,7 @@ import type { SourceVue } from '../../plateforme/contrat/SourceVue.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
 import { fr } from '../../textes/francais.ts';
 import { ABSENT, AUCUN_DOSSIER, DOSSIERS, DOSSIER_RETIRE, RELIRE, RETROUVER, bilan, retirerDossier } from '../../textes/reglages.ts';
+import { nombreSons } from '../../textes/sons.ts';
 import { nombreVideos } from '../../textes/videos.ts';
 import { BoutonAjout } from '../videos/Depot.tsx';
 
@@ -42,7 +43,7 @@ export function Dossiers({ sources }: { sources: SourceVue[] }) {
 							<span className="discret petit chemin">{source.lieu}</span>
 						</div>
 						{!source.presente && <Etat genre="erreur" texte={ABSENT} />}
-						<span className="discret petit">{nombreVideos(source.videos)}</span>
+						<span className="discret petit">{source.usage === 'videos' ? nombreVideos(source.videos) : source.presente && source.sons !== null && nombreSons(source.sons)}</span>
 						{!source.presente && <Bouton onClick={() => tenter(async () => { const lieu = await plateforme.choisirDossier(); if (lieu !== null) dire(bilan(await agir({ type: 'retrouver_source', source: source.id, lieu }))); })}>{RETROUVER}</Bouton>}
 						<BoutonIcone icone={Trash2} nom={retirerDossier(source.nom)} onClick={({ currentTarget }) => retirer(source, currentTarget.closest('li')!)} />
 					</li>

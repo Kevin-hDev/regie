@@ -9,7 +9,8 @@ import { ACCUEIL } from './rubriques.ts';
 import { aller, lien, noterParametres } from './route.ts';
 
 export function ChoixDossier({ chemin }: { chemin: string }) {
-	const sources = useLecture({ type: 'demarrage' }).donnees?.atelier?.sources ?? [];
+	// Un dossier de sons n'a pas de vidéos à montrer.
+	const sources = (useLecture({ type: 'demarrage' }).donnees?.atelier?.sources ?? []).filter(({ usage }) => usage === 'videos');
 	const dossier = useDossier();
 	if (sources.length < 2) return null;
 	const choisir = (id: Id | null) => {

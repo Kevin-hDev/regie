@@ -16,6 +16,7 @@ export const TITRES = {
 	automations: dit('Automations'),
 	musiques: dit('Musiques'),
 	bruitages: dit('Bruitages'),
+	voix: dit('Voix'),
 	images: dit('Images'),
 	outils: dit('Boîte à outils'),
 	menage: dit('Ménage'),

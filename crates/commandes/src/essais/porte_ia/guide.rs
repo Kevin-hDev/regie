@@ -31,7 +31,7 @@ fn chaque_mot_de_code_nomme_un_outil_une_action_ou_un_champ() {
     for texte in SUJETS.map(texte) {
         let hors_blocs: String = texte.split("```").step_by(2).collect();
         for mot in hors_blocs.split('`').skip(1).step_by(2).filter(|mot| mot.chars().all(|c| c.is_ascii_lowercase() || c == '_')) {
-            let connu = [outils, formes.as_str(), lectures].iter().any(|ou| ou.contains(&format!("\"{mot}\"")) || ou.contains(&format!("{mot}: ")));
+            let connu = [outils, formes.as_str(), lectures].iter().any(|ou| ou.contains(&format!("\"{mot}\"")) || ou.contains(&format!("{mot}: ")) || ou.contains(&format!("{mot}?: ")));
             assert!(connu || mot == "true" || mot == "null", "{mot}");
         }
     }

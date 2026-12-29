@@ -1,12 +1,12 @@
-.finition { display: grid; grid-template-columns: minmax(0, 1fr) min(var(--inspecteur), 100% - var(--voisin-min)); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'bandeau bandeau' 'lecteur inspecteur' 'pistes pistes'; min-height: 0; overflow: auto; }
+.finition { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) min(var(--inspecteur), 100% - var(--voisin-min)); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'bandeau bandeau' 'lecteur inspecteur' 'pistes pistes'; min-height: 0; overflow: auto; --pistes-max: calc(100dvh - 2 * var(--ecart) - 2 * var(--outils) - var(--lecteur-h-min)); }
 .finition > .bandeau { grid-area: bandeau; }
 .finition > .lecteur { grid-area: lecteur; min-height: var(--lecteur-h-min); }
 .finition > .inspecteur { grid-area: inspecteur; display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; border-left: var(--trait) solid var(--filet); background: var(--volet); }
 .finition > .poignee[data-vers='gauche'] { grid-area: inspecteur; justify-self: start; }
-.finition > .pistes { grid-area: pistes; }
+/* La bande laisse au lecteur sa place minimale, et sa part d'une petite fenêtre. */
+.finition > .pistes { grid-area: pistes; max-height: min(45dvh, var(--pistes-max)); }
 .finition > .poignee[data-vers='haut'] { grid-area: pistes; }
-/* La hauteur choisie laisse au lecteur sa place minimale, et sa part d'une petite fenêtre. */
-.finition[data-regle-pistes-haut] > .pistes { height: var(--pistes-haut); max-height: min(100dvh - var(--outils) - var(--lecteur-h-min), 55dvh); }
+.finition[data-regle-pistes-haut] > .pistes { height: var(--pistes-haut); max-height: min(55dvh, var(--pistes-max)); }
 .onglets { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); margin: var(--e4) var(--e5) 0; container-type: inline-size; }
 .onglets > .capsule { flex: 1; min-width: 0; }
 .onglets > h2 { flex: 0 0 100%; margin-top: var(--e3); padding-inline: var(--e1); }

@@ -8,6 +8,7 @@ import { dansFenetre } from '../plateforme/dansFenetre.ts';
 import { AIDE_TITRE, zoom } from '../textes/coquille.ts';
 import { RACCOURCIS, chercher } from '../textes/raccourcis.ts';
 import { idVideo, lireRoute } from './route.ts';
+import { useTouchesOnglets } from './useTouchesOnglets.ts';
 import { appliquerZoom, changerZoom, sensDuZoom } from './zoom.ts';
 import './raccourcis.css';
 
@@ -18,6 +19,7 @@ export function Raccourcis() {
 	const [idee, setIdee] = useState(false);
 	const dire = useAvis();
 	const { aller } = useAnnulation();
+	useTouchesOnglets();
 	// Dans la fenêtre seulement : un navigateur a son propre zoom.
 	useEffect(() => {
 		if (!dansFenetre()) return;

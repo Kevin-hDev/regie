@@ -132,8 +132,8 @@ impl Action {
             Self::Video { .. } | Self::RetirerSource { .. } | Self::RetirerRetour { .. } | Self::ArreterTravail { .. } | Self::Annuler { .. } | Self::Retablir { .. } | Self::RevenirA { .. } => Ok(()),
             Self::Bibliotheque {} | Self::Element { .. } | Self::RetirerPreuve { .. } | Self::ReglerReclamation { .. } | Self::RetirerReclamation { .. } | Self::PoserMusique { .. } => Ok(()),
             Self::LireTexte { chemin: c, .. } | Self::LireVersion { chemin: c, .. } | Self::PreparerLecture { chemin: c, .. } | Self::Onde { chemin: c, .. } => chemin(c),
-            Self::Rechercher { texte } if texte.chars().count() > RECHERCHE_CARACTERES => Err(refus(dit!("Cette recherche est trop longue."))),
-            Self::Rechercher { .. } => Ok(()),
+            Self::Rechercher { texte } | Self::SonsTrouves { recherche: texte, .. } if texte.chars().count() > RECHERCHE_CARACTERES => Err(refus(dit!("Cette recherche est trop longue."))),
+            Self::Rechercher { .. } | Self::SonsTrouves { .. } => Ok(()),
             Self::ChoisirAtelier { lieu, .. } | Self::RetrouverAtelier { lieu } | Self::DeplacerAtelier { lieu } | Self::ExaminerSource { lieu, .. } | Self::RetrouverSource { lieu, .. } => chemin(lieu),
             Self::AjouterSource { ignores, .. } if ignores.len() > IGNORES_MAX || !chemins_courts(ignores.iter()) => Err(refus(dit!("Trop de dossiers sont laissés de côté. Choisis un dossier plus petit."))),
             Self::AjouterSource { ignores, .. } if ignores.iter().any(|c| c.split('/').any(|m| matches!(m, "" | "." | ".."))) => Err(refus(dit!("Un dossier laissé de côté ne peut pas être désigné."))),
@@ -164,6 +164,7 @@ impl Action {
             }
             Self::CreerTexte { nom: n, .. } => nom(n, dit!("Le nom du fichier")),
             Self::AjouterElements { lieux: l, .. } | Self::AjouterPreuves { lieux: l, .. } => lieux(l),
+            Self::PrendreSons { rayon, sons } => bibliotheque::sons(*rayon, sons),
             Self::ModifierElement { champ, .. } => champ.verifier(),
             Self::RetirerElements { elements } => bibliotheque::elements(elements),
             Self::ExporterPreuves { lieu, .. } => chemin(lieu),

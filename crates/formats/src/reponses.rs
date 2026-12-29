@@ -50,6 +50,8 @@ pub enum Reponse {
     Bibliotheque(Vec<ElementVu>),
     Element(Box<ElementDetail>),
     AjouterElements(AjoutElements),
+    SonsTrouves(SonsTrouves),
+    PrendreSons(AjoutElements),
     ModifierElement(Fait),
     RetirerElements(Fait),
     AjouterPreuves(Fait),

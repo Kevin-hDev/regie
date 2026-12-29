@@ -11,6 +11,7 @@ import { Message, Zone } from '../../composants/Zone.tsx';
 import { Ecran } from '../../coquille/Ecran.tsx';
 import { aller, lienVideo, noterParametres, useRoute } from '../../coquille/route.ts';
 import { useEtroit } from '../../coquille/useEtroit.ts';
+import { useGestesOnglets } from '../../coquille/useGestesOnglets.ts';
 import { lirePreference, noterPreference } from '../../donnees/preferences.ts';
 import { prochaine } from '../../donnees/sorties.ts';
 import { useDossier, useVideos } from '../../donnees/dossierChoisi.ts';
@@ -75,9 +76,12 @@ export function Videos({ vue }: { vue: Vue }) {
 	const maintenant = useMaintenant();
 	const etroit = useEtroit();
 	const classement = useClassement(toutes ?? [], listes);
-	const ouvrir = (id: string) => {
+	const gestes = useGestesOnglets();
+	const ouvrir = (id: string, aCote = false) => {
 		noterOrdre(visibles.map((video) => video.id), vue);
-		aller(lienVideo(id, vue === 'programmees' ? 'sorties' : undefined));
+		const adresse = lienVideo(id, vue === 'programmees' ? 'sorties' : undefined);
+		if (aCote) gestes.ouvrir(adresse, { choisir: false });
+		else aller(adresse);
 	};
 	const filtre = nombreDeFiltres(filtres) > 0 || filtres.mots !== '';
 	// En colonnes, « À finir » montre aussi les prêtes et « En ligne », pour y glisser une vidéo, sans les compter.

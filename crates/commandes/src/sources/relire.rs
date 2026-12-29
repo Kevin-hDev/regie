@@ -6,7 +6,7 @@ use super::rapprocher::{rapprocher, Rapproche};
 use super::releve::{relever_source, Releve, Trace};
 use super::reperes::Reperes;
 use super::terrain::Terrain;
-use super::lieux;
+use super::{lieux, sons};
 use crate::atelier::Atelier;
 use crate::erreurs::refus;
 use crate::historique::{inscrire, noter_reperes, Changement, Entree};
@@ -70,15 +70,22 @@ pub(super) fn tout(regie: &Regie, seule: bool) -> Result<Bilan, Erreur> {
     };
     let mut absentes = 0;
     let mut refusee = None;
-    let mut lues = Vec::new();
+    let (mut lues, mut sans_sons) = (Vec::new(), Vec::new());
     for (source, racine, fiches) in a_lire {
         match racine.map(|r| Lue::lire(&source, r, &fiches)) {
-            None => absentes += 1,
+            None => {
+                absentes += 1;
+                sans_sons.push((source.id, Vec::new()));
+            }
             Some(Ok((lue, _))) => lues.push(lue),
             // Les autres dossiers se relisent quand même ; celui-ci se dit à la fin.
-            Some(Err(e)) => refusee = Some(e),
+            Some(Err(e)) => {
+                refusee = Some(e);
+                sans_sons.push((source.id, Vec::new()));
+            }
         }
     }
+    sons::noter(&mut *regie.etat()?, donnees, sans_sons)?;
     regie.medias.reprendre();
     let bilan = ranger(regie, &mut lues, seule)?;
     refusee.map_or(Ok(Bilan { sources_absentes: absentes, ..bilan }), Err)
@@ -123,7 +130,7 @@ fn ranger_une_fois(regie: &Regie, lues: &mut [Lue], seule: bool, relire_avant: b
         atelier.relire()?;
     }
     let mut bilan = RIEN;
-    let (mut visibles, mut discrets) = (Vec::new(), Vec::new());
+    let (mut visibles, mut discrets, mut lus) = (Vec::new(), Vec::new(), Vec::new());
     let mut places = VIDEOS_MAX.saturating_sub(atelier.fiches.par_id.len());
     for lue in lues {
         // Retirée ou déplacée pendant le relevé : ce qu'on y a vu ne vaut plus.
@@ -139,7 +146,10 @@ fn ranger_une_fois(regie: &Regie, lues: &mut [Lue], seule: bool, relire_avant: b
         bilan.introuvables += trouve.introuvables;
         visibles.extend(trouve.nouvelles.into_iter().chain(trouve.changees));
         discrets.extend(trouve.reperes_seuls);
+        lus.push((lue.source.clone(), if trouve.podcast { Vec::new() } else { sons::du_releve(&lue.releve) }));
     }
+    sons::noter(&mut etat, donnees, lus)?;
+    let atelier = etat.atelier(donnees)?;
     let en_changements = |fiches: Vec<Fiche>| fiches.into_iter().map(|f| Changement::Fiche(f.id.clone(), Some(Box::new(f))));
     let discrets: Vec<Changement> = en_changements(discrets).collect();
     // Annulée, une vidéo que personne n'a demandée reviendrait à la relecture suivante : elle se retire, elle ne s'annule pas.

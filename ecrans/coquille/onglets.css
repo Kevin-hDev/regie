@@ -1,0 +1,18 @@
+.onglets-fenetre { grid-area: 1 / 1 / 2 / -1; display: flex; align-items: center; gap: var(--e2); height: var(--outils); padding-inline: calc(var(--feux-gauche) + var(--commandes)) calc(var(--e5) + var(--feux-droite)); }
+.appli[data-barre='true'] > .onglets-fenetre { grid-column-start: 2; padding-inline-start: var(--e2); }
+/* L'air autour des onglets laisse voir l'anneau du clavier, que la rangée qui défile couperait. */
+.onglets-fenetre ul { display: flex; gap: var(--e2); padding: var(--e2); overflow-x: auto; scrollbar-width: none; }
+.onglets-fenetre ul::-webkit-scrollbar { display: none; }
+.onglets-fenetre li { position: relative; flex: 0 1 auto; min-width: var(--onglet-min); max-width: var(--onglet-max); border-radius: var(--rayon-moyen); color: var(--encre-2); }
+/* Seul, il cède toute la place qui manque : rien à côté vers quoi défiler. */
+.onglets-fenetre li:only-child { min-width: 0; }
+.onglets-fenetre li:hover { background: var(--survol); }
+.onglets-fenetre li:has(> [aria-current]) { background: var(--choisi); color: var(--encre); box-shadow: inset 0 0 0 var(--trait) var(--filet-fort); }
+.onglets-fenetre li > button:first-child { display: flex; align-items: center; gap: var(--e3); width: 100%; height: var(--capsule-haut); padding-inline: var(--e5); border-radius: inherit; font-weight: 500; }
+.onglets-fenetre li:has(> .rond) > button:first-child { padding-inline-end: var(--e10); }
+.onglets-fenetre .dossier { flex: 0 2 auto; font-weight: 400; color: var(--encre-2); }
+.onglets-fenetre li > .rond { position: absolute; inset-block: 0; right: var(--e2); width: var(--e9); height: var(--e9); margin-block: auto; }
+.onglets-fenetre li > .rond .icone { width: var(--e6); height: var(--e6); }
+@media (hover: hover) and (pointer: fine) {
+	.onglets-fenetre li:not(:hover, :focus-within, :has(> [aria-current])) > .rond { opacity: 0; }
+}

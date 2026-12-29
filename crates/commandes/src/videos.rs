@@ -201,7 +201,8 @@ pub(crate) fn retirer_source(atelier: &mut Atelier, source: Id) -> Result<Fait, 
     if voulu.sources.len() == atelier.fiche.sources.len() {
         return Err(refus(CodeErreur::Introuvable, dit!("Ce dossier de vidéos n'est plus dans la liste.")));
     }
+    let quoi = if atelier.fiche.sources.iter().any(|s| s.id == source && s.de_sons()) { dit!("Dossier de sons retiré") } else { dit!("Dossier de vidéos retiré") };
     let mut changements = vec![Changement::Atelier(Box::new(voulu))];
     changements.extend(atelier.fiches.par_id.values().filter(|f| f.source == source).map(|f| Changement::Fiche(f.id.clone(), None)));
-    fait(atelier, dit!("Dossier de vidéos retiré").into(), None, changements)
+    fait(atelier, quoi.into(), None, changements)
 }

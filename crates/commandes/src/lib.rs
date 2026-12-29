@@ -167,7 +167,7 @@ impl Regie {
         mise_a_jour::ranger(&lieux.donnees);
         exemple::reprendre(&lieux.donnees, &mut reglages, &journal);
         let cache_octets = reglages.preferences.cache_octets();
-        let etat = Etat { ferme: false, autorisations: Default::default(), reglages, atelier: None, sauvegarde_ratee: None, annonces: Vec::new() };
+        let etat = Etat { ferme: false, autorisations: Default::default(), reglages, atelier: None, sons: Default::default(), sauvegarde_ratee: None, annonces: Vec::new() };
         let annonces = Arc::new(Annonces::default());
         let travaux = Arc::new(Travaux::new(Arc::clone(&annonces), Arc::clone(&journal)));
         let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces), cache_octets));
@@ -189,6 +189,11 @@ impl Regie {
     /// L'utilisateur revient dans Régie : ce qui a bougé dans ses dossiers se voit sans rien demander.
     pub fn relire_seule(&self) {
         sources::relire_seule(self);
+    }
+
+    /// À demander après une action : vrai, il faut `relire_seule`.
+    pub fn un_dossier_attend(&self) -> bool {
+        sources::un_dossier_attend(self)
     }
 
     fn etat(&self) -> Result<MutexGuard<'_, Etat>, Erreur> {

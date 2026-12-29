@@ -15,9 +15,9 @@ export type Lecteur = {
 	changerVitesse: (vitesse: number) => void; changerMuet: () => void; recharger: () => void;
 };
 
-type Fichier = { dureeConnue: number | null; imagesParS?: number | null; /** Ce fichier a une image, et pas seulement du son. */ avecImage: boolean };
+type Fichier = { dureeConnue: number | null; imagesParS?: number | null; /** Ce fichier a une image, et pas seulement du son. */ avecImage: boolean; /** Où commencer. */ departS?: number };
 
-export function useLecteur({ dureeConnue, imagesParS = null, avecImage }: Fichier): Lecteur {
+export function useLecteur({ dureeConnue, imagesParS = null, avecImage, departS = 0 }: Fichier): Lecteur {
 	const [video, setVideo] = useState<HTMLVideoElement | null>(null);
 	const [etat, setEtat] = useState({ pret: false, panne: false, lecture: false, dureeS: 0, vitesse: 1, muet: false, format: 9 / 16 });
 	const abonnes = useRef(new Set<() => void>());
@@ -25,7 +25,7 @@ export function useLecteur({ dureeConnue, imagesParS = null, avecImage }: Fichie
 	const cible = useRef<number | null>(null);
 	const suivante = useRef<number | null>(null);
 	// Un autre fichier de la même vidéo reprend où l'on était.
-	const dernier = useRef({ instant: 0, lisait: false });
+	const dernier = useRef({ instant: departS, lisait: false });
 
 	const prevenir = useCallback(() => { for (const quand of abonnes.current) quand(); }, []);
 	useEffect(() => {

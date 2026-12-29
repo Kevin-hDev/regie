@@ -6,6 +6,7 @@ use crate::autorisations::Autorisations;
 use crate::chemins::{dedans, resoudre};
 use crate::erreurs::refus;
 use crate::exemple::Place;
+use crate::sources::Sons;
 use crate::{historique, sauvegardes};
 use regie_formats::{CodeErreur, Erreur, Evenement, Fiche, Id, ReglagesOrdinateur};
 use std::collections::BTreeMap;
@@ -17,6 +18,7 @@ pub(crate) struct Etat {
     pub autorisations: Autorisations,
     pub reglages: ReglagesOrdinateur,
     pub atelier: Option<Atelier>,
+    pub sons: Sons,
     /// Le message de la dernière sauvegarde du jour, si elle a échoué.
     pub sauvegarde_ratee: Option<String>,
     /// Annoncés une fois le verrou de l'état rendu.

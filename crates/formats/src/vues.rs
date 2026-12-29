@@ -1,5 +1,5 @@
 //! Ce que les écrans reçoivent. Calculé à la demande, jamais écrit sur le disque.
-use crate::{Controle, Decoupe, Exigence, Fiche, FicheAtelier, GenreIdee, Id, ListeEtapes, Modele, MusiqueVue, Rayon, Role, SortieVue};
+use crate::{Controle, Decoupe, Exigence, Fiche, FicheAtelier, GenreIdee, Id, ListeEtapes, Modele, MusiqueVue, Rayon, Role, SortieVue, UsageSource};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -9,11 +9,14 @@ pub struct SourceVue {
     pub id: Id,
     pub nom: String,
     pub decoupe: Decoupe,
+    pub usage: UsageSource,
     /// L'emplacement à montrer, ou null si elle n'est pas sur cet ordinateur.
     pub lieu: Option<String>,
     /// Faux quand le disque est débranché.
     pub presente: bool,
     pub videos: u32,
+    /// Ceux qui y ont été trouvés, déjà dans la bibliothèque ou non ; null tant que ce dossier n'est pas lu.
+    pub sons: Option<u32>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]

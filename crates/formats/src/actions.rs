@@ -1,4 +1,4 @@
-use crate::{ChampElement, Chiffres, ChoixMusique, Cible, CleFewchat, Compte, Consigne, ContenuAutomation, Decoupe, DepartCouverture, Etape, EtatRetour, FormatSousTitres, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Outil, Passage, Piste, Point, Preference, Rayon, Reseau, Reste, Role, Sujet, Verdict};
+use crate::{ChampElement, Chiffres, ChoixMusique, Cible, CleFewchat, Compte, Consigne, ContenuAutomation, Decoupe, DepartCouverture, Etape, EtatRetour, FormatSousTitres, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Outil, Passage, Piste, Point, Preference, Rayon, Reseau, Reste, Role, SonDesigne, Sujet, UsageSource, Verdict};
 use regie_langues::LangueAppli;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -40,6 +40,10 @@ pub enum Action {
         /// Les dossiers que l'utilisateur laisse dehors, relatifs à la source, avec tout ce qu'ils contiennent.
         #[serde(default)]
         ignores: Vec<String>,
+        /// `sons` : rien n'y devient une vidéo, tout se retrouve dans `sons_trouves`.
+        #[serde(default)]
+        #[ts(as = "Option<UsageSource>", optional)]
+        usage: UsageSource,
     },
     /// La même source, à un autre endroit de cet ordinateur.
     RetrouverSource { source: Id, lieu: String },
@@ -80,6 +84,17 @@ pub enum Action {
     Element { element: Id },
     /// Copie des sons ou des images dans l'atelier. Un fichier déjà là est reconnu.
     AjouterElements { rayon: Rayon, lieux: Vec<String> },
+    /// Les sons des dossiers reliés qui ne sont pas encore dans la bibliothèque, par pages de `SONS_PAGE` à partir de `depuis`.
+    SonsTrouves {
+        #[serde(default)]
+        rayon: Option<Rayon>,
+        #[serde(default)]
+        recherche: String,
+        #[serde(default)]
+        depuis: u32,
+    },
+    /// Copie dans la bibliothèque des sons que `sons_trouves` a montrés. Les originaux ne bougent pas.
+    PrendreSons { rayon: Rayon, sons: Vec<SonDesigne> },
     ModifierElement { element: Id, champ: ChampElement },
     /// Refusé tant qu'une vidéo s'en sert. Le fichier reste dans l'atelier : l'annulation le retrouve.
     RetirerElements { elements: Vec<Id> },

@@ -20,7 +20,7 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::PreparerLecture { video, chemin } => Reponse::PreparerLecture(medias::preparer(regie, video, &chemin)?),
         Action::CopierDansAtelier { lieux } => Reponse::CopierDansAtelier(sources::copier(regie, &lieux)?),
         Action::ExaminerSource { lieu, decoupe } => Reponse::ExaminerSource(sources::examiner(regie, lieu, decoupe)?),
-        Action::AjouterSource { lieu, nom, decoupe, ignores } => Reponse::AjouterSource(sources::ajouter(regie, &lieu, nom, decoupe, ignores)?),
+        Action::AjouterSource { lieu, nom, decoupe, usage, ignores } => Reponse::AjouterSource(sources::ajouter(regie, &lieu, nom, decoupe, usage, ignores)?),
         Action::RetrouverSource { source, lieu } => Reponse::RetrouverSource(sources::retrouver(regie, &source, &lieu)?),
         Action::RelireSources {} => Reponse::RelireSources(sources::relire(regie)?),
         Action::Designer { video, role: Role::Regarder, chemin: None } => Reponse::Designer(videos::rendre_le_choix(regie, video)?),
@@ -30,6 +30,8 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::Bibliotheque {} => Reponse::Bibliotheque(bibliotheque::lister(regie)?),
         Action::Element { element } => Reponse::Element(Box::new(bibliotheque::detail(regie, &element)?)),
         Action::AjouterElements { rayon, lieux } => Reponse::AjouterElements(bibliotheque::ajouter(regie, rayon, &lieux)?),
+        Action::SonsTrouves { rayon, recherche, depuis } => Reponse::SonsTrouves(bibliotheque::lister_trouves(regie, rayon, &recherche, depuis)?),
+        Action::PrendreSons { rayon, sons } => Reponse::PrendreSons(bibliotheque::prendre(regie, rayon, &sons)?),
         Action::AjouterPreuves { element, lieux } => Reponse::AjouterPreuves(bibliotheque::ajouter_preuves(regie, &element, &lieux)?),
         Action::ExporterPreuves { element, lieu } => Reponse::ExporterPreuves(bibliotheque::exporter(regie, &element, &lieu)?),
         Action::PoserMusique { video } => Reponse::PoserMusique(pose::lancer(regie, video)?),
@@ -163,6 +165,8 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::Bibliotheque {}
         | Action::Element { .. }
         | Action::AjouterElements { .. }
+        | Action::SonsTrouves { .. }
+        | Action::PrendreSons { .. }
         | Action::AjouterPreuves { .. }
         | Action::ExporterPreuves { .. }
         | Action::EssayerExemple {}
@@ -242,9 +246,9 @@ fn annoncer(etat: &mut Etat, reponse: &Reponse) {
             etat.annonces.push(Evenement::Atelier);
             Evenement::Videos { videos: None }
         }
-        // Les vidéos d'une idée se lisent dans les fiches.
+        // Les vidéos d'une idée se lisent dans les fiches ; ses sons ne se proposent plus.
         Reponse::RetirerSource(f) if f.action.is_some() => {
-            etat.annonces.push(Evenement::Idees);
+            etat.annonces.extend([Evenement::Idees, Evenement::Bibliotheque]);
             Evenement::Atelier
         }
         Reponse::Rattacher(f) | Reponse::RetirerVideos(f) if f.action.is_some() => {

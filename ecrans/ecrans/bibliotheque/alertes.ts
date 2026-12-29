@@ -14,8 +14,9 @@ export const parGravite = (alertes: Alerte[]): Alerte[] => alertes.toSorted((a, 
 export const motsDe = (alerte: Alerte): { nom: string; phrase: string } => (ALERTES[alerte.type] as (une: Alerte) => { nom: string; phrase: string })(alerte);
 
 export type Manque = 'licence' | 'auteur' | 'lien' | 'preuve';
-/** Sans licence, tout ce qui est vide ; ensuite, seulement ce que Régie dit manquer pour elle. */
-export function aCompleter({ licence, auteur, lien, preuves }: Pick<Element, 'licence' | 'auteur' | 'lien'> & { preuves: unknown[] }, alertes: Alerte[]): Manque[] {
+/** Sans licence, tout ce qui est vide ; ensuite, seulement ce que Régie dit manquer pour elle. Une voix n'a pas besoin de licence. */
+export function aCompleter({ rayon, licence, auteur, lien, preuves }: Pick<Element, 'rayon' | 'licence' | 'auteur' | 'lien'> & { preuves: unknown[] }, alertes: Alerte[]): Manque[] {
+	if (rayon === 'voix' && licence === null) return [];
 	const dit = (type: Alerte['type']) => licence === null || alertes.some((alerte) => alerte.type === type);
 	const manques: [Manque, boolean][] = [
 		['licence', licence === null],

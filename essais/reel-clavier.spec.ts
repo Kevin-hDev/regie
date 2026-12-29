@@ -74,7 +74,7 @@ test('ce qui disparaît sous le clavier le passe à son voisin', async ({ page, 
 	await page.goto(`${reel.adresse}/#/reglages/dossiers`);
 	await bouton(page, 'Retirer Films de Régie').press('Enter');
 	await expect(bouton(page, 'Retirer Films de Régie')).toHaveCount(0);
-	await expect(page.getByRole('region', { name: 'Mes dossiers de vidéos' }).locator(':focus')).toHaveCount(1);
+	await expect(page.getByRole('region', { name: 'Mes dossiers' }).locator(':focus')).toHaveCount(1);
 	await page.goto(`${reel.adresse}/#/reglages/version`);
 	const annuler = page.getByRole('region', { name: 'Historique' }).getByRole('button', { name: /^Annuler.*Dossier de vidéos retiré/ });
 	await annuler.press('Enter');

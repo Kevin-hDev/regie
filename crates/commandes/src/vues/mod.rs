@@ -46,7 +46,7 @@ fn regarder(fiche: &Fiche, racine: Option<&Path>) -> Aspect {
     if dans_le_nuage(&infos) {
         return Aspect { couverture, ..sans(EtatFichier::DansLeNuage) };
     }
-    let demande = Demande { chemin, trace: Trace::new(&infos), video: fiche.id.clone(), affiche: couverture.is_none() };
+    let demande = Demande { chemin, trace: Trace::new(&infos), video: Some(fiche.id.clone()), affiche: couverture.is_none() };
     Aspect { etat: EtatFichier::Present, couverture, demande: Some(demande) }
 }
 

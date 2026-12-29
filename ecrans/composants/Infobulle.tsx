@@ -6,7 +6,7 @@ import './infobulle.css';
 const ATTENTE_MS = 450;
 type Ancre = ReactElement<Record<string, unknown>>;
 
-/** Le texte complet d'un élément, au survol et au focus. siCoupe : seulement quand l'élément est tronqué. */
+/** Le texte complet d'un élément, au survol et au focus. siCoupe : seulement quand l'élément, ou un texte dedans, est tronqué. */
 export function Infobulle({ texte, siCoupe = false, children }: { texte: string; siCoupe?: boolean; children: Ancre }) {
 	const id = useId();
 	const bulle = useRef<HTMLDivElement>(null);
@@ -15,7 +15,7 @@ export function Infobulle({ texte, siCoupe = false, children }: { texte: string;
 	const cacher = () => { clearTimeout(minuteur.current); setAncre(null); };
 	const montrer = (element: Element, attente: number) => {
 		clearTimeout(minuteur.current);
-		if (siCoupe && element.scrollWidth <= element.clientWidth) return;
+		if (siCoupe && [element, ...element.querySelectorAll('.coupe')].every((un) => un.scrollWidth <= un.clientWidth)) return;
 		minuteur.current = window.setTimeout(() => setAncre(element), attente);
 	};
 	useEffect(() => () => clearTimeout(minuteur.current), []);

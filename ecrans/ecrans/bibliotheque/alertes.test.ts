@@ -29,7 +29,7 @@ test('une licence qui finit : aujourd’hui, demain, dans douze jours', () => {
 	assert.deepEqual([0, 1, 12].map(nom), ["Expire aujourd'hui", 'Expire demain', 'Expire dans 12 jours']);
 });
 
-const nu = { licence: null, auteur: '', lien: '', preuves: [] };
+const nu = { rayon: 'musique' as const, licence: null, auteur: '', lien: '', preuves: [] };
 test('ce qui manque se propose dans l’ordre : licence, auteur, source, preuve', () => {
 	assert.deepEqual(aCompleter(nu, [{ type: 'licence_a_completer' }]), ['licence', 'auteur', 'lien', 'preuve']);
 	assert.deepEqual(aCompleter({ ...nu, auteur: 'Atelier Nord' }, [{ type: 'licence_a_completer' }]), ['licence', 'lien', 'preuve']);
@@ -40,4 +40,10 @@ test('une fois la licence notée, seul ce qu’elle demande se propose encore', 
 	assert.deepEqual(aCompleter(notee, [{ type: 'credit_incomplet' }]), ['auteur', 'lien']);
 	assert.deepEqual(aCompleter(notee, [{ type: 'sans_preuve' }]), ['preuve']);
 	assert.deepEqual(aCompleter(notee, [{ type: 'content_id' }]), []);
+});
+
+test('une voix sans licence ne réclame rien ; avec une licence, elle suit la règle des autres', () => {
+	const voix = { ...nu, rayon: 'voix' as const };
+	assert.deepEqual(aCompleter(voix, []), []);
+	assert.deepEqual(aCompleter({ ...voix, licence: { licence: 'cc_by' as const, version_cc: '4.0' as const, precision: '', fin: null } }, [{ type: 'credit_incomplet' }]), ['auteur', 'lien']);
 });

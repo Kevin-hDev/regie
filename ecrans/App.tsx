@@ -3,6 +3,7 @@ import { Zone } from './composants/Zone.tsx';
 import { AvisIa } from './coquille/AvisIa.tsx';
 import { Barriere } from './coquille/Barriere.tsx';
 import { Coquille } from './coquille/Coquille.tsx';
+import { useOnglets } from './coquille/onglets.ts';
 import { Raccourcis } from './coquille/Raccourcis.tsx';
 import { idVideo, useRoute, type Route } from './coquille/route.ts';
 import { SansBarre } from './coquille/SansBarre.tsx';
@@ -54,6 +55,7 @@ function EcranDe({ route: { chemin, parametres } }: { route: Route }) {
 
 export function App() {
 	const route = useRoute();
+	const onglet = useOnglets().choisi;
 	const demarrage = useLecture({ type: 'demarrage' });
 	// D'ici, elle se relit même quand la barre est refermée. Le moteur, lui, ne redemande à GitHub qu'après une heure.
 	useLecture({ type: 'version' }, { relueMs: VERSION_RELUE_S * 1000 / 4 });
@@ -77,7 +79,7 @@ export function App() {
 		<>
 			<Coquille apresLancement={lancement.current} chemin={route.chemin}>
 				<SuiviMetricool>
-					<Barriere adresse={`${route.chemin}?${route.parametres}`}><EcranDe route={route} /></Barriere>
+					<Barriere key={onglet} adresse={`${route.chemin}?${route.parametres}`}><EcranDe route={route} /></Barriere>
 				</SuiviMetricool>
 			</Coquille>
 			<Raccourcis />

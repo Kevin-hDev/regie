@@ -10,9 +10,9 @@ use crate::historique::{en_suspens, inscrire, Changement, Entree};
 use crate::horloge::maintenant;
 use crate::reconnaitre::titre;
 use crate::Regie;
-use regie_formats::{AjoutElements, CodeErreur, Element, Erreur, Evenement, GenreTravail, Id, Rayon, Refuse, VERSION_ELEMENT};
-use std::collections::BTreeSet;
-use std::path::Path;
+use regie_formats::{AjoutElements, CodeErreur, Element, Erreur, Evenement, GenreTravail, Id, Rayon, Refuse};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 
 struct Arrivee {
     /// Celui que l'utilisateur connaît.
@@ -28,7 +28,13 @@ pub(crate) fn ajouter(regie: &Regie, rayon: Rayon, lieux: &[String]) -> Result<A
         let atelier = etat.atelier(&regie.lieux.donnees)?;
         (chemins, atelier.racine.clone(), atelier.elements.par_id.clone())
     };
-    let (mut departs, mut refuses, mut vus) = (Vec::new(), Vec::new(), BTreeSet::new());
+    recevoir_tous(regie, rayon, chemins, Vec::new(), racine, connus)
+}
+
+/// `chemins` : permis ou déjà vérifiés, liens résolus. `ecartes` : ceux qu'on sait déjà ne pas pouvoir prendre.
+pub(super) fn recevoir_tous(regie: &Regie, rayon: Rayon, chemins: Vec<PathBuf>, ecartes: Vec<(String, Refus)>, racine: PathBuf, connus: BTreeMap<Id, Element>) -> Result<AjoutElements, Erreur> {
+    let mut refuses = ecartes.into_iter().map(|(nom, ecarte)| ecarter(nom, ecarte)).collect::<Result<Vec<_>, _>>()?;
+    let (mut departs, mut vus) = (Vec::new(), BTreeSet::new());
     for chemin in chemins.into_iter().filter(|c| vus.insert(c.clone())) {
         let nom = chemin.file_name().unwrap_or_default().to_string_lossy().into_owned();
         match recevable(chemin, rayon) {
@@ -117,7 +123,7 @@ fn inscrit(reception: &mut Reception<'_>, id: &Id, neuf: Neuf, nom: &str, pris: 
     };
     let le = maintenant();
     Ok(Element {
-        version: VERSION_ELEMENT, id: id.clone(), revision: 0, rayon: reception.rayon, titre: titre(&Path::new(nom).file_stem().unwrap_or_default().to_string_lossy()), auteur: String::new(), lien: String::new(),
+        version: reception.rayon.version(), id: id.clone(), revision: 0, rayon: reception.rayon, titre: titre(&Path::new(nom).file_stem().unwrap_or_default().to_string_lossy()), auteur: String::new(), lien: String::new(),
         fichier: range, empreinte: neuf.empreinte, octets: neuf.depart.trace.octets, mesures: neuf.mesures, licence: None, credit: String::new(), etiquettes: BTreeSet::new(), content_id: Default::default(),
         preuves: Vec::new(), reclamations: Vec::new(), cree_le: le.clone(), modifie_le: le,
     })

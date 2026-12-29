@@ -103,7 +103,7 @@ Le dossier de Régie, visible et choisi par l'utilisateur :
 
 ```
 Mes vidéos/<titre>/       une vidéo par dossier, avec « 1 Script », « 2 Images », « 3 Clips », « 4 Voix et sons », « 5 Montage » et « 6 Publication »
-Bibliothèque/<rayon>/     les sons et les images eux-mêmes : « Musiques », « Bruitages », « Images »
+Bibliothèque/<rayon>/     les sons et les images eux-mêmes : « Musiques », « Bruitages », « Voix », « Images »
 Données de Régie/         ce que l'appli note pour elle, détaillé ci-dessous
 ```
 
@@ -113,12 +113,14 @@ Données de Régie/         ce que l'appli note pour elle, détaillé ci-dessous
 
 Les dossiers se relisent seuls (`sources/relire_seule.rs`) : à l'ouverture, au retour dans la fenêtre, avant de relier Metricool, et quand une IA demande ce qui attend. *Une vidéo rangée ailleurs perdait ses fichiers jusqu'à ce que l'utilisateur pense à « Relire maintenant ».* Cette relecture ne laisse rien à annuler : annulée, une vidéo trouvée reviendrait à la suivante ; elle se retire. Elle ne prend jamais plus d'un vingtième du temps, et laisse pour la fois suivante une nouvelle vidéo dont un fichier s'écrit encore. Une copie dans un dossier laissé de côté n'empêche pas de reconnaître une vidéo déplacée.
 
+Les sons vus dans les dossiers (`sources/sons.rs`) restent en mémoire, 5 000 au plus, et chaque relecture les retrouve. `bibliotheque/trouves.rs` les montre par pages et ne copie que ceux qu'on prend. Une source dont l'usage est « sons » ne fait aucune vidéo. *La version 1.0.0 en ferait une de chaque son : le fichier de l'atelier passe en version 2, dans ce cas seulement ; elle le montre encore, mais n'y note plus rien et demande une mise à jour. Pour la même raison, un élément du rayon « Voix » s'écrit en version 2.*
+
 Une vidéo naît dans « Mes vidéos », dans un dossier déjà suivi, ou dans un dossier désigné (`sources/endroit.rs`), que Régie se met alors à suivre.
 
 Dans « Données de Régie » :
 
 ```
-atelier.json              FicheAtelier : étapes, sources ; 32 Mo au plus
+atelier.json              FicheAtelier : étapes, sources ; 32 Mo au plus ; en version 2 dès qu'une source est un dossier de sons, sinon en version 1
 fiches/<id>.json          Fiche : une par vidéo ; 16 Mo au plus, et 256 Mo pour toutes
 textes/<id>/<cle>/<version>.txt    20 versions par texte pour l'utilisateur, 10 pour une IA ; <cle> = empreinte du chemin
 historique/<id>.json      une par action qui touche plusieurs vidéos, l'atelier ou la bibliothèque, ou qui fait entrer ou sortir une vidéo ; 100 au plus de l'utilisateur, et 100 d'une IA
@@ -167,7 +169,8 @@ exemple-garde/<date>/         ce que l'utilisateur y avait mis, ou remplacé
 10. **Bibliothèque** : un élément porte les 40 premiers caractères de l'empreinte de son fichier : le même fichier ajouté deux fois, ici ou sur un autre ordinateur, est le même élément. Retirer un élément ou une preuve n'efface que sa fiche : l'annulation retrouve le fichier. Régie dit ce que la licence notée exige, jamais « tu as le droit ». La recherche générale trouve un élément par son titre, son auteur et ses étiquettes, après les vidéos ; `TROUVAILLES_MAX` borne l'ensemble.
 11. **Écrans** : chaque page du menu dit à quoi elle sert, d'où vient ce qu'elle montre et quoi y faire, dans `textes/explications.ts` ; un essai refuse une page sans explication. Chaque zone a ses quatre états (vide, en cours, en erreur, avec contenu). Tout se fait au clavier. Le contrôle ne dit « Prête » qu'à un endroit, `ecrans/video/controle/reponse.ts` : le moteur a compté ce qui reste, il n'en reste rien, et la vidéo est mesurée. Une vidéo ouverte se relit à chaque annonce, et quand on revient à la fenêtre. *Régie ne surveille pas les dossiers : un film exporté à nouveau garderait la réponse d'avant.* Les comptes partent tous ensemble vers le moteur : `ecrans/reglages/useComptes.ts` les relit juste avant chaque envoi, un geste après l'autre.
 12. **Où en est une vidéo** : elle est prête à la dernière étape de sa liste, et cette règle ne s'écrit que dans `ecrans/donnees/etapes.ts`. « À finir », « Prêtes » et « En ligne » ne partagent aucune vidéo ; « Programmées » montre toute vidéo datée, même encore à finir. Prête et sortie partout où elle était prévue, elle se lit dans « En ligne » avant même d'y être rangée. *Comptée dans « À finir », une vidéo que l'utilisateur vient de ranger dans « Prête » passe pour un bug.*
-13. **Le dossier choisi** : chaque dossier ajouté est souvent un projet à part. Le menu en choisit un, l'écran le retient pour lui seul (`ecrans/donnees/dossierChoisi.ts`), et tout écran qui montre des vidéos passe par `useVideos`. Les idées, la bibliothèque, le ménage, les erreurs et les questions d'une IA restent communs. Une IA voit tous les dossiers, chaque vidéo avec le sien.
+13. **Le dossier choisi** : chaque dossier ajouté est souvent un projet à part. Le menu en choisit un, l'onglet le retient pour lui seul (`ecrans/donnees/dossierChoisi.ts`), et tout écran qui montre des vidéos passe par `useVideos`. Les idées, la bibliothèque, le ménage, les erreurs et les questions d'une IA restent communs. Une IA voit tous les dossiers, chaque vidéo avec le sien.
+14. **Les onglets de la fenêtre** : `ecrans/coquille/onglets.ts` est seul maître de la liste, de l'onglet choisi et du passé de chacun. Un seul écran vit à la fois : changer d'onglet le démonte et remonte l'autre, à la même hauteur et à la même seconde. *Garder vingt écrans vivants garderait vingt lecteurs.* Le navigateur n'a qu'un passé pour toute la fenêtre, d'où le numéro que chaque entrée porte dans `history.state`.
 
 ## La musique d'une vidéo
 

@@ -85,7 +85,7 @@ pub(crate) fn choisir(lieu: &Path, donnees: &Path, modele: Modele) -> Result<Ate
     let racine = creer(lieu, DONNEES)?;
     let verrou = verrou::prendre(&racine)?;
     creer_les_visibles(lieu)?;
-    let fiche = FicheAtelier { version: VERSION_ATELIER, id: nouvel_id(), revision: 1, listes: etapes::listes(modele), sources: Vec::new(), comptes: Vec::new(), lecons: Vec::new(), cree_le: maintenant() };
+    let fiche = FicheAtelier { version: 1, id: nouvel_id(), revision: 1, listes: etapes::listes(modele), sources: Vec::new(), comptes: Vec::new(), lecons: Vec::new(), cree_le: maintenant() };
     ecrire(&morceau(&racine, PRINCIPAL, Sorte::Fichier)?, en_texte(&fiche)?.as_bytes()).map_err(disque)?;
     Ok(Atelier { racine, donnees: donnees.into(), fiche, fiches: Rangees::default(), elements: Rangees::default(), idees: Rangees::default(), questions: Rangees::default(), automations: Rangees::default(), _verrou: verrou })
 }

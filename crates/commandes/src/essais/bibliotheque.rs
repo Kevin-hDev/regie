@@ -2,11 +2,11 @@
 use super::historique::{actions, basculer};
 use super::*;
 use crate::bibliotheque::{chemin, lire};
-use regie_formats::{CodeErreur, Element, Evenement, Preuve, Rayon, Reclamation, VERSION_ELEMENT};
+use regie_formats::{CodeErreur, Element, Evenement, Preuve, Rayon, Reclamation};
 
 pub(super) fn element(id: &str) -> Element {
     Element {
-        version: VERSION_ELEMENT, id: Id::try_from(id.to_owned()).unwrap(), revision: 0, rayon: Rayon::Musique, titre: "Un morceau".into(), auteur: String::new(), lien: String::new(),
+        version: Rayon::Musique.version(), id: Id::try_from(id.to_owned()).unwrap(), revision: 0, rayon: Rayon::Musique, titre: "Un morceau".into(), auteur: String::new(), lien: String::new(),
         fichier: "morceau.mp3".into(), empreinte: id.into(), octets: 10, mesures: None, licence: None, credit: String::new(), etiquettes: Default::default(), content_id: Default::default(),
         preuves: Vec::new(), reclamations: Vec::new(), cree_le: maintenant(), modifie_le: maintenant(),
     }

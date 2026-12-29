@@ -84,7 +84,7 @@ pub(super) fn regarder(regie: &Regie, examen: Examen<'_>, mesurer: bool) -> Vu {
         Ok(la) => la,
         Err(etat) => return Vu::sans(etat),
     };
-    let demande = Demande { chemin: chemin.clone(), trace, video: examen.fiche.id.clone(), affiche: false };
+    let demande = Demande { chemin: chemin.clone(), trace, video: Some(examen.fiche.id.clone()), affiche: false };
     let connu = regie.medias.connaitre(vec![demande]).pop().unwrap_or_default();
     if connu.en_ecriture {
         return Vu::sans(EtatFichier::EnEcriture);

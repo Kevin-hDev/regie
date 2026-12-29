@@ -32,7 +32,7 @@ pub(super) fn fabriquer(place: &Place, version_appli: &str) -> Result<BTreeMap<I
     let [atelier, videos] = [&place.atelier, &place.videos].map(|lieu| regie.autoriser(std::slice::from_ref(lieu)).map(|mut l| l.remove(0)));
     regie.agir(Action::ChoisirAtelier { lieu: atelier?, modele: Modele::VideoCourte })?;
     collection::poser(place)?;
-    regie.agir(Action::AjouterSource { lieu: videos?, nom: dit!("Potager au balcon").into(), decoupe: Decoupe::Dossier, ignores: Vec::new() })?;
+    regie.agir(Action::AjouterSource { lieu: videos?, nom: dit!("Potager au balcon").into(), decoupe: Decoupe::Dossier, usage: Default::default(), ignores: Vec::new() })?;
     depart::remplir(&regie, &place.videos)?;
     let sources = regie.etat()?.reglages.sources.clone();
     Ok(sources)

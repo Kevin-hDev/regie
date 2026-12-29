@@ -16,7 +16,7 @@ export const LISTES: ListeEtapes[] = [{ id: 'l', nom: 'Vidéo courte', etapes: [
 export const atelier = (autre: Partial<AtelierVu> = {}): AtelierVu => ({
 	fiche: { version: 1, id: 'a', revision: 1, listes: LISTES, sources: [], comptes: [], lecons: [], cree_le: '2026-01-01T00:00:00Z' },
 	exemple: false, lieu: '/Documents/Régie',
-	sources: [{ id: 's', nom: 'Mes vidéos', decoupe: 'dossier', lieu: '/Films/Mes vidéos', presente: true, videos: 16 }],
+	sources: [{ id: 's', nom: 'Mes vidéos', decoupe: 'dossier', lieu: '/Films/Mes vidéos', presente: true, videos: 16, usage: 'videos', sons: 0 }],
 	...autre,
 });
 
@@ -35,7 +35,7 @@ export const video = (rang: number, autre: Partial<VideoVue> = {}): VideoVue => 
 export const lot = (nombre: number, autre: Partial<VideoVue> = {}): VideoVue[] => Array.from({ length: nombre }, (_, rang) => video(rang + 1, autre));
 
 export const proposition = (nombre: number, autre: Partial<Proposition> = {}): Proposition => ({
-	nom: 'Mes vidéos', lieu: '/Films/Mes vidéos', decoupe: 'dossier', laisses: 0, tronque: false,
+	nom: 'Mes vidéos', lieu: '/Films/Mes vidéos', decoupe: 'dossier', laisses: 0, tronque: false, sons_seuls: 0,
 	videos: Array.from({ length: nombre }, (_, rang) => ({ titre: video(rang + 1).titre, dossier: `d${rang}`, fichiers: 4, pieces: { regarder: 'montage.mp4', couverture: 'couverture.jpg', script: 'script.md' } })),
 	...autre,
 });

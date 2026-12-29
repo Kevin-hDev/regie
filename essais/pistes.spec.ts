@@ -254,6 +254,10 @@ test('les pistes s’agrandissent, dans le temps et en hauteur', async ({ page }
 	const pistes = page.locator('.pistes');
 	const hauteur = async () => (await pistes.boundingBox())!.height;
 	const depart = await hauteur();
+	// Chaque séparation est sur le bord qu'elle règle, pas en travers de la fenêtre.
+	const milieu = async (nom: string, axe: 'x' | 'y', cote: 'width' | 'height') => { const place = (await page.getByRole('separator', { name: nom }).boundingBox())!; return place[axe] + place[cote] / 2; };
+	expect(Math.abs(await milieu('Hauteur des pistes', 'y', 'height') - (await pistes.boundingBox())!.y)).toBeLessThan(2);
+	expect(Math.abs(await milieu('Largeur du volet de droite', 'x', 'width') - (await page.locator('.inspecteur').boundingBox())!.x)).toBeLessThan(6);
 	await page.getByRole('separator', { name: 'Hauteur des pistes' }).focus();
 	await page.keyboard.press('Shift+ArrowUp');
 	await expect.poll(hauteur).toBeGreaterThan(depart + 40);

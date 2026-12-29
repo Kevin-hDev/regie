@@ -22,10 +22,31 @@ for (const [nom, atelier, largeur] of [['ouverte', ATELIER, 1280], ['etroite', A
 		const { x, width } = (await boutons.boundingBox())!;
 		expect(x + width).toBeLessThanOrEqual(largeur);
 		// Rien ne passe dessous.
-		const recouverts = await page.locator('.outils > *').evaluateAll((elements, bord) => elements.filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top < 40 && r.right > bord; }).length, x);
+		const nouveau = page.getByRole('button', { name: 'Nouvel onglet' });
+		if (atelier !== null) for (let rang = 1; rang < 20; rang += 1) await nouveau.click();
+		const recouverts = await page.locator('.outils > *, .onglets-fenetre > *').evaluateAll((elements, bord) => elements.filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top < 40 && r.right > bord; }).length, x);
 		expect(recouverts).toBe(0);
 		await capture(page, `windows-${nom}`);
 		await sansFauteGrave(page);
 		expect(erreurs).toEqual([]);
 	});
 }
+
+test('la croix du dernier onglet et sa touche ferment la fenêtre, qui garde l’onglet', async ({ page }) => {
+	const gestes: unknown[] = [];
+	await bancJoue(page, { demarrage: demarrage(ATELIER), videos: [], travaux: [] });
+	await page.route('**/geste', (route) => { gestes.push(route.request().postDataJSON()); return route.fulfill({ json: null }); });
+	await page.goto('/#/calendrier');
+	const rangee = page.getByRole('navigation', { name: 'Onglets', exact: true });
+	await rangee.getByRole('button', { name: 'Nouvel onglet' }).click();
+	await rangee.getByRole('button', { name: "Fermer l'onglet : Accueil" }).click();
+	await expect(rangee.getByRole('listitem')).toHaveText(['Calendrier']);
+	expect(gestes).toEqual([]);
+	await rangee.getByRole('button', { name: "Fermer l'onglet : Calendrier" }).click();
+	await expect.poll(() => gestes).toEqual([{ geste: 'fermer' }]);
+	await page.keyboard.press('Control+w');
+	await expect.poll(() => gestes).toHaveLength(2);
+	await expect(rangee.getByRole('listitem')).toHaveText(['Calendrier']);
+	await page.keyboard.press('Control+t');
+	await expect(rangee.getByRole('listitem')).toHaveCount(2);
+});

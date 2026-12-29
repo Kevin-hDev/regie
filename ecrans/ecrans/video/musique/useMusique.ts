@@ -140,7 +140,7 @@ export function useMusique(recue: VideoDetail, avecBibliotheque: boolean) {
 		choix: posee.choix, deja: posee.deja, /** Même celles d'une vidéo dont la musique est ailleurs : elles sont gardées. */ posees: posee.pistes, pistes, morceaux, vue,
 		titreDe: (morceau: Id) => morceaux.get(morceau)?.titre ?? T.INTROUVABLE,
 		dureeDe: (morceau: Id) => morceaux.get(morceau)?.mesures?.duree_s ?? Infinity,
-		choisi, choisir, reculer, remplace: remplace && choisi !== null, setRemplace, enGlisse: tenu?.glisse ?? false, essayer, abandonner, lacher, faire, choisirMusique,
+		choisi, choisir, reculer, remplace: remplace && choisi !== null, setRemplace, enGeste: tenu !== null, enGlisse: tenu?.glisse ?? false, essayer, abandonner, lacher, faire, choisirMusique,
 	};
 }
 export type MusiqueVideo = ReturnType<typeof useMusique>;

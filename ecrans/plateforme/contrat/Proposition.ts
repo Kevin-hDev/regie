@@ -10,4 +10,8 @@ decoupe: Decoupe, videos: Array<VideoProposee>,
 /**
  * Vidéos et sons laissés de côté avec cette façon de lire.
  */
-laisses: number, tronque: boolean, };
+laisses: number, 
+/**
+ * Les sons d'un dossier sans aucune vidéo, qui peut alors être un dossier de sons ; 0 sinon.
+ */
+sons_seuls: number, tronque: boolean, };

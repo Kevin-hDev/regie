@@ -56,6 +56,7 @@ impl Dossier<'_> {
         let nature = match element.rayon {
             Rayon::Musique => dit!("musique"),
             Rayon::Bruitage => dit!("bruitage"),
+            Rayon::Voix => dit!("voix"),
             Rayon::Image => dit!("image"),
         };
         let mut lignes = vec![

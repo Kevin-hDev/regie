@@ -100,6 +100,7 @@ fn regle(regie: &Regie, action: &Action) -> Regle {
         | Action::Analyser { .. }
         | Action::Planche { .. }
         | Action::Bibliotheque {}
+        | Action::SonsTrouves { .. }
         | Action::Element { .. }
         | Action::Lecons {}
         | Action::Paroles { .. }
@@ -149,6 +150,7 @@ fn regle(regie: &Regie, action: &Action) -> Regle {
         | Action::NoterAutomation { .. } => Case(DroitIa::Textes),
 
         Action::AjouterElements { .. }
+        | Action::PrendreSons { .. }
         | Action::ModifierElement { .. }
         | Action::AjouterPreuves { .. }
         | Action::ExporterPreuves { .. }

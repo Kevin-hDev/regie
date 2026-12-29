@@ -14,6 +14,7 @@ mod lots;
 #[cfg(unix)]
 mod metricool;
 mod reprises;
+mod sons;
 
 use super::*;
 use regie_formats::{AdressePorte, Evenement, PorteIaVue, RetourIa, VERSION_PORTE_IA};

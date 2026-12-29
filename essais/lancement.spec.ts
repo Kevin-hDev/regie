@@ -60,7 +60,7 @@ test('les quatre pas au clavier seul, avec retour à chaque pas', async ({ page 
 	const faites = demandes.filter(({ type }) => type === 'choisir_atelier' || type === 'ajouter_source');
 	expect(faites).toEqual([
 		{ type: 'choisir_atelier', lieu: '/Documents/Régie', modele: 'video_longue' },
-		{ type: 'ajouter_source', lieu: '/Films/Mes vidéos', nom: 'Mes vidéos', decoupe: 'fichier', ignores: [] },
+		{ type: 'ajouter_source', lieu: '/Films/Mes vidéos', nom: 'Mes vidéos', decoupe: 'fichier', ignores: [], usage: 'videos' },
 	]);
 	expect(erreurs).toEqual([]);
 });

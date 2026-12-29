@@ -37,7 +37,7 @@ for (const [etape, rubrique] of [[{ type: 'a_trier' }, /^À trier/], [{ type: 'e
 		video.vue.etape = video.fiche.etape = etape;
 		await banc(page, { video });
 		await page.goto('/#/video/v1');
-		const allumee = page.getByRole('navigation').locator('[aria-current]');
+		const allumee = page.getByRole('navigation', { name: 'Rubriques' }).locator('[aria-current]');
 		await expect(allumee).toHaveCount(1);
 		await expect(allumee).toHaveText(rubrique);
 	});

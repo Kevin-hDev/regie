@@ -34,7 +34,7 @@ fn connus<'i>(atelier: &Atelier, neufs: impl Iterator<Item = &'i Id>) -> Result<
     for id in neufs {
         match atelier.elements.par_id.get(id) {
             None => return Err(refus(CodeErreur::Introuvable, dit!("Ce morceau n'est plus dans la bibliothèque. Ajoute-le de nouveau, puis recommence."))),
-            Some(element) if element.rayon == Rayon::Image => return Err(refus(CodeErreur::DemandeInvalide, dit!("Une image ne s'écoute pas. Choisis une musique ou un bruitage."))),
+            Some(element) if element.rayon == Rayon::Image => return Err(refus(CodeErreur::DemandeInvalide, dit!("Une image ne s'écoute pas. Choisis une musique, un bruitage ou une voix."))),
             Some(_) => {}
         }
     }

@@ -8,7 +8,7 @@ import type { Id } from '../../../plateforme/contrat/Id.ts';
 import type { EtatMelange } from '../../../son/useMelange.ts';
 import { fr } from '../../../textes/francais.ts';
 import * as T from '../../../textes/musique.ts';
-import { ajouter, nouvelId, remplacer, trouver, type Cadre } from '../pistes/montage.ts';
+import { trouver, type Cadre } from '../pistes/montage.ts';
 import { aSavoir } from './avant.ts';
 import { Choix } from './Choix.tsx';
 import { ListeMorceaux } from './ListeMorceaux.tsx';
@@ -16,12 +16,13 @@ import { Pied, PREMIER_BOUTON } from './Pied.tsx';
 import { ReglagesPartie } from './ReglagesPartie.tsx';
 import type { MusiqueVideo } from './useMusique.ts';
 import type { PoseVideo } from './usePose.ts';
+import type { PriseVideo } from './usePrise.ts';
 import './musique.css';
 
-type Props = { musique: MusiqueVideo; pose: PoseVideo; cadre: Cadre; /** L'écoute d'un morceau et la vidéo ne jouent jamais ensemble. */ lecteur: Lecteur; supprimer: () => void; etatMelange: EtatMelange; reessayer: () => void };
+type Props = { musique: MusiqueVideo; pose: PoseVideo; prise: PriseVideo; cadre: Cadre; /** L'écoute d'un morceau et la vidéo ne jouent jamais ensemble. */ lecteur: Lecteur; supprimer: () => void; etatMelange: EtatMelange; reessayer: () => void };
 
-export function VoletMusique({ musique, pose, cadre, lecteur, supprimer, etatMelange, reessayer }: Props) {
-	const { choix, deja, pistes, morceaux, vue, choisi, remplace, setRemplace, faire } = musique;
+export function VoletMusique({ musique, pose, prise, cadre, lecteur, supprimer, etatMelange, reessayer }: Props) {
+	const { choix, deja, pistes, morceaux, vue, choisi, remplace, setRemplace } = musique;
 	const racine = useRef<HTMLDivElement>(null);
 	// Retient pour quel morceau elle s'est ouverte : en choisir un autre sur les pistes montre ses réglages.
 	const [ouverteSur, setOuverteSur] = useState<{ choisi: Id | null } | null>(null);
@@ -44,13 +45,6 @@ export function VoletMusique({ musique, pose, cadre, lecteur, supprimer, etatMel
 
 	const partie = trouver(pistes, choisi)?.partie;
 	const titre = partie === undefined ? '' : musique.titreDe(partie.morceau);
-	/** « + » ou double-clic : sur une piste, ou à la place du morceau qu'on remplace. */
-	const prendre = (id: Id) => {
-		const [instant, neuf] = [lecteur.instant(), nouvelId()];
-		if (choix === 'deja_dedans') musique.choisirMusique('deja_dedans', (notes) => (notes.includes(id) ? notes.filter((un) => un !== id) : [...notes, id]));
-		else if (remplace) faire('remplacer', (avant) => remplacer(avant, choisi!, id, cadre));
-		else faire('ajouter', (avant) => ajouter(avant, id, instant, cadre, neuf));
-	};
 	const surTouche = (evenement: KeyboardEvent) => {
 		const retire = (evenement.key === 'Delete' || evenement.key === 'Backspace') && reglages;
 		if (evenement.key !== 'Escape' && !retire) return;
@@ -89,7 +83,7 @@ export function VoletMusique({ musique, pose, cadre, lecteur, supprimer, etatMel
 						{remplace ? <div className="remplacement"><p>{fr(T.choisirRemplacant(titre))}</p><Bouton onClick={() => setRemplace(false)}>{T.ANNULER_REMPLACEMENT}</Bouton></div> : <Choix musique={musique} />}
 						{choix === 'dans_le_reseau' && <p className="discret">{fr(T.DANS_LE_RESEAU)}</p>}
 						{choix === 'deja_dedans' && <p className="discret">{fr(T.DESIGNER)}</p>}
-						<ListeMorceaux lecteur={lecteur} prendre={prendre} nomDePrise={remplace ? (autre) => T.mettreALaPlace(autre, titre) : T.ajouterTitre} sauf={remplace ? partie!.morceau : null} coches={choix === 'deja_dedans' ? deja : null} />
+						<ListeMorceaux lecteur={lecteur} prise={prise} nomDePrise={remplace ? (autre) => T.mettreALaPlace(autre, titre) : T.ajouterTitre} sauf={remplace ? partie!.morceau : null} coches={choix === 'deja_dedans' ? deja : null} />
 					</>
 				)}
 			</div>

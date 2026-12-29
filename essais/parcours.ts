@@ -19,7 +19,8 @@ async function posee(page: Page): Promise<void> {
 export async function parcourir(page: Page, adresse: string, videos: string[], attendre: () => Promise<void>, voir: (nom: string) => Promise<void>): Promise<void> {
 	const adresses = [...PAGES.map((nom) => [nom, nom]), ...videos.flatMap((id, rang) => VOLETS.map((volet) => [`video-${rang}-${volet}`, `video/${id}?onglet=${volet}`]))] as [string, string][];
 	// Les mesures finies : leur ligne « travaux en cours » n'est pas la même à chaque passage.
-	await page.goto(adresse);
+	// L'onglet gardé d'un tour d'avant peut montrer une vidéo de l'exemple d'avant.
+	await page.goto(`${adresse}/#/accueil`);
 	await expect(page.locator('main')).toBeVisible();
 	await attendre();
 	for (const [nom, ou] of adresses) {

@@ -86,6 +86,11 @@ export const EXPLICATIONS: Record<string, Explication> = {
 		vient: COPIE,
 		faire: dit`Choisis un bruitage, puis appuie sur Espace pour l'écouter. Il se pose depuis l'onglet « ${ONGLETS.musique} » d'une vidéo.`,
 	},
+	voix: {
+		sert: dit('Les voix à poser sur tes vidéos.'),
+		vient: COPIE,
+		faire: dit`Choisis une voix, puis appuie sur Espace pour l'écouter. Elle se pose depuis l'onglet « ${ONGLETS.musique} » d'une vidéo.`,
+	},
 	images: {
 		sert: dit("Les images que tu réutilises d'une vidéo à l'autre, avec leur licence."),
 		vient: COPIE,

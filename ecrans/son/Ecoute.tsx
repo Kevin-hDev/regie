@@ -8,7 +8,7 @@ import { PLACE, SON_ILLISIBLE, ecouter } from '../textes/bibliotheque.ts';
 import { fr } from '../textes/francais.ts';
 import { horloge } from '../textes/temps.ts';
 import { PAUSE } from '../textes/video.ts';
-import { useEcoute } from './useEcoute.ts';
+import { arreterAilleurs, useEcoute } from './useEcoute.ts';
 import './morceau.css';
 
 /** dureeS null : pas encore mesurée, elle se lit dans le fichier. */
@@ -17,7 +17,7 @@ export function Ecoute({ adresse, dureeS, titre }: { adresse: string; dureeS: nu
 	const { son, etat, relire, jouer, arreter, branchements } = useEcoute();
 	// L'élément lui-même : l'état affiché a un instant de retard, et un second appui rapide relancerait au lieu d'arrêter.
 	const basculer = () => (son.current?.paused === false ? arreter() : jouer());
-	useEspace(basculer, zone);
+	useEspace(() => { if (!arreterAilleurs(son.current)) basculer(); }, zone);
 	const duree = dureeS ?? etat.duree;
 	return (
 		<div ref={zone} className="ecoute">

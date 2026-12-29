@@ -3,4 +3,4 @@
 /**
  * Où l'élément est rangé.
  */
-export type Rayon = "musique" | "bruitage" | "image";
+export type Rayon = "musique" | "bruitage" | "voix" | "image";

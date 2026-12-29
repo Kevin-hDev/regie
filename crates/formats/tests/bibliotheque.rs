@@ -79,3 +79,22 @@ fn un_element_ancien_se_lit_et_ses_plafonds_tiennent() {
     assert!(Element { titre: "é".repeat(bornes::NOM_CARACTERES + 1), ..element() }.verifier().is_err());
     assert!(Element { credit: "é".repeat(bornes::RETOUR_CARACTERES + 1), ..element() }.verifier().is_err());
 }
+
+#[test]
+fn on_prend_de_un_a_cinq_cents_sons_jamais_comme_images() {
+    let prendre = |rayon: &str, sons: Value| from_value::<Action>(json!({ "type": "prendre_sons", "rayon": rayon, "sons": sons })).is_ok_and(|a| a.verifier().is_ok());
+    let son = |chemin: &str| json!({ "source": "a", "chemin": chemin });
+    assert!(prendre("voix", json!([son("Prises/01.wav")])) && prendre("musique", json!(vec![son("a.mp3"); bornes::DEPOT_FICHIERS])));
+    assert!(!prendre("image", json!([son("a.mp3")])));
+    for mauvais in [json!([]), json!(vec![son("a.mp3"); bornes::DEPOT_FICHIERS + 1]), json!([son("")]), json!([son("a\0.mp3")]), json!([son(&"a".repeat(bornes::CHEMIN_CARACTERES + 1))]), json!([{ "source": "a", "chemin": "a.mp3", "lieu": "/tmp" }])] {
+        assert!(!prendre("bruitage", mauvais));
+    }
+}
+
+#[test]
+fn les_sons_trouves_se_demandent_sans_rien_preciser() {
+    let demande = |action: Value| from_value::<Action>(action).unwrap().verifier();
+    demande(json!({ "type": "sons_trouves" })).unwrap();
+    demande(json!({ "type": "sons_trouves", "rayon": "voix", "recherche": "é".repeat(bornes::RECHERCHE_CARACTERES), "depuis": 200 })).unwrap();
+    demande(json!({ "type": "sons_trouves", "recherche": "é".repeat(bornes::RECHERCHE_CARACTERES + 1) })).unwrap_err();
+}

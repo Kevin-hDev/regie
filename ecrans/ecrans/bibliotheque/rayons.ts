@@ -1,8 +1,8 @@
-// Les trois rubriques de la bibliothèque sont un seul écran : l'adresse dit quel rayon il montre.
+// Les rubriques de la bibliothèque sont un seul écran : l'adresse dit quel rayon il montre.
 import { lien } from '../../coquille/route.ts';
 import type { Rayon } from '../../plateforme/contrat/Rayon.ts';
 
-export const CHEMINS: Record<Rayon, string> = { musique: 'musiques', bruitage: 'bruitages', image: 'images' };
+export const CHEMINS: Record<Rayon, string> = { musique: 'musiques', bruitage: 'bruitages', voix: 'voix', image: 'images' };
 export const RAYONS = Object.keys(CHEMINS) as Rayon[];
 
 /** La fiche d'un élément, dans sa rubrique. */

@@ -9,7 +9,7 @@ use crate::historique::{inscrire, Changement, Entree};
 use crate::horloge::maintenant;
 use crate::reperes::empreinte;
 use regie_langues::dit;
-use regie_formats::{Element, Erreur, Licence, LicenceNotee, Mesures, Rayon, VersionCc, VERSION_ELEMENT};
+use regie_formats::{Element, Erreur, Licence, LicenceNotee, Mesures, Rayon, VersionCc};
 
 struct Morceau {
     rayon: Rayon,
@@ -45,7 +45,7 @@ impl Morceau {
         let (empreinte, le, image) = (empreinte(self.octets), maintenant(), self.taille.is_some());
         let codec = |nom: &str, voulu: bool| voulu.then(|| nom.to_owned());
         Ok(Element {
-            version: VERSION_ELEMENT, id: identifiant(&empreinte)?, revision: 0, rayon: self.rayon, titre: (self.titre)().into(), auteur: self.auteur.into(), lien: self.lien.into(),
+            version: self.rayon.version(), id: identifiant(&empreinte)?, revision: 0, rayon: self.rayon, titre: (self.titre)().into(), auteur: self.auteur.into(), lien: self.lien.into(),
             fichier: self.nom.into(), empreinte, octets: self.octets.len() as u64,
             mesures: Some(Mesures { duree_s: self.duree_s, largeur: self.taille.map(|t| t.0), hauteur: self.taille.map(|t| t.1), images_par_s: image.then_some(25.0), codec_video: codec("mjpeg", image), codec_son: codec("aac", !image) }),
             licence: self.licence.map(|licence| LicenceNotee { licence, version_cc: VersionCc::Quatre, precision: String::new(), fin: None }),

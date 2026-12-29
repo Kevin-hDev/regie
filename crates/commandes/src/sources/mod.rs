@@ -17,6 +17,7 @@ mod releve;
 mod relire;
 mod relire_seule;
 mod reperes;
+mod sons;
 mod terrain;
 
 pub(crate) use ajouter::{ajouter, examiner};
@@ -27,9 +28,10 @@ pub(crate) use dupliquer::{dupliquer, nommer, nommer_libre, Depart, Ecart};
 pub(crate) use lieux::dossier_de_l_atelier;
 pub(crate) use nuage::dans_le_nuage;
 pub(crate) use rapprocher::a_regarder;
-pub(crate) use releve::{relatif, relever, Fichier, Trace, ENTREES_MAX, NIVEAUX_MAX};
+pub(crate) use releve::{lignee, relatif, relever, Fichier, Trace, ENTREES_MAX, NIVEAUX_MAX};
 pub(crate) use relire::{relire, retrouver};
-pub(crate) use relire_seule::{relire_seule, Relecture};
+pub(crate) use relire_seule::{relire_seule, un_dossier_attend, Relecture};
+pub(crate) use sons::Sons;
 
 #[cfg(test)]
 pub(crate) use releve::PENDANT;

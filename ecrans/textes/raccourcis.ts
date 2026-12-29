@@ -2,6 +2,7 @@
 import { dit } from '../langue/dire.ts';
 import { dansFenetre } from '../plateforme/dansFenetre.ts';
 import { SUR_MAC } from '../plateforme/surMac.ts';
+import { NOUVEL_ONGLET } from './onglets.ts';
 
 const COMMANDE = SUR_MAC ? '⌘' : 'Ctrl';
 /** La combinaison telle qu'une infobulle l'écrit sur cet ordinateur : « ⇧⌘Z » ou « Ctrl + Maj + Z ». */
@@ -10,6 +11,7 @@ export const avecCommande = (touche: string, maj = false): string => (SUR_MAC ? 
 
 export const RACCOURCIS: { titre: string; touches: [touches: string[], effet: string][] }[] = [
 	{ titre: dit('Partout'), touches: [[['/'], dit('Rechercher')], ...(dansFenetre() ? [[[COMMANDE, 'I'], dit('Noter une idée')] as [string[], string]] : []), [[dit('Échap')], dit('Fermer, ou effacer la recherche')], [['↑', '↓'], dit("Passer d'une ligne à l'autre")], [[dit('Entrée')], dit('Ouvrir la vidéo choisie')], [[COMMANDE, 'Z'], dit('Annuler la dernière action')], [[dit('Maj'), COMMANDE, 'Z'], dit('Rétablir')], [['?'], dit('Montrer cette liste')], [[COMMANDE, '+'], dit("Agrandir l'appli")], [[COMMANDE, '−'], dit("Réduire l'appli")], [[COMMANDE, '0'], dit('Revenir à la taille réelle')]] },
+	{ titre: dit('Avec les onglets'), touches: [[[COMMANDE, 'T'], NOUVEL_ONGLET], [[COMMANDE, 'W'], dit("Fermer l'onglet")], [['Ctrl', 'Tab'], dit("Passer à l'onglet suivant")], [['Ctrl', dit('Maj'), 'Tab'], dit("Revenir à l'onglet précédent")], [[SUPPR], dit("Fermer l'onglet où est le clavier")], [[COMMANDE, dit('Clic')], dit("Ouvrir un lien dans un nouvel onglet")]] },
 	{ titre: dit('Dans la barre de gauche'), touches: [[['↑', '↓'], dit('Changer de rubrique')], [[dit('Début'), dit('Fin')], dit('Aller à la première ou à la dernière rubrique')], [['→', dit('Entrée')], dit("Aller dans l'écran")], [['←'], dit('Revenir à la barre depuis une liste')]] },
 	{ titre: dit('Dans une liste de vidéos'), touches: [[[dit('Espace')], dit('Cocher ou décocher la vidéo')], [[dit('Maj'), '↑', '↓'], dit('Cocher à la suite')], [[COMMANDE, 'A'], dit('Tout cocher')], [[dit('Échap')], dit('Tout décocher')]] },
 	{ titre: dit('Dans les colonnes'), touches: [[['Alt', '←', '→'], dit("Changer d'étape la carte choisie")]] },

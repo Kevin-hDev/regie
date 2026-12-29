@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { SourceVue } from '../plateforme/contrat/SourceVue.ts';
 import { nomDeDossier } from './coquille.ts';
 
-const source = (nom: string, lieu: string): SourceVue => ({ id: lieu, nom, decoupe: 'dossier', lieu, presente: true, videos: 1 });
+const source = (nom: string, lieu: string): SourceVue => ({ id: lieu, nom, decoupe: 'dossier', lieu, presente: true, videos: 1, usage: 'videos', sons: 0 });
 
 test('deux dossiers du même nom se distinguent par celui qui les contient', () => {
 	const tous = [source('videos', '/Films/Cuisine/videos'), source('videos', 'D:\\Jardin\\videos'), source('Voyages', '/Films/Voyages')];

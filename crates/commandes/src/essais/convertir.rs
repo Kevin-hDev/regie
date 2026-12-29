@@ -62,7 +62,7 @@ fn l_ancien_rangement_devient_le_nouveau_sans_rien_perdre() {
     assert_eq!(contenus(&banc), avant);
     let regie = banc.chemin("Regie");
     assert_eq!(noms(&regie), ["Bibliothèque", "Données de Régie", "Mes vidéos", "Projets", "Videos", "à moi.txt"]);
-    assert_eq!(noms(&regie.join("Bibliothèque")), ["Bruitages", "Images", "Musiques"]);
+    assert_eq!(noms(&regie.join("Bibliothèque")), ["Bruitages", "Images", "Musiques", "Voix"]);
     assert_eq!((noms(&regie.join("Bibliothèque/Musiques")), noms(&regie.join("Bibliothèque/Bruitages"))), (vec!["air 1.wav".into(), "air 2.wav".into()], vec!["air 3.wav".into()]));
     assert_eq!(banc.dossiers_d_elements(), 0);
     // Une seconde ouverture ne déplace plus rien.
@@ -229,6 +229,6 @@ fn choisir_le_dossier_des_notes_ouvre_l_atelier_qui_le_contient() {
 fn un_atelier_neuf_a_tout_son_rangement() {
     let banc = Banc::pret();
     assert_eq!(noms(&banc.chemin("Regie")), NEUF);
-    assert_eq!(noms(&banc.chemin("Regie/Bibliothèque")), ["Bruitages", "Images", "Musiques"]);
+    assert_eq!(noms(&banc.chemin("Regie/Bibliothèque")), ["Bruitages", "Images", "Musiques", "Voix"]);
     assert!(noms(&banc.chemin("Regie/Mes vidéos")).is_empty());
 }

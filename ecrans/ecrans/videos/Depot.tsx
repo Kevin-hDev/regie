@@ -15,6 +15,7 @@ import { REESSAYER } from '../../textes/etats.ts';
 import { fr } from '../../textes/francais.ts';
 import { AJOUT_RATE, PLUS_TARD, videosAjoutees } from '../../textes/lancement.ts';
 import { AJOUTER } from '../../textes/reglages.ts';
+import { sonsAjoutes } from '../../textes/sons.ts';
 import { AILLEURS, AJOUTER_DOSSIER, AJOUTER_SON_DOSSIER, COPIER, DEJA_SUIVI, DEPOSEE, EXAMEN_DEPOT, OUVRIR_COURT, etAutres } from '../../textes/videos.ts';
 import { useAjouter } from '../bibliotheque/ajout.ts';
 import { FichiersRefuses } from '../bibliotheque/Ajouter.tsx';
@@ -30,14 +31,14 @@ function AjoutDossier({ lieu, quandFerme }: { lieu: string; quandFerme: () => vo
 	const { agir, enCours } = useAction();
 	const dire = useAvis();
 	const [erreur, setErreur] = useState<string | null>(null);
-	const { pret, decoupe, ignores } = examen;
+	const { pret, decoupe, ignores, usage } = examen;
 	const ajouter = async () => {
 		setErreur(null);
 		try {
-			const bilan = await agir({ type: 'ajouter_source', lieu, nom: pret!.nom, decoupe, ignores });
+			const bilan = await agir({ type: 'ajouter_source', lieu, nom: pret!.nom, decoupe, ignores, usage });
 			// Un autre dossier choisi dans le menu cacherait ces vidéos.
-			choisirDossier(null);
-			dire(videosAjoutees(bilan.ajoutees));
+			if (usage === 'videos') choisirDossier(null);
+			dire(usage === 'sons' ? sonsAjoutes(pret!.sons_seuls) : videosAjoutees(bilan.ajoutees));
 			quandFerme();
 		} catch (cause) {
 			setErreur(enErreur(cause).message);

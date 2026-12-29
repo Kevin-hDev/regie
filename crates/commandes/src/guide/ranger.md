@@ -34,6 +34,12 @@ Régie lit les dossiers là où ils sont, sans rien déplacer. Tu regardes d'abo
 { "type": "ajouter_source", "lieu": "/Volumes/Disque/Films/Cuisine", "nom": "Cuisine", "decoupe": "dossier", "ignores": ["rushs"] }
 ```
 
+`usage` dit ce que Régie fait du dossier. Tu le laisses de côté, ou tu mets « videos », pour des vidéos à suivre, podcasts compris. Tu mets « sons » pour un dossier de musiques, de bruitages ou de voix qui servent dans les vidéos : Régie n'en fait aucune vidéo, et les propose dans la bibliothèque (guide `finition`). Quand il n'y a que des sons, l'examen dit combien. Si rien ne montre à quoi ils servent, tu poses la question, parce que « videos » ferait une vidéo de chaque son.
+
+```json
+{ "type": "ajouter_source", "lieu": "/Volumes/Disque/Sons", "nom": "Sons", "decoupe": "fichier", "usage": "sons", "ignores": [] }
+```
+
 ## Mettre Régie dans un projet
 
 Régie a son propre dossier : ses notes, « Mes vidéos » et « Bibliothèque ». La personne peut le vouloir à côté de son travail. Tu donnes le dossier où le mettre, et il y arrive en entier, sous le même nom :

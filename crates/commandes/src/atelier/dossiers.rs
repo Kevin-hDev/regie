@@ -15,7 +15,7 @@ pub(crate) const DONNEES: &str = "Données de Régie";
 /// Les vidéos créées dans Régie, et celles qu'on lui dépose : un dossier chacune.
 pub(crate) const MES_VIDEOS: &str = "Mes vidéos";
 const BIBLIOTHEQUE: &str = "Bibliothèque";
-const RAYONS: [(Rayon, &str); 3] = [(Rayon::Musique, "Musiques"), (Rayon::Bruitage, "Bruitages"), (Rayon::Image, "Images")];
+const RAYONS: [(Rayon, &str); 4] = [(Rayon::Musique, "Musiques"), (Rayon::Bruitage, "Bruitages"), (Rayon::Voix, "Voix"), (Rayon::Image, "Images")];
 /// Ce que la boîte à outils fabrique d'un fichier qui ne vient d'aucune source. Créé seulement là.
 pub(crate) const SORTIES: &str = "Sorties";
 pub(crate) const PRINCIPAL: &str = "atelier.json";

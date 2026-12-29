@@ -1,25 +1,17 @@
-// Le dossier dont on regarde les vidéos. Chaque dossier ajouté est souvent un projet à part : leurs vidéos ne se
+// Le dossier dont l'onglet choisi montre les vidéos. Chaque dossier ajouté est souvent un projet à part : leurs vidéos ne se
 // mélangent que si l'utilisateur veut tous les voir. Les écrans qui montrent des vidéos passent par `useVideos`.
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo } from 'react';
+import { poserDossier, useDossierChoisi } from '../coquille/onglets.ts';
 import type { Id } from '../plateforme/contrat/Id.ts';
 import type { SourceVue } from '../plateforme/contrat/SourceVue.ts';
-import { lirePreference, noterPreference } from './preferences.ts';
 import { useLecture, type Lu } from './useLecture.ts';
 
-const PREFERENCE = 'dossier';
-const oreilles = new Set<() => void>();
-const abonner = (oreille: () => void) => { oreilles.add(oreille); return () => { oreilles.delete(oreille); }; };
-const lire = () => lirePreference(PREFERENCE) ?? null;
-
 /** null : tous. */
-export function choisirDossier(id: Id | null): void {
-	noterPreference(PREFERENCE, id);
-	oreilles.forEach((oreille) => oreille());
-}
+export const choisirDossier = (id: Id | null): void => poserDossier(id);
 
 /** null : tous, aussi quand le dossier choisi a été retiré de Régie. */
 export function useDossier(): SourceVue | null {
-	const choisi = useSyncExternalStore(abonner, lire);
+	const choisi = useDossierChoisi();
 	return useLecture({ type: 'demarrage' }).donnees?.atelier?.sources.find(({ id }) => id === choisi) ?? null;
 }
 

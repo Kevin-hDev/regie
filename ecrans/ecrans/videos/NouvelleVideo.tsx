@@ -62,7 +62,7 @@ export function NouvelleVideo({ idee, accroches = [], quandFerme }: Props) {
 	const dUneAccroche = idee?.note.genre === 'accroche';
 	const listes = atelier?.fiche.listes ?? [];
 	// Celles du dossier de Régie sont déjà le premier choix.
-	const rangements: Choix[] = [{ id: null, nom: T.CHEZ_REGIE }, ...(atelier?.sources.filter(({ presente, decoupe, lieu }) => presente && decoupe === 'dossier' && !dedans(lieu, atelier.lieu)).map(({ id, nom }) => ({ id, nom })) ?? [])];
+	const rangements: Choix[] = [{ id: null, nom: T.CHEZ_REGIE }, ...(atelier?.sources.filter(({ presente, usage, decoupe, lieu }) => presente && usage === 'videos' && decoupe === 'dossier' && !dedans(lieu, atelier.lieu)).map(({ id, nom }) => ({ id, nom })) ?? [])];
 	// Sans autre choix, elle naît dans le dossier que le menu montre.
 	const source = voulue === undefined ? rangements.find(({ id }) => id === dossier?.id)?.id ?? null : voulue;
 	const choisie = liste ?? listes[0]?.id;

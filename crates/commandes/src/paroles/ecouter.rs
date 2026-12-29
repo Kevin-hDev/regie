@@ -74,7 +74,7 @@ struct Prete {
 pub(crate) fn ecouter(regie: &Regie, video: Id, langue: Option<Langue>) -> Result<Travail, Erreur> {
     let ecoute = Ecoute::de(regie, video.clone(), langue);
     let prete = ecoute.preparer()?;
-    let connu = regie.medias.connaitre(vec![Demande { chemin: prete.chemin, trace: prete.trace, video: video.clone(), affiche: false }]).pop().unwrap_or_default();
+    let connu = regie.medias.connaitre(vec![Demande { chemin: prete.chemin, trace: prete.trace, video: Some(video.clone()), affiche: false }]).pop().unwrap_or_default();
     if connu.en_ecriture {
         return Err(refus(CodeErreur::ChangeAilleurs, dit!("Cette vidéo est encore en train de s'écrire. Recommence quand son export est fini.")));
     }

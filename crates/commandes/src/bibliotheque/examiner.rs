@@ -28,14 +28,16 @@ fn lui(phrase: impl Into<String>) -> Refus {
     Refus::Lui(phrase.into())
 }
 
+pub(super) fn absent() -> Refus {
+    lui(dit!("Il n'est plus là. Vérifie qu'il n'a pas été déplacé."))
+}
+
 /// Un vrai fichier, entier sur cet ordinateur, de `max` octets au plus.
 pub(super) fn lisible(chemin: PathBuf, max: u64) -> Result<Depart, Refus> {
-    let depart = Depart::lire(chemin).map_err(|ecart| {
-        lui(match ecart {
-            Ecart::Absent => dit!("Il n'est plus là. Vérifie qu'il n'a pas été déplacé."),
-            Ecart::PasUnFichier => dit!("C'est un dossier. Ouvre-le, puis choisis les fichiers qu'il contient."),
-            Ecart::EnLigne => dit!("Il est resté en ligne. Télécharge-le sur cet ordinateur, puis recommence."),
-        })
+    let depart = Depart::lire(chemin).map_err(|ecart| match ecart {
+        Ecart::Absent => absent(),
+        Ecart::PasUnFichier => lui(dit!("C'est un dossier. Ouvre-le, puis choisis les fichiers qu'il contient.")),
+        Ecart::EnLigne => lui(dit!("Il est resté en ligne. Télécharge-le sur cet ordinateur, puis recommence.")),
     })?;
     if depart.trace.octets == 0 {
         return Err(lui(dit!("Le fichier est vide.")));

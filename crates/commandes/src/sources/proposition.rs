@@ -90,6 +90,7 @@ fn par_fichier(releve: &Releve, sons: bool) -> (Vec<Unite<'_>>, u32) {
 pub(crate) fn proposer(nom: String, lieu: String, releve: &Releve, voulue: Option<Decoupe>) -> Proposition {
     let decoupe = voulue.unwrap_or_else(|| decoupe_d_office(releve));
     let sons = !a_des_videos(releve);
+    let sons_seuls = if sons { releve.fichiers.iter().filter(|f| f.genre == Genre::Son).count() as u32 } else { 0 };
     let (trouvees, laisses) = unites(releve, decoupe, sons, &HashSet::new());
     let tronque = releve.tronque || trouvees.len() > VIDEOS_MAX;
     let videos = trouvees.into_iter().take(VIDEOS_MAX).map(|u| {
@@ -103,7 +104,7 @@ pub(crate) fn proposer(nom: String, lieu: String, releve: &Releve, voulue: Optio
             fichiers: u.fichiers.len() as u32,
         }
     });
-    Proposition { nom: compose(&nom).into_owned(), lieu, decoupe, videos: videos.collect(), laisses, tronque }
+    Proposition { nom: compose(&nom).into_owned(), lieu, decoupe, videos: videos.collect(), laisses, sons_seuls, tronque }
 }
 
 #[cfg(test)]

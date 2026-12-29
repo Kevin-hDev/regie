@@ -11,13 +11,17 @@ use std::path::Path;
 pub(crate) fn vue(etat: &mut Etat, donnees: &Path) -> Result<AtelierVu, Erreur> {
     let (emplacements, exemple) = (etat.reglages.emplacements().clone(), etat.reglages.exemple.is_some());
     let atelier = etat.atelier(donnees)?;
-    let sources = atelier.fiche.sources.iter().map(|s| {
+    let mut sources: Vec<SourceVue> = atelier.fiche.sources.iter().map(|s| {
         let lieu = emplacements.get(&s.id).cloned();
         let presente = lieu.as_ref().is_some_and(|l| Path::new(l).is_dir());
         let videos = atelier.fiches.par_id.values().filter(|f| f.source == s.id).count() as u32;
-        SourceVue { id: s.id.clone(), nom: s.nom.clone(), decoupe: s.decoupe, lieu, presente, videos }
-    });
-    Ok(AtelierVu { fiche: atelier.fiche.clone(), exemple, lieu: atelier.lieu().display().to_string(), sources: sources.collect() })
+        SourceVue { id: s.id.clone(), nom: s.nom.clone(), decoupe: s.decoupe, usage: s.usage, lieu, presente, videos, sons: None }
+    }).collect();
+    let (fiche, lieu) = (atelier.fiche.clone(), atelier.lieu().display().to_string());
+    for source in &mut sources {
+        source.sons = etat.sons.de(&source.id).map(|lus| lus.fichiers.len() as u32);
+    }
+    Ok(AtelierVu { fiche, exemple, lieu, sources })
 }
 
 pub(crate) fn demarrage(etat: &mut Etat, lieux: &Lieux, version_appli: &str) -> Result<Demarrage, Erreur> {

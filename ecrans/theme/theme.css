@@ -119,6 +119,8 @@
 	--commandes: calc(3 * var(--commande) + 2 * var(--e1) + var(--e5));
 	--outils: calc(52px * var(--zoom));
 	--commande: calc(28px * var(--zoom));
+	--onglet-min: calc(112px * var(--zoom));
+	--onglet-max: calc(300px * var(--zoom));
 	--bouton-haut: calc(26px * var(--zoom));
 	--bouton-dans-champ: calc(26px * var(--zoom));
 	--capsule-haut: calc(30px * var(--zoom));

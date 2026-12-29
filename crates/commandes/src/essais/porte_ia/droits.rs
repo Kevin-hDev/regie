@@ -6,12 +6,12 @@ use regie_formats::DroitIa;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 impl Porte {
-    fn refuser(&self, droits: &[DroitIa]) {
+    pub(super) fn refuser(&self, droits: &[DroitIa]) {
         self.ok(json!({ "type": "changer_preference", "preference": { "nom": "refus_ia", "valeur": droits } }));
     }
 
     /// Ce que rend une seule action d'IA : ses données, ou la phrase du refus.
-    fn une(&self, action: Value) -> Result<Value, String> {
+    pub(super) fn une(&self, action: Value) -> Result<Value, String> {
         let lot = self.lire(agir("Essai", vec![action]));
         let faite = &lot["actions"][0];
         faite["refus"].as_str().map_or_else(|| Ok(faite["donnees"].clone()), |refus| Err(refus.into()))

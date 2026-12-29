@@ -4,7 +4,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use ts_rs::TS;
 
-pub const VERSION_ELEMENT: u32 = 1;
+/// La plus récente que Régie sait lire ; `Rayon::version` dit celle à écrire.
+pub const VERSION_ELEMENT: u32 = 2;
 
 /// Où l'élément est rangé.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, TS)]
@@ -13,7 +14,16 @@ pub const VERSION_ELEMENT: u32 = 1;
 pub enum Rayon {
     Musique,
     Bruitage,
+    /// Enregistrée par l'utilisateur ou pour lui : ni licence ni crédit à noter.
+    Voix,
     Image,
+}
+
+impl Rayon {
+    /// Celle d'une fiche de ce rayon : la version 1.0.0 ne connaît pas les voix.
+    pub fn version(self) -> u32 {
+        if self == Self::Voix { 2 } else { 1 }
+    }
 }
 
 /// Inscrit au système de YouTube qui réclame les vidéos où un morceau est reconnu.

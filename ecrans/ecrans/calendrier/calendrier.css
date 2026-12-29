@@ -7,6 +7,8 @@
 .grille-jours > section:not(:nth-child(7n + 1 of section)) { border-inline-start: var(--trait) solid var(--filet); }
 .grille-jours > section[data-vise] { background: var(--choisi); }
 .grille-jours > section[data-ailleurs] > :not([popover]) { opacity: var(--ailleurs); }
+/* Déjà pâlie par sa case : pâlie deux fois, l'heure ne se lit plus. */
+.grille-jours > section[data-ailleurs] :is(.sortie .quand, .reste) { color: inherit; }
 .numero { display: flex; align-items: center; width: 100%; min-height: var(--prise); border-radius: var(--rayon); padding-inline-start: var(--e2); }
 .numero:hover { background: var(--survol); }
 /* Le « + » se montre au survol de toute la case : toute la case répond donc au clic, sauf ses sorties. */

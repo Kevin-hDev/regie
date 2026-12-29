@@ -2,7 +2,8 @@ use crate::{Compte, Id, Lecon, ListeEtapes};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-pub const VERSION_ATELIER: u32 = 1;
+/// La plus récente que Régie sait lire. Un atelier sans dossier de sons s'écrit encore en 1 : la version 1.0.0 l'ouvre.
+pub const VERSION_ATELIER: u32 = 2;
 
 /// Comment lire une source : chaque sous-dossier est une vidéo, ou chaque fichier.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -13,16 +14,42 @@ pub enum Decoupe {
     Fichier,
 }
 
-/// Un dossier de vidéos de l'utilisateur. Son emplacement dépend de l'ordinateur : il est dans `ReglagesOrdinateur`.
+/// Ce que l'utilisateur fait de ce qu'il y a dans une source.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum UsageSource {
+    /// Des vidéos à finir et à publier.
+    #[default]
+    Videos,
+    /// Des sons dont il se sert dans ses vidéos : aucun ne devient une vidéo.
+    Sons,
+}
+
+/// Un dossier de vidéos ou de sons de l'utilisateur. Son emplacement dépend de l'ordinateur : il est dans `ReglagesOrdinateur`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Source {
     pub id: Id,
     pub nom: String,
     pub decoupe: Decoupe,
+    /// Tu pour des vidéos : écrit, il changerait l'empreinte des fiches que la version 1.0.0 a notées dans l'historique.
+    #[serde(default, skip_serializing_if = "de_videos")]
+    #[ts(as = "Option<UsageSource>", optional)]
+    pub usage: UsageSource,
     /// Sous-dossiers ou fichiers dont l'utilisateur a retiré la vidéo : la relecture ne les ramène pas.
     #[serde(default)]
     pub ignores: Vec<String>,
+}
+
+fn de_videos(usage: &UsageSource) -> bool {
+    *usage == UsageSource::Videos
+}
+
+impl Source {
+    pub fn de_sons(&self) -> bool {
+        self.usage == UsageSource::Sons
+    }
 }
 
 /// `atelier.json`, à la racine du dossier de Régie.
@@ -40,4 +67,11 @@ pub struct FicheAtelier {
     #[serde(default)]
     pub lecons: Vec<Lecon>,
     pub cree_le: String,
+}
+
+impl FicheAtelier {
+    /// Celle à écrire : la version 1.0.0 ferait une vidéo de chaque son d'un dossier de sons. Devant une version 2, elle ne note plus rien.
+    pub fn version_voulue(&self) -> u32 {
+        if self.sources.iter().any(Source::de_sons) { 2 } else { 1 }
+    }
 }

@@ -18,6 +18,26 @@ Pour poser un morceau, tu demandes `{ "type": "bibliotheque" }`, tu choisis d'ap
 { "type": "poser_musique", "video": "a1" }
 ```
 
+Si la bibliothèque n'a pas ce qu'il faut, les dossiers de l'utilisateur l'ont peut-être. `sons_trouves` montre les sons que Régie y a vus et que la bibliothèque n'a pas encore, par pages de 200 : la réponse donne leur nombre, et `depuis` ouvre la page suivante. `recherche` cherche dans les noms de fichiers et de dossiers, et `rayon` ne garde qu'une sorte.
+
+```json
+{ "type": "sons_trouves", "rayon": "bruitage", "recherche": "pluie", "depuis": 0 }
+```
+
+Tu prends ceux qui serviront, et eux seulement. Régie les copie dans la bibliothèque, et les originaux ne bougent pas :
+
+```json
+{ "type": "prendre_sons", "rayon": "bruitage", "sons": [{ "source": "s1", "chemin": "Nature/pluie.wav" }] }
+```
+
+Le `rayon` de chaque son est deviné d'après les noms et la taille. Tu le corriges en le prenant, ou plus tard :
+
+```json
+{ "type": "modifier_element", "element": "e1", "champ": { "type": "rayon", "rayon": "voix" } }
+```
+
+Une voix ne demande ni licence ni crédit, à la différence d'une musique ou d'un bruitage.
+
 Tu ne peux pas écouter un morceau. Quand plusieurs conviennent, tu poses la question avec leurs titres comme réponses.
 
 ## La couverture

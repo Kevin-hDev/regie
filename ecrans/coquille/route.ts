@@ -5,11 +5,14 @@ export type Route = { chemin: string; parametres: URLSearchParams };
 
 const evenement = 'regie-adresse';
 const lireAdresse = () => location.hash;
-const suivre = (quand: () => void) => {
+export const suivreAdresse = (quand: () => void) => {
 	addEventListener('hashchange', quand);
 	addEventListener(evenement, quand);
 	return () => { removeEventListener('hashchange', quand); removeEventListener(evenement, quand); };
 };
+
+/** L'adresse a changé sans que le navigateur le dise, ou l'onglet qui la montre. */
+export const annoncerAdresse = (): void => { dispatchEvent(new Event(evenement)); };
 
 export function lireRoute(adresse: string): Route {
 	const [chemin, suite = ''] = adresse.replace(/^#\/?/, '').split('?');
@@ -17,7 +20,7 @@ export function lireRoute(adresse: string): Route {
 }
 
 export function useRoute(): Route {
-	return lireRoute(useSyncExternalStore(suivre, lireAdresse));
+	return lireRoute(useSyncExternalStore(suivreAdresse, lireAdresse));
 }
 
 export const lien = (chemin: string): string => `#/${chemin}`;
@@ -32,7 +35,7 @@ export const aller = (adresse: string): void => { location.hash = adresse; };
 /** Change d'écran à la place du pas en cours du retour arrière. */
 export function remplacer(adresse: string): void {
 	history.replaceState(history.state, '', adresse);
-	dispatchEvent(new Event(evenement));
+	annoncerAdresse();
 }
 
 /** Change les réglages de l'écran dans l'adresse sans ajouter un pas au retour arrière. */

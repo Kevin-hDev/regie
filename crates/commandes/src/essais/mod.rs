@@ -26,6 +26,7 @@ mod couverture;
 mod couvertures;
 mod creer_ailleurs;
 mod creer_video;
+mod dossier_de_sons;
 mod emplacement;
 mod dates_du_futur;
 mod detail;
@@ -89,12 +90,14 @@ mod pose_refus;
 mod poser;
 mod poser_pendant;
 mod preferences;
+mod prendre_sons;
 mod recherche;
 mod relecture;
 mod relecture_seule;
 mod retablir;
 mod sauvegardes;
 mod sauvegardes_retour;
+mod sons_trouves;
 mod sorties;
 mod sources;
 mod sources_fabriques;
@@ -183,7 +186,7 @@ impl Banc {
         crate::reglages::ecrire_reglages(&self.regie.lieux.donnees, &etat.reglages).unwrap();
         let atelier = etat.atelier(&self.regie.lieux.donnees).unwrap();
         let mut fiche = atelier.fiche.clone();
-        fiche.sources.push(Source { id, nom: relatif.into(), decoupe: Decoupe::Dossier, ignores: Vec::new() });
+        fiche.sources.push(Source { id, nom: relatif.into(), decoupe: Decoupe::Dossier, usage: Default::default(), ignores: Vec::new() });
         inscrire(atelier, Entree::nouvelle("Source d'essai", None, Vec::new()), vec![Changement::Atelier(Box::new(fiche))]).unwrap();
     }
 

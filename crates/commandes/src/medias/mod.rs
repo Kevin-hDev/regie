@@ -79,7 +79,8 @@ pub(crate) struct Demande {
     /// Réel : liens résolus.
     pub chemin: PathBuf,
     pub trace: Trace,
-    pub video: Id,
+    /// `None` : un son des dossiers reliés, qui n'est d'aucune vidéo.
+    pub video: Option<Id>,
     /// Vrai s'il faut en tirer une image, faute de couverture.
     pub affiche: bool,
 }

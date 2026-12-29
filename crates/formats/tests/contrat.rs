@@ -54,6 +54,8 @@ fn les_ecrans_recoivent_les_memes_limites() {
         ("RECHERCHE_CARACTERES", bornes::RECHERCHE_CARACTERES),
         ("RELEVES_MAX", bornes::RELEVES_MAX),
         ("RETOUR_CARACTERES", bornes::RETOUR_CARACTERES),
+        ("SONS_PAGE", bornes::SONS_PAGE),
+        ("SONS_TROUVES_MAX", bornes::SONS_TROUVES_MAX),
         ("TAILLE_MAX_OCTETS", bornes::TAILLE_MAX_OCTETS as usize),
         ("TAILLE_MIN_OCTETS", bornes::TAILLE_MIN_OCTETS as usize),
         ("TROUVAILLES_MAX", bornes::TROUVAILLES_MAX),

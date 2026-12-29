@@ -13,6 +13,7 @@ mod preuves;
 mod recevoir;
 mod reclamations;
 mod retirer;
+mod trouves;
 mod usages;
 mod voir;
 mod zip;
@@ -27,6 +28,7 @@ pub(crate) use montrer::montrable;
 pub(crate) use preuves::{ajouter as ajouter_preuves, retirer as retirer_preuve};
 pub(crate) use reclamations::{ajouter as ajouter_reclamation, regler as regler_reclamation, retirer as retirer_reclamation};
 pub(crate) use retirer::retirer;
+pub(crate) use trouves::{lister as lister_trouves, prendre};
 pub(crate) use voir::{detail, lister, Morceaux};
 
 use regie_langues::dit;
@@ -71,6 +73,8 @@ pub(crate) fn ajoutes(rayon: Option<Rayon>, nombre: usize) -> String {
         (Some(Rayon::Musique), _) => dit!("{nombre} musiques ajoutées"),
         (Some(Rayon::Bruitage), 1) => dit!("Bruitage ajouté").into(),
         (Some(Rayon::Bruitage), _) => dit!("{nombre} bruitages ajoutés"),
+        (Some(Rayon::Voix), 1) => dit!("Voix ajoutée").into(),
+        (Some(Rayon::Voix), _) => dit!("{nombre} voix ajoutées"),
         (Some(Rayon::Image), 1) => dit!("Image ajoutée").into(),
         (Some(Rayon::Image), _) => dit!("{nombre} images ajoutées"),
         (None, 1) => dit!("Élément ajouté").into(),
@@ -84,6 +88,8 @@ fn retires(rayon: Option<Rayon>, nombre: usize) -> String {
         (Some(Rayon::Musique), _) => dit!("{nombre} musiques retirées"),
         (Some(Rayon::Bruitage), 1) => dit!("Bruitage retiré").into(),
         (Some(Rayon::Bruitage), _) => dit!("{nombre} bruitages retirés"),
+        (Some(Rayon::Voix), 1) => dit!("Voix retirée").into(),
+        (Some(Rayon::Voix), _) => dit!("{nombre} voix retirées"),
         (Some(Rayon::Image), 1) => dit!("Image retirée").into(),
         (Some(Rayon::Image), _) => dit!("{nombre} images retirées"),
         (None, 1) => dit!("Élément retiré").into(),

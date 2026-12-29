@@ -1,6 +1,6 @@
 use regie_langues::dit;
-use super::{message, nom, noms_courts, refus};
-use crate::{bornes::*, ChampElement, Element, Erreur, Id, Licence, LicenceNotee};
+use super::{chemin, message, nom, noms_courts, refus};
+use crate::{bornes::*, ChampElement, Element, Erreur, Id, Licence, LicenceNotee, Rayon, SonDesigne};
 use std::collections::{BTreeSet, HashSet};
 
 /// Vide permis : ce champ peut se compléter plus tard.
@@ -96,4 +96,15 @@ pub(super) fn elements(elements: &[Id]) -> Result<(), Erreur> {
     } else {
         Err(refus(dit!("Choisis au moins un élément de la bibliothèque.")))
     }
+}
+
+/// Que chaque son a bien été trouvé, et qu'il est resté dans son dossier, se vérifie au moment de le prendre.
+pub(super) fn sons(rayon: Rayon, sons: &[SonDesigne]) -> Result<(), Erreur> {
+    if rayon == Rayon::Image {
+        return Err(refus(dit!("Un son ne se range pas avec les images.")));
+    }
+    if sons.is_empty() || sons.len() > DEPOT_FICHIERS {
+        return Err(refus(&dit!("Choisis entre 1 et {DEPOT_FICHIERS} sons à la fois.")));
+    }
+    sons.iter().try_for_each(|son| chemin(&son.chemin))
 }

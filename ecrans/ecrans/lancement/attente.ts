@@ -3,8 +3,9 @@
 import { useSyncExternalStore } from 'react';
 import { enErreur, type Plateforme } from '../../plateforme/plateforme.ts';
 import type { Decoupe } from '../../plateforme/contrat/Decoupe.ts';
+import type { UsageSource } from '../../plateforme/contrat/UsageSource.ts';
 
-export type Source = { lieu: string; nom: string; decoupe: Decoupe; ignores: string[] };
+export type Source = { lieu: string; nom: string; decoupe: Decoupe; ignores: string[]; usage: UsageSource };
 type Ajout = { source: Source; erreur: string | null };
 
 let ajout: Ajout | null = null;

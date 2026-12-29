@@ -7,7 +7,7 @@ import { EN_COURS, affiches, atelier, video } from './donneesEcrans.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 import { detail } from './videoDonnees.ts';
 
-const source = (id: string, nom: string): SourceVue => ({ id, nom, decoupe: 'dossier', lieu: `/Films/${nom}`, presente: true, videos: 3 });
+const source = (id: string, nom: string): SourceVue => ({ id, nom, decoupe: 'dossier', lieu: `/Films/${nom}`, presente: true, videos: 3, usage: 'videos', sons: 0 });
 const SOURCES = [source('s', 'Cuisine'), source('t', 'Jardin')];
 const PREVUE = [{ reseau: 'tiktok' as const, prevue_le: '2026-01-02T10:00:00Z', sortie_le: null, lien: '' }];
 const VIDEOS = [

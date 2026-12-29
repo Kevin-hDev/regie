@@ -129,7 +129,7 @@ pub(super) fn source_de_l_atelier(etat: &mut Etat, donnees: &Path, dossier: &Pat
 
 /// Chaque sous-dossier y est une vidéo. Pas encore suivie.
 pub(super) fn neuve(nom: String) -> Source {
-    Source { id: nouvel_id(), nom, decoupe: Decoupe::Dossier, ignores: Vec::new() }
+    Source { id: nouvel_id(), nom, decoupe: Decoupe::Dossier, usage: Default::default(), ignores: Vec::new() }
 }
 
 /// Une source de plus. Ce qu'elle contient déjà se découvre à la relecture suivante.

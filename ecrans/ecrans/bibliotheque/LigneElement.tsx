@@ -1,4 +1,4 @@
-import { Image, Music, TriangleAlert, Volume2, type LucideIcon } from 'lucide-react';
+import { Image, Mic, Music, TriangleAlert, Volume2, type LucideIcon } from 'lucide-react';
 import { Affiche } from '../../composants/Affiche.tsx';
 import { Infobulle } from '../../composants/Infobulle.tsx';
 import { virgules } from '../../langue/ponctuation.ts';
@@ -11,7 +11,7 @@ import { fr } from '../../textes/francais.ts';
 import { horloge } from '../../textes/temps.ts';
 import { motsDe, parGravite } from './alertes.ts';
 
-export const ICONES: Record<Rayon, LucideIcon> = { musique: Music, bruitage: Volume2, image: Image };
+export const ICONES: Record<Rayon, LucideIcon> = { musique: Music, bruitage: Volume2, voix: Mic, image: Image };
 
 /** La plus grave, et combien d'autres : l'infobulle les nomme toutes. */
 function Risque({ alertes }: { alertes: Alerte[] }) {

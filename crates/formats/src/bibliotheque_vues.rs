@@ -1,6 +1,6 @@
 //! Ce que les écrans reçoivent de la bibliothèque. Calculé à la demande, jamais écrit sur le disque.
 use crate::{Element, Id, Licence, Mesures, Rayon};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use ts_rs::TS;
 
@@ -83,6 +83,47 @@ pub struct AjoutElements {
     /// Le même fichier y était : rien n'a été copié.
     pub deja_la: Vec<Id>,
     pub refuses: Vec<Refuse>,
+}
+
+/// Un son d'un dossier relié : `chemin` est celui de `sons_trouves`, relatif à sa source.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct SonDesigne {
+    pub source: Id,
+    pub chemin: String,
+}
+
+/// Un son vu dans un dossier relié, et pas encore dans la bibliothèque.
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct SonTrouve {
+    pub source: Id,
+    /// Relatif à la source.
+    pub chemin: String,
+    pub titre: String,
+    /// Le nom du dossier où il est.
+    pub dossier: String,
+    /// Celui que Régie propose, d'après les noms et la taille.
+    pub rayon: Rayon,
+    pub octets: u64,
+    /// null tant qu'il n'est pas mesuré, ou s'il ne peut pas l'être.
+    pub mesures: Option<Mesures>,
+    /// Adresse de média ; null s'il est resté en ligne, ou si son disque est débranché.
+    pub adresse: Option<String>,
+}
+
+/// Une page de `SONS_PAGE` au plus.
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct SonsTrouves {
+    pub sons: Vec<SonTrouve>,
+    /// Combien répondent à la demande, toutes pages comprises.
+    pub total: u32,
+    /// Il y en a plus que `SONS_TROUVES_MAX` : les autres ne se montrent pas.
+    pub tronque: bool,
+    /// Un dossier n'a pas encore été lu.
+    pub en_lecture: bool,
 }
 
 /// Où en est la version finale par rapport aux réglages de la musique.

@@ -4,7 +4,7 @@ import type { Auteur } from '../plateforme/contrat/Auteur.ts';
 import type { Bilan } from '../plateforme/contrat/Bilan.ts';
 import type { Exigence } from '../plateforme/contrat/Exigence.ts';
 
-export const DOSSIERS = dit('Mes dossiers de vidéos');
+export const DOSSIERS = dit('Mes dossiers');
 export const AUCUN_DOSSIER = dit('Aucun dossier. Ajoute celui qui contient tes vidéos.');
 export const ABSENT = dit('Absent de cet ordinateur');
 export const RETROUVER = dit('Le retrouver');

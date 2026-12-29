@@ -102,7 +102,7 @@ fn ou(etat: &mut Etat, donnees: &Path, voulue: Option<Id>) -> Result<(Source, Pa
 }
 
 pub(super) fn par_dossier(source: &Source) -> Result<(), Erreur> {
-    if source.decoupe != Decoupe::Dossier {
+    if source.decoupe != Decoupe::Dossier || source.de_sons() {
         return Err(refus(CodeErreur::DemandeInvalide, dit!("Choisis un dossier où chaque sous-dossier est une vidéo.")));
     }
     Ok(())

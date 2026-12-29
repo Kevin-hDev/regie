@@ -99,7 +99,7 @@ test('partir de zéro : créer une vidéo, et trouver ses dossiers sur le disque
 	await capture(page, 'reel-zero-videos');
 	const visibles = (relatif: string) => readdirSync(reel.chemin(`perso/Régie/${relatif}`)).map((nom) => nom.normalize('NFC')).filter((nom) => !nom.startsWith('.')).sort();
 	expect(visibles('')).toEqual(['Bibliothèque', 'Données de Régie', 'Mes vidéos']);
-	expect(visibles('Bibliothèque')).toEqual(['Bruitages', 'Images', 'Musiques']);
+	expect(visibles('Bibliothèque')).toEqual(['Bruitages', 'Images', 'Musiques', 'Voix']);
 	const [sienne, ...autres] = visibles('Mes vidéos');
 	expect(autres).toEqual([]);
 	expect(visibles(`Mes vidéos/${sienne}`)).toEqual(['1 Script', '2 Images', '3 Clips', '4 Voix et sons', '5 Montage', '6 Publication']);

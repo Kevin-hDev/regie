@@ -28,7 +28,10 @@ import { Fiche } from './Fiche.tsx';
 import { lireFiltres, nombreDeFiltres, SANS_FILTRE } from './filtres.ts';
 import { CarteElement, LigneElement } from './LigneElement.tsx';
 import { MenuFiltres, MenuTri } from './Menus.tsx';
+import { PrendreSon } from './PrendreSon.tsx';
 import { RetraitRefuse } from './RetraitRefuse.tsx';
+import { SonsTrouves } from './SonsTrouves.tsx';
+import { useSonsTrouves } from './useSonsTrouves.ts';
 import { useVisibles } from './visibles.ts';
 import './bibliotheque.css';
 
@@ -53,6 +56,8 @@ export function Bibliotheque({ rayon }: { rayon: Rayon }) {
 	const reglages = parametres.toString();
 	const filtres = useMemo(() => lireFiltres(new URLSearchParams(reglages)), [reglages]);
 	const { visibles, vu } = useVisibles(tous, rayon, filtres, voulu);
+	// Un son trouvé n'a ni licence ni étiquette : sous un de ces filtres, la section se tait.
+	const trouves = useSonsTrouves(rayon, filtres.mots, rayon !== 'image' && nombreDeFiltres(filtres) === 0);
 	// Un lien mène à la fiche : étroite, la fenêtre l'ouvre par-dessus la liste.
 	const [ouverte, setOuverte] = useState(etroit && voulu !== null);
 	const [refus, setRefus] = useState<{ element: string; message: string } | null>(null);
@@ -112,13 +117,15 @@ export function Bibliotheque({ rayon }: { rayon: Rayon }) {
 				<Recherche nom={mots.rechercher} valeur={filtres.mots} quand={(q) => noterParametres({ q })} />
 			</>
 		)}>
-			<div ref={gauche} className="gauche" onKeyDown={surListe}>
+			<div ref={gauche} className={trouves.visible ? 'gauche avec-trouves defile' : 'gauche'} onKeyDown={surListe}>
 				<Zone etat={lues.etat} vide={visibles.length === 0} reessayer={lues.reessayer} siVide={filtre
-					? <Message texte={T.VIDE_FILTRE} action={<Bouton onClick={() => noterParametres(SANS_FILTRE)}>{RETIRER_FILTRES}</Bouton>} />
+					// Trouvé dans les dossiers : « Rien ne correspond » serait faux.
+					? trouves.sons.length === 0 && <Message texte={T.VIDE_FILTRE} action={<Bouton onClick={() => noterParametres(SANS_FILTRE)}>{RETIRER_FILTRES}</Bouton>} />
 					: <Message texte={mots.vide} action={<BoutonAjouter rayon={rayon} genre="fort" />} />}>
-					<Liste nom={mots.titre} defile grille={rayon === 'image'} elements={visibles} cle={({ id }) => id} choisi={vu?.id ?? null} quandChoisi={choisir} quandOuvrir={ouvrir} ouvrirAuClic={etroit}
+					<Liste nom={mots.titre} defile={!trouves.visible} grille={rayon === 'image'} elements={visibles} cle={({ id }) => id} choisi={vu?.id ?? null} quandChoisi={choisir} quandOuvrir={ouvrir} ouvrirAuClic={etroit}
 						rendu={(element) => (rayon === 'image' ? <CarteElement element={element} /> : <LigneElement element={element} />)} />
 				</Zone>
+				<SonsTrouves trouves={trouves} espace={adresse === null} gestes={(son) => <PrendreSon son={son} rayon={rayon} />} />
 				{etroit && !ouverte && vu && adresse !== null && rayon !== 'image' && <BarreEcoute key={vu.id} element={vu} adresse={adresse} />}
 			</div>
 			{contenu && !etroit && <aside ref={fiche} className="fiche defile detail" aria-label={fr(mots.choisi)} onKeyDown={surFiche}>{contenu}</aside>}

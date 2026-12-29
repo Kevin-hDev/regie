@@ -130,7 +130,7 @@ export function Liste<Element>({ nom, elements, cle, rendu, choisi, quandChoisi,
 				style={defile ? ({ '--voies': voies, '--total': `${rangees.getTotalSize()}px` } as React.CSSProperties) : undefined}>
 				{defile
 					? rangees.getVirtualItems().map(({ index, start, lane }) => ligne(index, { top: start, voie: lane }))
-					: elements.slice(0, visibles).map((_, position) => ligne(position))}
+					: elements.slice(0, Math.max(visibles, rang + 1)).map((_, position) => ligne(position))}
 			</ul>
 			{!defile && reste && <div key={visibles} ref={fin} aria-hidden className="fin-de-liste" />}
 		</>
