@@ -79,6 +79,7 @@ export const NOTES = { titre: dit('Titre changé.'), auteur: dit('Auteur noté.'
 export const NON_NOTE = dit('Pas noté');
 export const NON_NOTEE = dit('Pas notée');
 export const SANS_AUTEUR = dit('Auteur pas noté');
+export const POUR_NOTER = dit('Ajoute-le pour noter son auteur et sa licence.');
 export const EXEMPLE_LIEN = 'https://…';
 const LU_LE = dit('Texte lu par Régie le');
 export const DETAILS = { duree: dit('Durée'), dimensions: dit('Dimensions'), contentId: dit('Content ID'), licence: dit('Licence'), fin: dit('Dernier jour'), luLe: LU_LE, source: dit('Source'), rayon: dit('Rubrique'), ajoute: dit('Ajouté le') };

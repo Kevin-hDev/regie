@@ -12,7 +12,9 @@ import { fr } from '../../textes/francais.ts';
 import { AJOUTER_AUX, ajouterAilleurs } from '../../textes/sons.ts';
 import { useAjouter } from './ajout.ts';
 
-export function PrendreSon({ son, rayon }: { son: SonTrouve; rayon: Rayon }) {
+type Props = { son: SonTrouve; rayon: Rayon; /** Pris dans la rubrique regardée. */ quandPris?: (id: string) => void };
+
+export function PrendreSon({ son, rayon, quandPris }: Props) {
 	const ajouter = useAjouter();
 	const [enCours, setEnCours] = useState(false);
 	const prendre = async (vers: Rayon) => {
@@ -23,7 +25,9 @@ export function PrendreSon({ son, rayon }: { son: SonTrouve; rayon: Rayon }) {
 		const rendre = ligne && garderClavier(ligne, [...chezLesVoisines(ligne, '.ligne-musique'), document.querySelector<HTMLElement>('.gauche [role="option"][tabindex="0"]')]);
 		const pris = await ajouter(vers, son);
 		setEnCours(false);
-		if (pris !== undefined) requestAnimationFrame(() => rendre?.());
+		if (pris === undefined) return;
+		if (vers === rayon) quandPris?.(pris);
+		requestAnimationFrame(() => rendre?.());
 	};
 	return (
 		<>

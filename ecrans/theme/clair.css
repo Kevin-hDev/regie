@@ -61,7 +61,7 @@
 	}
 
 	/* Posé sur le bleu du choix : les encres redeviennent blanches. */
-	.liste > li[data-vif], .menu button:is(:hover, :focus-visible) {
+	:is(.liste, .bibliotheque .morceaux) > li[data-vif], .menu button:is(:hover, :focus-visible) {
 		--encre: rgba(255, 255, 255, .88);
 		--encre-2: rgba(255, 255, 255, .88);
 		--encre-3: rgba(255, 255, 255, .88);

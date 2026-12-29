@@ -4,11 +4,11 @@
 .barre, .bord-barre > .poignee { grid-area: 1 / 1 / 3 / 2; }
 .corps { grid-area: 2 / -2 / 3 / -1; display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; overflow: hidden; background: var(--fond); border-radius: var(--rayon-panneau); box-shadow: 0 0 0 var(--demi-trait) var(--trait-panneau); }
 /* Les commandes de la fenêtre ne bougent pas quand la barre se replie : elles vivent au-dessus des deux, même passée devant. */
-.fenetre { position: absolute; z-index: 9; top: var(--ecart); left: var(--feux-gauche); height: var(--outils); display: flex; align-items: center; gap: var(--e1); }
-/* Sans onglets au-dessus d'elle, la barre d'outils laisse elle-même la place des boutons du système. */
-.appli:not(:has(> .fenetre)) { --avant-titre: var(--feux-gauche); }
+.fenetre { position: absolute; z-index: 9; top: var(--ecart); left: var(--feux-gauche); height: var(--rangee); display: flex; align-items: center; gap: var(--e1); }
+/* Sans onglets au-dessus d'elle, la barre d'outils laisse elle-même la place des boutons du système, à leur hauteur. */
+.appli:not(:has(> .fenetre)) { --avant-titre: var(--feux-gauche); --outils: var(--rangee); }
 /* Windows : trois boutons à droite, et un fond plein, car le système ne floute pas ce qu'il y a derrière. */
-.feux { position: absolute; z-index: 9; top: var(--ecart); right: calc(var(--ecart) + var(--e7)); height: var(--outils); display: flex; align-items: center; gap: var(--e1); }
+.feux { position: absolute; z-index: 9; top: var(--ecart); right: calc(var(--ecart) + var(--e7)); height: var(--rangee); display: flex; align-items: center; gap: var(--e1); }
 .appli:has(> .feux) { --feux-gauche: calc(var(--ecart) + var(--e4)); --feux-droite: var(--commandes); background: var(--cadre-opaque); }
 .appli:not(:has(> .fenetre)) .outils { padding-inline-end: calc(var(--e7) + var(--feux-droite)) !important; }
 .outils { display: flex; align-items: center; gap: var(--e5); min-height: calc(var(--outils) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) var(--e7) 0 var(--avant-titre, var(--e9)); z-index: 4; }

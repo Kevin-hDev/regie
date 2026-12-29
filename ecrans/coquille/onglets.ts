@@ -2,7 +2,7 @@
 // retour arrière du navigateur ne sert qu'à dire « avant » ou « après » : la page rendue vient du passé de l'onglet.
 import { useSyncExternalStore } from 'react';
 import { lirePreference, lireSaisie, noterPreference, noterSaisie } from '../donnees/preferences.ts';
-import { ACCUEIL, aRetenir, avancer, avecDossier, choisiDe, deplacer, fermer, naviguer, ouvrir, reculer, relire, voisinDe, type Etat, type Onglet } from './listeOnglets.ts';
+import { ACCUEIL, aRetenir, avancer, avecDossier, choisiDe, deplacer, fermer, naviguer, ouvrir, ranger, reculer, relire, voisinDe, type Etat, type Onglet } from './listeOnglets.ts';
 import { annoncerAdresse, suivreAdresse } from './route.ts';
 
 export { ONGLETS_MAX, type Onglet } from './listeOnglets.ts';
@@ -86,6 +86,8 @@ export function fermerOnglet(id: string): boolean {
 	poser(suite);
 	return true;
 }
+
+export const rangerOnglet = (id: string, rang: number): void => poser(ranger(etat, id, rang));
 
 export const voisin = (sens: 1 | -1): void => choisirOnglet(voisinDe(etat, sens));
 

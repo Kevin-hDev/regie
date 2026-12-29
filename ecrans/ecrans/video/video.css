@@ -1,4 +1,4 @@
-.finition { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) min(var(--inspecteur), 100% - var(--voisin-min)); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'bandeau bandeau' 'lecteur inspecteur' 'pistes pistes'; min-height: 0; overflow: auto; --pistes-max: calc(100dvh - 2 * var(--ecart) - 2 * var(--outils) - var(--lecteur-h-min)); }
+.finition { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) min(var(--inspecteur), 100% - var(--voisin-min)); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'bandeau bandeau' 'lecteur inspecteur' 'pistes pistes'; min-height: 0; overflow: auto; --pistes-max: calc(100dvh - 2 * var(--ecart) - var(--rangee) - var(--outils) - var(--lecteur-h-min)); }
 .finition > .bandeau { grid-area: bandeau; }
 .finition > .lecteur { grid-area: lecteur; min-height: var(--lecteur-h-min); }
 .finition > .inspecteur { grid-area: inspecteur; display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; border-left: var(--trait) solid var(--filet); background: var(--volet); }

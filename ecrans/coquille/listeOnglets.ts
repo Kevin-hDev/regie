@@ -56,6 +56,15 @@ export function avancer(etat: Etat): Etat | null {
 	return apres.length === 0 ? null : changer(etat, { adresse: apres[0], avant: [...avant, adresse], apres: apres.slice(1) });
 }
 
+/** `rang` : sa place dans la rangée une fois déplacé. */
+export function ranger(etat: Etat, id: string, rang: number): Etat {
+	const onglet = etat.onglets.find((un) => un.id === id);
+	if (onglet === undefined) return etat;
+	const autres = etat.onglets.filter((un) => un !== onglet);
+	const place = Math.max(0, rang);
+	return { ...etat, onglets: [...autres.slice(0, place), onglet, ...autres.slice(place)] };
+}
+
 export function voisinDe({ onglets, choisi }: Etat, sens: 1 | -1): string {
 	return onglets.at((onglets.findIndex(({ id }) => id === choisi) + sens) % onglets.length)!.id;
 }

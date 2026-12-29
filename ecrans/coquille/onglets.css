@@ -1,18 +1,26 @@
-.onglets-fenetre { grid-area: 1 / 1 / 2 / -1; display: flex; align-items: center; gap: var(--e2); height: var(--outils); padding-inline: calc(var(--feux-gauche) + var(--commandes)) calc(var(--e5) + var(--feux-droite)); }
-.appli[data-barre='true'] > .onglets-fenetre { grid-column-start: 2; padding-inline-start: var(--e2); }
-/* L'air autour des onglets laisse voir l'anneau du clavier, que la rangée qui défile couperait. */
-.onglets-fenetre ul { display: flex; gap: var(--e2); padding: var(--e2); overflow-x: auto; scrollbar-width: none; }
+/* Au-dessus du panneau : l'onglet choisi recouvre son trait du haut pour ne faire qu'un avec lui. */
+.onglets-fenetre { grid-area: 1 / 1 / 2 / -1; position: relative; z-index: 1; display: flex; align-items: center; gap: var(--e2); height: var(--rangee); padding-inline: calc(var(--feux-gauche) + var(--commandes)) calc(var(--e5) + var(--feux-droite)); }
+.appli[data-barre='true'] > .onglets-fenetre { grid-column-start: 2; padding-inline-start: var(--rayon-panneau); }
+/* L'air des deux bouts laisse voir le pied du premier et du dernier onglet, que la rangée qui défile couperait. */
+.onglets-fenetre ul { display: flex; align-self: flex-end; margin-bottom: calc(-1 * var(--trait)); padding-inline: var(--onglet-pied); scroll-padding-inline: var(--onglet-pied); overflow-x: auto; scrollbar-width: none; }
 .onglets-fenetre ul::-webkit-scrollbar { display: none; }
-.onglets-fenetre li { position: relative; flex: 0 1 auto; min-width: var(--onglet-min); max-width: var(--onglet-max); border-radius: var(--rayon-moyen); color: var(--encre-2); }
+.onglets-fenetre li { position: relative; z-index: 0; flex: 0 1 auto; width: var(--onglet-max); min-width: var(--onglet-min); height: calc(var(--rangee) - var(--e1)); color: var(--encre-2); }
 /* Seul, il cède toute la place qui manque : rien à côté vers quoi défiler. */
 .onglets-fenetre li:only-child { min-width: 0; }
-.onglets-fenetre li:hover { background: var(--survol); }
-.onglets-fenetre li:has(> [aria-current]) { background: var(--choisi); color: var(--encre); box-shadow: inset 0 0 0 var(--trait) var(--filet-fort); }
-.onglets-fenetre li > button:first-child { display: flex; align-items: center; gap: var(--e3); width: 100%; height: var(--capsule-haut); padding-inline: var(--e5); border-radius: inherit; font-weight: 500; }
-.onglets-fenetre li:has(> .rond) > button:first-child { padding-inline-end: var(--e10); }
+.onglets-fenetre li:has(> [aria-current]) { z-index: 1; background: var(--fond); border-radius: var(--onglet-pied) var(--onglet-pied) 0 0; color: var(--encre); }
+.onglets-fenetre li::before, .onglets-fenetre li::after { position: absolute; z-index: -1; pointer-events: none; }
+/* Les deux pieds, évasés vers l'extérieur. */
+.onglets-fenetre li:has(> [aria-current])::before, .onglets-fenetre li:has(> [aria-current])::after { content: ''; bottom: 0; width: var(--onglet-pied); height: var(--onglet-pied); background: radial-gradient(circle at var(--creux) 0, transparent calc(var(--onglet-pied) - var(--demi-trait)), var(--fond) var(--onglet-pied)); }
+.onglets-fenetre li:has(> [aria-current])::before { --creux: 0; right: 100%; }
+.onglets-fenetre li:has(> [aria-current])::after { --creux: 100%; left: 100%; }
+.onglets-fenetre li:hover:not(:has(> [aria-current]))::before { content: ''; inset: 0 var(--e1) var(--e2); border-radius: var(--rayon-moyen); background: var(--survol); }
+/* Pendant qu'on en tire un, les autres s'écartent ; au lâcher ils sont déjà à leur place. */
+.onglets-fenetre [data-tirage] li { transition: transform .15s ease-out; }
+/* Un trait entre deux onglets au repos seulement : à côté du choisi ou du survolé, leur fond sépare déjà. */
+.onglets-fenetre ul:not([data-tirage]) li:not(:hover, :has(> [aria-current]), :has(+ li:hover), :has(+ li > [aria-current]))::after { content: ''; inset: 0 0 var(--e2) auto; width: var(--trait); height: var(--e7); margin-block: auto; background: var(--filet-fort); }
+.onglets-fenetre li > button:first-child { display: flex; align-items: center; gap: var(--e3); width: 100%; height: 100%; padding-inline: var(--e6); border-radius: var(--onglet-pied); font-weight: 500; }
+.onglets-fenetre li > button:first-child:focus-visible { outline-offset: calc(-1 * var(--anneau)); }
+.onglets-fenetre li:has(> .rond) > button:first-child { padding-inline-end: calc(var(--e10) + var(--e1)); }
 .onglets-fenetre .dossier { flex: 0 2 auto; font-weight: 400; color: var(--encre-2); }
-.onglets-fenetre li > .rond { position: absolute; inset-block: 0; right: var(--e2); width: var(--e9); height: var(--e9); margin-block: auto; }
+.onglets-fenetre li > .rond { position: absolute; inset-block: 0; right: var(--e3); width: var(--e9); height: var(--e9); margin-block: auto; }
 .onglets-fenetre li > .rond .icone { width: var(--e6); height: var(--e6); }
-@media (hover: hover) and (pointer: fine) {
-	.onglets-fenetre li:not(:hover, :focus-within, :has(> [aria-current])) > .rond { opacity: 0; }
-}

@@ -1,5 +1,6 @@
 // Musiques, Bruitages, Images : la liste d'un rayon à gauche, la fiche de l'élément choisi à droite.
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { useAvis, useBasOccupe } from '../../composants/Avis.tsx';
 import { Bouton } from '../../composants/Bouton.tsx';
 import { Recherche } from '../../composants/Champ.tsx';
@@ -17,31 +18,33 @@ import { useLecture } from '../../donnees/useLecture.ts';
 import { usePlateforme } from '../../plateforme/contexte.tsx';
 import type { ElementVu } from '../../plateforme/contrat/ElementVu.ts';
 import type { Rayon } from '../../plateforme/contrat/Rayon.ts';
+import type { SonTrouve } from '../../plateforme/contrat/SonTrouve.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
-import { Ecoute } from '../../son/Ecoute.tsx';
+import { Ecoute, type Liaison } from '../../son/Ecoute.tsx';
 import * as T from '../../textes/bibliotheque.ts';
 import { fr } from '../../textes/francais.ts';
 import { RETIRER_FILTRES } from '../../textes/videos.ts';
 import { BoutonAjouter } from './Ajouter.tsx';
 import { useChoix } from './choix.ts';
 import { Fiche } from './Fiche.tsx';
+import { FicheTrouvee } from './FicheTrouvee.tsx';
 import { lireFiltres, nombreDeFiltres, SANS_FILTRE } from './filtres.ts';
 import { CarteElement, LigneElement } from './LigneElement.tsx';
 import { MenuFiltres, MenuTri } from './Menus.tsx';
 import { PrendreSon } from './PrendreSon.tsx';
 import { RetraitRefuse } from './RetraitRefuse.tsx';
 import { SonsTrouves } from './SonsTrouves.tsx';
-import { useSonsTrouves } from './useSonsTrouves.ts';
+import { cleSon, useSonsTrouves } from './useSonsTrouves.ts';
 import { useVisibles } from './visibles.ts';
 import './bibliotheque.css';
 
 const RIEN: ElementVu[] = [];
 
 /** Fenêtre étroite : la fiche est fermée, et l'écoute reste sous la liste. */
-function BarreEcoute({ element: { titre, mesures }, adresse }: { element: ElementVu; adresse: string }) {
+function BarreEcoute({ titre, mesures, adresse, ...liaison }: Pick<ElementVu, 'titre' | 'mesures'> & { adresse: string } & Liaison) {
 	const barre = useRef<HTMLDivElement>(null);
 	useBasOccupe(barre, 'var(--onglets-bas)');
-	return <div ref={barre} className="barre-ecoute"><b className="coupe">{fr(titre)}</b><Ecoute adresse={adresse} dureeS={mesures?.duree_s ?? null} titre={titre} /></div>;
+	return <div ref={barre} className="barre-ecoute"><b className="coupe">{fr(titre)}</b><Ecoute adresse={adresse} dureeS={mesures?.duree_s ?? null} titre={titre} {...liaison} /></div>;
 }
 
 export function Bibliotheque({ rayon }: { rayon: Rayon }) {
@@ -60,6 +63,15 @@ export function Bibliotheque({ rayon }: { rayon: Rayon }) {
 	const trouves = useSonsTrouves(rayon, filtres.mots, rayon !== 'image' && nombreDeFiltres(filtres) === 0);
 	// Un lien mène à la fiche : étroite, la fenêtre l'ouvre par-dessus la liste.
 	const [ouverte, setOuverte] = useState(etroit && voulu !== null);
+	// Le son trouvé passe devant l'élément tant que celui-ci ne change pas : un lien ou un ajout reprend la place.
+	const [choixTrouve, setChoixTrouve] = useState<{ cle: string; sur: string | null } | null>(null);
+	const cleTrouvee = choixTrouve?.sur === voulu ? choixTrouve.cle : null;
+	const trouve = trouves.sons.find((son) => cleSon(son) === cleTrouvee);
+	const montreTrouve = useRef(cleTrouvee);
+	montreTrouve.current = cleTrouvee;
+	const [ecoute, setEcoute] = useState({ lecture: false, panne: false });
+	const commande = useRef<(() => void) | null>(null);
+	const liaison: Liaison = { commande, quandEtat: (lecture, panne) => setEcoute({ lecture, panne }) };
 	const [refus, setRefus] = useState<{ element: string; message: string } | null>(null);
 	const gauche = useRef<HTMLDivElement>(null);
 	const fiche = useRef<HTMLElement>(null);
@@ -88,26 +100,47 @@ export function Bibliotheque({ rayon }: { rayon: Rayon }) {
 			else dire(message, { erreur: true });
 		}
 	};
-	const ouvrir = (id: string) => {
-		choisir(id);
+	const choisirElement = (id: string) => { setChoixTrouve(null); choisir(id); };
+	const choisirTrouve = (son: SonTrouve) => setChoixTrouve({ cle: cleSon(son), sur: voulu });
+	/** La fiche d'abord dessinée : le clavier ne va pas sur celle qui part. */
+	const entrer = (choix: () => void) => {
+		flushSync(choix);
 		if (etroit) setOuverte(true);
 		else fiche.current?.querySelector('button')?.focus();
+	};
+	const ouvrir = (id: string) => entrer(() => choisirElement(id));
+	const ouvrirTrouve = (son: SonTrouve) => entrer(() => choisirTrouve(son));
+	const basculer = (son: SonTrouve) => {
+		if (son.adresse === null) return;
+		flushSync(() => choisirTrouve(son));
+		commande.current?.();
+	};
+	/** Le son montré vient d'être pris : sa fiche laisse la place à celle de l'élément. */
+	const apresPrise = (son: SonTrouve) => (id: string) => {
+		if (montreTrouve.current === cleSon(son)) flushSync(() => choisirElement(id));
 	};
 	const surListe = (evenement: KeyboardEvent) => {
 		const { key, metaKey, ctrlKey, altKey, repeat, target } = evenement;
 		// Touche maintenue : elle viderait la bibliothèque.
-		if ((key !== 'Delete' && key !== 'Backspace') || metaKey || ctrlKey || altKey || repeat || !(target as Element).matches('[role="option"]')) return;
+		if ((key !== 'Delete' && key !== 'Backspace') || metaKey || ctrlKey || altKey || repeat || trouve || !(target as Element).matches('[role="option"]')) return;
 		evenement.preventDefault();
 		void retirer();
 	};
 	const surFiche = (evenement: KeyboardEvent) => {
 		if (evenement.key !== 'Escape' || evenement.defaultPrevented || (evenement.target as Element).closest('dialog, [popover]') !== null) return;
-		versListe();
+		const ligne = trouve && gauche.current?.querySelector<HTMLElement>('.sons-trouves [aria-current]');
+		if (ligne) ligne.focus();
+		else versListe();
 	};
 
 	const filtre = filtres.mots !== '' || nombreDeFiltres(filtres) > 0;
 	const adresse = vu?.adresse == null ? null : plateforme.media(vu.adresse);
-	const contenu = vu && <Fiche key={vu.id} vu={vu} pose={pose} quandRetirer={() => void retirer()} />;
+	const adresseTrouvee = trouve?.adresse == null ? null : plateforme.media(trouve.adresse);
+	const contenu = trouve
+		? <FicheTrouvee key={cleTrouvee} son={trouve} rayon={rayon} adresse={adresseTrouvee} liaison={liaison} quandPris={(id) => { apresPrise(trouve)(id); versListe(); }} />
+		: vu && <Fiche key={vu.id} vu={vu} pose={pose} quandRetirer={() => void retirer()} />;
+	// Partie avec son contenu, la feuille ne revient pas d'elle-même.
+	if (ouverte && !contenu) setOuverte(false);
 	return (
 		<Ecran titre={mots.titre} sousTitre={lues.donnees && mots.nombre(visibles.length)} className="bibliotheque" outils={(
 			<>
@@ -122,11 +155,15 @@ export function Bibliotheque({ rayon }: { rayon: Rayon }) {
 					// Trouvé dans les dossiers : « Rien ne correspond » serait faux.
 					? trouves.sons.length === 0 && <Message texte={T.VIDE_FILTRE} action={<Bouton onClick={() => noterParametres(SANS_FILTRE)}>{RETIRER_FILTRES}</Bouton>} />
 					: <Message texte={mots.vide} action={<BoutonAjouter rayon={rayon} genre="fort" />} />}>
-					<Liste nom={mots.titre} defile={!trouves.visible} grille={rayon === 'image'} elements={visibles} cle={({ id }) => id} choisi={vu?.id ?? null} quandChoisi={choisir} quandOuvrir={ouvrir} ouvrirAuClic={etroit}
+					<Liste nom={mots.titre} defile={!trouves.visible} grille={rayon === 'image'} elements={visibles} cle={({ id }) => id} choisi={trouve ? null : vu?.id ?? null} quandChoisi={choisirElement} quandOuvrir={ouvrir} ouvrirAuClic={etroit}
 						rendu={(element) => (rayon === 'image' ? <CarteElement element={element} /> : <LigneElement element={element} />)} />
 				</Zone>
-				<SonsTrouves trouves={trouves} espace={adresse === null} gestes={(son) => <PrendreSon son={son} rayon={rayon} />} />
-				{etroit && !ouverte && vu && adresse !== null && rayon !== 'image' && <BarreEcoute key={vu.id} element={vu} adresse={adresse} />}
+				<SonsTrouves trouves={trouves} choisi={trouve ? cleTrouvee : null} {...ecoute} basculer={basculer} quandOuvrir={ouvrirTrouve}
+					choisir={(son, auClavier) => (auClavier || etroit ? ouvrirTrouve(son) : choisirTrouve(son))}
+					gestes={(son) => <PrendreSon son={son} rayon={rayon} quandPris={apresPrise(son)} />} />
+				{etroit && !ouverte && rayon !== 'image' && (trouve
+					? adresseTrouvee !== null && <BarreEcoute key={cleTrouvee} titre={trouve.titre} mesures={trouve.mesures} adresse={adresseTrouvee} {...liaison} />
+					: vu && adresse !== null && <BarreEcoute key={vu.id} titre={vu.titre} mesures={vu.mesures} adresse={adresse} />)}
 			</div>
 			{contenu && !etroit && <aside ref={fiche} className="fiche defile detail" aria-label={fr(mots.choisi)} onKeyDown={surFiche}>{contenu}</aside>}
 			{contenu && !etroit && <Poignee nom={T.LARGEUR_FICHE} garde="fiche" variable="--inspecteur" zone=".fiche" vers="gauche" min={240} max={560} />}

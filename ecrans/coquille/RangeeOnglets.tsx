@@ -10,6 +10,7 @@ import { NOUVEL_ONGLET, ONGLETS, fermerOnglet } from '../textes/onglets.ts';
 import { avecCommande } from '../textes/raccourcis.ts';
 import { nommer } from './nomOnglet.ts';
 import { choisirOnglet, useOnglets } from './onglets.ts';
+import { changerDeRang, useDeplacerOnglet } from './useDeplacerOnglet.ts';
 import { useGestesOnglets } from './useGestesOnglets.ts';
 import './onglets.css';
 
@@ -22,20 +23,29 @@ export function RangeeOnglets() {
 	const videos = useLecture({ type: 'videos' }).donnees;
 	const atelier = useLecture({ type: 'demarrage' }).donnees?.atelier;
 	const liste = useRef<HTMLUListElement>(null);
+	const { enCours, prendreOnglet, styleDe } = useDeplacerOnglet(liste, onglets);
 	const boutonChoisi = () => liste.current!.querySelector<HTMLElement>('[aria-current]');
 	useLayoutEffect(() => { boutonChoisi()?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [choisi, onglets.length]);
 	const fermerIci = (id: string) => { flushSync(() => fermer!(id)); boutonChoisi()?.focus(); };
-	const surTouche = ({ key }: KeyboardEvent, id: string) => { if (fermer !== null && (key === 'Delete' || key === 'Backspace')) fermerIci(id); };
+	const surTouche = (evenement: KeyboardEvent, id: string, rang: number) => {
+		const { key, altKey, currentTarget } = evenement;
+		if (fermer !== null && (key === 'Delete' || key === 'Backspace')) fermerIci(id);
+		const sens = altKey ? Number(key === 'ArrowRight') - Number(key === 'ArrowLeft') : 0;
+		if (sens === 0) return;
+		// Sinon le navigateur revient à la page d'avant.
+		evenement.preventDefault();
+		if (onglets[rang + sens] !== undefined) changerDeRang(currentTarget.closest('li')!, id, rang + sens);
+	};
 	return (
 		<nav className="onglets-fenetre" aria-label={ONGLETS} data-tauri-drag-region="deep">
-			<ul ref={liste} onWheel={surMolette}>
-				{onglets.map((onglet) => {
+			<ul ref={liste} onWheel={surMolette} data-tirage={enCours || undefined}>
+				{onglets.map((onglet, rang) => {
 					const { nom, icone: Icone, dossier } = nommer(onglet, videos, atelier);
 					const ouvert = onglet.id === choisi;
 					return (
-						<li key={onglet.id}>
+						<li key={onglet.id} style={styleDe(rang)}>
 							<Infobulle texte={dossier === null ? nom : `${nom} · ${dossier}`} siCoupe>
-								<button type="button" aria-current={ouvert ? 'page' : undefined} onClick={() => choisirOnglet(onglet.id)} onKeyDown={(evenement) => surTouche(evenement, onglet.id)}>
+								<button type="button" aria-current={ouvert ? 'page' : undefined} onClick={() => choisirOnglet(onglet.id)} onPointerDown={(evenement) => prendreOnglet(evenement, onglet.id)} onKeyDown={(evenement) => surTouche(evenement, onglet.id, rang)}>
 									<Icone className="icone petite" aria-hidden /><span className="coupe">{fr(nom)}</span>{dossier !== null && <> <span className="coupe dossier">{dossier}</span></>}
 								</button>
 							</Infobulle>

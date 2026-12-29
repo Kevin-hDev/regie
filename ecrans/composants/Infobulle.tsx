@@ -4,7 +4,7 @@ import { placer } from './flottant.ts';
 import './infobulle.css';
 
 const ATTENTE_MS = 450;
-type Ancre = ReactElement<Record<string, unknown>>;
+type Ancre = ReactElement<Record<string, unknown> & { onPointerDown?: (evenement: React.PointerEvent) => void }>;
 
 /** Le texte complet d'un élément, au survol et au focus. siCoupe : seulement quand l'élément, ou un texte dedans, est tronqué. */
 export function Infobulle({ texte, siCoupe = false, children }: { texte: string; siCoupe?: boolean; children: Ancre }) {
@@ -30,7 +30,7 @@ export function Infobulle({ texte, siCoupe = false, children }: { texte: string;
 				'aria-describedby': ancre !== null && children.props['aria-label'] === undefined ? id : undefined,
 				onPointerEnter: (evenement: React.PointerEvent) => { if (evenement.pointerType === 'mouse') montrer(evenement.currentTarget, ATTENTE_MS); },
 				onPointerLeave: cacher,
-				onPointerDown: cacher,
+				onPointerDown: (evenement: React.PointerEvent) => { cacher(); children.props.onPointerDown?.(evenement); },
 				onFocus: (evenement: React.FocusEvent) => { if (evenement.currentTarget.matches(':focus-visible')) montrer(evenement.currentTarget, 0); },
 				onBlur: cacher,
 			})}

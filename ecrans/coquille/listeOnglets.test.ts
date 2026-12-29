@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ACCUEIL, LONGUEUR_MAX, ONGLETS_MAX, PASSE_MAX, aRetenir, avancer, deplacer, fermer, naviguer, ouvrir, reculer, relire, voisinDe, type Etat } from './listeOnglets.ts';
+import { ACCUEIL, LONGUEUR_MAX, ONGLETS_MAX, PASSE_MAX, aRetenir, avancer, deplacer, fermer, naviguer, ouvrir, ranger, reculer, relire, voisinDe, type Etat } from './listeOnglets.ts';
 
 const neuf = (...adresses: string[]): Etat => adresses.slice(1).reduce((etat, adresse) => ouvrir(etat, adresse, null, true)!, relire({}, adresses[0] ?? ACCUEIL, null));
 const adresses = ({ onglets }: Etat) => onglets.map(({ adresse }) => adresse);
@@ -60,6 +60,15 @@ test('le passé garde cinquante pages', () => {
 	for (let avant = reculer(etat); avant !== null; avant = reculer(avant)) { etat = avant; pas += 1; }
 	assert.deepEqual([pas, choisi(etat).adresse], [PASSE_MAX, '#/30']);
 	assert.equal(PASSE_MAX, 50);
+});
+
+test('ranger change la place d’un onglet, sans changer celui qu’on regarde', () => {
+	const etat = neuf('#/un', '#/deux', '#/trois');
+	const [un, , trois] = etat.onglets;
+	assert.deepEqual([adresses(ranger(etat, un.id, 1)), adresses(ranger(etat, un.id, 2)), adresses(ranger(etat, trois.id, 0))], [['#/deux', '#/un', '#/trois'], ['#/deux', '#/trois', '#/un'], ['#/trois', '#/un', '#/deux']]);
+	assert.equal(ranger(etat, un.id, 2).choisi, etat.choisi);
+	assert.deepEqual([adresses(ranger(etat, trois.id, -4)), adresses(ranger(etat, un.id, 99))], [['#/trois', '#/un', '#/deux'], ['#/deux', '#/trois', '#/un']], 'au-delà des bouts, il s’arrête au bout');
+	assert.equal(ranger(etat, 'fermé', 0), etat);
 });
 
 test('le voisin fait le tour', () => {

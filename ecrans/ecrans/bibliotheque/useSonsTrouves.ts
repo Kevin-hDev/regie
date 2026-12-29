@@ -3,12 +3,15 @@ import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { RECHERCHE_CARACTERES } from '../../plateforme/contrat/bornes.ts';
 import type { Rayon } from '../../plateforme/contrat/Rayon.ts';
+import type { SonTrouve } from '../../plateforme/contrat/SonTrouve.ts';
 import type { SonsTrouves } from '../../plateforme/contrat/SonsTrouves.ts';
 import { usePlateforme } from '../../plateforme/contexte.tsx';
 import type { ErreurRegie } from '../../plateforme/plateforme.ts';
 
 /** Une page redemandée au plus autant de fois : au-delà, le bouton revient. */
 const SUITE_ESSAIS = 5;
+
+export const cleSon = ({ source, chemin }: SonTrouve): string => `${source}/${chemin}`;
 
 /** rayon null : tous. La clé commence par « bibliotheque » : ce qui fait relire la liste fait relire celle-ci. */
 export function useSonsTrouves(rayon: Rayon | null, mots: string, actif = true) {

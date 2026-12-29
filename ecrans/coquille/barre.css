@@ -8,7 +8,7 @@
 .barre .choix-dossier { flex: none; justify-content: flex-start; gap: var(--e3); margin-top: var(--e3); padding-inline: var(--e4); border-radius: var(--rayon); background: none; box-shadow: inset 0 0 0 var(--trait) var(--filet-fort); }
 .barre .choix-dossier:hover { background: var(--survol); }
 .barre .choix-dossier .petite { margin-inline-start: auto; }
-.barre .haut { flex: none; height: var(--outils); }
+.barre .haut { flex: none; height: var(--rangee); }
 .barre a:hover, .version-sortie:hover { background: var(--survol); }
 .barre a[aria-current] { background: var(--choisi); }
 .barre em { margin-inline-start: auto; font-style: normal; font-weight: 400; font-size: var(--texte-petit); color: var(--encre-3); }

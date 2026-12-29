@@ -17,9 +17,9 @@ import type { SonTrouve } from '../../../plateforme/contrat/SonTrouve.ts';
 import { useEcoute } from '../../../son/useEcoute.ts';
 import { contient, fr } from '../../../textes/francais.ts';
 import * as T from '../../../textes/musique.ts';
-import { SonsTrouves } from '../../bibliotheque/SonsTrouves.tsx';
 import { useSonsTrouves } from '../../bibliotheque/useSonsTrouves.ts';
 import { horloge } from '../../../textes/temps.ts';
+import { SonsDeLaVideo } from './SonsDeLaVideo.tsx';
 import type { PriseVideo } from './usePrise.ts';
 
 type Props = {
@@ -101,7 +101,7 @@ export function ListeMorceaux({ lecteur, prise, nomDePrise, sauf, coches }: Prop
 				{lignes.map(({ rang, haut }) => visibles[rang] && <li key={visibles[rang].id} aria-setsize={visibles.length} aria-posinset={rang + 1} style={{ top: haut }} onFocus={() => setEnVue(rang)}>{ligne(visibles[rang])}</li>)}
 			</ul>
 			<Zone etat={lecture} vide={visibles.length === 0} siVide={trouves.sons.length === 0 && (sons.length === 0 ? T.VIDE : T.AUCUN)} reessayer={reessayer}>{null}</Zone>
-			<SonsTrouves trouves={trouves} avantEcoute={lecteur.pause} silence={lecteur.lecture} quandPrendre={(son) => void prendreTrouve(son)}
+			<SonsDeLaVideo trouves={trouves} avantEcoute={lecteur.pause} silence={lecteur.lecture} quandPrendre={(son) => void prendreTrouve(son)}
 				gestes={(son) => <BoutonIcone className="prendre" icone={Plus} nom={nomDePrise(son.titre)} aria-busy={prise.enPrise(son) || undefined} onClick={() => void prendreTrouve(son)} />} />
 		</>
 	);

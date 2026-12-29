@@ -1,4 +1,5 @@
-// « Dans tes dossiers » dans la Bibliothèque : un clic écoute et n'ajoute jamais. Dans une vidéo : sonsVideo.spec.ts.
+// « Dans tes dossiers » dans la Bibliothèque : un son se choisit et s'écoute à droite comme un élément, sans s'ajouter. Dans une vidéo : sonsVideo.spec.ts.
+import type { Locator } from '@playwright/test';
 import { expect, test, type Page } from './page.ts';
 import { retenir } from './bancJoue.ts';
 import { demandes, element, fiche, ouvrirRayon, rayonDe } from './bibliothequeDonnees.ts';
@@ -13,8 +14,13 @@ const recherche = (page: Page) => page.getByRole('search').getByRole('textbox');
 const combien = (page: Page, nombre: number) => expect(trouves(page).first()).toHaveAttribute('aria-setsize', String(nombre));
 const ligne = (page: Page, rang: number) => section(page).locator(`li[aria-posinset="${rang}"]`);
 const suite = (page: Page) => section(page).getByRole('button', { name: 'Voir la suite' });
+const volet = (page: Page) => page.getByRole('complementary');
+/** Le bouton de ce nom dans la section, ou dans le volet : les deux en portent de pareils. */
+const dans = (zone: Locator, name: string) => zone.getByRole('button', { name, exact: true });
+const titreVolet = (page: Page) => volet(page).getByRole('heading', { level: 2 });
+const ecouterSon = (page: Page, titre: string) => dans(section(page), `Écouter « ${titre} »`).click();
 
-test('la section suit la liste : un clic écoute sans ajouter, un seul son à la fois, Espace arrête', async ({ page }) => {
+test('la section suit la liste : un son s’écoute sans s’ajouter, un seul à la fois, Espace arrête', async ({ page }) => {
 	const erreurs = suivreErreurs(page);
 	const { reponses } = dossiers(SONS(), rayonDe('musique', 3));
 	const joue = await ouvrirRayon(page, { elements: rayonDe('musique', 3), reponses });
@@ -29,14 +35,13 @@ test('la section suit la liste : un clic écoute sans ajouter, un seul son à la
 	await capture(page, `sons-bibliotheque-${process.env.REGIE_THEME ?? 'dark'}`);
 	await sansFauteGrave(page);
 
-	await trouves(page).first().getByText('Pluie sur la serre').click();
+	await ecouterSon(page, 'Pluie sur la serre');
 	await expect.poll(() => joues(page)).toEqual(['Pluie sur la serre']);
 	await page.keyboard.press('Space');
 	await expect.poll(() => joues(page)).toEqual([]);
 	await page.keyboard.press('Space');
-	// Plus rien ne joue : Espace revient au son de la fiche, comme avant.
-	await expect.poll(() => joues(page)).toEqual(['2']);
-	await bouton(page, 'Écouter « Râteau lent »').click();
+	await expect.poll(() => joues(page)).toEqual(['Pluie sur la serre']);
+	await ecouterSon(page, 'Râteau lent');
 	await expect.poll(() => joues(page)).toEqual(['Râteau lent']);
 	expect(demandes(joue, 'prendre_sons')).toEqual([]);
 	// Quitter l'écran arrête l'écoute.
@@ -160,7 +165,7 @@ test('une longue liste ne dessine que ce qui se voit, et rien pendant l’écout
 	await ouvrirRayon(page, { elements: [], reponses: dossiers(gouttes(200)).reponses });
 	await combien(page, 200);
 	expect(await trouves(page).count()).toBeLessThan(60);
-	await ligne(page, 3).locator('.ligne-musique').click();
+	await ligne(page, 3).locator('.ecouter').click();
 	await expect.poll(() => joues(page)).toEqual(['Goutte 2']);
 	const instant = () => page.evaluate(() => document.querySelector('audio')!.currentTime);
 	const dessins = () => page.evaluate(() => (window as unknown as { dessins: number }).dessins);
@@ -177,36 +182,37 @@ test('une longue liste ne dessine que ce qui se voit, et rien pendant l’écout
 test('un son écarté par la recherche pendant l’écoute revient avec « Écouter », et se relance', async ({ page }) => {
 	const { reponses } = dossiers(SONS(), rayonDe('musique', 3));
 	await ouvrirRayon(page, { elements: rayonDe('musique', 3), reponses });
-	await trouves(page).first().getByText('Pluie sur la serre').click();
+	await ecouterSon(page, 'Pluie sur la serre');
 	await expect(bouton(page, 'Arrêter « Pluie sur la serre »')).toBeVisible();
 	await recherche(page).fill('zzz');
 	await expect(section(page)).toHaveCount(0);
 	expect(await joues(page)).toEqual([]);
 	await recherche(page).fill('');
-	await expect(bouton(page, 'Écouter « Pluie sur la serre »')).toBeVisible();
-	await trouves(page).first().getByText('Pluie sur la serre').click();
+	await expect(dans(section(page), 'Écouter « Pluie sur la serre »')).toBeVisible();
+	await ecouterSon(page, 'Pluie sur la serre');
 	await expect.poll(() => joues(page)).toEqual(['Pluie sur la serre']);
 });
 
-test('sans aucune fiche, Espace arrête et reprend le son trouvé ; avant toute écoute, il garde son sens', async ({ page }) => {
+test('bibliothèque vide : Espace arrête et reprend le son trouvé ; avant toute écoute, il garde son sens', async ({ page }) => {
 	const joue = await ouvrirRayon(page, { elements: [], reponses: dossiers(SONS()).reponses });
-	await bouton(page, 'Écouter « Pluie sur la serre »').focus();
+	await dans(section(page), 'Écouter « Pluie sur la serre »').focus();
 	await page.keyboard.press('Space');
-	await expect(bouton(page, 'Arrêter « Pluie sur la serre »')).toBeVisible();
-	await bouton(page, 'Ajouter : Râteau lent').focus();
+	await expect(dans(section(page), 'Arrêter « Pluie sur la serre »')).toBeVisible();
+	await dans(section(page), 'Ajouter : Râteau lent').focus();
 	await page.keyboard.press('Space');
-	await expect(bouton(page, 'Écouter « Pluie sur la serre »')).toBeVisible();
+	await expect(dans(section(page), 'Écouter « Pluie sur la serre »')).toBeVisible();
 	expect(await joues(page)).toEqual([]);
 	await page.keyboard.press('Space');
 	await expect.poll(() => joues(page)).toEqual(['Pluie sur la serre']);
 	expect(demandes(joue, 'prendre_sons')).toEqual([]);
 });
 
-test('un double-clic écoute, sans ajouter', async ({ page }) => {
+test('un double-clic ouvre la fiche, sans lire ni ajouter', async ({ page }) => {
 	const joue = await ouvrirRayon(page, { elements: [], reponses: dossiers(SONS()).reponses });
 	await trouves(page).first().getByText('Pluie sur la serre').dblclick();
-	await expect.poll(() => joues(page)).toEqual(['Pluie sur la serre']);
-	await bouton(page, 'Ajouter : Râteau lent').click();
+	await expect(dans(volet(page), 'Écouter Pluie sur la serre')).toBeFocused();
+	expect(await joues(page)).toEqual([]);
+	await dans(section(page), 'Ajouter : Râteau lent').click();
 	await expect.poll(() => demandes(joue, 'prendre_sons').map(({ sons }) => sons[0].chemin)).toEqual(['Râteau lent.wav']);
 });
 
@@ -261,4 +267,146 @@ test('en fenêtre étroite, le clavier ne passe pas sous la barre d’écoute', 
 	await expect(ligne(page, 13).locator('.ligne-musique')).toBeFocused();
 	expect(Math.max(...sous)).toBeLessThanOrEqual(0);
 	await capture(page, `sons-clavier-etroit-${process.env.REGIE_THEME ?? 'dark'}`);
+});
+
+for (const [rayon, titre] of [['musique', 'Pluie sur la serre'], ['bruitage', 'Sécateur'], ['voix', 'Message du matin']] as const) test(`${rayon} : un clic choisit le son et montre sa fiche à droite sans le lire, même bibliothèque vide`, async ({ page }) => {
+	const erreurs = suivreErreurs(page);
+	const joue = await ouvrirRayon(page, { rayon, elements: [], reponses: dossiers(SONS()).reponses });
+	await expect(volet(page)).toHaveCount(0);
+	await trouves(page).first().getByText(titre).click();
+	await expect(titreVolet(page)).toHaveText(titre);
+	await expect(volet(page)).toContainText('Sons de jardin');
+	await expect(volet(page)).toContainText('Ajoute-le pour noter son auteur et sa licence.');
+	await expect(volet(page)).toContainText('1 min 15');
+	await expect(trouves(page).first().locator('.ligne-musique')).toHaveAttribute('aria-current', 'true');
+	await expect(dans(volet(page), `Écouter ${titre}`)).toBeVisible();
+	expect(await joues(page)).toEqual([]);
+	// ▶ lance dans le volet ; sur la ligne il devient pause et arrête ce même lecteur.
+	await ecouterSon(page, titre);
+	await expect.poll(() => joues(page)).toEqual([titre]);
+	await expect(dans(volet(page), 'Pause')).toBeVisible();
+	await dans(section(page), `Arrêter « ${titre} »`).click();
+	await expect.poll(() => joues(page)).toEqual([]);
+	await expect(dans(volet(page), `Écouter ${titre}`)).toBeVisible();
+	await dans(volet(page), `Écouter ${titre}`).click();
+	await expect(dans(section(page), `Arrêter « ${titre} »`)).toBeVisible();
+	expect(demandes(joue, 'prendre_sons')).toEqual([]);
+	await sansFauteGrave(page);
+	expect(erreurs).toEqual([]);
+});
+
+test('choisir un élément enlève la fiche du son trouvé, et l’inverse : le son d’avant s’arrête', async ({ page }) => {
+	const bibliotheque = rayonDe('musique', 3);
+	await ouvrirRayon(page, { elements: bibliotheque, reponses: dossiers(SONS(), bibliotheque).reponses });
+	const vu = elements(page).first();
+	const premier = await elements(page).first().locator('b').innerText();
+	await expect(titreVolet(page)).toHaveText(premier);
+	await ecouterSon(page, 'Pluie sur la serre');
+	await expect(titreVolet(page)).toHaveText('Pluie sur la serre');
+	await expect(elements(page).and(page.locator('[aria-selected="true"]'))).toHaveCount(0);
+	// Celui qui était choisi avant le son trouvé se reprend d'un clic.
+	await vu.click();
+	await expect(titreVolet(page)).toHaveText(premier);
+	await expect(elements(page).first()).toHaveAttribute('aria-selected', 'true');
+	await expect(section(page).locator('[aria-current]')).toHaveCount(0);
+	await expect.poll(() => joues(page)).toEqual([]);
+	await dans(volet(page), `Écouter ${premier}`).click();
+	await expect.poll(() => joues(page)).toHaveLength(1);
+	await trouves(page).first().getByText('Pluie sur la serre').click();
+	await expect(titreVolet(page)).toHaveText('Pluie sur la serre');
+	await expect.poll(() => joues(page)).toEqual([]);
+});
+
+test('« Ajouter » depuis la fiche : la fiche du nouvel élément prend la place, la recherche et le clavier restent', async ({ page }) => {
+	const bibliotheque = rayonDe('musique', 2);
+	await ouvrirRayon(page, { elements: bibliotheque, reponses: dossiers(SONS(), bibliotheque).reponses });
+	// « le » garde aussi les éléments d'avant : le neuf n'est pas choisi faute d'autre.
+	await recherche(page).fill('le');
+	await trouves(page).first().getByText('Râteau lent').click();
+	await dans(volet(page), 'Ajouter : Râteau lent').click();
+	await expect(section(page)).toHaveCount(0);
+	const neuf = elements(page).filter({ hasText: 'Râteau lent' });
+	await expect(neuf).toHaveAttribute('aria-selected', 'true');
+	await expect(neuf).toBeFocused();
+	await expect(titreVolet(page)).toHaveText('Râteau lent');
+	await expect(volet(page)).toContainText('Retirer de la bibliothèque');
+	await expect(recherche(page)).toHaveValue('le');
+});
+
+test('« Ajouter » sur la ligne du son montré mène aussi à sa fiche ; vers une autre rubrique, le clavier ne se perd pas', async ({ page }) => {
+	const bibliotheque = rayonDe('musique', 2);
+	await ouvrirRayon(page, { elements: bibliotheque, reponses: dossiers(SONS(), bibliotheque).reponses });
+	await trouves(page).first().getByText('Pluie sur la serre').click();
+	await dans(section(page), 'Ajouter : Pluie sur la serre').click();
+	await expect(elements(page).filter({ hasText: 'Pluie sur la serre' })).toHaveAttribute('aria-selected', 'true');
+	await expect(titreVolet(page)).toHaveText('Pluie sur la serre');
+
+	await trouves(page).first().getByText('Râteau lent').click();
+	await dans(volet(page), 'Choisir où ajouter « Râteau lent »').click();
+	await page.getByRole('menuitem', { name: 'Ajouter aux bruitages' }).click();
+	await expect(titreVolet(page)).not.toHaveText('Râteau lent');
+	await expect.poll(() => page.evaluate(() => document.activeElement !== document.body)).toBe(true);
+});
+
+test('un son absent de l’ordinateur : sa fiche le dit à la place du lecteur', async ({ page }) => {
+	const joue = await ouvrirRayon(page, { elements: [], reponses: dossiers(SONS()).reponses });
+	await trouves(page).last().getByText('Resté au loin').click();
+	await expect(titreVolet(page)).toHaveText('Resté au loin');
+	await expect(volet(page)).toContainText('Absent de cet ordinateur');
+	await expect(volet(page).locator('.ecoute')).toHaveCount(0);
+	expect(await joues(page)).toEqual([]);
+	expect(demandes(joue, 'prendre_sons')).toEqual([]);
+});
+
+test('au clavier : les flèches passent d’une ligne à l’autre, Entrée va dans la fiche, Échap revient à la ligne', async ({ page }) => {
+	const bibliotheque = rayonDe('musique', 3);
+	await ouvrirRayon(page, { elements: bibliotheque, reponses: dossiers(SONS(), bibliotheque).reponses });
+	await trouves(page).first().locator('.ligne-musique').focus();
+	await page.keyboard.press('ArrowDown');
+	const rateau = trouves(page).nth(1).locator('.ligne-musique');
+	await expect(rateau).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(titreVolet(page)).toHaveText('Râteau lent');
+	await expect(dans(volet(page), 'Écouter Râteau lent')).toBeFocused();
+	expect(await joues(page)).toEqual([]);
+	await page.keyboard.press('Escape');
+	await expect(rateau).toBeFocused();
+	// Entrée sur un élément pendant qu'un son est montré : le clavier entre dans sa fiche, pas dans celle qui part.
+	await elements(page).first().focus();
+	await page.keyboard.press('Delete');
+	await expect(elements(page)).toHaveCount(3);
+	await page.keyboard.press('Enter');
+	await expect(titreVolet(page)).not.toHaveText('Râteau lent');
+	await expect.poll(() => volet(page).evaluate((zone) => zone.contains(document.activeElement))).toBe(true);
+});
+
+test('en fenêtre étroite : la fiche du son s’ouvre par-dessus la liste, et la barre d’écoute le suit', async ({ page }) => {
+	await page.setViewportSize({ width: 640, height: 800 });
+	const bibliotheque = rayonDe('musique', 3);
+	await ouvrirRayon(page, { elements: bibliotheque, reponses: dossiers(SONS(), bibliotheque).reponses });
+	const barre = page.locator('.barre-ecoute');
+	await ecouterSon(page, 'Râteau lent');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(barre).toContainText('Râteau lent');
+	await expect.poll(() => joues(page)).toEqual(['Râteau lent']);
+	await capture(page, 'sons-volet-etroit');
+	await trouves(page).first().getByText('Pluie sur la serre').click();
+	const feuille = page.getByRole('dialog');
+	await expect(feuille.getByRole('heading', { level: 2, name: 'Pluie sur la serre' })).toBeVisible();
+	await expect.poll(() => joues(page)).toEqual([]);
+	await feuille.getByRole('button', { name: 'Écouter Pluie sur la serre' }).click();
+	await expect.poll(() => joues(page)).toEqual(['Pluie sur la serre']);
+	await capture(page, 'sons-volet-etroit-fiche');
+	await page.keyboard.press('Escape');
+	await expect(barre).toContainText('Pluie sur la serre');
+	await expect(trouves(page).first().locator('.ligne-musique')).toBeFocused();
+});
+
+test('le son trouvé choisi et en lecture, à l’image', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	const bibliotheque = rayonDe('musique', 3);
+	await ouvrirRayon(page, { elements: bibliotheque, reponses: dossiers(SONS(), bibliotheque).reponses });
+	await ecouterSon(page, 'Râteau lent');
+	await expect(dans(volet(page), 'Pause')).toBeVisible();
+	await capture(page, `sons-volet${process.env.REGIE_THEME === 'light' ? '-clair' : ''}`);
 });
