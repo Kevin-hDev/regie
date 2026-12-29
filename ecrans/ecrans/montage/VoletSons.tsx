@@ -16,12 +16,16 @@ import * as T from '../../textes/montage.ts';
 import { horloge } from '../../textes/temps.ts';
 import { CHEMINS } from '../bibliotheque/rayons.ts';
 import type { Prendre } from './Ajouter.tsx';
+import { BruitagesLivres } from './BruitagesLivres.tsx';
+import { Enregistrer } from './Enregistrer.tsx';
+import type { LecteurMontage } from '../../montage/useLecteurMontage.ts';
 import type { EtatMontage } from './useMontage.ts';
 
 type RayonSon = keyof typeof T.RAYONS_SONS;
 const RAYONS = (Object.keys(T.RAYONS_SONS) as RayonSon[]).map((valeur) => ({ valeur, texte: T.RAYONS_SONS[valeur] }));
 
-export function VoletSons({ montage, instant, prendre }: { montage: EtatMontage; instant: () => number; prendre: Prendre }) {
+type Props = { montage: EtatMontage; instant: () => number; prendre: Prendre; lecteur: LecteurMontage };
+export function VoletSons({ montage, instant, prendre, lecteur }: Props) {
 	const { vu: { montage: ecrit, lecture_seule: fige } } = montage;
 	const [rayon, setRayon] = useState<RayonSon>('musique');
 	const [mots, setMots] = useState('');
@@ -64,7 +68,9 @@ export function VoletSons({ montage, instant, prendre }: { montage: EtatMontage;
 					</ul>
 					<div ref={fin} key={visibles} />
 				</Zone>
+				{rayon === 'bruitage' && <BruitagesLivres montage={montage} instant={instant} prendre={prendre} mots={mots} ecoute={{ joue: son.etat.lecture ? ecoute : null, jouer }} />}
 			</div>
+			<Enregistrer key={ecrit.video} montage={montage} lecteur={lecteur} aS={instant} />
 		</div>
 	);
 }

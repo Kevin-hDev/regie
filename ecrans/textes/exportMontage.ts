@@ -32,3 +32,4 @@ export const enLigne = (nom: string): string => dit`« ${nom} » est resté en l
 export const pret = (fichier: string): string => dit`${fichier} est prêt`;
 export const VIDEO_PRETE = dit('Ta vidéo est prête.');
 export const VOIR = dit('Voir la vidéo');
+export const SOUS_TITRES_A_PART = dit('Sous-titres à part (.srt)');

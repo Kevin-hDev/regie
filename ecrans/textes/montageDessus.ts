@@ -34,6 +34,8 @@ export const PHRASE_A_CORRIGER = dit('La phrase');
 export const RELIRE = dit('Entrée enregistre, Échap abandonne.');
 
 export const POLICE = dit('Police');
+export const AJOUTER_POLICE = dit('Ajouter une police…');
+export const RETIRER_POLICE = dit('Retirer cette police');
 export const TAILLE = dit('Taille');
 export const GRAS = dit('Gras');
 export const ALIGNEMENT = dit('Alignement');

@@ -6,6 +6,7 @@ import { PANNE_CARACTERES } from '../../../plateforme/contrat/bornes.ts';
 import type { Id } from '../../../plateforme/contrat/Id.ts';
 import { usePlateforme } from '../../../plateforme/contexte.tsx';
 import { enErreur, type Plateforme } from '../../../plateforme/plateforme.ts';
+import { lireAdressesPolices } from '../usePolices.ts';
 
 /** Le temps, pour un fil qu'on arrête, de rendre l'encodeur et la carte graphique. */
 const ARRET_MS = 5000;
@@ -33,6 +34,9 @@ function mener(plateforme: Plateforme): () => void {
 			return null;
 		});
 		if (voulu === null || quitte) return;
+		// Sans elles, un texte sortirait dans une autre police sans que rien ne le dise : l'export s'arrête.
+		const polices = await lireAdressesPolices(plateforme).catch((cause: unknown) => { rater(travail, `Polices illisibles : ${enErreur(cause).message}`); return null; });
+		if (polices === null || quitte) return;
 		const fil = new Worker(new URL('../../../montage/export/travail.ts', import.meta.url), { type: 'module', name: 'montage' });
 		fils.set(travail, fil);
 		const lacher = () => { fil.terminate(); fils.delete(travail); };
@@ -49,7 +53,7 @@ function mener(plateforme: Plateforme): () => void {
 			rater(travail, `Fil interrompu : ${message}`);
 		};
 		const medias = Object.fromEntries(Object.entries(voulu.medias).map(([id, adresse]) => [id, plateforme.media(adresse)]));
-		fil.postMessage({ quoi: 'commencer', export: voulu, medias, adresse: plateforme.adresseExport(travail), secours } satisfies VersLeFil);
+		fil.postMessage({ quoi: 'commencer', export: voulu, medias, polices, adresse: plateforme.adresseExport(travail), secours } satisfies VersLeFil);
 	}
 	const demander = (travail: Id, secours: boolean) => { demandes = demandes.then(() => commencer(travail, secours)); };
 	const arreter = (travail: Id) => {

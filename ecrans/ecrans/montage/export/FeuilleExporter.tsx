@@ -11,6 +11,7 @@ import { Interrupteur } from '../../../composants/Interrupteur.tsx';
 import { useAction } from '../../../donnees/useAction.ts';
 import { useLecture } from '../../../donnees/useLecture.ts';
 import { useLecteurMontage } from '../../../montage/useLecteurMontage.ts';
+import { useAdressesPolices } from '../usePolices.ts';
 import { usePlateforme } from '../../../plateforme/contexte.tsx';
 import { NOM_CARACTERES } from '../../../plateforme/contrat/bornes.ts';
 import type { MontageVu } from '../../../plateforme/contrat/MontageVu.ts';
@@ -47,7 +48,7 @@ export function FeuilleExporter({ vu, titre, instant }: { vu: MontageVu; titre: 
 	const ouverte = useRef(false);
 	const renonce = useRef(false);
 	useEffect(() => { ouverte.current = true; return () => { ouverte.current = false; }; }, []);
-	const apercu = useLecteurMontage(vu, (media) => plateforme.media(media));
+	const apercu = useLecteurMontage(vu, (media) => plateforme.media(media), useAdressesPolices());
 	useEffect(() => apercu.aller(instant), []);
 
 	const videos = useLecture({ type: 'videos' }).donnees ?? [];
@@ -64,6 +65,7 @@ export function FeuilleExporter({ vu, titre, instant }: { vu: MontageVu; titre: 
 	const imagesParS = choix.imagesParS !== null && cadences.includes(choix.imagesParS) ? choix.imagesParS : images_par_s;
 	const { largeur, hauteur, octets } = estimer(montage, apercu.dureeS, { ...choix, imagesParS });
 	const empeche = empechement(vu);
+	const sousTitres = montage.sous_titres.medias.some(({ phrases }) => phrases.length > 0);
 	const eteint = part || empeche !== null || nom.trim() === '';
 	const souci = empeche ?? refus;
 
@@ -74,7 +76,8 @@ export function FeuilleExporter({ vu, titre, instant }: { vu: MontageVu; titre: 
 		setPart(true);
 		setRefus(null);
 		try {
-			const { id } = await exporter(agir, client, { type: 'exporter_montage', video, nom: nom.trim(), taille: choix.taille, images_par_s: imagesParS, qualite: choix.qualite });
+			const demande = { type: 'exporter_montage' as const, video, nom: nom.trim(), taille: choix.taille, images_par_s: imagesParS, qualite: choix.qualite, srt: sousTitres && choix.srt };
+			const { id } = await exporter(agir, client, demande);
 			if (renonce.current) return void await agir({ type: 'arreter_travail', travail: id });
 			fermerExport(video);
 			if (aRanger && choix.ranger) await classer([video], { type: 'en_cours', liste: listes[0].id, etape: etape.id });
@@ -105,6 +108,7 @@ export function FeuilleExporter({ vu, titre, instant }: { vu: MontageVu; titre: 
 					<Reglage nom={CADENCE} textes={Object.fromEntries(cadences.map((une) => [une, String(une)]))} valeur={String(imagesParS)} quand={(une) => changer({ imagesParS: Number(une) })} />
 					<Reglage nom={T.QUALITE} textes={T.QUALITES} valeur={choix.qualite} quand={(qualite) => changer({ qualite })} />
 					<p className="ligne-export"><span className="discret">{fr(T.FICHIER)}</span><span>{fr(T.VIDEO_MP4)}</span></p>
+					{sousTitres && <Interrupteur nom={T.SOUS_TITRES_A_PART} valeur={choix.srt} quand={(srt) => changer({ srt })} />}
 					{aRanger && <Interrupteur nom={T.RANGER} valeur={choix.ranger} quand={(ranger) => changer({ ranger })} />}
 				</div>
 			</div>

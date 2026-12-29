@@ -6,7 +6,7 @@ import { lireOctets } from '../plateforme/octets.ts';
 import { POLICES } from './polices.ts';
 
 /** Elle écrit ce qu'une police introuvable aurait écrit. */
-const SECOURS = 'inter';
+export const SECOURS = 'inter';
 const CHINOISE = 'noto-sans-tc';
 const CARACTERE_CHINOIS = /\p{Script=Han}/u;
 

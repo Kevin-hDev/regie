@@ -9,11 +9,15 @@ import { db } from '../../../textes/musique.ts';
 import * as T from '../../../textes/reglagesMontage.ts';
 import { VitesseEtHauteur, VolumeEtFondus } from '../../video/musique/CurseursSon.tsx';
 import type { Cible } from '../pistes/gestes.ts';
+import type { LecteurMontage } from '../../../montage/useLecteurMontage.ts';
+import { Enregistrer } from '../Enregistrer.tsx';
+import { estEnregistree } from '../prises.ts';
+import type { EtatMontage } from '../useMontage.ts';
 import { reglerSon } from './regler.ts';
 import type { Reglages } from './useReglages.ts';
 
-type Props = { cible: Extract<Cible, { genre: 'son' }>; coupee: boolean; instant: () => number; fige: boolean; reglages: Reglages };
-export function ReglagesSon({ cible: { id, son, sorte, debutS, finS }, coupee, instant, fige, reglages }: Props) {
+type Props = { cible: Extract<Cible, { genre: 'son' }>; coupee: boolean; instant: () => number; fige: boolean; reglages: Reglages; montage: EtatMontage; lecteur: LecteurMontage };
+export function ReglagesSon({ cible: { id, son, sorte, debutS, finS }, coupee, instant, fige, reglages, montage, lecteur }: Props) {
 	const essayer = (geste: GesteMontage, changement: Partial<Partie>) => reglages.essayer(geste, reglerSon(id, sorte, changement));
 	const poser = (geste: GesteMontage, changement: Partial<Partie>) => reglages.faire(geste, reglerSon(id, sorte, changement));
 	// Absente ou nulle, selon qui l'a écrite.
@@ -29,6 +33,7 @@ export function ReglagesSon({ cible: { id, son, sorte, debutS, finS }, coupee, i
 					{baisse !== null && <Curseur nom={T.DE_COMBIEN} valeur={baisse} min={BAISSE_MIN_DB} max={BAISSE_MAX_DB} pas={1} texte={db(-baisse)} quand={(valeur) => essayer('baisser_sous_la_voix', { baisse_db: valeur })} />}
 				</>
 			)}
+			{sorte === 'voix' && estEnregistree(son.morceau) && <Enregistrer key={id} montage={montage} lecteur={lecteur} aS={() => debutS} remplace={id} />}
 		</fieldset>
 	);
 }

@@ -4,6 +4,7 @@ import { Bandeau } from '../../composants/Zone.tsx';
 import { useLecture } from '../../donnees/useLecture.ts';
 import { OUVERTS } from '../../lecteur/useEspace.ts';
 import { useLecteurMontage } from '../../montage/useLecteurMontage.ts';
+import { useAdressesPolices } from './usePolices.ts';
 import { usePlateforme } from '../../plateforme/contexte.tsx';
 import type { Id } from '../../plateforme/contrat/Id.ts';
 import type { MontageVu } from '../../plateforme/contrat/MontageVu.ts';
@@ -37,7 +38,7 @@ function Ouvert({ recu, titre }: { recu: MontageVu; titre: string }) {
 	useEffect(() => recadrer(null), [choisi]);
 	const enEntier = recadre !== null && recadre === choisi ? recadre : null;
 	const montre = useMemo(() => (enEntier === null ? vu : planEnEntier(vu, enEntier)), [vu, enEntier]);
-	const lecteur = useLecteurMontage(montre, (media) => plateforme.media(media));
+	const lecteur = useLecteurMontage(montre, (media) => plateforme.media(media), useAdressesPolices());
 	const apport = useApport(montage, lecteur.instant);
 	const depuis = useDepuisVolets(montage, lecteur.instant);
 	const volets = useVoletReglages(choisi);
@@ -55,7 +56,7 @@ function Ouvert({ recu, titre }: { recu: MontageVu; titre: string }) {
 		<main ref={volets.ecran} className="montage" tabIndex={-1} aria-label={titre} data-devant={volets.devant ?? undefined} onKeyDown={surTouche}>
 			<h1 className="lu-seulement">{titre}</h1>
 			{vu.lecture_seule && <Bandeau texte={TROP_RECENT} />}
-			<Ajouter montage={montage} apport={apport} instant={lecteur.instant} allerA={lecteur.aller} prendre={depuis.prendre} volets={volets} exporter={volets.devant !== null && <BoutonExport sortie={sortie} dansRail />} />
+			<Ajouter montage={montage} apport={apport} instant={lecteur.instant} lecteur={lecteur} prendre={depuis.prendre} volets={volets} exporter={volets.devant !== null && <BoutonExport sortie={sortie} dansRail />} />
 			<Lecteur montage={montage} lecteur={lecteur}>
 				{enEntier === null ? <><CadreDuPlan montage={montage} lecteur={lecteur} /><CadreDuDessus montage={montage} lecteur={lecteur} /></> : <Recadrer montage={montage} lecteur={lecteur} id={enEntier} />}
 			</Lecteur>

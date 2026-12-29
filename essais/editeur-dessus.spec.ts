@@ -140,6 +140,29 @@ test('une image se pose par-dessus depuis les fichiers et depuis un plan, et pas
 	expect(erreurs).toEqual([]);
 });
 
+test('ajouter une police la donne au texte ; la retirer le remet dans celle de départ', async ({ page }) => {
+	const erreurs = suivreErreurs(page);
+	const siennes: { cle: string; nom: string; adresse: string }[] = [];
+	const vivant = await ouvrirPlein(page, avec(texte('t', 'Arroser le soir', 0, 4)), {
+		lire_polices: () => [...siennes],
+		ajouter_police: () => { siennes.push({ cle: 'mienne', nom: 'Ma police', adresse: 'polices/unbounded.woff2' }); return siennes[0]; },
+		retirer_police: () => { siennes.pop(); return { numero: 9, titre: 'Police retirée' }; },
+	} as never);
+	await page.route('**/choisir-fichiers', (route) => route.fulfill({ json: ['/Polices/Ma police.woff2'] }));
+	await pose(page, 't').click();
+	const police = page.getByRole('button', { name: /^Police/ });
+	await police.click();
+	await expect(page.getByRole('menuitem', { name: 'Retirer cette police' })).toHaveCount(0);
+	await page.getByRole('menuitem', { name: 'Ajouter une police…' }).click();
+	await expect.poll(() => styleDe(vivant)?.police).toBe('mienne');
+	await expect(police).toContainText('Ma police');
+	await police.click();
+	await capture(page, `polices-${THEME}`);
+	await page.getByRole('menuitem', { name: 'Retirer cette police' }).click();
+	await expect(police).toContainText('Inter');
+	expect(erreurs).toEqual([]);
+});
+
 test('sur les pistes : deux qui se chevauchent ont deux rangées ; tirer, raccourcir, couper, et le clavier fait pareil', async ({ page }) => {
 	const erreurs = suivreErreurs(page);
 	const vivant = await ouvrirPlein(page, avec(texte('t', 'Premier', 2, 6), image('i', 5, 6)));

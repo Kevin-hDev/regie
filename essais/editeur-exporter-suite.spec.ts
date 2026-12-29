@@ -8,7 +8,7 @@ import { detail } from './videoDonnees.ts';
 
 const THEME = process.env.REGIE_THEME === 'light' ? 'clair' : 'sombre';
 const DE_BASE = montagePlein({ pistes: [piste('pv', 'voix', partie('sv1', 'v1', 0.5, 5.5))] });
-const DEMANDE = { type: 'exporter_montage', video: 'v1', nom: 'Recette du pain', taille: '1080p', images_par_s: 30, qualite: 'conseillee' };
+const DEMANDE = { type: 'exporter_montage', video: 'v1', nom: 'Recette du pain', taille: '1080p', images_par_s: 30, qualite: 'conseillee', srt: false };
 const lu = detail('vertical');
 const FINIE = { ...lu, fiche: { ...lu.fiche, fabriques: { finale: { chemin: 'film/jardin-finale.mp4', repere: { octets: 1, bouts: 'x' } } } } };
 

@@ -19,6 +19,7 @@ import { enErreur } from '../../plateforme/plateforme.ts';
 import { CHANGE_AILLEURS, EMPECHEMENTS, RETIRE } from '../../textes/montage.ts';
 import { heure } from '../../textes/temps.ts';
 import { attendu, enregistrer, envoyer, suivre } from './envois.ts';
+import { regarderPrises } from './prises.ts';
 
 /** Ce qu'on tient, et le montage d'où il part : ce qu'on lit entre-temps ne bouge pas sous la souris. */
 type Essai = { base: MontageVu; changements: ChangementMontage[] };
@@ -85,6 +86,7 @@ export function useMontage(recu: MontageVu) {
 		if (!vu.lecture_seule && ajouts.length > 0) ajout.lancer({ type: 'ajouter_au_montage', video, ajouts, copier, a_s: aS, remplace });
 	};
 	const vue = useRef(ajout.erreur);
+	useEffect(() => regarderPrises(vu.montage), [vu.montage]);
 	useEffect(() => {
 		if (ajout.erreur !== null && ajout.erreur !== vue.current) dire(ajout.erreur, { erreur: true });
 		vue.current = ajout.erreur;

@@ -6,6 +6,7 @@ import type { Id } from '../../../plateforme/contrat/Id.ts';
 import { INTROUVABLE, RETROUVER } from '../../../textes/montage.ts';
 import { COUPER, DUPLIQUER, SUPPRIMER } from '../../../textes/musique.ts';
 import { DETACHER } from '../../../textes/pistesMontage.ts';
+import { TRANSITION } from '../../../textes/transitions.ts';
 import { introuvable } from '../introuvable.ts';
 import { detacher } from '../menuPlan.ts';
 import { mediaDeCible, mettreDessus, nomDeCible } from '../dessus/poserDessus.ts';
@@ -18,6 +19,7 @@ type Props = { montage: EtatMontage; cible: Cible; point: Point; /** Le trait de
 export function MenuPiste({ montage: montageEcran, cible, point, t, gestes, retrouver, fermer }: Props) {
 	const { vu: { montage, medias } } = montageEcran;
 	const { id } = cible;
+	if (cible.genre === 'transition') return <MenuContextuel nom={TRANSITION} point={point} fermer={fermer} sections={[{ titre: TRANSITION, entrees: [{ cle: 'supprimer', texte: SUPPRIMER, faire: () => gestes.supprimer(id) }] }]} />;
 	const media = mediaDe(montage, mediaDeCible(cible) ?? '');
 	const nom = nomDeCible(cible) ?? media?.nom ?? INTROUVABLE;
 	const seCoupe = sousLeTrait(montage, id, t)?.id === id && typeof couperIci(montage, id, t) !== 'string';

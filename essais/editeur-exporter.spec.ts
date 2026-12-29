@@ -9,7 +9,7 @@ import { FAIT, detail } from './videoDonnees.ts';
 
 const THEME = process.env.REGIE_THEME === 'light' ? 'clair' : 'sombre';
 const COMMANDE = process.platform === 'darwin' ? 'Meta' : 'Control';
-const CONSEILLE = { type: 'exporter_montage', video: 'v1', nom: 'Recette du pain', taille: '1080p', images_par_s: 30, qualite: 'conseillee' };
+const CONSEILLE = { type: 'exporter_montage', video: 'v1', nom: 'Recette du pain', taille: '1080p', images_par_s: 30, qualite: 'conseillee', srt: false };
 const DE_BASE = montagePlein({ pistes: [piste('pv', 'voix', partie('sv1', 'v1', 0.5, 5.5))] });
 
 test('la feuille dit ce que sera la vidéo, et envoie ce qu’elle montre', async ({ page }) => {
@@ -36,7 +36,7 @@ test('la feuille dit ce que sera la vidéo, et envoie ce qu’elle montre', asyn
 	await ici.getByRole('textbox').fill('Le pain du jardin');
 	await ici.getByRole('button', { name: 'Exporter' }).click();
 	await expect(ici).toHaveCount(0);
-	expect(envois('exporter_montage')).toEqual([{ type: 'exporter_montage', video: 'v1', nom: 'Le pain du jardin', taille: '720p', images_par_s: 60, qualite: 'legere' }]);
+	expect(envois('exporter_montage')).toEqual([{ type: 'exporter_montage', video: 'v1', nom: 'Le pain du jardin', taille: '720p', images_par_s: 60, qualite: 'legere', srt: false }]);
 	expect(envois('classer')).toEqual([]);
 	await expect(bouton(page)).toHaveText('Arrêter');
 	await expect(bouton(page)).toBeFocused();

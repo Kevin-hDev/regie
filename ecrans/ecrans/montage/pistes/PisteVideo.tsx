@@ -12,6 +12,7 @@ import { VIDEO } from '../../../textes/video.ts';
 import { SEUIL_COLLE_PX } from '../../video/pistes/PistesMusique.tsx';
 import { useGlisser } from '../../video/pistes/useGlisser.ts';
 import { introuvable } from '../introuvable.ts';
+import { MarquesTransition } from '../transitions/MarquesTransition.tsx';
 import { cibles, type Cible } from './gestes.ts';
 import { GESTES_PLAN, tirerPlan, type PrisePlan, type TiragePlan } from './glisserPlan.ts';
 import { peindrePlans } from './peindrePlans.ts';
@@ -71,6 +72,7 @@ export function PisteVideo({ montage, lecteur, zoom, montres, reserve, poses, re
 					);
 				})}
 				{depart?.genre === 'plan' && <Toile className="tenue" vue={zoom.vue} porteeS={zoom.porteeS} peindre={peindrePlans([{ plan: depart.plan, debutS: depart.debutS + ecartS, finS: depart.finS + ecartS }], reserve.imagesDe)} suivre={reserve.suivre} />}
+				<MarquesTransition montage={ecrit} porteeS={zoom.porteeS} choisi={choisi} choisir={choisir} />
 				{coupeS !== null && <span className="coupe-visee" style={{ left: partDe(coupeS, zoom.porteeS) }} aria-hidden />}
 			</Piste>
 		</div>

@@ -35,6 +35,7 @@ import { estDans, estSous, finDuChemin, lieuDe } from './dossiers.ts';
 import { filtrer, garder, lireFiltres, nombreDeFiltres, suivie, type Vue } from './filtres.ts';
 import { CarteVideo, LigneVideo } from './LigneVideo.tsx';
 import { sectionsMenu } from './menuVideo.ts';
+import { useDupliquer } from './useDupliquer.ts';
 import { MenuFiltres, MenuTri, effacerFiltres, sectionsDossiers } from './MenuFiltres.tsx';
 import { useMonter } from '../montage/useMonter.ts';
 import { BoutonNouvelle } from './NouvelleVideo.tsx';
@@ -86,6 +87,7 @@ export function Videos({ vue }: { vue: Vue }) {
 		else aller(adresse);
 	};
 	const { monter } = useMonter();
+	const dupliquer = useDupliquer();
 	const filtre = nombreDeFiltres(filtres) > 0 || filtres.mots !== '';
 	// En colonnes, « À finir » montre aussi les prêtes et « En ligne », pour y glisser une vidéo, sans les compter.
 	const comptees = vue === 'finir' ? visibles.filter(garder('finir', listes)) : visibles;
@@ -134,7 +136,7 @@ export function Videos({ vue }: { vue: Vue }) {
 			{apercu && <Apercu video={regardee} listes={listes} ouvrir={ouvrir} texte={vue === 'montages' ? OUVRIR_MONTAGE : undefined} classement={classement} />}
 			{apercu && <Poignee nom={LARGEUR_APERCU} garde="apercu" variable="--apercu" zone=".apercu" vers="gauche" min={220} max={520} />}
 			{menu && visees.length > 0 && <MenuContextuel nom={visees.length === 1 ? visees[0].titre : choisies(visees.length)} point={menu.point} fermer={() => setMenu(null)} sections={sectionsMenu(visees, {
-				listes, classement, ouvrir, monter,
+				listes, classement, ouvrir, monter, dupliquer,
 				dossier: forme === 'colonnes' ? null : { voisines: visibles.filter((video) => lieuDe(video) === lieuDe(visees[0])), choisir: (ids) => choisir(new Set([...selection, ...ids])) },
 			})} />}
 		</Ecran>

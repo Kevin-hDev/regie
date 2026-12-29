@@ -13,14 +13,17 @@ import type { GesteMontage } from '../../../plateforme/contrat/GesteMontage.ts';
 import type { ModeCadrage } from '../../../plateforme/contrat/ModeCadrage.ts';
 import type { Plan } from '../../../plateforme/contrat/Plan.ts';
 import { fr } from '../../../textes/francais.ts';
+import { PHOTO_SANS_VITESSE, VITESSE_ONGLET } from '../../../textes/transitions.ts';
 import * as T from '../../../textes/reglagesMontage.ts';
 import { COUPER_SON } from '../../../textes/video.ts';
 import { VolumeEtFondus } from '../../video/musique/CurseursSon.tsx';
 import type { Cible } from '../pistes/gestes.ts';
+import { MouvementCouleurs } from './MouvementCouleurs.tsx';
 import { reglerCadrage, reglerPlan } from './regler.ts';
+import { VitesseDuPlan } from './VitesseDuPlan.tsx';
 import type { Reglages } from './useReglages.ts';
 
-export type Onglet = 'image' | 'son';
+export type Onglet = 'image' | 'son' | 'vitesse';
 type CiblePlan = Extract<Cible, { genre: 'plan' }>;
 type Commun = { cible: CiblePlan; fige: boolean; reglages: Reglages };
 export type Recadrage = { ouvert: boolean; basculer: () => void };
@@ -76,15 +79,17 @@ function SonDuPlan({ cible: { id, plan, debutS, finS }, fige, reglages, muets, i
 	);
 }
 
-type Props = ImageProps & SonProps & { sansSon: boolean; onglet: Onglet; changerOnglet: (onglet: Onglet) => void };
-export function ReglagesPlan({ sansSon, onglet, changerOnglet, ...props }: Props) {
+type Props = ImageProps & SonProps & { sansSon: boolean; photo: boolean; onglet: Onglet; changerOnglet: (onglet: Onglet) => void };
+export function ReglagesPlan({ sansSon, photo, onglet, changerOnglet, ...props }: Props) {
 	const panneau = useId();
-	const noms: Record<Onglet, string> = { image: T.IMAGE, son: T.SON };
+	const noms: Record<Onglet, string> = { image: T.IMAGE, son: T.SON, vitesse: VITESSE_ONGLET };
 	return (
 		<>
-			<Capsule nom={T.QUOI_REGLER} choix={(['image', 'son'] as const).map((un) => ({ valeur: un, texte: noms[un] }))} valeur={onglet} quand={changerOnglet} onglets={panneau} pleine />
+			<Capsule nom={T.QUOI_REGLER} choix={(['image', 'son', 'vitesse'] as const).map((un) => ({ valeur: un, texte: noms[un] }))} valeur={onglet} quand={changerOnglet} onglets={panneau} pleine />
 			<div id={panneau} role="tabpanel" aria-label={noms[onglet]}>
-				{onglet === 'image' ? <ImageDuPlan {...props} /> : sansSon ? <p className="discret">{fr(T.SANS_SON)}</p> : <SonDuPlan {...props} />}
+				{onglet === 'image' ? <><ImageDuPlan {...props} /><MouvementCouleurs plan={props.cible.plan} fige={props.fige} reglages={props.reglages} voir={props.voir} /></>
+					: onglet === 'vitesse' ? photo ? <p className="discret">{fr(PHOTO_SANS_VITESSE)}</p> : <VitesseDuPlan plan={props.cible.plan} fige={props.fige} reglages={props.reglages} />
+					: sansSon ? <p className="discret">{fr(T.SANS_SON)}</p> : <SonDuPlan {...props} />}
 			</div>
 		</>
 	);
