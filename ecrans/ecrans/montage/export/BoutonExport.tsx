@@ -26,9 +26,14 @@ export function useExport({ montage: { video, plans }, lecture_seule }: MontageV
 	const travail = exportEnCours(useLecture({ type: 'travaux' }).donnees, video);
 	const raison = lecture_seule ? TROP_RECENT : plans.length === 0 ? SANS_PLAN : null;
 	const demandee = useExportOuvert(video);
+	const ouverte = demandee && raison === null;
+	const dire = useAvis();
 	useEffect(() => () => fermerExport(video), [video]);
-	const ouvrir = () => { if (raison === null && travail === undefined) { lecteur.pause(); ouvrirExport(video); } };
-	return { travail, raison, ouverte: demandee && raison === null, ouvrir };
+	useEffect(() => { if (ouverte) lecteur.pause(); }, [ouverte]);
+	// Laissée en attente, la feuille s'ouvrirait toute seule au premier plan ajouté.
+	useEffect(() => { if (demandee && raison !== null) { fermerExport(video); dire(raison); } }, [demandee, raison]);
+	const ouvrir = () => { if (raison === null && travail === undefined) ouvrirExport(video); };
+	return { travail, raison, ouverte, ouvrir };
 }
 
 /** `dansRail` : quand la place manque, il va dans la colonne « Ajouter », qu'on voit toujours. */

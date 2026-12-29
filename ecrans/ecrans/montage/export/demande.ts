@@ -9,6 +9,7 @@ import type { Action } from '../../../plateforme/contrat/Action.ts';
 import type { Id } from '../../../plateforme/contrat/Id.ts';
 import type { QualiteExport } from '../../../plateforme/contrat/QualiteExport.ts';
 import type { TailleExport } from '../../../plateforme/contrat/TailleExport.ts';
+import type { Travail } from '../../../plateforme/contrat/Travail.ts';
 
 /** Ce que la personne n'a pas touché reste à null et suit la vidéo : son titre, ses images par seconde. */
 export type Choix = { nom: string | null; taille: TailleExport; imagesParS: number | null; qualite: QualiteExport; ranger: boolean };
@@ -40,8 +41,9 @@ const lancees = new Map<Id, Demande>();
 export const demandeDe = (travail: Id): Demande | undefined => lancees.get(travail);
 
 /** Après les gestes déjà faits : l'export porte sur le montage qu'on voit, pas sur celui d'avant le dernier réglage. */
-export async function exporter(agir: Agir, client: QueryClient, demande: Demande): Promise<void> {
+export async function exporter(agir: Agir, client: QueryClient, demande: Demande): Promise<Travail> {
 	const parti = await aSonTour(demande.video, () => agir(demande));
 	garder(lancees, parti.id, demande);
 	noterTravail(client, parti);
+	return parti;
 }

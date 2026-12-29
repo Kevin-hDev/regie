@@ -7,7 +7,7 @@
 .feuille .avis { --bas-occupe: 0px; }
 .avis:popover-open { display: flex; align-items: center; gap: var(--e6); }
 .avis > span { overflow-wrap: anywhere; }
-.avis .annuler { font-weight: 600; color: var(--accent-texte); height: var(--commande); padding: 0 var(--e3); border-radius: var(--rayon); white-space: nowrap; }
+.avis > .gestes button { font-weight: 600; color: var(--accent-texte); height: var(--commande); padding: 0 var(--e3); border-radius: var(--rayon); white-space: nowrap; }
 /* À l'étroit, c'est la phrase qui va à la ligne. */
 .avis > .gestes { display: flex; flex: none; }
 .avis[data-erreur] > span::before { content: ''; display: inline-block; width: var(--point); height: var(--point); border-radius: var(--rond); background: var(--erreur); margin-inline-end: var(--e4); }

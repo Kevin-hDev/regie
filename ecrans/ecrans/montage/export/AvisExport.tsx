@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 import { useAvis } from '../../../composants/Avis.tsx';
 import { aller, lienMontage, lienVideo } from '../../../coquille/route.ts';
+import { exportEnCours } from '../../../donnees/relecture.ts';
 import { useAction } from '../../../donnees/useAction.ts';
 import { useLecture } from '../../../donnees/useLecture.ts';
 import { usePlateforme } from '../../../plateforme/contexte.tsx';
@@ -44,10 +45,12 @@ export function AvisExport() {
 	const { agir } = useAction();
 	const dire = useAvis();
 	const dits = useRef<Set<Id> | null>(null);
+	const dernier = useRef<{ video: Id; retirer: () => void } | null>(null);
 
 	const annoncer = useCallback(async ({ id, video, etat }: Travail) => {
 		if (video === null) return;
 		const signaler = (cause: unknown) => dire(enErreur(cause).message, { erreur: true });
+		const poser = (...avis: Parameters<typeof dire>) => { dernier.current = { video, retirer: dire(...avis) }; };
 		if (etat.type === 'echec') {
 			const recommencer = () => {
 				const demande = demandeDe(id);
@@ -55,16 +58,18 @@ export function AvisExport() {
 				ouvrirExport(video);
 				aller(lienMontage(video));
 			};
-			return dire(etat.message, { erreur: true, gestes: [{ nom: RECOMMENCER, faire: recommencer }] });
+			return poser(etat.message, { erreur: true, gestes: [{ nom: RECOMMENCER, faire: recommencer }] });
 		}
 		const voir = { nom: T.VOIR, faire: () => aller(lienVideo(video)) };
 		const chemin = await agir({ type: 'video', video }).then(({ fiche }) => fiche.fabriques.finale?.chemin, (cause: unknown) => { console.warn('Vidéo exportée illisible', enErreur(cause).message); return undefined; });
-		if (chemin === undefined) return dire(T.VIDEO_PRETE, { gestes: [voir], reste: true });
-		dire(T.pret(chemin.split('/').at(-1)!), { gestes: [{ nom: montrerDans(SUR_MAC), faire: () => void plateforme.montrer({ type: 'video', video, chemin }).catch(signaler) }, voir], reste: true });
+		if (chemin === undefined) return poser(T.VIDEO_PRETE, { gestes: [voir], reste: true });
+		poser(T.pret(chemin.split('/').at(-1)!), { gestes: [{ nom: montrerDans(SUR_MAC), faire: () => void plateforme.montrer({ type: 'video', video, chemin }).catch(signaler) }, voir], reste: true });
 	}, [agir, client, dire, plateforme]);
 
 	useEffect(() => {
 		if (travaux === undefined) return;
+		// « Raté » ou « est prêt » à côté d'un export qui avance se lirait comme sa fin à lui.
+		if (dernier.current !== null && exportEnCours(travaux, dernier.current.video) !== undefined) { dernier.current.retirer(); dernier.current = null; }
 		const dejaDits = dits.current ?? lireDits();
 		const finis = travaux.filter(({ genre, etat: { type } }) => genre === 'export' && (type === 'fini' || type === 'echec'));
 		const neufs = finis.filter(({ id }) => !dejaDits.has(id));

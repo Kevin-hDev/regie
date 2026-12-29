@@ -171,7 +171,7 @@ test('un refus du moteur reste dans la feuille, avec ce qu’on y a réglé ; de
 	expect(envois('exporter_montage')).toEqual([{ ...CONSEILLE, taille: '4k' }]);
 });
 
-for (const allume of [true, false]) test(`une vidéo à trier ${allume ? 'se range avant de partir' : 'reste à trier si on le veut'}`, async ({ page }) => {
+for (const allume of [true, false]) test(`une vidéo à trier ${allume ? 'se range une fois l’export parti' : 'reste à trier si on le veut'}`, async ({ page }) => {
 	const { demandes } = await ouvrirAExporter(page, DE_BASE, { classer: FAIT, videos: [video(1, { id: 'v1', titre: 'Recette du pain', montage: true, affiche: null, etape: { type: 'a_trier' } })] });
 	await bouton(page).click();
 	const ranger = feuille(page).getByRole('switch', { name: /Ranger dans «\sÀ finir\s»/ });
@@ -179,5 +179,5 @@ for (const allume of [true, false]) test(`une vidéo à trier ${allume ? 'se ran
 	if (!allume) await ranger.click();
 	await feuille(page).getByRole('button', { name: 'Exporter' }).click();
 	const partis = () => demandes.filter(({ type }) => type === 'classer' || type === 'exporter_montage');
-	await expect.poll(partis).toEqual([...(allume ? [{ type: 'classer', videos: ['v1'], etape: { type: 'en_cours', liste: 'l', etape: 'montage' } }] : []), CONSEILLE]);
+	await expect.poll(partis).toEqual([CONSEILLE, ...(allume ? [{ type: 'classer', videos: ['v1'], etape: { type: 'en_cours', liste: 'l', etape: 'montage' } }] : [])]);
 });

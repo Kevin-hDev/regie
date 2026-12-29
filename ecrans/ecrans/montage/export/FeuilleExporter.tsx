@@ -45,6 +45,7 @@ export function FeuilleExporter({ vu, titre, instant }: { vu: MontageVu; titre: 
 	const [part, setPart] = useState(false);
 	const [refus, setRefus] = useState<string | null>(null);
 	const ouverte = useRef(false);
+	const renonce = useRef(false);
 	useEffect(() => { ouverte.current = true; return () => { ouverte.current = false; }; }, []);
 	const apercu = useLecteurMontage(vu, (media) => plateforme.media(media));
 	useEffect(() => apercu.aller(instant), []);
@@ -67,15 +68,16 @@ export function FeuilleExporter({ vu, titre, instant }: { vu: MontageVu; titre: 
 	const souci = empeche ?? refus;
 
 	const changer = (neuf: Partial<Choix>) => { const voulu = { ...choix, ...neuf }; setChoix(voulu); noterChoix(video, voulu); };
-	const fermer = () => fermerExport(video);
+	const fermer = () => { renonce.current = true; fermerExport(video); };
 	const envoyer = async () => {
 		if (eteint) return;
 		setPart(true);
 		setRefus(null);
-		if (aRanger && choix.ranger) await classer([video], { type: 'en_cours', liste: listes[0].id, etape: etape.id });
 		try {
-			await exporter(agir, client, { type: 'exporter_montage', video, nom: nom.trim(), taille: choix.taille, images_par_s: imagesParS, qualite: choix.qualite });
-			fermer();
+			const { id } = await exporter(agir, client, { type: 'exporter_montage', video, nom: nom.trim(), taille: choix.taille, images_par_s: imagesParS, qualite: choix.qualite });
+			if (renonce.current) return void await agir({ type: 'arreter_travail', travail: id });
+			fermerExport(video);
+			if (aRanger && choix.ranger) await classer([video], { type: 'en_cours', liste: listes[0].id, etape: etape.id });
 		} catch (cause) {
 			const { message } = enErreur(cause);
 			if (ouverte.current) setRefus(message); else dire(message, { erreur: true });

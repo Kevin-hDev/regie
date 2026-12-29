@@ -51,7 +51,7 @@ export function Dossiers({ sources }: { sources: SourceVue[] }) {
 			</ul>
 			<div className="boutons">
 				<BoutonAjout />
-				{sources.length > 0 && <Bouton icone={RefreshCw} enCours={enCours} onClick={() => tenter(async () => dire(bilan(await agir({ type: 'relire_sources' }))))}>{RELIRE}</Bouton>}
+				{sources.length > 0 && <Bouton icone={RefreshCw} enCours={enCours} onClick={() => tenter(async () => void dire(bilan(await agir({ type: 'relire_sources' }))))}>{RELIRE}</Bouton>}
 			</div>
 		</section>
 	);
