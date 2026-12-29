@@ -79,7 +79,7 @@ test('écouter : la langue au choix, l’avancement, arrêter, recommencer, et l
 	await page.keyboard.press('Enter');
 	await avancer('1', { type: 'en_cours', part: 0.9 });
 	await expect(volet(page)).toContainText('90 %');
-	tenu.paroles = { empeche: null, ecoute: ecoute(PHRASES, { langue: 'es' }) };
+	tenu.paroles = { empeche: null, ecoute: ecoute(PHRASES, { langue: 'es' }), du_montage: null };
 	await annoncer({ type: 'videos', videos: ['v1'] });
 	await avancer('1', { type: 'fini', adresse: null });
 	await expect(lignes(page)).toHaveCount(PHRASES.length);

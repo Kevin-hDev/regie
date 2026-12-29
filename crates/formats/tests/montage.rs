@@ -167,6 +167,16 @@ fn les_images_se_comptent_comme_dans_la_page() {
 }
 
 #[test]
+fn ecrire_les_sous_titres_dit_toujours_ce_que_deviennent_les_corrections() {
+    let demande = |suite: Value| from_value::<Action>([json!({ "type": "ecrire_sous_titres", "video": "tomates" }), suite].iter().fold(json!({}), |mut tout, une| {
+        tout.as_object_mut().unwrap().extend(une.as_object().unwrap().clone());
+        tout
+    }));
+    assert!([true, false].iter().all(|garder| demande(json!({ "garder_corrigees": garder })).is_ok_and(|a| a.verifier().is_ok())));
+    assert!(demande(json!({})).is_err() && demande(json!({ "garder_corrigees": true, "langue": "fr" })).is_err());
+}
+
+#[test]
 fn un_export_se_verifie_a_l_entree() {
     let tient = |demande: Value| from_value::<Action>(demande).is_ok_and(|a| a.verifier().is_ok());
     let exporter = |champ: &str, valeur: Value| {
@@ -179,6 +189,10 @@ fn un_export_se_verifie_a_l_entree() {
     assert!(["720p", "1080p", "4k"].iter().all(|t| exporter("taille", json!(t))) && !exporter("taille", json!("8k")));
     assert!(["legere", "conseillee", "elevee"].iter().all(|q| exporter("qualite", json!(q))) && !exporter("qualite", json!("max")));
     assert!(!exporter("nom", json!(" ")) && !exporter("nom", json!("a".repeat(NOM_CARACTERES + 1))) && !exporter("chemin", json!("/ailleurs")));
+    // Une demande d'avant ce champ ne le dit pas : pas de fichier à part.
+    assert!([true, false].iter().all(|srt| exporter("srt", json!(srt))) && !exporter("srt", json!("oui")) && !exporter("srt", Value::Null));
+    let sans = from_value::<Action>(json!({ "type": "exporter_montage", "video": "tomates", "nom": "jardin", "taille": "1080p", "images_par_s": 30, "qualite": "conseillee" }));
+    assert!(matches!(sans, Ok(Action::ExporterMontage { srt: false, .. })));
 
     let finir = |panne: Value| tient(json!({ "type": "finir_export", "travail": "t", "images": 90, "panne": panne }));
     assert!(finir(Value::Null) && finir(json!("é".repeat(PANNE_CARACTERES))) && !finir(json!("é".repeat(PANNE_CARACTERES + 1))));

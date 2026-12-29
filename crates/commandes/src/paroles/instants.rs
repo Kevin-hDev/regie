@@ -27,6 +27,17 @@ pub(super) fn ranger(phrase: &mut Phrase) {
     }
 }
 
+/// Entendue dans un passage qui commence là dans son fichier.
+pub(super) fn decaler(phrase: &mut Phrase, de_s: f64) {
+    phrase.debut_s += de_s;
+    phrase.fin_s += de_s;
+    for mot in &mut phrase.mots {
+        mot.debut_s += de_s;
+        mot.fin_s += de_s;
+    }
+    ranger(phrase);
+}
+
 /// Des mots sans durée prennent leur part de celle du suivant, ou, à la fin, du précédent.
 pub(super) fn etaler(mots: &mut [MotDit]) {
     let mut debut = 0;

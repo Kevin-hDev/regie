@@ -15,7 +15,7 @@ use crate::historique::{inscrire, Changement, Entree};
 use crate::horloge::maintenant;
 use crate::medias::{mesurer, Demande, Medias, illisible};
 use crate::modele_ecoute::Modele;
-use crate::pose::fiche::depart;
+use crate::pose::{fiche::depart, Avancee};
 use crate::programmes::arrete;
 use crate::reperes::repere;
 use crate::sources::Trace;
@@ -111,7 +111,7 @@ impl Ecoute {
             return Err(sans_son());
         }
         let duree_s = mesures.duree_s.min(INSTANT_MAX_S);
-        let entendu = entendre(&self.medias, &self.modele, &prete.chemin, duree_s, self.langue, suivi)?;
+        let entendu = entendre(&self.medias, &self.modele, &prete.chemin, &(0.0..duree_s), self.langue, Avancee { suivi, de: 0.0, a: 1.0 })?;
         suivi.noter("paroles_entendues", format!("{duree_s:.1} s, {} phrases", entendu.phrases.len()));
         self.finir(&prete, entendu, suivi.arret)
     }

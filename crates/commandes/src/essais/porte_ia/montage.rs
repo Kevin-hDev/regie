@@ -201,3 +201,15 @@ fn un_nom_de_fichier_qui_ressemble_a_une_consigne_reste_une_donnee() {
     let refus = porte.refus(voir(&video, &[4.5]));
     assert!(refus.contains(&format!("« {nom} »")), "{refus}");
 }
+
+#[test]
+fn les_paroles_d_une_video_montee_sont_ses_sous_titres() {
+    let porte = porte();
+    let video = porte.montee();
+    let lire = || porte.lire(json!({ "type": "lire_paroles", "video": video }));
+    assert_eq!(lire(), json!({ "phrases": null, "du_montage": false }));
+    let lu = porte.montage(&video);
+    let phrase = json!({ "id": "a", "debut_s": 1, "fin_s": 2, "mots": [{ "debut_s": 1, "fin_s": 2, "texte": "Semons" }], "corrigee": true });
+    porte.changer(&video, lu["revision"].as_u64().unwrap(), "sous_titres", json!({ "quoi": "poser_phrase", "media": lu["plans"][0]["media"], "phrase": phrase })).unwrap();
+    assert_eq!(lire(), json!({ "phrases": [{ "debut_s": 1.0, "fin_s": 2.0, "texte": "Semons" }], "du_montage": true }));
+}

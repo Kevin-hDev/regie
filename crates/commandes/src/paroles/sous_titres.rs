@@ -7,8 +7,8 @@ use regie_formats::{FormatSousTitres, MotDit, Phrase};
 const PAUSE_S: f64 = 0.5;
 /// Plus court, un sous-titre passe sans être vu.
 const LISIBLE_S: f64 = 0.3;
-const FIN_DE_PHRASE: [char; 4] = ['.', '!', '?', '…'];
-const PONCTUATION: [char; 9] = ['.', '!', '?', '…', ',', ';', ':', '»', ')'];
+pub(super) const FIN_DE_PHRASE: [char; 4] = ['.', '!', '?', '…'];
+pub(super) const PONCTUATION: [char; 9] = ['.', '!', '?', '…', ',', ';', ':', '»', ')'];
 
 struct SousTitre {
     debut_s: f64,
@@ -56,8 +56,7 @@ fn decouper(phrase: &Phrase, ligne: usize) -> Vec<SousTitre> {
     let mut mots: Vec<MotDit> = Vec::new();
     for mot in phrase.mots.iter().cloned().flat_map(|m| morceler(m, ligne)) {
         // « Bonjour » et « ! » arrivent séparés : le signe n'ouvre pas une ligne.
-        let signe = mot.texte.chars().all(|c| PONCTUATION.contains(&c));
-        match mots.last_mut().filter(|m| signe && longueur(m) + 1 + longueur(&mot) <= ligne) {
+        match mots.last_mut().filter(|m| signe(&mot) && longueur(m) + 1 + longueur(&mot) <= ligne) {
             Some(avant) => {
                 avant.texte = format!("{}\u{a0}{}", avant.texte, mot.texte);
                 avant.fin_s = mot.fin_s;
@@ -70,8 +69,17 @@ fn decouper(phrase: &Phrase, ligne: usize) -> Vec<SousTitre> {
     titres
 }
 
-fn longueur(mot: &MotDit) -> usize {
+pub(super) fn longueur(mot: &MotDit) -> usize {
     mot.texte.chars().count()
+}
+
+pub(super) fn signe(mot: &MotDit) -> bool {
+    mot.texte.chars().all(|c| PONCTUATION.contains(&c))
+}
+
+/// Un guillemet fermé juste après n'y change rien.
+pub(super) fn finit(mot: &MotDit, signes: &[char]) -> bool {
+    mot.texte.trim_end_matches(['"', '»', '\u{a0}']).ends_with(signes)
 }
 
 /// En deux, tant que ça ne tient pas : à la fin d'une phrase, sinon à une ponctuation, sinon entre deux mots, au plus près du milieu.
@@ -83,7 +91,7 @@ fn couper(mots: &[MotDit], ligne: usize, titres: &mut Vec<SousTitre>) {
         return;
     }
     let poids = |mots: &[MotDit]| mots.iter().map(longueur).sum::<usize>();
-    let finit = |rang: usize, signes: &[char]| mots[rang - 1].texte.trim_end_matches(['"', '»', '\u{a0}']).ends_with(signes);
+    let finit = |rang: usize, signes: &[char]| finit(&mots[rang - 1], signes);
     let ecart = |rang: &usize| poids(&mots[..*rang]).abs_diff(poids(&mots[*rang..]));
     let au_signe = [&FIN_DE_PHRASE[..], &PONCTUATION[..]].into_iter().find_map(|signes| (1..mots.len()).filter(|rang| finit(*rang, signes)).min_by_key(ecart));
     let ou = au_signe.or_else(|| (1..mots.len()).min_by_key(ecart)).unwrap_or(1);

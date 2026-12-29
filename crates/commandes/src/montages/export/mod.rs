@@ -5,6 +5,7 @@ mod installer;
 mod recevoir;
 mod secours;
 mod sons;
+mod srt;
 mod vues;
 
 pub use recevoir::statut_de_l_envoi;
@@ -59,24 +60,26 @@ struct Export {
     taille: TailleExport,
     images_par_s: u32,
     qualite: QualiteExport,
+    /// Le plus long d'une ligne du fichier `.srt`, s'il en faut un.
+    srt: Option<u8>,
 }
 
-pub(crate) fn lancer(regie: &Regie, video: Id, nom: &str, taille: TailleExport, images_par_s: u32, qualite: QualiteExport) -> Result<Travail, Erreur> {
-    let export = preparer(regie, &video, nom, taille, images_par_s, qualite)?;
+pub(crate) fn lancer(regie: &Regie, video: Id, nom: &str, taille: TailleExport, images_par_s: u32, qualite: QualiteExport, srt: bool) -> Result<Travail, Erreur> {
+    let export = preparer(regie, &video, nom, taille, images_par_s, qualite, srt)?;
     let cle = format!("export {video}");
     regie.travaux.lancer(GenreTravail::Export, Some(video), Some(cle), move |suivi| export.faire(suivi).map(|()| None))
 }
 
-fn preparer(regie: &Regie, video: &Id, nom: &str, taille: TailleExport, images_par_s: u32, qualite: QualiteExport) -> Result<Export, Erreur> {
+fn preparer(regie: &Regie, video: &Id, nom: &str, taille: TailleExport, images_par_s: u32, qualite: QualiteExport, srt: bool) -> Result<Export, Erreur> {
     regie.medias.programmes.ffmpeg().and(regie.medias.programmes.ffprobe())?;
     let prise = regie.export.prendre()?;
     // Le précédent a rendu sa place juste avant d'être rayé de la liste.
     if regie.travaux.en_route(GenreTravail::Export) {
         return Err(deja_en_cours());
     }
-    let (ouvert, livraison) = {
+    let (ouvert, livraison, srt) = {
         let etat = &mut *regie.etat()?;
-        let sources = etat.sources();
+        let (sources, srt) = (etat.sources(), srt.then_some(etat.reglages.preferences.sous_titres_caracteres));
         let atelier = etat.atelier(&regie.lieux.donnees)?;
         let fiche = atelier.video(video)?;
         let mut montage = modifiables(&atelier.racine, video)?.ok_or_else(super::sans_montage)?;
@@ -89,9 +92,9 @@ fn preparer(regie: &Regie, video: &Id, nom: &str, taille: TailleExport, images_p
         montage.medias.retain(|m| servis.contains(&m.id));
         let sons = montage.medias.iter().filter(|m| matches!(m.origine, OrigineMedia::Bibliotheque {})).map(|m| m.id.clone()).collect();
         let livraison = Livraison::new(regie, atelier, &sources, fiche, nom, reglages, sons)?;
-        (Ouvert::new(atelier, montage, sources), livraison)
+        (Ouvert::new(atelier, montage, sources), livraison, srt)
     };
-    let mut export = Export { ouvert, livraison, prise, provisoires: provisoires(&regie.lieux.donnees), taille, images_par_s, qualite };
+    let mut export = Export { ouvert, livraison, prise, provisoires: provisoires(&regie.lieux.donnees), taille, images_par_s, qualite, srt };
     situer_les_medias(&mut export.ouvert)?;
     Ok(export)
 }
@@ -99,7 +102,7 @@ fn preparer(regie: &Regie, video: &Id, nom: &str, taille: TailleExport, images_p
 /// Sur le fil de l'essai : les coupures et la place d'essai ne valent que sur le leur.
 #[cfg(test)]
 pub(crate) fn sur_place(regie: &Regie, video: &Id, nom: &str) -> Result<(), Erreur> {
-    let export = preparer(regie, video, nom, TailleExport::P720, 30, QualiteExport::Legere)?;
+    let export = preparer(regie, video, nom, TailleExport::P720, 30, QualiteExport::Legere, false)?;
     regie.travaux.sur_place(GenreTravail::Export, |suivi| export.faire(suivi))
 }
 
@@ -145,7 +148,7 @@ impl Export {
         let voulue = ACoudre { image: &image, sons: &sons.pistes, morceaux: &sons.morceaux, parle: &sons.parle, duree_s, images, cadre, provisoires: &dossier.0, sortie: en_cours.chemin() };
         let posee = coudre(&medias.programmes, &voulue, etape(DESSIN.1, 0.99))?;
         suivi.noter("export_mesure", format!("{} × {}, {images} images, {:.1} s, {:.1} LUFS, {:.1} dB", cadre.0, cadre.1, posee.duree_s, posee.lufs, posee.crete_db));
-        self.livraison.installer(en_cours, posee.empreinte, suivi.arret)
+        self.livraison.installer(en_cours, posee.empreinte, suivi.arret).and_then(|finale| self.srt.map_or(Ok(()), |ligne| srt::ecrire(&self.ouvert.montage, &finale, ligne)))
     }
 
     /// Ce que la page reçoit, et les sons déjà prêts de chaque média.

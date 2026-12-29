@@ -244,9 +244,22 @@ pub enum Action {
     /// Ajoute des fichiers au montage. Hors des dossiers de Régie, copiés à côté de la vidéo si `copier`, refusés sinon.
     /// `a_s` : posés à cet instant ; sinon seulement rangés dans le montage. `remplace` : ce média retrouve son fichier.
     AjouterAuMontage { video: Id, ajouts: Vec<AjoutMontage>, copier: bool, a_s: Option<f64>, remplace: Option<Id> },
+    /// Écoute les plans et les voix du montage, et en fait ses sous-titres. Ceux d'avant s'en vont, sauf, si `garder_corrigees`, les
+    /// phrases que l'utilisateur a corrigées.
+    EcrireSousTitres { video: Id, garder_corrigees: bool },
     /// Fabrique la vidéo telle que le montage la montre, à côté de celle de départ. Un seul export à la fois, et la fenêtre de
-    /// Régie reste ouverte : c'est elle qui dessine les images. `nom` : sans extension, « -finale » s'y ajoute.
-    ExporterMontage { video: Id, nom: String, taille: TailleExport, images_par_s: u32, qualite: QualiteExport },
+    /// Régie reste ouverte : c'est elle qui dessine les images. `nom` : sans extension, « -finale » s'y ajoute. `srt` : ses
+    /// sous-titres aussi, dans un fichier du même nom à côté d'elle, si le montage en a.
+    ExporterMontage {
+        video: Id,
+        nom: String,
+        taille: TailleExport,
+        images_par_s: u32,
+        qualite: QualiteExport,
+        #[serde(default)]
+        #[ts(as = "Option<bool>", optional)]
+        srt: bool,
+    },
     /// La fenêtre se met à dessiner, depuis la première image. `secours` : elle enverra des images entières, que FFmpeg codera.
     CommencerExport { travail: Id, secours: bool },
     /// Toutes les images sont parties, ou `panne` dit pourquoi elles s'arrêtent là.

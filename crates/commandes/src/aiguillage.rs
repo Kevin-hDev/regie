@@ -41,7 +41,7 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::Planche { video } => Reponse::Planche(controle::planche(regie, &video)?),
         Action::Juger { video, sujet, verdict, pour, raison } => Reponse::Juger(controle::juger(regie, video, sujet, verdict, pour, raison)?),
         Action::Vouloir { video, passage, voulu } => Reponse::Vouloir(controle::vouloir(regie, video, passage, voulu)?),
-        Action::Paroles { video } => Reponse::Paroles(paroles::voir(regie, &video)?),
+        Action::Paroles { video } => Reponse::Paroles(montages::voir_les_paroles(regie, &video)?),
         Action::Ecouter { video, langue } => Reponse::Ecouter(paroles::ecouter(regie, video, langue)?),
         Action::ExporterSousTitres { video, format, lieu } => Reponse::ExporterSousTitres(paroles::exporter(regie, &video, format, &lieu)?),
         Action::Monter { video } => Reponse::Monter(montages::monter(regie, video)?),
@@ -49,7 +49,8 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::ReprendreMontage { video } => Reponse::ReprendreMontage(montages::reprendre(regie, video)?),
         Action::PreparerMontage { video } => Reponse::PreparerMontage(montages::preparer(regie, video)?),
         Action::AjouterAuMontage { video, ajouts, copier, a_s, remplace } => Reponse::AjouterAuMontage(montages::ajouter(regie, video, ajouts, copier, a_s, remplace)?),
-        Action::ExporterMontage { video, nom, taille, images_par_s, qualite } => Reponse::ExporterMontage(export::lancer(regie, video, &nom, taille, images_par_s, qualite)?),
+        Action::EcrireSousTitres { video, garder_corrigees } => Reponse::EcrireSousTitres(montages::ecrire_les_sous_titres(regie, video, garder_corrigees)?),
+        Action::ExporterMontage { video, nom, taille, images_par_s, qualite, srt } => Reponse::ExporterMontage(export::lancer(regie, video, &nom, taille, images_par_s, qualite, srt)?),
         Action::CommencerExport { travail, secours } => Reponse::CommencerExport(Box::new(export::commencer(regie, &travail, secours)?)),
         Action::FinirExport { travail, images, panne } => Reponse::FinirExport(export::finir(regie, &travail, images, panne)?),
         Action::OutilEcoute {} => Reponse::OutilEcoute(regie.modele.outil()),
@@ -213,6 +214,7 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         | Action::PreparerMontage { .. }
         | Action::AjouterAuMontage { .. }
         | Action::ReprendreMontage { .. }
+        | Action::EcrireSousTitres { .. }
         | Action::ExporterMontage { .. }
         | Action::CommencerExport { .. }
         | Action::FinirExport { .. }

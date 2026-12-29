@@ -75,6 +75,7 @@ pub(crate) fn libelle(genre: GenreTravail) -> &'static str {
         GenreTravail::Onde => dit!("Dessin du son"),
         GenreTravail::Planche => dit!("Images à regarder"),
         GenreTravail::Ecoute => dit!("Écoute des paroles"),
+        GenreTravail::SousTitres => dit!("Écriture des sous-titres"),
         GenreTravail::Telechargement => dit!("Installation du modèle qui écoute"),
         GenreTravail::Transformation => dit!("Fabrication du fichier"),
         GenreTravail::Menage => dit!("Recherche de fichiers en trop"),

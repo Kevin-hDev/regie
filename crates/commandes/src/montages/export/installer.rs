@@ -61,7 +61,8 @@ impl Livraison {
         self.fabrication(None).commencer()
     }
 
-    pub(super) fn installer(&self, en_cours: EnCours, empreinte: String, arret: &AtomicBool) -> Result<(), Erreur> {
+    /// Rend sa place, sous le nom qu'elle a pu prendre.
+    pub(super) fn installer(&self, en_cours: EnCours, empreinte: String, arret: &AtomicBool) -> Result<PathBuf, Erreur> {
         let repere = repere(en_cours.chemin()).map_err(disque)?;
         let sources = crate::etat::ouvrir(&self.etat)?.sources();
         let ancienne = self.origine.rouvrir(&self.etat, &self.donnees, |atelier| Ok(self.remplacable(atelier, &sources)))?;
@@ -80,7 +81,7 @@ impl Livraison {
             self.annonces.dire(Evenement::Videos { videos: Some(vec![self.origine.video.clone()]) });
         }
         diffuser(&self.etat, &self.annonces);
-        installee.map(drop)
+        installee.map(|fabrique| self.origine.racine.join(fabrique.chemin))
     }
 
     /// La version d'avant, si elle porte le nom demandé et qu'aucun montage ne la lit. Sinon la neuve prend un numéro.

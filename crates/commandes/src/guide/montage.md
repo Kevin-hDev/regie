@@ -68,7 +68,7 @@ Un plan ajouté garde son propre son et compte comme voix : une musique qui bais
 
 Il rend la `revision`, le format, la durée `duree_s`, les `plans` avec leur place (`de_s`, `a_s`), les `pistes` et leurs sons, les `medias`, les passages parlés (`voix`) et, pour chaque son, sa crête en dB (`crete_db`, `null` tant qu'elle n'est pas mesurée). Une `panne` sur un fichier dit qu'il manque ou ne se lit pas. Une réponse trop longue s'arrête avant la fin et donne `suite_a_s` : tu relis depuis cet instant.
 
-`voix` dit où ça parle, pas ce qui est dit : deux phrases rapprochées n'y font qu'un passage, et Régie n'écoute pas les mots d'un son du montage. Pour caler une image sur un mot, tu écoutes le fichier avec tes propres outils si tu en as ; sinon tu demandes l'instant avec `poser_question`.
+`voix` dit où ça parle, pas ce qui est dit : deux phrases rapprochées n'y font qu'un passage. Pour caler une image sur un mot, tu écris les sous-titres, puis tu lis leurs instants.
 
 Un champ absent vaut sa valeur de départ. Pour un plan : `volume` 0, `muet` false, `compte_comme_voix` false, `fondu_debut_s` 0, `fondu_fin_s` 0, `debut_s` 0 (dans son fichier), et le cadrage `{ "mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": { "gauche": 0, "haut": 0, "droite": 0, "bas": 0 } }`. Pour un son : `depart_s` 0, `duree_s` null (jusqu'au bout), `vitesse` 1, `garder_hauteur` true, `volume` 0, fondus 0.
 
@@ -138,6 +138,16 @@ Couper le son de tous les plans :
 { "quoi": "plans_muets", "muets": true }
 ```
 
+## Écrire les sous-titres
+
+Régie écoute les plans qui ont du son et les pistes de voix, sans la musique ni les bruitages, et en fait des sous-titres courts. Ils se voient dans le montage. `garder_corrigees` à true laisse les phrases que l'utilisateur a corrigées :
+
+```json
+{ "type": "ecrire_sous_titres", "video": "a1", "garder_corrigees": true }
+```
+
+Tu attends la fin avec `travaux`, puis tu les lis avec l'outil `lire_paroles` : `du_montage` y vaut true, et les instants sont ceux du montage. S'il ne vaut pas true, aucune parole n'a été entendue. Régie se trompe parfois sur un nom : tu relis.
+
 ## Regarder
 
 `voir_montage` reçoit `video` et de 1 à 12 `instants`, en secondes :
@@ -148,10 +158,10 @@ Il rend le chemin d'une image à ouvrir : une seule, ou plusieurs rangées en pl
 
 ## Exporter
 
-`nom` est sans extension : « -finale » s'y ajoute. `taille` vaut « 720p », « 1080p » ou « 4k », `qualite` « legere », « conseillee » ou « elevee » :
+`nom` est sans extension : « -finale » s'y ajoute. `taille` vaut « 720p », « 1080p » ou « 4k », `qualite` « legere », « conseillee » ou « elevee ». Avec `srt` à true, les sous-titres vont aussi dans un fichier `.srt` du même nom, à côté de la vidéo ; sans sous-titres, il n'y a pas de fichier :
 
 ```json
-{ "type": "exporter_montage", "video": "a1", "nom": "semis", "taille": "1080p", "images_par_s": 30, "qualite": "conseillee" }
+{ "type": "exporter_montage", "video": "a1", "nom": "semis", "taille": "1080p", "images_par_s": 30, "qualite": "conseillee", "srt": true }
 ```
 
 `travaux` dit quand c'est fini. `lire_video` montre alors le nouveau fichier. Une fois que tu l'as vérifié, tu fais avancer la vidéo avec `changer_etape` : `a_faire` cite alors ce qui lui manque encore. Un travail se coupe avec :

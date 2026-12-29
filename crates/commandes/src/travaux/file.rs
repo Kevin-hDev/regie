@@ -1,4 +1,4 @@
-//! La file des travaux : qui attend, qui tourne, qui a fini. Un seul à la fois par genre.
+//! La file des travaux : qui attend, qui tourne, qui a fini. Un seul à la fois par genre, et deux genres peuvent partager une file.
 use regie_langues::dit;
 use super::ferme;
 use crate::auteur::{auteur, lot, Lot};
@@ -35,6 +35,12 @@ pub(super) struct Registre {
     pub a_dire: usize,
     /// Dans l'ordre d'arrivée.
     pub places: VecDeque<Place>,
+}
+
+/// L'écoute et les sous-titres du montage lancent le même programme, sur les mêmes fichiers de passage.
+fn meme_file(un: GenreTravail, autre: GenreTravail) -> bool {
+    let file = |genre| if genre == GenreTravail::SousTitres { GenreTravail::Ecoute } else { genre };
+    file(un) == file(autre)
 }
 
 fn en_route(travail: &Travail) -> bool {
@@ -82,10 +88,10 @@ impl Registre {
         self.places.iter_mut().find(|p| p.travail.id == *id)
     }
 
-    /// Son tour est venu s'il est le premier en route de son genre.
+    /// Son tour est venu s'il est le premier en route de sa file.
     pub(super) fn commencer(&mut self, id: &Id) -> Option<Travail> {
         let (genre, a_part) = self.place(id).map(|p| (p.travail.genre, p.a_part))?;
-        let devant = |p: &&mut Place| !a_part && !p.a_part && p.travail.genre == genre && en_route(&p.travail);
+        let devant = |p: &&mut Place| !a_part && !p.a_part && meme_file(p.travail.genre, genre) && en_route(&p.travail);
         let place = self.places.iter_mut().find(|p| p.travail.id == *id || devant(p)).filter(|p| p.travail.id == *id)?;
         place.travail.etat = EtatTravail::EnCours { part: 0.0 };
         Some(place.travail.clone())

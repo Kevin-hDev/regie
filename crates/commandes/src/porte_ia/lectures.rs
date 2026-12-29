@@ -163,8 +163,10 @@ pub(super) fn texte(regie: &Regie, video: Id, chemin: String) -> Result<Value, E
 
 pub(super) fn paroles(regie: &Regie, video: Id) -> Result<Value, Erreur> {
     let Reponse::Paroles(vues) = regie.agir(Action::Paroles { video })? else { return Err(imprevue()) };
-    let phrases = vues.ecoute.map(|e| e.phrases.iter().map(|p| json!({ "debut_s": p.debut_s, "fin_s": p.fin_s, "texte": p.texte() })).collect::<Vec<_>>());
-    Ok(json!({ "phrases": phrases }))
+    let du_montage = vues.du_montage.is_some();
+    let phrases = vues.du_montage.or(vues.ecoute.map(|e| e.phrases));
+    let phrases = phrases.map(|p| p.iter().map(|p| json!({ "debut_s": p.debut_s, "fin_s": p.fin_s, "texte": p.texte() })).collect::<Vec<_>>());
+    Ok(json!({ "phrases": phrases, "du_montage": du_montage }))
 }
 
 pub(super) fn erreurs(regie: &Regie) -> Result<Value, Erreur> {

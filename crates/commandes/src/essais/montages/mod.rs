@@ -1,11 +1,17 @@
 //! Le montage d'une vidéo, de la première action au redémarrage.
 mod ajouter;
 mod ajouter_pannes;
+#[cfg(unix)]
+mod bout_en_bout;
 mod calcul;
 mod changer;
 mod connus;
 mod connus_ailleurs;
 mod coupures;
+#[cfg(unix)]
+mod entendre;
+#[cfg(unix)]
+mod entendre_pendant;
 #[cfg(unix)]
 mod export_coupures;
 mod export_fini;
@@ -13,10 +19,13 @@ mod export_page;
 mod export_pannes;
 mod export_recevoir;
 mod export_son;
+mod export_srt;
 mod forger;
 mod images;
 mod monter;
 mod nommer;
+#[cfg(unix)]
+mod paroles;
 mod premier_format;
 mod preparer;
 mod reprendre;

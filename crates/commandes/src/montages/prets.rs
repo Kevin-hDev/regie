@@ -19,14 +19,16 @@ pub(super) fn son(situe: &Situe, vitesse: f64, garder_hauteur: bool) -> (String,
     (nommer_la_copie(&format!("wav 1 {filtres}"), situe), filtres)
 }
 
-/// Les vitesses où ce média s'écoute : 1 pour le son de ses plans, et celles de ses sons posés.
+/// Les vitesses où ce média s'écoute : la sienne, qui dessine son onde et se joue en attendant les autres, puis celles de ses
+/// plans et de ses sons posés.
 pub(super) fn vitesses(montage: &Montage, media: &MediaMontage) -> Vec<(f64, bool)> {
     if media.genre == Genre::Image || media.mesures.codec_son.is_none() {
         return Vec::new();
     }
     let mut vitesses = vec![(1.0, true)];
-    for partie in montage.sons().filter(|p| p.morceau == media.id) {
-        let voulue = (partie.vitesse, partie.garder_hauteur);
+    let des_plans = montage.plans.iter().filter(|p| p.media == media.id && p.vitesse != 1.0).map(|p| (p.vitesse, p.garder_hauteur));
+    let des_sons = montage.sons().filter(|p| p.morceau == media.id).map(|p| (p.vitesse, p.garder_hauteur));
+    for voulue in des_plans.chain(des_sons) {
         if !vitesses.contains(&voulue) {
             vitesses.push(voulue);
         }

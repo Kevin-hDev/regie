@@ -170,6 +170,7 @@ fn regle(regie: &Regie, action: &Action) -> Regle {
         | Action::ChangerMontage { .. }
         | Action::ReprendreMontage { .. }
         | Action::AjouterAuMontage { .. }
+        | Action::EcrireSousTitres { .. }
         | Action::ExporterMontage { .. }
         | Action::Transformer { .. } => Case(DroitIa::Fabriquer),
 

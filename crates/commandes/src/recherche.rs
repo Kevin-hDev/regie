@@ -3,7 +3,7 @@
 //! majuscules.
 use crate::chemins::{lire_borne, resoudre_dans};
 use crate::etat::Racines;
-use crate::paroles;
+use crate::{montages, paroles};
 use crate::reconnaitre::plier;
 use crate::sources::dans_le_nuage;
 use crate::textes::{codage::decoder, est_texte};
@@ -84,7 +84,8 @@ pub(crate) fn rechercher(regie: &Regie, texte: &str) -> Result<Vec<Trouvaille>, 
     });
     let dites = fiches.iter().flat_map(|fiche| {
         // Illisibles, elles se diront en ouvrant la vidéo.
-        let phrases = paroles::lire(&racine, &fiche.id).ok().flatten().map(|p| p.phrases).unwrap_or_default();
+        let ecoutees = || paroles::lire(&racine, &fiche.id).ok().flatten().map(|p| p.phrases);
+        let phrases = montages::phrases_du_montage(&racine, &fiche.id).or_else(ecoutees).unwrap_or_default();
         let aiguille = &aiguille;
         phrases.into_iter().filter_map(move |phrase| {
             let texte = phrase.texte();

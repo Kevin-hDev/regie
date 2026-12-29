@@ -42,8 +42,12 @@ impl Atelier {
     }
 
     pub(super) fn exporter(&self, nom: &str) -> Result<Id, Erreur> {
+        self.demander_l_export(nom, json!({}))
+    }
+
+    pub(super) fn demander_l_export(&self, nom: &str, suite: Value) -> Result<Id, Erreur> {
         let demande = json!({ "type": "exporter_montage", "video": self.scene.id, "nom": nom, "taille": "720p", "images_par_s": 30, "qualite": "legere" });
-        match self.scene.banc.agir(demande)? {
+        match self.scene.banc.agir(avec(demande, suite))? {
             Reponse::ExporterMontage(Travail { id, .. }) => Ok(id),
             autre => unreachable!("{autre:?}"),
         }

@@ -10,7 +10,7 @@ import { vecteurs } from './vecteurs.ts';
 
 test('le son des plans est celui que le moteur en tire', () => {
 	const { avant, cas } = vecteurs<{ avant: Montage; cas: { nom: string; changements: ChangementMontage[]; sons: Partie[] }[] }>('vecteurs-sons.json');
-	assert.ok(cas.length >= 16);
+	assert.ok(cas.length >= 24);
 	for (const { nom, changements, sons } of cas) {
 		const montage = appliquer(avant, true, changements);
 		assert.ok(typeof montage !== 'string', `${nom} : ${String(montage)}`);

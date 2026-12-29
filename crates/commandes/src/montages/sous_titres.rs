@@ -1,7 +1,7 @@
 //! Les sous-titres qu'on voit : ceux des sons qu'on entend, en temps du montage. La même règle que `ecrans/montage/sousTitres.ts` :
 //! les deux lisent `vecteurs-sous-titres.json`.
 use crate::pose::mixage::fin_de;
-use regie_formats::{Id, Montage, MotDit, Phrase};
+use regie_formats::{Id, Montage, MotDit, Phrase, PisteMontage};
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct PhraseVue {
@@ -13,23 +13,31 @@ pub(crate) struct PhraseVue {
 }
 
 /// Un bout de média qu'on entend, de `depart_s` dans ce média, à `place_s` dans le montage.
-struct Passage<'m> {
-    media: &'m Id,
+pub(super) struct Passage<'m> {
+    pub media: &'m Id,
     place_s: f64,
     duree_s: f64,
-    depart_s: f64,
+    pub depart_s: f64,
     vitesse: f64,
+}
+
+impl Passage<'_> {
+    /// Où il s'arrête dans son média.
+    pub(super) fn bout_s(&self) -> f64 {
+        self.depart_s + self.duree_s * self.vitesse
+    }
 }
 
 /// Dans l'ordre où elles commencent. Un média entendu deux fois donne deux fois ses phrases.
 pub(crate) fn phrases_vues(montage: &Montage) -> Vec<PhraseVue> {
     let siennes = |media: &Id| montage.sous_titres.medias.iter().find(|m| m.media == *media).map_or(&[][..], |m| &m.phrases);
-    let mut vues: Vec<_> = passages(montage).iter().flat_map(|p| siennes(p.media).iter().filter_map(|phrase| vue(p, phrase))).collect();
+    let mut vues: Vec<_> = passages(montage, |_| true).iter().flat_map(|p| siennes(p.media).iter().filter_map(|phrase| vue(p, phrase))).collect();
     vues.sort_by(|a, b| a.debut_s.total_cmp(&b.debut_s));
     vues
 }
 
-fn passages(montage: &Montage) -> Vec<Passage<'_>> {
+/// Ceux des plans, puis ceux des pistes que `prendre` choisit parmi celles qu'on entend.
+pub(super) fn passages(montage: &Montage, prendre: impl Fn(&PisteMontage) -> bool) -> Vec<Passage<'_>> {
     let (format, fin_s) = (montage.format, montage.duree_s());
     let mut image = 0;
     let des_plans = montage.plans.iter().filter_map(|plan| {
@@ -39,7 +47,7 @@ fn passages(montage: &Montage) -> Vec<Passage<'_>> {
     });
     let demi_image_s = 0.5 / f64::from(format.images_par_s);
     let mut rendus = recoller(des_plans, demi_image_s);
-    for piste in montage.pistes.iter().filter(|p| !p.coupee) {
+    for piste in montage.pistes.iter().filter(|p| !p.coupee && prendre(p)) {
         let sons = piste.parties.iter().map(|son| {
             let duree_s = fin_de(son.debut_s, son.duree_s, montage.reste_s(son), fin_s) - son.debut_s;
             Passage { media: &son.morceau, place_s: son.debut_s, duree_s, depart_s: son.depart_s, vitesse: son.vitesse }
@@ -58,7 +66,7 @@ fn recoller<'m>(rangee: impl Iterator<Item = Passage<'m>>, demi_image_s: f64) ->
                 if avant.media == passage.media
                     && avant.vitesse == passage.vitesse
                     && (avant.place_s + avant.duree_s - passage.place_s).abs() <= demi_image_s
-                    && (avant.depart_s + avant.duree_s * avant.vitesse - passage.depart_s).abs() <= demi_image_s =>
+                    && (avant.bout_s() - passage.depart_s).abs() <= demi_image_s =>
             {
                 avant.duree_s = passage.place_s + passage.duree_s - avant.place_s;
             }
@@ -71,7 +79,7 @@ fn recoller<'m>(rangee: impl Iterator<Item = Passage<'m>>, demi_image_s: f64) ->
 /// Les mots dont le milieu est dans le passage : un mot coupé en deux ne se lit que d'un côté.
 fn vue(passage: &Passage<'_>, phrase: &Phrase) -> Option<PhraseVue> {
     let Passage { place_s, depart_s, vitesse, .. } = *passage;
-    let bout_s = depart_s + passage.duree_s * vitesse;
+    let bout_s = passage.bout_s();
     if phrase.fin_s <= depart_s || phrase.debut_s >= bout_s {
         return None;
     }

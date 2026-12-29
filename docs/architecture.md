@@ -211,6 +211,11 @@ Avant de publier, `crates/commandes/src/controle/` dit ce qui reste à régler, 
 - **Réécouter remplace tout, et s'annule** : l'action garde les paroles d'avant, corrections comprises, telles qu'elles sont au moment d'écrire. Une correction ne garde que sa phrase et sa place. *Des corrections faites à la main ne se refont pas.*
 - **Le modèle invente dans les silences** : une phrase sans lettre ni chiffre, ou entièrement dans un silence, est retirée. Limite connue : sur de la musique seule, rien ne le voit.
 - **Des sous-titres coupés à chaque pause**, puis à la ponctuation, puis au milieu (`paroles/sous_titres.rs`, bornes `SOUS_TITRE_*`), jamais deux à la fois. L'export ne remplace aucun fichier.
+- **Un montage écoute ses propres fichiers** (`montages/entendre/`) : les plans qu'on entend et les pistes de voix, sur le seul passage utilisé. Deux passages d'un même fichier à moins de cinq secondes n'en font qu'un. *whisper recharge son modèle à chaque passage, et comprend mal un bout sans ce qui l'entoure.* Les phrases sont gardées en temps du fichier : couper ou déplacer un plan emporte ses sous-titres.
+- **L'écoute et les sous-titres partagent une file** (`travaux/file.rs`). *Les deux se servent des mêmes fichiers de passage.*
+- **Les sous-titres se posent sur le montage du moment**, en un geste qui s'annule. Le montage reste libre pendant l'écoute : un média retiré entre-temps perd ses phrases, un fichier changé fait tout refuser. Ce qui n'a pas été réécouté reste. *Raccourcir puis rallonger un plan perdrait sinon des corrections.*
+- **Les paroles d'une vidéo montée sont ses sous-titres** (`montages/paroles.rs`), pour l'écran, la recherche et une IA : `du_montage`, à côté de l'écoute. *Les instants de la vidéo de départ ne valent plus après une coupe.*
+- **Le fichier `.srt` d'un montage remplace celui d'avant**, comme la vidéo qu'il accompagne. *Un ancien texte sous le nom de la nouvelle vidéo serait lu avec elle.*
 - **Des langues qui séparent les mots par une espace** seulement, pour l'instant (`Langue`, la langue parlée dans la vidéo ; celle de l'appli est `LangueAppli`).
 
 ## La boîte à outils

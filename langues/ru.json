@@ -897,5 +897,11 @@
 	"Ce texte est trop long : {PANNE_CARACTERES} caractères au plus.": "Слишком длинный текст: не более {PANNE_CARACTERES} знаков.",
 	"Ajoute entre 1 et {MEDIAS_MAX} fichiers à la fois, et un seul pour en retrouver un.": "Добавляйте от 1 до {MEDIAS_MAX} файлов за раз и только один, чтобы найти файл заново.",
 	"Régie ne peut pas lire en entier le montage de « {} », et ne sait pas s'il se sert de ce fichier. Ouvre ce montage pour voir quoi faire.": "Régie не может полностью прочитать монтаж «{}» и не знает, использует ли он этот файл. Откройте этот монтаж, чтобы увидеть, что делать.",
-	"La musique de cette vidéo se règle dans son montage.": "Музыка этого видео настраивается в его монтаже."
+	"La musique de cette vidéo se règle dans son montage.": "Музыка этого видео настраивается в его монтаже.",
+	"Il n'y a rien à écouter dans ce montage : aucun plan n'a de son, et aucune voix n'y est posée.": "В этом монтаже нечего слушать: ни у одного плана нет звука, и голоса в нём нет.",
+	"« {} » est resté en ligne. Télécharge-le sur cet ordinateur, puis recommence.": "Файл «{}» остался в облаке. Скачайте его на этот компьютер и повторите.",
+	"Il manque « {} ». Retrouve-le dans le montage, puis recommence.": "Не хватает файла «{}». Найдите его в монтаже и повторите.",
+	"« {} » a changé pendant l'écoute. Recommence quand il est fini.": "Файл «{}» изменился во время распознавания. Повторите, когда он будет готов.",
+	"La vidéo est exportée, mais pas le fichier de ses sous-titres. {}": "Видео экспортировано, а файл его субтитров — нет. {}",
+	"Écriture des sous-titres": "Создание субтитров"
 }

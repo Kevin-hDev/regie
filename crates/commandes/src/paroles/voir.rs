@@ -24,5 +24,5 @@ pub(crate) fn voir(regie: &Regie, video: &Id) -> Result<ParolesVues, Erreur> {
         }
     };
     let ecoute = gardees.map(|p| EcouteVue { d_avant: aujourd_hui.is_some_and(|r| r != p.repere), langue: p.langue, ecoutees_le: p.ecoutees_le, phrases: p.phrases });
-    Ok(ParolesVues { empeche, ecoute })
+    Ok(ParolesVues { empeche, ecoute, du_montage: None })
 }

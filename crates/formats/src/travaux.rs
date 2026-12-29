@@ -27,6 +27,8 @@ pub enum GenreTravail {
     Planche,
     /// Les paroles d'une vidéo.
     Ecoute,
+    /// Les sous-titres d'un montage, écrits d'après la voix.
+    SousTitres,
     /// Le modèle qui écoute.
     Telechargement,
     /// Un fichier de la boîte à outils.

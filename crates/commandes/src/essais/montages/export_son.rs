@@ -13,7 +13,7 @@ fn ranger(banc: &Banc, id: &str, duree_s: f64, filtre: &str) {
 }
 
 /// Huit secondes d'image, et ce son.
-fn atelier(son: &str) -> Atelier {
+pub(super) fn atelier(son: &str) -> Atelier {
     let atelier = Atelier::neuf(programmes());
     atelier.ajouter("prise", "prise.mp4", Genre::Video, &format!("-f lavfi -i color=gray:s=320x180:r=25:d=8 -f lavfi -i {son} -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a pcm_s16le -f mov"));
     let depart = atelier.scene.montage().plans[0].id.clone();
@@ -33,7 +33,7 @@ fn entendre(atelier: &Atelier) -> Vec<f32> {
     son
 }
 
-const SILENCE: &str = "anullsrc=r=48000:cl=stereo:d=8";
+pub(super) const SILENCE: &str = "anullsrc=r=48000:cl=stereo:d=8";
 
 #[test]
 fn chaque_son_s_entend_a_sa_place_a_son_volume_et_a_sa_vitesse() {
@@ -93,4 +93,55 @@ fn un_seul_bruit_bref_ne_fait_pas_echouer_l_export() {
     let son = entendre(&atelier);
     let fort = son.iter().fold(0f32, |fort, x| fort.max(x.abs()));
     assert!((0.3..0.9).contains(&fort), "{fort}");
+}
+
+/// La même note, de 3 à 4 s dans le fichier, vue par huit plans qui commencent à 2,5 s : aux quatre vitesses, puis dont la hauteur suit.
+#[test]
+fn le_son_d_un_plan_reste_cale_sur_son_image_a_chaque_vitesse() {
+    let atelier = atelier("aevalsrc=0.3*sin(2*PI*1000*t)*between(t\\,3\\,4):s=48000:d=8");
+    let vitesses = [0.5, 1.0, 1.25, 2.0].map(|v| (v, true)).into_iter().chain([0.5, 1.0, 1.25, 2.0].map(|v| (v, false)));
+    let (mut place, mut plans, mut attendus) = (0.0, vec![json!({ "quoi": "retirer_plan", "id": "prise" })], Vec::new());
+    for (rang, (vitesse, garder)) in vitesses.enumerate() {
+        let duree_s = 2.0 / vitesse;
+        let un = avec(plan(&format!("v{rang}"), 2.5, duree_s), json!({ "media": "prise", "vitesse": vitesse, "garder_hauteur": garder }));
+        plans.push(json!({ "quoi": "poser_plan", "plan": un, "rang": null }));
+        attendus.push((place + 0.5 / vitesse, place + 1.5 / vitesse, if garder { 1000.0 } else { 1000.0 * vitesse }));
+        place += duree_s;
+    }
+    atelier.scene.changer("vitesse", json!(plans)).unwrap();
+    assert_eq!(atelier.mener("jardin", (place * 30.0).round() as u32), FINI);
+    let son = ecouter(&atelier.place("jardin-finale.mp4"));
+    assert!((son.len() as f64 / F - place).abs() < 0.05, "{}", son.len());
+    let force = |de_s: f64| son[(de_s * F) as usize..][..240].iter().map(|x| f64::from(x * x)).sum::<f64>();
+    for (de_s, a_s, hauteur) in attendus {
+        let pleine = force((de_s + a_s) / 2.0);
+        // Par pas de cinq millisecondes, où ça commence et où ça finit, de deux dixièmes avant à deux dixièmes après.
+        let sonnent: Vec<f64> = (0..).map(|pas| de_s - 0.2 + f64::from(pas) * 0.005).take_while(|t| *t < a_s + 0.2).filter(|t| force(*t) > pleine / 4.0).collect();
+        let (debut, fin) = (sonnent[0], sonnent[sonnent.len() - 1] + 0.005);
+        assert!((debut - de_s).abs() < 1.0 / 30.0 && (fin - a_s).abs() < 1.0 / 30.0, "{hauteur} Hz, attendu de {de_s} à {a_s}, entendu de {debut} à {fin}");
+        let ailleurs = if hauteur == 1000.0 { 1300.0 } else { 1000.0 };
+        assert!(note(&son, hauteur, de_s + 0.05, a_s - 0.05) > 20.0 * note(&son, ailleurs, de_s + 0.05, a_s - 0.05), "{hauteur}");
+    }
+}
+
+/// Une coupe dans un plan accéléré ne s'entend pas : ni trou, ni saut.
+#[test]
+fn deux_plans_qui_se_suivent_a_la_meme_vitesse_ne_font_qu_un_son() {
+    let atelier = atelier("sine=f=440:d=8:r=48000");
+    let bout = |id: &str, debut_s: f64| json!({ "quoi": "poser_plan", "plan": avec(plan(id, debut_s, 2.0), json!({ "media": "prise", "vitesse": 1.25 })), "rang": null });
+    atelier.scene.changer("vitesse", json!([bout("a", 1.0), bout("b", 3.5), { "quoi": "retirer_plan", "id": "prise" }])).unwrap();
+    assert_eq!(atelier.mener("jardin", 120), FINI);
+    let son = ecouter(&atelier.place("jardin-finale.mp4"));
+    // Ce qui n'est pas la note : une note pure se prédit de ses deux échantillons d'avant.
+    let pas = 2.0 * (std::f64::consts::TAU * 440.0 / F).cos();
+    let saut = |x: &[f32]| x.windows(3).map(|x| (f64::from(x[2]) + f64::from(x[0]) - pas * f64::from(x[1])).abs()).fold(0.0, f64::max);
+    let creux = |x: &[f32]| x.as_chunks::<240>().0.iter().map(|x| x.iter().map(|x| x.abs()).fold(0.0, f32::max)).fold(f32::MAX, f32::min);
+    let extrait = |de_s: f64, a_s: f64| &son[(de_s * F) as usize..(a_s * F) as usize];
+    let (ailleurs, coupe) = (extrait(0.9, 1.9), extrait(1.95, 2.05));
+    let sans_couture = |x: &[f32]| saut(x) < 2.0 * saut(ailleurs) && creux(x) > 0.8 * creux(ailleurs);
+    assert!(sans_couture(coupe), "{} {} {} {}", saut(coupe), saut(ailleurs), creux(coupe), creux(ailleurs));
+    // La mesure n'est pas sourde : dix millisecondes de moins, ou la note qui repart à l'envers, s'y voient.
+    let trou: Vec<f32> = coupe.iter().enumerate().map(|(rang, x)| if (2400..2880).contains(&rang) { 0.0 } else { *x }).collect();
+    let retour: Vec<f32> = coupe.iter().enumerate().map(|(rang, x)| if rang < 2400 { *x } else { -x }).collect();
+    assert!(!sans_couture(&trou) && !sans_couture(&retour));
 }

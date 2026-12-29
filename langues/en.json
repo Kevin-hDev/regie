@@ -897,5 +897,11 @@
 	"Ce texte est trop long : {PANNE_CARACTERES} caractères au plus.": "This text is too long: {PANNE_CARACTERES} characters at most.",
 	"Ajoute entre 1 et {MEDIAS_MAX} fichiers à la fois, et un seul pour en retrouver un.": "Add between 1 and {MEDIAS_MAX} files at a time, and only one to find a file again.",
 	"Régie ne peut pas lire en entier le montage de « {} », et ne sait pas s'il se sert de ce fichier. Ouvre ce montage pour voir quoi faire.": "Régie can't fully read the edit for “{}”, and can't tell whether it uses this file. Open that edit to see what to do.",
-	"La musique de cette vidéo se règle dans son montage.": "This video's music is set in its edit."
+	"La musique de cette vidéo se règle dans son montage.": "This video's music is set in its edit.",
+	"Il n'y a rien à écouter dans ce montage : aucun plan n'a de son, et aucune voix n'y est posée.": "There's nothing to listen to in this edit: no shot has sound, and there's no voice in it.",
+	"« {} » est resté en ligne. Télécharge-le sur cet ordinateur, puis recommence.": "“{}” is still online only. Download it to this computer, then try again.",
+	"Il manque « {} ». Retrouve-le dans le montage, puis recommence.": "“{}” is missing. Find it again in the edit, then try again.",
+	"« {} » a changé pendant l'écoute. Recommence quand il est fini.": "“{}” changed while being listened to. Try again when it's finished.",
+	"La vidéo est exportée, mais pas le fichier de ses sous-titres. {}": "The video is exported, but its subtitle file isn't. {}",
+	"Écriture des sous-titres": "Writing subtitles"
 }

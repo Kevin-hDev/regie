@@ -19,7 +19,7 @@ struct Cas {
 #[test]
 fn les_plans_donnent_les_sons_des_vecteurs() {
     let vecteurs: Vecteurs = serde_json::from_str(include_str!("../../montages/vecteurs-sons.json")).unwrap();
-    assert!(vecteurs.avant.verifier().is_ok() && vecteurs.cas.len() >= 17);
+    assert!(vecteurs.avant.verifier().is_ok() && vecteurs.cas.len() >= 24);
     for cas in vecteurs.cas {
         let apres = appliquer(&vecteurs.avant, true, &cas.changements).unwrap();
         assert_eq!(sons_des_plans(&apres), cas.sons, "{}", cas.nom);

@@ -897,5 +897,11 @@
 	"Ce texte est trop long : {PANNE_CARACTERES} caractères au plus.": "Este texto es demasiado largo: {PANNE_CARACTERES} caracteres como máximo.",
 	"Ajoute entre 1 et {MEDIAS_MAX} fichiers à la fois, et un seul pour en retrouver un.": "Añade entre 1 y {MEDIAS_MAX} archivos a la vez, y uno solo para volver a encontrar un archivo.",
 	"Régie ne peut pas lire en entier le montage de « {} », et ne sait pas s'il se sert de ce fichier. Ouvre ce montage pour voir quoi faire.": "Régie no puede leer entero el montaje de «{}» y no sabe si usa este archivo. Abre ese montaje para ver qué hacer.",
-	"La musique de cette vidéo se règle dans son montage.": "La música de este video se ajusta en su montaje."
+	"La musique de cette vidéo se règle dans son montage.": "La música de este video se ajusta en su montaje.",
+	"Il n'y a rien à écouter dans ce montage : aucun plan n'a de son, et aucune voix n'y est posée.": "No hay nada que escuchar en este montaje: ningún plano tiene sonido y no hay ninguna voz.",
+	"« {} » est resté en ligne. Télécharge-le sur cet ordinateur, puis recommence.": "«{}» sigue en la nube. Descárgalo en este equipo y vuelve a intentarlo.",
+	"Il manque « {} ». Retrouve-le dans le montage, puis recommence.": "Falta «{}». Vuelve a localizarlo en el montaje e inténtalo de nuevo.",
+	"« {} » a changé pendant l'écoute. Recommence quand il est fini.": "«{}» cambió durante la escucha. Vuelve a intentarlo cuando esté terminado.",
+	"La vidéo est exportée, mais pas le fichier de ses sous-titres. {}": "El video está exportado, pero su archivo de subtítulos no. {}",
+	"Écriture des sous-titres": "Escritura de los subtítulos"
 }

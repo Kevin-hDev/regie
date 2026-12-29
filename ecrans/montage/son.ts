@@ -8,12 +8,14 @@ import { HERTZ } from '../son/contexte.ts';
 import { BORD_S, finDe, gainA, pistesEntendues, type PartieBornee } from '../son/mixage.ts';
 import { GRILLE_S, LISSAGE_S } from '../son/monterMelange.ts';
 import { gainDeBaisse, partDeBaisse } from './baisse.ts';
-import { bords, dureeDe, dureeMesuree, instantDe, mediaDe } from './temps.ts';
+import { bords, dureeDe, dureeMesuree, finDuPlan, instantDe, mediaDe } from './temps.ts';
 import { ouvrirWav, VOIES, type Wav } from './wav.ts';
 
 /** Une partie monte et descend en 10 ms à ses bouts : deux moitiés d'un même son n'en font qu'une, sinon la coupe s'entend. */
 const seSuivent = (avant: Plan, apres: Plan, demiImageS: number): boolean =>
-	avant.media === apres.media && Math.abs(avant.debut_s + avant.duree_s - apres.debut_s) <= demiImageS
+	// À la vitesse 1, garder la hauteur ne change rien.
+	avant.media === apres.media && avant.vitesse === apres.vitesse && (avant.vitesse === 1 || avant.garder_hauteur === apres.garder_hauteur)
+	&& Math.abs(finDuPlan(avant) - apres.debut_s) <= demiImageS
 	&& typeof avant.volume === 'number' && avant.volume === apres.volume && avant.fondu_fin_s === 0 && apres.fondu_debut_s === 0;
 
 /** La même règle que `crates/commandes/src/montages/sons.rs`, essayée sur les mêmes valeurs. `morceau` est le média, `debut_s` la place dans la vidéo. */
@@ -24,10 +26,10 @@ export function sonsDesPlans(montage: Montage): Partie[] {
 	for (const [rang, plan] of plans.entries()) {
 		const media = mediaDe(montage, plan.media);
 		if (plans_muets || plan.muet || media?.genre !== 'video' || media.mesures.codec_son === null) { precedent = null; continue; }
-		const { id, media: morceau, debut_s: depart_s, duree_s, volume, fondu_debut_s, fondu_fin_s } = plan;
+		const { id, media: morceau, debut_s: depart_s, duree_s, vitesse, garder_hauteur, volume, fondu_debut_s, fondu_fin_s } = plan;
 		const dernier = sons.at(-1);
 		if (dernier !== undefined && precedent !== null && seSuivent(precedent, plan, 0.5 / ips)) sons[sons.length - 1] = { ...dernier, duree_s: dernier.duree_s! + duree_s, fondu_fin_s };
-		else sons.push({ id, morceau, debut_s: instantDe(suite[rang], ips), depart_s, duree_s, vitesse: 1, garder_hauteur: true, volume, fondu_debut_s, fondu_fin_s });
+		else sons.push({ id, morceau, debut_s: instantDe(suite[rang], ips), depart_s, duree_s, vitesse, garder_hauteur, volume, fondu_debut_s, fondu_fin_s });
 		precedent = plan;
 	}
 	return sons;

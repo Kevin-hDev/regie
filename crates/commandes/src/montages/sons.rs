@@ -5,7 +5,10 @@ use regie_formats::{Genre, Montage, Partie, Plan, Volume};
 /// Une partie monte et descend en 10 ms à ses bouts : deux moitiés d'un même son n'en font qu'une, sinon la coupe s'entend.
 fn se_suivent(avant: &Plan, apres: &Plan, demi_image_s: f64) -> bool {
     avant.media == apres.media
-        && (avant.debut_s + avant.duree_s - apres.debut_s).abs() <= demi_image_s
+        && avant.vitesse == apres.vitesse
+        // À la vitesse 1, garder la hauteur ne change rien.
+        && (avant.vitesse == 1.0 || avant.garder_hauteur == apres.garder_hauteur)
+        && (avant.fin_s() - apres.debut_s).abs() <= demi_image_s
         && matches!((&avant.volume, &apres.volume), (Volume::Constant(a), Volume::Constant(b)) if a == b)
         && avant.fondu_fin_s == 0.0
         && apres.fondu_debut_s == 0.0
@@ -29,8 +32,8 @@ pub(crate) fn sons_des_plans(montage: &Montage) -> Vec<Partie> {
                 debut_s,
                 depart_s: plan.debut_s,
                 duree_s: Some(plan.duree_s),
-                vitesse: 1.0,
-                garder_hauteur: true,
+                vitesse: plan.vitesse,
+                garder_hauteur: plan.garder_hauteur,
                 volume: plan.volume.clone(),
                 fondu_debut_s: plan.fondu_debut_s,
                 fondu_fin_s: plan.fondu_fin_s,

@@ -211,6 +211,7 @@ impl Action {
             Self::ChangerMontage { changements, .. } => montage::changements(changements),
             Self::AjouterAuMontage { ajouts, a_s, remplace, .. } => montage::ajouts(ajouts, *a_s, remplace.is_some()),
             Self::ExporterMontage { nom: n, images_par_s, .. } => nom(n, dit!("Le nom du fichier")).and_then(|()| montage::cadence(*images_par_s)),
+            Self::EcrireSousTitres { .. } => Ok(()),
             Self::CommencerExport { .. } => Ok(()),
             Self::FinirExport { panne, .. } => montage::panne(panne.as_deref()),
             Self::ExaminerFichier { fichier } => outils::cible(fichier),

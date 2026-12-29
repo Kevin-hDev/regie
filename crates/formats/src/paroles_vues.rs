@@ -19,6 +19,9 @@ pub struct ParolesVues {
     pub empeche: Option<SansEcoute>,
     /// null : jamais écoutée.
     pub ecoute: Option<EcouteVue>,
+    /// Les sous-titres du montage, en temps du montage : c'est là qu'ils se corrigent. Un passage montré deux fois y est deux fois,
+    /// sous le même identifiant. null : pas de montage, ou sans sous-titres.
+    pub du_montage: Option<Vec<Phrase>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
