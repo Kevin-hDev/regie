@@ -1,0 +1,86 @@
+{
+	"version": 1,
+	"avant": {"version": 1, "video": "tomates", "revision": 1, "format": {"proportions": "9:16", "images_par_s": 30, "fond": "noir"}, "plans_muets": false, "medias": [{"id": "film", "origine": {"type": "fichier", "source": "jardin", "chemin": "semis.mp4", "repere": {"octets": 1, "bouts": "a"}}, "nom": "semis.mp4", "genre": "video", "mesures": {"duree_s": 60, "largeur": 1080, "hauteur": 1920, "images_par_s": 30, "codec_video": "h264", "codec_son": "aac"}}, {"id": "muet", "origine": {"type": "fichier", "source": "jardin", "chemin": "arrosage.mp4", "repere": {"octets": 1, "bouts": "a"}}, "nom": "arrosage.mp4", "genre": "video", "mesures": {"duree_s": 20, "largeur": 1080, "hauteur": 1920, "images_par_s": 30, "codec_video": "h264", "codec_son": null}}, {"id": "photo", "origine": {"type": "fichier", "source": "jardin", "chemin": "serre.jpg", "repere": {"octets": 1, "bouts": "a"}}, "nom": "serre.jpg", "genre": "image", "mesures": {"duree_s": 0, "largeur": 1080, "hauteur": 1920, "images_par_s": null, "codec_video": null, "codec_son": null}}], "plans": [{"id": "plan-a", "media": "film", "debut_s": 2, "duree_s": 6, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}], "pistes": [], "modifie_le": "2026-12-01T10:00:00Z"},
+	"cas": [
+		{
+			"nom": "un plan donne un son à sa place",
+			"changements": [],
+			"sons": [{"id": "plan-a", "morceau": "film", "debut_s": 0, "depart_s": 2, "duree_s": 6, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}]
+		},
+		{
+			"nom": "couper sans rien enlever n'en fait qu'un",
+			"changements": [{"quoi": "couper_plan", "id": "plan-a", "a_s": 2, "neuf": "plan-b"}],
+			"sons": [{"id": "plan-a", "morceau": "film", "debut_s": 0, "depart_s": 2, "duree_s": 6, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}]
+		},
+		{
+			"nom": "ni couper deux fois",
+			"changements": [{"quoi": "couper_plan", "id": "plan-a", "a_s": 2, "neuf": "plan-b"}, {"quoi": "couper_plan", "id": "plan-b", "a_s": 4, "neuf": "plan-c"}],
+			"sons": [{"id": "plan-a", "morceau": "film", "debut_s": 0, "depart_s": 2, "duree_s": 6, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}]
+		},
+		{
+			"nom": "à moins d'une demi-image près, c'est encore la suite",
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-a", "media": "film", "debut_s": 2, "duree_s": 2, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null}, {"quoi": "poser_plan", "plan": {"id": "plan-b", "media": "film", "debut_s": 4.01, "duree_s": 4, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null}],
+			"sons": [{"id": "plan-a", "morceau": "film", "debut_s": 0, "depart_s": 2, "duree_s": 6, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}]
+		},
+		{
+			"nom": "au-delà, non",
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-a", "media": "film", "debut_s": 2, "duree_s": 2, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null}, {"quoi": "poser_plan", "plan": {"id": "plan-b", "media": "film", "debut_s": 4.02, "duree_s": 4, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null}],
+			"sons": [{"id": "plan-a", "morceau": "film", "debut_s": 0, "depart_s": 2, "duree_s": 2, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}, {"id": "plan-b", "morceau": "film", "debut_s": 2, "depart_s": 4.02, "duree_s": 4, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}]
+		},
+		{
+			"nom": "la seconde moitié moins forte en fait deux",
+			"changements": [{"quoi": "couper_plan", "id": "plan-a", "a_s": 2, "neuf": "plan-b"}, {"quoi": "poser_plan", "plan": {"id": "plan-b", "media": "film", "debut_s": 4, "duree_s": 4, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": -6, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null}],
+			"sons": [{"id": "plan-a", "morceau": "film", "debut_s": 0, "depart_s": 2, "duree_s": 2, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}, {"id": "plan-b", "morceau": "film", "debut_s": 2, "depart_s": 4, "duree_s": 4, "vitesse": 1, "garder_hauteur": true, "volume": -6, "fondu_debut_s": 0, "fondu_fin_s": 0}]
+		},
+		{
+			"nom": "raccourcie par le début aussi",
+			"changements": [{"quoi": "couper_plan", "id": "plan-a", "a_s": 2, "neuf": "plan-b"}, {"quoi": "poser_plan", "plan": {"id": "plan-b", "media": "film", "debut_s": 4.5, "duree_s": 3.5, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null}],
+			"sons": [{"id": "plan-a", "morceau": "film", "debut_s": 0, "depart_s": 2, "duree_s": 2, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}, {"id": "plan-b", "morceau": "film", "debut_s": 2, "depart_s": 4.5, "duree_s": 3.5, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}]
+		},
+		{
+			"nom": "les deux moitiés échangées aussi",
+			"changements": [{"quoi": "couper_plan", "id": "plan-a", "a_s": 2, "neuf": "plan-b"}, {"quoi": "poser_plan", "plan": {"id": "plan-b", "media": "film", "debut_s": 4, "duree_s": 4, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": 0}],
+			"sons": [{"id": "plan-b", "morceau": "film", "debut_s": 0, "depart_s": 4, "duree_s": 4, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}, {"id": "plan-a", "morceau": "film", "debut_s": 4, "depart_s": 2, "duree_s": 2, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}]
+		},
+		{
+			"nom": "les fondus des bouts restent aux bouts",
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-a", "media": "film", "debut_s": 2, "duree_s": 6, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0.5, "fondu_fin_s": 1, "muet": false, "compte_comme_voix": true}, "rang": null}, {"quoi": "couper_plan", "id": "plan-a", "a_s": 2, "neuf": "plan-b"}],
+			"sons": [{"id": "plan-a", "morceau": "film", "debut_s": 0, "depart_s": 2, "duree_s": 6, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0.5, "fondu_fin_s": 1}]
+		},
+		{
+			"nom": "un fondu entre les deux les sépare",
+			"changements": [{"quoi": "couper_plan", "id": "plan-a", "a_s": 2, "neuf": "plan-b"}, {"quoi": "poser_plan", "plan": {"id": "plan-a", "media": "film", "debut_s": 2, "duree_s": 2, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0.2, "muet": false, "compte_comme_voix": true}, "rang": null}],
+			"sons": [{"id": "plan-a", "morceau": "film", "debut_s": 0, "depart_s": 2, "duree_s": 2, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0.2}, {"id": "plan-b", "morceau": "film", "debut_s": 2, "depart_s": 4, "duree_s": 4, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}]
+		},
+		{
+			"nom": "un volume à points ne se joint pas",
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-a", "media": "film", "debut_s": 2, "duree_s": 2, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": [{"t": 0, "db": -3}], "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null}, {"quoi": "poser_plan", "plan": {"id": "plan-b", "media": "film", "debut_s": 4, "duree_s": 4, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": [{"t": 0, "db": -3}], "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null}],
+			"sons": [{"id": "plan-a", "morceau": "film", "debut_s": 0, "depart_s": 2, "duree_s": 2, "vitesse": 1, "garder_hauteur": true, "volume": [{"t": 0, "db": -3}], "fondu_debut_s": 0, "fondu_fin_s": 0}, {"id": "plan-b", "morceau": "film", "debut_s": 2, "depart_s": 4, "duree_s": 4, "vitesse": 1, "garder_hauteur": true, "volume": [{"t": 0, "db": -3}], "fondu_debut_s": 0, "fondu_fin_s": 0}]
+		},
+		{
+			"nom": "« Compte comme une voix » ne coupe pas le son",
+			"changements": [{"quoi": "couper_plan", "id": "plan-a", "a_s": 2, "neuf": "plan-b"}, {"quoi": "poser_plan", "plan": {"id": "plan-b", "media": "film", "debut_s": 4, "duree_s": 4, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": false}, "rang": null}],
+			"sons": [{"id": "plan-a", "morceau": "film", "debut_s": 0, "depart_s": 2, "duree_s": 6, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}]
+		},
+		{
+			"nom": "un plan muet n'en a pas, le suivant reste à sa place",
+			"changements": [{"quoi": "couper_plan", "id": "plan-a", "a_s": 2, "neuf": "plan-b"}, {"quoi": "poser_plan", "plan": {"id": "plan-a", "media": "film", "debut_s": 2, "duree_s": 2, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": true, "compte_comme_voix": true}, "rang": null}],
+			"sons": [{"id": "plan-b", "morceau": "film", "debut_s": 2, "depart_s": 4, "duree_s": 4, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}]
+		},
+		{
+			"nom": "ni une photo, et elle sépare ce qui l'entoure",
+			"changements": [{"quoi": "couper_plan", "id": "plan-a", "a_s": 2, "neuf": "plan-b"}, {"quoi": "poser_plan", "plan": {"id": "plan-p", "media": "photo", "debut_s": 0, "duree_s": 3, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": 1}],
+			"sons": [{"id": "plan-a", "morceau": "film", "debut_s": 0, "depart_s": 2, "duree_s": 2, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}, {"id": "plan-b", "morceau": "film", "debut_s": 5, "depart_s": 4, "duree_s": 4, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}]
+		},
+		{
+			"nom": "ni une vidéo sans son",
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-m", "media": "muet", "debut_s": 0, "duree_s": 1, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": 0}],
+			"sons": [{"id": "plan-a", "morceau": "film", "debut_s": 1, "depart_s": 2, "duree_s": 6, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}]
+		},
+		{
+			"nom": "la piste Vidéo coupée n'en a aucun",
+			"changements": [{"quoi": "plans_muets", "muets": true}],
+			"sons": []
+		}
+	]
+}
