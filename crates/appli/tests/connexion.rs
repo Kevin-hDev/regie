@@ -109,7 +109,10 @@ fn main() {
         std::thread::spawn(move || serveur.repondre(client));
     });
     #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
-    let mut appli = tauri::Builder::default().invoke_handler(tauri::generate_handler![agir]).build(contexte()).unwrap();
+    let mut appli = tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![agir])
+        .setup(|appli| Ok(regie_appli::fenetre::creer(appli.handle())?))
+        .build(contexte()).unwrap();
     // Ni icône dans le Dock, ni premier plan pris à ce que fait l'utilisateur.
     #[cfg(target_os = "macos")]
     appli.set_activation_policy(tauri::ActivationPolicy::Prohibited);

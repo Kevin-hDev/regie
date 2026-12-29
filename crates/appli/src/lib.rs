@@ -19,6 +19,8 @@ mod corbeille;
 mod corbeille;
 mod demarrage;
 mod depot;
+/// Public pour les essais de la vraie fenêtre (tests/cachee).
+pub mod fenetre;
 mod fermeture;
 #[cfg(target_os = "macos")]
 mod glisser;
@@ -111,6 +113,8 @@ pub fn lancer(depart: Depart) -> tauri::Result<()> {
         .register_asynchronous_uri_scheme_protocol("regie", medias_fenetre::recevoir)
         .invoke_handler(tauri::generate_handler![commandes::agir, commandes::choisir_dossier, commandes::choisir_fichiers, commandes::montrer, commandes::glisser, commandes::ouvrir_lien, commandes::connecter_instagram, commandes::fermer_connexion])
         .setup(move |appli| {
+            // D'abord elle : `preparer` la suppose née.
+            fenetre::creer(appli.handle())?;
             demarrage::preparer(appli.handle(), depart);
             Ok(())
         })

@@ -95,6 +95,8 @@ interface Plateforme {
 | `connecterInstagram` | commande `connecter_instagram` : la fenêtre de connexion à Fewchat | absent ; les essais d'écran le jouent |
 | `montrer`, `glisser`, `ouvrirLien`, `fermerConnexion` | commandes `montrer`, `glisser`, `ouvrir_lien`, `fermer_connexion` | `POST /geste` : noté, relu par les essais avec `GET /gestes` |
 
+**La règle de contenu** (`tauri.conf.json`) dit à la page ce qu'elle peut charger et joindre. Tauri ne la donne qu'aux pages : `appli/fenetre.rs` crée la fenêtre lui-même pour la poser aussi sur les fichiers de code. *Un fil (Worker) naît d'un de ces fichiers : sans elle, il pourrait joindre n'importe quelle adresse.*
+
 **Adresse de média** : `m/<jeton>`, le jeton étant fabriqué par `commandes` pour un fichier précis et gardé en mémoire (20 000 au plus, les plus anciens retirés). Le poids ou la date du fichier change, et l'adresse change : dès que Régie l'a vu, l'ancienne n'ouvre plus, et les écrans qui l'ont encore sont prévenus. *La fenêtre garde en mémoire l'image d'une adresse : une couverture refaite sous le même nom y resterait l'ancienne.* L'écran n'y voit aucun chemin et ne peut pas en inventer. La fenêtre et le banc y ajoutent leur début d'adresse et servent des plages d'octets, par morceaux de 1 Mo. Demandé sans plage, un fichier part entier jusqu'à 64 Mo, et est refusé (413) au-delà : le couper le tronquerait sans le dire.
 
 ## Sur le disque

@@ -18,6 +18,10 @@ harness = false
 name = "theme"
 harness = false
 
+[[test]]
+name = "fenetre"
+harness = false
+
 [build-dependencies]
 tauri-build.workspace = true
 
