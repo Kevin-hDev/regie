@@ -32,9 +32,10 @@ fn chaque_action_montree_passe_le_vrai_controle() {
 fn chaque_exemple_du_montage_est_une_demande_que_regie_comprend() {
     let texte = texte(Some(Montage));
     let changements = ouverts_par(&texte, "{ \"quoi\": ");
-    assert!(changements.len() >= 10, "{}", changements.len());
+    assert!(changements.len() >= 20, "{}", changements.len());
     for changement in changements {
-        let entier = json!({ "type": "changer_montage", "video": "a1", "revision": 1, "geste": "ajouter", "aimant": true, "changements": [changement] });
+        let mut entier = json!({ "type": "changer_montage", "video": "a1", "revision": 1, "geste": "ajouter", "aimant": true, "changements": [changement] });
+        crate::porte_ia::montage_ecrit::completer(&mut entier);
         let action: Action = serde_json::from_value(entier.clone()).unwrap_or_else(|e| panic!("{entier} : {e}"));
         action.verifier().unwrap_or_else(|e| panic!("{entier} : {}", e.message));
     }
@@ -78,4 +79,17 @@ fn le_guide_principal_s_ouvre_sur_son_titre_et_nomme_tous_les_sujets() {
         let nom = serde_json::to_value(sujet).unwrap();
         assert!(principal.contains(&format!("`{}`", nom.as_str().unwrap())), "{nom}");
     }
+}
+
+/// Ce que le lecteur d'actions ne sait pas : qu'un bruitage ou une police du guide existe.
+#[test]
+fn les_cles_du_montage_existent() {
+    let texte = texte(Some(Montage));
+    let cles: Vec<&str> = texte.split("\"cle\": \"").skip(1).map(|suite| suite.split('"').next().unwrap()).filter(|c| !c.starts_with("perso-")).collect();
+    let livres = include_str!("../../bruitages_livres.rs");
+    assert!(!cles.is_empty() && cles.iter().all(|c| livres.contains(&format!("\"{c}\""))), "{cles:?}");
+    let polices = include_str!("../../../../../ecrans/montage/polices.ts");
+    let attendues: Vec<&str> = polices.split("cle: '").skip(1).map(|suite| suite.split('\'').next().unwrap()).collect();
+    assert_eq!(attendues.len(), 14);
+    assert!(texte.contains(&format!("leur clé dans `police` : {}.", attendues.join(", "))), "{attendues:?}");
 }

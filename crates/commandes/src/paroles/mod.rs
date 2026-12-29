@@ -15,6 +15,7 @@ pub(crate) use corriger::corriger;
 pub(crate) use ecouter::ecouter;
 pub(crate) use entendre::entendre;
 pub(crate) use exporter::exporter;
+pub(crate) use instants::mots_de;
 pub(crate) use garder::{chemin, en_ordre, en_texte, lire, modifiables, phrase_changee, place, trace, Geste};
 pub(crate) use raccourcir::raccourcir;
 pub(crate) use sous_titres::ecrire as en_sous_titres;

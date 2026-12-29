@@ -37,3 +37,10 @@ fn dupliquer_une_video_et_toucher_aux_polices_suivent_leurs_cases() {
         porte.une(demande).unwrap_or_else(|phrase| panic!("{droit:?} : {phrase}"));
     }
 }
+
+/// Le compilateur refuse une action sans règle tant que la liste de `droits.rs` n'a pas de branche attrape-tout.
+#[test]
+fn aucune_action_ne_passe_sans_sa_regle() {
+    let droits = include_str!("../../porte_ia/droits.rs");
+    assert!(droits.contains("match action {") && !droits.contains("_ =>"));
+}

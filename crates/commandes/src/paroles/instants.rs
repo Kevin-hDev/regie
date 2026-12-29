@@ -70,6 +70,11 @@ pub(super) fn repartir(textes: &[String], de: f64, a: f64) -> Vec<MotDit> {
     textes.iter().map(|texte| MotDit { debut_s: avancer(0.0), fin_s: avancer(longueur(texte)), texte: texte.clone() }).collect()
 }
 
+/// Les mots d'une phrase donnée d'un seul tenant, entre `de` et `a`.
+pub(crate) fn mots_de(texte: &str, de: f64, a: f64) -> Vec<MotDit> {
+    repartir(&texte.split(separe).filter(|m| !m.is_empty()).map(Into::into).collect::<Vec<_>>(), de, a)
+}
+
 /// Un mot trop long, en morceaux de `max` caractères : rien ne se perd.
 pub(super) fn morceler(mot: MotDit, max: usize) -> Vec<MotDit> {
     let signes: Vec<char> = mot.texte.chars().collect();

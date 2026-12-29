@@ -35,8 +35,9 @@ pub(crate) use reprendre::reprendre;
 pub(crate) use retrouver::{a_remplacer, dans, noter, retrouver, Monte};
 pub(crate) use vue::voir;
 pub(crate) use ia::{pour_l_ia, PourIa, Lu};
+pub(crate) use sous_titres::{phrases_vues, PhraseVue};
 #[cfg(test)]
-pub(crate) use {changer::appliquer, copies::{lisible, Lisible}, sons::sons_des_plans, sous_titres::{phrases_vues, PhraseVue}, voix::{parlantes, passages, Parle}, volume::recouper};
+pub(crate) use {changer::appliquer, copies::{lisible, Lisible}, sons::sons_des_plans, voix::{parlantes, passages, Parle}, volume::recouper};
 
 use crate::atelier::Atelier;
 use crate::erreurs::{change_ailleurs, refus};

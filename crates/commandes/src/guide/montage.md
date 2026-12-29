@@ -72,21 +72,21 @@ Un plan ajouté garde son propre son et compte comme voix : une musique qui bais
 
 `{ "video": "a1", "de_s": 0, "a_s": 30 }`
 
-Il rend la `revision`, le format, la durée `duree_s`, les `plans` avec leur place (`de_s`, `a_s`), les `pistes` et leurs sons, les `medias`, les passages parlés (`voix`) et, pour chaque son, sa crête en dB (`crete_db`, `null` tant qu'elle n'est pas mesurée). Une `panne` sur un fichier dit qu'il manque ou ne se lit pas. Une réponse trop longue s'arrête avant la fin et donne `suite_a_s` : tu relis depuis cet instant.
+Il rend la `revision`, le format, la durée `duree_s`, les `plans` avec leur place (`de_s`, `a_s`), les `pistes` et leurs sons, les textes et images posés par-dessus (`dessus`), les `sous_titres`, les `medias`, les passages parlés (`voix`) et, pour chaque son, sa crête en dB (`crete_db`, `null` tant qu'elle n'est pas mesurée). Une `panne` sur un fichier dit qu'il manque ou ne se lit pas. Une réponse trop longue s'arrête avant la fin et donne `suite_a_s` : tu relis depuis cet instant.
 
 `voix` dit où ça parle, pas ce qui est dit : deux phrases rapprochées n'y font qu'un passage. Pour caler une image sur un mot, tu écris les sous-titres, puis tu lis leurs instants.
 
-Un champ absent vaut sa valeur de départ. Pour un plan : `volume` 0, `muet` false, `compte_comme_voix` false, `fondu_debut_s` 0, `fondu_fin_s` 0, `debut_s` 0 (dans son fichier), et le cadrage `{ "mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": { "gauche": 0, "haut": 0, "droite": 0, "bas": 0 } }`. Pour un son : `depart_s` 0, `duree_s` null (jusqu'au bout), `vitesse` 1, `garder_hauteur` true, `volume` 0, fondus 0.
+Un champ absent vaut sa valeur de départ, à la lecture comme à l'écriture. Pour un plan : `vitesse` 1, `garder_hauteur` true, sans `mouvement` ni `transition`, `couleurs` à 0, `volume` 0, `muet` false, `compte_comme_voix` false, `fondu_debut_s` 0, `fondu_fin_s` 0, `debut_s` 0 (dans son fichier), et le cadrage `{ "mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": { "gauche": 0, "haut": 0, "droite": 0, "bas": 0 } }`. Pour un son : `depart_s` 0, `duree_s` null (jusqu'au bout), `vitesse` 1, `garder_hauteur` true, `volume` 0, fondus 0. Pour un texte ou une image par-dessus : `x` 0, `y` 0, `rotation` 0, `opacite` 1, `arrivee` et `depart` « aucune », `depart_s` 0 et, pour un texte, le `style` « Phrase ».
 
 ## Changer
 
-Une action `changer_montage` porte un ou plusieurs changements, faits tous ou aucun. `geste` est le nom que l'utilisateur lira dans l'historique : `ajouter`, `retirer`, `deplacer`, `raccourcir`, `couper`, `dupliquer`, `remplacer`, `cadrer`, `volume`, `fondu`, `vitesse`, `hauteur`, `baisser_sous_la_voix`, `silence`, `detacher`, `format` ou `piste`.
+Une action `changer_montage` porte un ou plusieurs changements, faits tous ou aucun. `geste` est le nom que l'utilisateur lira dans l'historique : `ajouter`, `retirer`, `deplacer`, `raccourcir`, `couper`, `dupliquer`, `remplacer`, `cadrer`, `volume`, `fondu`, `vitesse`, `hauteur`, `baisser_sous_la_voix`, `silence`, `detacher`, `format`, `piste`, `texte`, `sous_titres`, `transition`, `mouvement` ou `couleurs`.
 
 ```json
 { "type": "changer_montage", "video": "a1", "revision": 3, "geste": "retirer", "aimant": true, "changements": [{ "quoi": "retirer_plan", "id": "p2" }] }
 ```
 
-Voici chaque changement. Pour changer un plan ou un son, tu le redonnes en entier, avec son identifiant ; un identifiant neuf en ajoute un.
+Voici chaque changement. Pour changer un plan, un son, un texte ou une image, tu le redonnes en entier (tel que tu l'as lu, avec ce que tu changes), avec son identifiant ; un identifiant neuf en ajoute un. Un identifiant : lettres minuscules, chiffres et tirets.
 
 Un plan, à la place `rang` (0 pour le premier, `null` pour ne pas le déplacer, ou le mettre à la fin). `debut_s` est pris dans le fichier :
 
@@ -154,6 +154,114 @@ Régie écoute les plans qui ont du son et les pistes de voix, sans la musique n
 
 Tu attends la fin avec `travaux`, puis tu les lis avec l'outil `lire_paroles` : `du_montage` y vaut true, et les instants sont ceux du montage. S'il ne vaut pas true, aucune parole n'a été entendue. Régie se trompe parfois sur un nom : tu relis.
 
+`lire_montage` les donne aussi dans `sous_titres` : leur `style`, leur `hauteur`, `mot_par_mot`, et les `phrases` qu'on voit. Chacune a son `media`, son `id`, sa place dans le montage (`de_s`, `a_s`), son `texte` et `dans_le_media`, son début et sa fin dans son fichier. Ils sont accrochés au fichier et non au montage : une coupe ou un déplacement les laisse sur les bons mots. `phrase_entiere` apparaît quand une coupe n'en laisse voir qu'une partie.
+
+Pour corriger une phrase, tu la redonnes avec son `id`, son `media`, son `texte`, et `debut_s` et `fin_s` pris dans `dans_le_media`. Si tu la redonnes d'après un `texte` partiel, prends `phrase_entiere`. Les mots se partagent le temps tout seuls, et la phrase compte comme corrigée. 300 caractères au plus, sur une ligne :
+
+```json
+{ "quoi": "poser_phrase", "media": "m1", "phrase": { "id": "s1", "debut_s": 0.5, "fin_s": 2, "texte": "Les semis se font en mars" } }
+```
+
+Tu peux aussi les écrire toi-même, sans écoute. `poser_phrases` remplace toutes celles d'un fichier, dans l'ordre ; une liste vide les retire :
+
+```json
+{ "quoi": "poser_phrases", "media": "m1", "phrases": [{ "id": "s1", "debut_s": 0.5, "fin_s": 2, "texte": "Semer" }, { "id": "s2", "debut_s": 2, "fin_s": 3.5, "texte": "Puis arroser" }] }
+```
+
+```json
+{ "quoi": "retirer_phrase", "media": "m1", "id": "s2" }
+```
+
+Leur aspect est le même pour tous. `hauteur` va du bas du cadre au bas du texte, de 0 à 1 ; avec `mot_par_mot`, chaque mot apparaît quand il se dit :
+
+```json
+{ "quoi": "style_sous_titres", "hauteur": 0.18, "mot_par_mot": true, "style": { "police": "inter", "gras": true, "taille": 64, "couleur": "#ffffff", "contour": null, "fond": { "couleur": "#000000", "opacite": 0.6 }, "alignement": "centre", "largeur": 0.86 } }
+```
+
+## Vitesse, mouvement, couleurs, transition
+
+Ce sont des champs d'un plan : tu reposes le plan avec `poser_plan`.
+
+La `vitesse` va de 0,5 (ralenti) à 2 (accéléré). `duree_s` reste la durée dans le montage : le fichier en donne `duree_s` × `vitesse`, qui doit tenir dans le fichier après `debut_s`. Avec `garder_hauteur` à false, la voix monte ou descend avec la vitesse.
+
+```json
+{ "quoi": "poser_plan", "rang": null, "plan": { "id": "p1", "media": "m1", "debut_s": 0, "duree_s": 2, "vitesse": 1.5 } }
+```
+
+Le `mouvement` grossit ou rapetisse l'image d'un bout à l'autre du plan, en plus du zoom : `de` au début, `a` à la fin, chacun de 1 à 2.
+
+```json
+{ "quoi": "poser_plan", "rang": null, "plan": { "id": "p1", "media": "m1", "duree_s": 3, "mouvement": { "de": 1, "a": 1.2 } } }
+```
+
+`couleurs` : `lumiere`, `contraste` et `saturation`, de −1 à 1 ; 0 ne change rien, et `saturation` à −1 donne du noir et blanc.
+
+```json
+{ "quoi": "poser_plan", "rang": null, "plan": { "id": "p1", "media": "m1", "duree_s": 3, "couleurs": { "lumiere": 0.1, "contraste": 0.2, "saturation": -0.3 } } }
+```
+
+La `transition` passe de ce plan au suivant : `sorte` vaut « fondu », « glisser », « volet », « zoom », « flou » ou « cercle », `duree_s` de 0,1 à 2. Elle est à cheval sur la coupe et ne change pas la durée du montage. Le dernier plan n'en a pas.
+
+```json
+{ "quoi": "poser_plan", "rang": null, "plan": { "id": "p1", "media": "m1", "duree_s": 3, "transition": { "sorte": "fondu", "duree_s": 0.5 } } }
+```
+
+## Textes par-dessus
+
+Un texte a sa place à lui, comme un son : `debut_s` et `duree_s` dans le montage. `x` et `y` écartent son centre de celui du cadre, en parts de sa largeur et de sa hauteur (`y` négatif : vers le haut). `rotation` est en degrés, `opacite` de 0 à 1. `arrivee` et `depart` : « aucune », « fondu », « zoom » ou « glisser ». Avec `"aimant": true`, il suit son image comme un son. 500 caractères au plus. `rang` est sa place dans l'ordre du dessin : le dernier passe devant.
+
+```json
+{ "quoi": "poser_dessus", "rang": null, "dessus": { "id": "titre", "debut_s": 0, "duree_s": 3, "y": -0.3, "arrivee": "fondu", "contenu": { "sorte": "texte", "texte": "Semer en mars" } } }
+```
+
+Sans `style`, il s'écrit comme « Phrase ». Pour un autre aspect, tu donnes le style en entier. `taille` va de 10 à 400 (comptée sur un petit côté de 1080), `largeur` est la part du cadre où le texte passe à la ligne, les couleurs s'écrivent #rrggbb. `contour` et `fond` valent null quand il n'y en a pas, `alignement` « gauche », « centre » ou « droite » :
+
+```json
+{ "quoi": "poser_dessus", "rang": null, "dessus": { "id": "titre", "debut_s": 0, "duree_s": 3, "contenu": { "sorte": "texte", "texte": "Semer en mars", "style": { "police": "montserrat", "gras": true, "taille": 96, "couleur": "#ffffff", "contour": { "couleur": "#000000", "epaisseur": 0.1 }, "fond": { "couleur": "#c2185b", "opacite": 1 }, "alignement": "centre", "largeur": 0.86 } } } }
+```
+
+```json
+{ "quoi": "retirer_dessus", "id": "titre" }
+```
+
+## Images et vidéos par-dessus
+
+Le fichier entre d'abord dans le montage sans se poser (`a_s` à null) :
+
+```json
+{ "type": "ajouter_au_montage", "video": "a1", "ajouts": [{ "type": "lieu", "lieu": "/chemin/vers/graine.png" }], "copier": true, "a_s": null, "remplace": null }
+```
+
+Tu lis son identifiant dans `medias`, puis tu le poses. `largeur` est la part de la largeur du cadre qu'il prend, la hauteur suit. Une vidéo posée ainsi n'a pas de son, et `depart_s` dit où elle commence dans son fichier :
+
+```json
+{ "quoi": "poser_dessus", "rang": null, "dessus": { "id": "graine", "debut_s": 1, "duree_s": 2, "x": 0.25, "y": 0.2, "arrivee": "zoom", "contenu": { "sorte": "media", "media": "m3", "largeur": 0.35 } } }
+```
+
+## Polices
+
+Les polices livrées s'écrivent par leur clé dans `police` : inter, montserrat, golos-text, rubik, nunito, oswald, roboto-condensed, caveat, bad-script, jetbrains-mono, literata, unbounded, dela-gothic-one, noto-sans-tc. Celles que l'utilisateur a ajoutées ont une clé qui commence par « perso- ». Tu les lis, tu en ajoutes une (ttf, otf ou woff2), ou tu en retires une :
+
+```json
+{ "type": "lire_polices" }
+```
+
+```json
+{ "type": "ajouter_police", "lieu": "/chemin/vers/jardin.ttf" }
+```
+
+```json
+{ "type": "retirer_police", "cle": "perso-jardin" }
+```
+
+## Dupliquer une vidéo
+
+Pour repartir d'une vidéo sans toucher à l'originale. La copie prend le script, les légendes, le montage et les fichiers de son dossier dont il se sert, pas le film exporté, la couverture ni les sorties. La réponse donne son identifiant :
+
+```json
+{ "type": "dupliquer_video", "video": "a1" }
+```
+
 ## Regarder
 
 `voir_montage` reçoit `video` et de 1 à 12 `instants`, en secondes :
@@ -188,12 +296,14 @@ Tu crées la vidéo avec `creer_video`, puis, avec `agir` :
 { "type": "ajouter_au_montage", "video": "a1", "ajouts": [{ "type": "lieu", "lieu": "/chemin/vers/semis.mp4" }, { "type": "element", "element": "e1" }], "copier": true, "a_s": 0, "remplace": null }
 ```
 
+Pour l'habiller : un titre avec `poser_dessus`, les sous-titres avec `ecrire_sous_titres`, une `transition` sur un plan, un bruitage fourni.
+
 Tu attends la fin avec `travaux`, tu appelles `lire_montage`, tu repères l'identifiant de la musique, tu la fais baisser sous la voix avec `poser_son`, tu appelles `voir_montage` sur le début et le milieu, puis tu exportes avec `exporter_montage`.
 
 ## Ce que tu ne peux pas
 
 - Tu juges sur des images fixes et des mesures. Tu ne vois pas le mouvement et tu n'entends rien : ce qui se juge à l'oreille ou au rythme, tu le demandes avec `poser_question`.
-- Tu ne peux pas enregistrer au micro.
+- Tu ne peux pas enregistrer au micro : une prise de voix est à l'utilisateur seul. Tu ajoutes un fichier de voix.
 - L'ordinateur et Régie doivent rester allumés pendant que tu exportes ou que tu regardes. Un seul export à la fois.
 
 ## Annuler, et ce qui n'est que du contenu

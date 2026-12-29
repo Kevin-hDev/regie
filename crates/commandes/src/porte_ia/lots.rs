@@ -1,6 +1,6 @@
 //! `agir` : les actions de l'appli elles-mêmes, plusieurs à la fois. Ce que l'utilisateur fait dans Régie, son IA le fait par ici.
 //! Une action refusée n'arrête pas les suivantes : personne n'est peut-être là pour relancer.
-use super::{droits, metricool};
+use super::{droits, metricool, montage_ecrit};
 use crate::auteur::{au_nom_de_l_ia, Lot};
 use crate::erreurs::refus;
 use crate::historique;
@@ -92,6 +92,7 @@ fn rendre(resultat: Result<Value, Erreur>, place: &mut usize) -> Value {
 
 fn une(regie: &Regie, mut valeur: Value) -> Result<Value, Erreur> {
     permettre(regie, &mut valeur)?;
+    montage_ecrit::completer(&mut valeur);
     let action: Action = serde_json::from_value(valeur).map_err(|e| {
         let entiere = e.to_string();
         let pourquoi = raccourcir(&entiere, EXPLICATION_CARACTERES);

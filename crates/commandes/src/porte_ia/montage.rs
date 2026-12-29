@@ -1,11 +1,13 @@
-//! `lire_montage` : le montage en clair, compact, coupé à un début de plan s'il ne tient pas dans une réponse.
+//! `lire_montage` : le montage en clair, compact, coupé à un début de plan, de texte ou de phrase s'il ne tient pas dans une réponse.
 use super::lectures::TEXTE_MAX;
+use super::montage_ecrit as ecrit;
 use crate::erreurs::refus;
-use crate::montages::{pour_l_ia, Lu, PourIa};
+use crate::montages::{phrases_vues, pour_l_ia, Lu, PhraseVue, PourIa};
 use crate::pose::mixage::fin_de;
 use crate::Regie;
-use regie_formats::{CodeErreur, Erreur, Id};
+use regie_formats::{CodeErreur, ContenuDessus, Erreur, Id, Phrase, SousTitres};
 use serde_json::{json, Map, Value};
+use std::collections::HashMap;
 
 const AUCUN: &str = "Cette vidéo n'a pas de montage. Pour en créer un, lis le guide montage : avec agir, l'action monter.";
 const ILLISIBLE: &str = "Le montage de cette vidéo est abîmé. Répare-le avec agir et reprendre_montage : il rend celui de la dernière sauvegarde, ou repart de la vidéo. Puis relis.";
@@ -21,15 +23,20 @@ pub(super) fn lire(regie: &Regie, video: Id, de_s: Option<f64>, a_s: Option<f64>
     let de = de_s.unwrap_or(0.0);
     let a = a_s.unwrap_or(f64::INFINITY);
     let plans = plans(&lu);
-    let tout = reponse(&lu, &plans, de, a);
+    let vues = phrases_vues(&lu.montage);
+    let reponse = |de, a| reponse(&lu, &plans, &vues, de, a);
+    let tout = reponse(de, a);
     if tient(&tout) {
         return Ok(tout);
     }
-    // Les débuts de plan après `de` : on rend le plus long morceau qui tient, et au moins jusqu'au premier.
-    let coupes: Vec<f64> = plans.iter().map(|p| p.de_s).filter(|&s| s > de && s < a).collect();
-    let tiennent = coupes.partition_point(|&coupe| tient(&reponse(&lu, &plans, de, coupe)));
+    // Les débuts de plan, de texte et de phrase après `de` : on rend le plus long morceau qui tient, et au moins jusqu'au premier.
+    let debuts = plans.iter().map(|p| p.de_s).chain(lu.montage.dessus.iter().map(|d| ms(d.debut_s))).chain(vues.iter().map(|v| ms(v.debut_s)));
+    let mut coupes: Vec<f64> = debuts.filter(|&s| s > de && s < a).collect();
+    coupes.sort_by(f64::total_cmp);
+    coupes.dedup();
+    let tiennent = coupes.partition_point(|&coupe| tient(&reponse(de, coupe)));
     let Some(&coupe) = coupes.get(tiennent.saturating_sub(1)) else { return Ok(tout) };
-    let mut partie = reponse(&lu, &plans, de, coupe);
+    let mut partie = reponse(de, coupe);
     partie["suite_a_s"] = coupe.into();
     Ok(partie)
 }
@@ -55,12 +62,11 @@ fn plans(lu: &Lu) -> Vec<Place> {
         let debut = images;
         images += format.image_de(plan.duree_s);
         let (de_s, a_s) = (ms(format.instant_de(debut)), ms(format.instant_de(images)));
-        let defauts = [("volume", json!(0.0)), ("muet", json!(false)), ("compte_comme_voix", json!(false)), ("fondu_debut_s", json!(0.0)), ("fondu_fin_s", json!(0.0)), ("debut_s", json!(0.0)), ("cadrage", json!({ "mode": "remplir", "zoom": 1.0, "rotation": 0.0, "x": 0.0, "y": 0.0, "opacite": 1.0, "miroir": false, "coupe": { "gauche": 0.0, "haut": 0.0, "droite": 0.0, "bas": 0.0 } }))];
-        Place { de_s, a_s, valeur: compact(json!(plan), &defauts, [("de_s", de_s), ("a_s", a_s)]) }
+        Place { de_s, a_s, valeur: compact(json!(plan), &ecrit::depart_plan(), [("de_s", de_s), ("a_s", a_s)]) }
     }).collect()
 }
 
-fn reponse(lu: &Lu, plans: &[Place], de: f64, a: f64) -> Value {
+fn reponse(lu: &Lu, plans: &[Place], vues: &[PhraseVue], de: f64, a: f64) -> Value {
     let touche = |debut: f64, fin: f64| fin > de && debut < a;
     let montage = &lu.montage;
     let duree_s = montage.duree_s();
@@ -70,8 +76,7 @@ fn reponse(lu: &Lu, plans: &[Place], de: f64, a: f64) -> Value {
             if !touche(ms(son.debut_s), fin_s) && !(fin_s <= son.debut_s && de <= son.debut_s && son.debut_s < a) {
                 return None;
             }
-            let defauts = [("depart_s", json!(0.0)), ("duree_s", Value::Null), ("vitesse", json!(1.0)), ("garder_hauteur", json!(true)), ("volume", json!(0.0)), ("fondu_debut_s", json!(0.0)), ("fondu_fin_s", json!(0.0))];
-            let mut rendu = compact(json!(son), &defauts, [("fin_s", fin_s)]);
+            let mut rendu = compact(json!(son), &ecrit::depart_son(), [("fin_s", fin_s)]);
             rendu["crete_db"] = json!(lu.cretes.get(&son.id));
             Some(rendu)
         }).collect();
@@ -96,13 +101,44 @@ fn reponse(lu: &Lu, plans: &[Place], de: f64, a: f64) -> Value {
     if montage.plans_muets {
         rendu["plans_muets"] = true.into();
     }
+    let phrase_style = ecrit::style_phrase();
+    let dessus: Vec<Value> = montage.dessus.iter().filter(|d| touche(ms(d.debut_s), ms(d.debut_s + d.duree_s))).map(|d| {
+        let mut rendu = compact(json!(d), &ecrit::depart_dessus(), [("fin_s", ms(d.debut_s + d.duree_s))]);
+        rendu["contenu"] = match d.contenu {
+            ContenuDessus::Texte { .. } => compact(rendu["contenu"].take(), &json!({ "style": phrase_style }), []),
+            ContenuDessus::Media { .. } => compact(rendu["contenu"].take(), &json!({ "depart_s": 0.0 }), []),
+        };
+        rendu
+    }).collect();
+    if !dessus.is_empty() {
+        rendu["dessus"] = dessus.into();
+    }
+    if !montage.sous_titres.medias.is_empty() {
+        rendu["sous_titres"] = sous_titres(&montage.sous_titres, vues.iter().filter(|v| touche(ms(v.debut_s), ms(v.fin_s))));
+    }
     rendu
 }
 
+/// Les phrases qu'on voit, une ligne chacune, sans leurs mots. Leur place dans le fichier est celle que `poser_phrase` demande.
+fn sous_titres<'v>(tous: &SousTitres, vues: impl Iterator<Item = &'v PhraseVue>) -> Value {
+    let entieres: HashMap<(&Id, &Id), &Phrase> = tous.medias.iter().flat_map(|m| m.phrases.iter().map(move |p| ((&m.media, &p.id), p))).collect();
+    let phrases: Vec<Value> = vues.filter_map(|vue| {
+        let entiere = entieres.get(&(&vue.media, &vue.id))?;
+        let texte = vue.mots.iter().map(|m| m.texte.as_str()).collect::<Vec<_>>().join(" ");
+        let mut rendu = json!({ "media": vue.media, "id": vue.id, "de_s": ms(vue.debut_s), "a_s": ms(vue.fin_s), "texte": texte, "dans_le_media": [entiere.debut_s, entiere.fin_s] });
+        // Une coupe n'en laisse voir qu'une partie : la corriger sur ce seul texte perdrait le reste.
+        if entiere.texte() != texte {
+            rendu["phrase_entiere"] = entiere.texte().into();
+        }
+        Some(rendu)
+    }).collect();
+    arrondi(json!({ "style": tous.style, "hauteur": tous.hauteur, "mot_par_mot": tous.mot_par_mot, "phrases": phrases }))
+}
+
 /// L'objet tel qu'une action le donne, sans les champs à leur valeur de départ, les temps au millième, avec sa place.
-fn compact(objet: Value, defauts: &[(&str, Value)], places: impl IntoIterator<Item = (&'static str, f64)>) -> Value {
+fn compact(objet: Value, departs: &Value, places: impl IntoIterator<Item = (&'static str, f64)>) -> Value {
     let Value::Object(mut champs) = arrondi(objet) else { return Value::Null };
-    champs.retain(|nom, valeur| !defauts.iter().any(|(n, depart)| n == nom && (depart == valeur || depart.as_f64().is_some_and(|d| valeur.as_f64() == Some(d)))));
+    champs.retain(|nom, valeur| departs.get(nom).is_none_or(|depart| depart != valeur && depart.as_f64().is_none_or(|d| valeur.as_f64() != Some(d))));
     champs.extend(places.into_iter().map(|(nom, s)| (nom.to_owned(), s.into())).collect::<Map<_, _>>());
     champs.into()
 }
