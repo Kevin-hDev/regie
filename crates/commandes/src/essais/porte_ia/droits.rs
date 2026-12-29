@@ -62,6 +62,22 @@ fn chaque_case_decochee_ferme_ses_actions_et_elles_seules() {
 }
 
 #[test]
+fn un_montage_suit_les_cases_videos_et_fabriquer() {
+    let banc = Banc::pret();
+    let video = banc.poser_fiches(1).remove(0);
+    let porte = Porte::ouverte(banc);
+    let changer = json!({ "type": "changer_montage", "video": video, "revision": 1, "geste": "silence", "aimant": true, "changements": [{ "quoi": "plans_muets", "muets": true }] });
+    let sur = |quoi: &str| json!({ "type": quoi, "video": video });
+    for ferme in [DroitIa::Videos, DroitIa::Fabriquer] {
+        porte.refuser(&[ferme]);
+        porte.une(sur("lire_montage")).unwrap();
+        for (droit, demande) in [(DroitIa::Videos, sur("monter")), (DroitIa::Fabriquer, changer.clone()), (DroitIa::Fabriquer, sur("reprendre_montage"))] {
+            assert_eq!(porte.une(demande.clone()).is_err_and(|p| p.contains("ne laisse pas son IA")), droit == ferme, "{ferme:?} fermé : {demande}");
+        }
+    }
+}
+
+#[test]
 fn tout_est_permis_au_depart() {
     let banc = Banc::pret();
     let video = banc.poser_fiches(1).remove(0);

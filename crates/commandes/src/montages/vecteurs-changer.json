@@ -1,0 +1,209 @@
+{
+	"version": 1,
+	"avant": {
+		"version": 1,
+		"video": "tomates",
+		"revision": 1,
+		"format": {"proportions": "9:16", "images_par_s": 30, "fond": "noir"},
+		"plans_muets": false,
+		"medias": [
+			{"id": "film", "origine": {"type": "fichier", "source": "jardin", "chemin": "semis.mp4", "repere": {"octets": 1, "bouts": "a"}}, "nom": "semis.mp4", "genre": "video", "mesures": {"duree_s": 60, "largeur": 1080, "hauteur": 1920, "images_par_s": 30, "codec_video": "h264", "codec_son": "aac"}},
+			{"id": "photo", "origine": {"type": "fichier", "source": "jardin", "chemin": "serre.jpg", "repere": {"octets": 1, "bouts": "a"}}, "nom": "serre.jpg", "genre": "image", "mesures": {"duree_s": 0, "largeur": 1080, "hauteur": 1920, "images_par_s": null, "codec_video": null, "codec_son": null}},
+			{"id": "air", "origine": {"type": "bibliotheque"}, "nom": "Matin au potager", "genre": "son", "mesures": {"duree_s": 180, "largeur": null, "hauteur": null, "images_par_s": null, "codec_video": null, "codec_son": "aac"}},
+			{"id": "notes", "origine": {"type": "bibliotheque"}, "nom": "Consignes", "genre": "son", "mesures": {"duree_s": 3, "largeur": null, "hauteur": null, "images_par_s": null, "codec_video": null, "codec_son": "aac"}},
+			{"id": "pas", "origine": {"type": "bibliotheque"}, "nom": "Pas dans les graviers", "genre": "son", "mesures": {"duree_s": 1, "largeur": null, "hauteur": null, "images_par_s": null, "codec_video": null, "codec_son": "aac"}}
+		],
+		"plans": [
+			{"id": "plan-a", "media": "film", "debut_s": 2, "duree_s": 4, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true},
+			{"id": "plan-b", "media": "film", "debut_s": 10, "duree_s": 6, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true},
+			{"id": "plan-c", "media": "film", "debut_s": 20, "duree_s": 5, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}
+		],
+		"pistes": [
+			{"id": "pv", "sorte": "voix", "coupee": false, "parties": [{"id": "v", "morceau": "notes", "debut_s": 5, "depart_s": 0, "duree_s": 3, "vitesse": 1, "garder_hauteur": true, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0}]},
+			{"id": "pm", "sorte": "musique", "coupee": false, "parties": [{"id": "m", "morceau": "air", "debut_s": 0, "depart_s": 0, "duree_s": 15, "vitesse": 1, "garder_hauteur": true, "volume": -19, "fondu_debut_s": 0, "fondu_fin_s": 0}]},
+			{"id": "pb", "sorte": "bruitage", "coupee": false, "parties": [{"id": "b", "morceau": "pas", "debut_s": 11, "depart_s": 0, "duree_s": null, "vitesse": 1, "garder_hauteur": true, "volume": -12, "fondu_debut_s": 0, "fondu_fin_s": 0}]}
+		],
+		"modifie_le": "2026-01-01T00:00:00Z"
+	},
+	"cas": [
+		{
+			"nom": "un plan de 3 s au rang 1",
+			"aimant": true,
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-d", "media": "photo", "debut_s": 0, "duree_s": 3, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": 1}],
+			"plans": [{"id": "plan-a", "place_s": 0, "debut_s": 2, "duree_s": 4}, {"id": "plan-d", "place_s": 4, "debut_s": 0, "duree_s": 3}, {"id": "plan-b", "place_s": 7, "debut_s": 10, "duree_s": 6}, {"id": "plan-c", "place_s": 13, "debut_s": 20, "duree_s": 5}],
+			"sons": {"m": 0, "v": 8, "b": 14}
+		},
+		{
+			"nom": "un plan de 3 s au rang 0 : la musique du début reste au début",
+			"aimant": true,
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-d", "media": "photo", "debut_s": 0, "duree_s": 3, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": 0}],
+			"plans": [{"id": "plan-d", "place_s": 0, "debut_s": 0, "duree_s": 3}, {"id": "plan-a", "place_s": 3, "debut_s": 2, "duree_s": 4}, {"id": "plan-b", "place_s": 7, "debut_s": 10, "duree_s": 6}, {"id": "plan-c", "place_s": 13, "debut_s": 20, "duree_s": 5}],
+			"sons": {"m": 0, "v": 8, "b": 14}
+		},
+		{
+			"nom": "un plan sans rang va à la fin",
+			"aimant": true,
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-d", "media": "photo", "debut_s": 0, "duree_s": 3, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null}],
+			"plans": [{"id": "plan-a", "place_s": 0, "debut_s": 2, "duree_s": 4}, {"id": "plan-b", "place_s": 4, "debut_s": 10, "duree_s": 6}, {"id": "plan-c", "place_s": 10, "debut_s": 20, "duree_s": 5}, {"id": "plan-d", "place_s": 15, "debut_s": 0, "duree_s": 3}],
+			"sons": {"m": 0, "v": 5, "b": 11}
+		},
+		{
+			"nom": "B raccourci à 4 s par la fin",
+			"aimant": true,
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-b", "media": "film", "debut_s": 10, "duree_s": 4, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null}],
+			"plans": [{"id": "plan-a", "place_s": 0, "debut_s": 2, "duree_s": 4}, {"id": "plan-b", "place_s": 4, "debut_s": 10, "duree_s": 4}, {"id": "plan-c", "place_s": 8, "debut_s": 20, "duree_s": 5}],
+			"sons": {"m": 0, "v": 5, "b": 9}
+		},
+		{
+			"nom": "B raccourci de 2 s par le début",
+			"aimant": true,
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-b", "media": "film", "debut_s": 12, "duree_s": 4, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null}],
+			"plans": [{"id": "plan-a", "place_s": 0, "debut_s": 2, "duree_s": 4}, {"id": "plan-b", "place_s": 4, "debut_s": 12, "duree_s": 4}, {"id": "plan-c", "place_s": 8, "debut_s": 20, "duree_s": 5}],
+			"sons": {"m": 0, "v": 4, "b": 9}
+		},
+		{
+			"nom": "B rallongé de 2 s par le début",
+			"aimant": true,
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-b", "media": "film", "debut_s": 8, "duree_s": 8, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null}],
+			"plans": [{"id": "plan-a", "place_s": 0, "debut_s": 2, "duree_s": 4}, {"id": "plan-b", "place_s": 4, "debut_s": 8, "duree_s": 8}, {"id": "plan-c", "place_s": 12, "debut_s": 20, "duree_s": 5}],
+			"sons": {"m": 0, "v": 7, "b": 13}
+		},
+		{
+			"nom": "A rallongé à 5 s par la fin",
+			"aimant": true,
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-a", "media": "film", "debut_s": 2, "duree_s": 5, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null}],
+			"plans": [{"id": "plan-a", "place_s": 0, "debut_s": 2, "duree_s": 5}, {"id": "plan-b", "place_s": 5, "debut_s": 10, "duree_s": 6}, {"id": "plan-c", "place_s": 11, "debut_s": 20, "duree_s": 5}],
+			"sons": {"m": 0, "v": 6, "b": 12}
+		},
+		{
+			"nom": "B montre un passage d'une seconde plus loin : ses sons le suivent",
+			"aimant": true,
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-b", "media": "film", "debut_s": 11, "duree_s": 6, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null}],
+			"plans": [{"id": "plan-a", "place_s": 0, "debut_s": 2, "duree_s": 4}, {"id": "plan-b", "place_s": 4, "debut_s": 11, "duree_s": 6}, {"id": "plan-c", "place_s": 10, "debut_s": 20, "duree_s": 5}],
+			"sons": {"m": 0, "v": 4, "b": 11}
+		},
+		{
+			"nom": "B montre un tout autre passage, plus court : tout se joue à sa fin",
+			"aimant": true,
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-b", "media": "film", "debut_s": 40, "duree_s": 4, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null}],
+			"plans": [{"id": "plan-a", "place_s": 0, "debut_s": 2, "duree_s": 4}, {"id": "plan-b", "place_s": 4, "debut_s": 40, "duree_s": 4}, {"id": "plan-c", "place_s": 8, "debut_s": 20, "duree_s": 5}],
+			"sons": {"m": 0, "v": 5, "b": 9}
+		},
+		{
+			"nom": "B remplacé par un autre fichier, plus court",
+			"aimant": true,
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-b", "media": "photo", "debut_s": 0, "duree_s": 4, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null}],
+			"plans": [{"id": "plan-a", "place_s": 0, "debut_s": 2, "duree_s": 4}, {"id": "plan-b", "place_s": 4, "debut_s": 0, "duree_s": 4}, {"id": "plan-c", "place_s": 8, "debut_s": 20, "duree_s": 5}],
+			"sons": {"m": 0, "v": 5, "b": 9}
+		},
+		{
+			"nom": "B retiré",
+			"aimant": true,
+			"changements": [{"quoi": "retirer_plan", "id": "plan-b"}],
+			"plans": [{"id": "plan-a", "place_s": 0, "debut_s": 2, "duree_s": 4}, {"id": "plan-c", "place_s": 4, "debut_s": 20, "duree_s": 5}],
+			"sons": {"m": 0, "v": 4, "b": 5}
+		},
+		{
+			"nom": "C au rang 0 : le son qui tient dedans part avec lui",
+			"aimant": true,
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-c", "media": "film", "debut_s": 20, "duree_s": 5, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": 0}],
+			"plans": [{"id": "plan-c", "place_s": 0, "debut_s": 20, "duree_s": 5}, {"id": "plan-a", "place_s": 5, "debut_s": 2, "duree_s": 4}, {"id": "plan-b", "place_s": 9, "debut_s": 10, "duree_s": 6}],
+			"sons": {"m": 0, "v": 10, "b": 1}
+		},
+		{
+			"nom": "A au dernier rang, demandé plus loin que la fin",
+			"aimant": true,
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-a", "media": "film", "debut_s": 2, "duree_s": 4, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": 9}],
+			"plans": [{"id": "plan-b", "place_s": 0, "debut_s": 10, "duree_s": 6}, {"id": "plan-c", "place_s": 6, "debut_s": 20, "duree_s": 5}, {"id": "plan-a", "place_s": 11, "debut_s": 2, "duree_s": 4}],
+			"sons": {"m": 0, "v": 1, "b": 7}
+		},
+		{
+			"nom": "C raccourci d'une seconde par la fin, et déplacé au rang 1",
+			"aimant": true,
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-c", "media": "film", "debut_s": 20, "duree_s": 4, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": 1}],
+			"plans": [{"id": "plan-a", "place_s": 0, "debut_s": 2, "duree_s": 4}, {"id": "plan-c", "place_s": 4, "debut_s": 20, "duree_s": 4}, {"id": "plan-b", "place_s": 8, "debut_s": 10, "duree_s": 6}],
+			"sons": {"m": 0, "v": 9, "b": 5}
+		},
+		{
+			"nom": "B coupé à 7 s",
+			"aimant": true,
+			"changements": [{"quoi": "couper_plan", "id": "plan-b", "a_s": 7, "neuf": "plan-b2"}],
+			"plans": [{"id": "plan-a", "place_s": 0, "debut_s": 2, "duree_s": 4}, {"id": "plan-b", "place_s": 4, "debut_s": 10, "duree_s": 3}, {"id": "plan-b2", "place_s": 7, "debut_s": 13, "duree_s": 3}, {"id": "plan-c", "place_s": 10, "debut_s": 20, "duree_s": 5}],
+			"sons": {"m": 0, "v": 5, "b": 11}
+		},
+		{
+			"nom": "aimant coupé, B retiré",
+			"aimant": false,
+			"changements": [{"quoi": "retirer_plan", "id": "plan-b"}],
+			"plans": [{"id": "plan-a", "place_s": 0, "debut_s": 2, "duree_s": 4}, {"id": "plan-c", "place_s": 4, "debut_s": 20, "duree_s": 5}],
+			"sons": {"m": 0, "v": 5, "b": 11}
+		},
+		{
+			"nom": "aimant coupé, C au rang 0",
+			"aimant": false,
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-c", "media": "film", "debut_s": 20, "duree_s": 5, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": 0}],
+			"plans": [{"id": "plan-c", "place_s": 0, "debut_s": 20, "duree_s": 5}, {"id": "plan-a", "place_s": 5, "debut_s": 2, "duree_s": 4}, {"id": "plan-b", "place_s": 9, "debut_s": 10, "duree_s": 6}],
+			"sons": {"m": 0, "v": 5, "b": 11}
+		},
+		{
+			"nom": "deux gestes à la suite : le second part du premier",
+			"aimant": true,
+			"changements": [{"quoi": "retirer_plan", "id": "plan-a"}, {"quoi": "poser_plan", "plan": {"id": "plan-d", "media": "photo", "debut_s": 0, "duree_s": 3, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": 1}],
+			"plans": [{"id": "plan-b", "place_s": 0, "debut_s": 10, "duree_s": 6}, {"id": "plan-d", "place_s": 6, "debut_s": 0, "duree_s": 3}, {"id": "plan-c", "place_s": 9, "debut_s": 20, "duree_s": 5}],
+			"sons": {"m": 0, "v": 1, "b": 10}
+		},
+		{
+			"nom": "une durée se cale sur l'image la plus proche",
+			"aimant": true,
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-d", "media": "photo", "debut_s": 0, "duree_s": 0.34, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": 1}],
+			"plans": [{"id": "plan-a", "place_s": 0, "debut_s": 2, "duree_s": 4}, {"id": "plan-d", "place_s": 4, "debut_s": 0, "duree_s": 0.3333333333333333}, {"id": "plan-b", "place_s": 4.333333333333333, "debut_s": 10, "duree_s": 6}, {"id": "plan-c", "place_s": 10.333333333333334, "debut_s": 20, "duree_s": 5}],
+			"sons": {"m": 0, "v": 5.333333333333333, "b": 11.333333333333334}
+		},
+		{
+			"nom": "à mi-chemin entre deux images, celle d'après",
+			"aimant": true,
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-d", "media": "photo", "debut_s": 0, "duree_s": 0.35, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": 1}],
+			"plans": [{"id": "plan-a", "place_s": 0, "debut_s": 2, "duree_s": 4}, {"id": "plan-d", "place_s": 4, "debut_s": 0, "duree_s": 0.36666666666666664}, {"id": "plan-b", "place_s": 4.366666666666666, "debut_s": 10, "duree_s": 6}, {"id": "plan-c", "place_s": 10.366666666666667, "debut_s": 20, "duree_s": 5}],
+			"sons": {"m": 0, "v": 5.366666666666666, "b": 11.366666666666667}
+		},
+		{
+			"nom": "à mi-chemin en reculant, celle d'après aussi",
+			"aimant": true,
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-a", "media": "film", "debut_s": 2, "duree_s": 3.95, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null}],
+			"plans": [{"id": "plan-a", "place_s": 0, "debut_s": 2, "duree_s": 3.966666666666667}, {"id": "plan-b", "place_s": 3.966666666666667, "debut_s": 10, "duree_s": 6}, {"id": "plan-c", "place_s": 9.966666666666667, "debut_s": 20, "duree_s": 5}],
+			"sons": {"m": 0, "v": 4.966666666666667, "b": 10.966666666666667}
+		},
+		{
+			"nom": "un plan ne dure pas moins de 0,1 s",
+			"aimant": true,
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-d", "media": "photo", "debut_s": 0, "duree_s": 0.1, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": 1}, {"quoi": "format", "format": {"proportions": "9:16", "images_par_s": 24, "fond": "noir"}}],
+			"plans": [{"id": "plan-a", "place_s": 0, "debut_s": 2, "duree_s": 4}, {"id": "plan-d", "place_s": 4, "debut_s": 0, "duree_s": 0.125}, {"id": "plan-b", "place_s": 4.125, "debut_s": 10, "duree_s": 6}, {"id": "plan-c", "place_s": 10.125, "debut_s": 20, "duree_s": 5}],
+			"sons": {"m": 0, "v": 5.083333333333333, "b": 11.083333333333334}
+		},
+		{
+			"nom": "à 24 images par seconde, tout se recale",
+			"aimant": true,
+			"changements": [{"quoi": "poser_plan", "plan": {"id": "plan-b", "media": "film", "debut_s": 10, "duree_s": 6.1, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null}, {"quoi": "format", "format": {"proportions": "9:16", "images_par_s": 24, "fond": "noir"}}],
+			"plans": [{"id": "plan-a", "place_s": 0, "debut_s": 2, "duree_s": 4}, {"id": "plan-b", "place_s": 4, "debut_s": 10, "duree_s": 6.083333333333333}, {"id": "plan-c", "place_s": 10.083333333333334, "debut_s": 20, "duree_s": 5}],
+			"sons": {"m": 0, "v": 5, "b": 11.083333333333334}
+		},
+		{
+			"nom": "on ne coupe pas à moins de 0,1 s d'un bord",
+			"aimant": true,
+			"changements": [{"quoi": "couper_plan", "id": "plan-b", "a_s": 4.066666666666666, "neuf": "plan-b2"}],
+			"refuse": true
+		},
+		{
+			"nom": "ni hors du plan",
+			"aimant": true,
+			"changements": [{"quoi": "couper_plan", "id": "plan-b", "a_s": 12, "neuf": "plan-b2"}],
+			"refuse": true
+		},
+		{
+			"nom": "un seul refus, et rien ne change",
+			"aimant": true,
+			"changements": [{"quoi": "retirer_plan", "id": "plan-b"}, {"quoi": "retirer_plan", "id": "plan-b"}, {"quoi": "poser_plan", "plan": {"id": "plan-d", "media": "photo", "debut_s": 0, "duree_s": 3, "cadrage": {"mode": "remplir", "zoom": 1, "rotation": 0, "x": 0, "y": 0, "opacite": 1, "miroir": false, "coupe": {"gauche": 0, "haut": 0, "droite": 0, "bas": 0}}, "volume": 0, "fondu_debut_s": 0, "fondu_fin_s": 0, "muet": false, "compte_comme_voix": true}, "rang": null}],
+			"refuse": true
+		}
+	]
+}

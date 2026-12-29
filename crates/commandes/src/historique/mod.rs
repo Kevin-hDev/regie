@@ -6,6 +6,7 @@ mod dehors;
 mod dossiers;
 mod intention;
 mod liste;
+mod montages;
 mod paroles;
 mod places;
 mod retrait;
@@ -30,7 +31,7 @@ use crate::reperes::empreinte;
 use appliquer::{appliquer, Inscription};
 use intention::{executer, Ecriture, Intention};
 use regie_formats::bornes::HISTORIQUE_OCTETS;
-use regie_formats::{Auteur, Automation, Element, Erreur, Fiche, FicheAtelier, Id, Idee, Paroles, Phrase, Piece, Question};
+use regie_formats::{Auteur, Automation, Element, Erreur, Fiche, FicheAtelier, Id, Idee, Montage, Paroles, Phrase, Piece, Question};
 use serde::{Deserialize, Serialize};
 
 pub(crate) const VERSION_ENTREE: u32 = 1;
@@ -48,6 +49,8 @@ pub(crate) enum Changement {
     Automation(Id, Option<Box<Automation>>),
     Atelier(Box<FicheAtelier>),
     Paroles(Id, Geste),
+    /// `None` : la vidéo n'a plus de montage.
+    Montage(Id, Option<Box<Montage>>),
 }
 
 /// De quoi défaire : l'état d'avant, et l'empreinte de l'état d'après.
@@ -97,6 +100,8 @@ pub(crate) enum Defaire {
         avant: Option<Phrase>,
         apres: Option<Phrase>,
     },
+    /// `None` : la vidéo n'avait pas de montage, ou n'en a plus.
+    Montage { video: Id, avant: Option<Box<Montage>>, apres: Option<String> },
 }
 
 impl Defaire {
@@ -104,7 +109,7 @@ impl Defaire {
     fn video(&self) -> Option<&Id> {
         match self {
             Self::Fiche { avant: None, .. } | Self::Fiche { apres: None, .. } => None,
-            Self::Fiche { id: video, .. } | Self::Texte { video, .. } | Self::Cree { video, .. } | Self::Efface { video, .. } | Self::Couverture { video, .. } | Self::Paroles { video, .. } | Self::Phrase { video, .. } => Some(video),
+            Self::Fiche { id: video, .. } | Self::Texte { video, .. } | Self::Cree { video, .. } | Self::Efface { video, .. } | Self::Couverture { video, .. } | Self::Paroles { video, .. } | Self::Phrase { video, .. } | Self::Montage { video, .. } => Some(video),
             Self::Element { .. } | Self::Idee { .. } | Self::Question { .. } | Self::Automation { .. } | Self::Atelier { .. } => None,
         }
     }

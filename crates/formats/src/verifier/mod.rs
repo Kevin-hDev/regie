@@ -6,6 +6,7 @@ mod bibliotheque;
 mod controle;
 mod finition;
 mod idees;
+mod montage;
 mod questions;
 mod outils;
 mod paroles;
@@ -194,6 +195,8 @@ impl Action {
             Self::Automations {} | Self::LireFewchat {} | Self::OublierFewchat {} => Ok(()),
             Self::CreerVideo { titre, lieu, .. } => nom(titre, dit!("Le titre")).and_then(|()| lieu.as_deref().map_or(Ok(()), chemin)),
             Self::RetirerChiffres { .. } | Self::Chiffres {} | Self::Idees {} | Self::Questions {} | Self::Rattacher { .. } => Ok(()),
+            Self::Monter { .. } | Self::LireMontage { .. } | Self::ReprendreMontage { .. } => Ok(()),
+            Self::ChangerMontage { changements, .. } => montage::changements(changements),
             Self::ExaminerFichier { fichier } => outils::cible(fichier),
             Self::Transformer { fichiers, outil } => outils::transformer(fichiers, outil),
             Self::Jeter { fichiers } => outils::jeter(fichiers),

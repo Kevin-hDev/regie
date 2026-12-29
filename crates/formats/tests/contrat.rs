@@ -20,6 +20,7 @@ fn chaque_action_a_sa_reponse() {
 #[test]
 fn les_ecrans_recoivent_les_memes_limites() {
     let entieres = [
+        ("CHANGEMENTS_MAX", bornes::CHANGEMENTS_MAX),
         ("CHIFFRE_MAX", bornes::CHIFFRE_MAX as usize),
         ("COMPTES_MAX", bornes::COMPTES_MAX),
         ("COTE_MAX", bornes::COTE_MAX as usize),
@@ -42,18 +43,21 @@ fn les_ecrans_recoivent_les_memes_limites() {
         ("OUBLIE_JOURS", bornes::OUBLIE_JOURS as usize),
         ("OUBLIE_OCTETS_MIN", bornes::OUBLIE_OCTETS_MIN as usize),
         ("OUTILS_FICHIERS", bornes::OUTILS_FICHIERS),
+        ("MEDIAS_MAX", bornes::MEDIAS_MAX),
         ("METRICOOL_RELU_S", bornes::METRICOOL_RELU_S as usize),
         ("VERSION_RELUE_S", bornes::VERSION_RELUE_S as usize),
         ("PARTIES_MAX", bornes::PARTIES_MAX),
         ("PHRASE_CARACTERES", bornes::PHRASE_CARACTERES),
         ("PISTES_MAX", bornes::PISTES_MAX),
         ("PLANCHE_IMAGES", bornes::PLANCHE_IMAGES),
+        ("PLANS_MAX", bornes::PLANS_MAX),
         ("POINTS_VOLUME_MAX", bornes::POINTS_VOLUME_MAX),
         ("POINTS_VOLUME_MIN", bornes::POINTS_VOLUME_MIN),
         ("PREUVES_MAX", bornes::PREUVES_MAX),
         ("RECHERCHE_CARACTERES", bornes::RECHERCHE_CARACTERES),
         ("RELEVES_MAX", bornes::RELEVES_MAX),
         ("RETOUR_CARACTERES", bornes::RETOUR_CARACTERES),
+        ("SONS_MONTAGE_MAX", bornes::SONS_MONTAGE_MAX),
         ("SONS_PAGE", bornes::SONS_PAGE),
         ("SONS_TROUVES_MAX", bornes::SONS_TROUVES_MAX),
         ("TAILLE_MAX_OCTETS", bornes::TAILLE_MAX_OCTETS as usize),
@@ -63,8 +67,14 @@ fn les_ecrans_recoivent_les_memes_limites() {
         ("VERTICAL_LARGEUR", bornes::VERTICAL_LARGEUR as usize),
     ];
     let reelles = [
+        ("BAISSE_DEPART_DB", bornes::BAISSE_DEPART_DB),
+        ("BAISSE_MAX_DB", bornes::BAISSE_MAX_DB),
+        ("BAISSE_MIN_DB", bornes::BAISSE_MIN_DB),
+        ("COUPES_OPPOSEES_MAX", bornes::COUPES_OPPOSEES_MAX),
+        ("COUPE_MAX", bornes::COUPE_MAX),
         ("CRETE_MAX_DB", bornes::CRETE_MAX_DB),
         ("CRETE_MIN_DB", bornes::CRETE_MIN_DB),
+        ("DECALAGE_PLAN_MAX", bornes::DECALAGE_PLAN_MAX),
         ("FIGE_DEPART_S", FIGE_DEPART_S),
         ("FIGE_MAX_S", bornes::FIGE_MAX_S),
         ("FIGE_MIN_S", bornes::FIGE_MIN_S),
@@ -75,14 +85,21 @@ fn les_ecrans_recoivent_les_memes_limites() {
         ("LUFS_ECART_MIN", bornes::LUFS_ECART_MIN),
         ("LUFS_MAX", bornes::LUFS_MAX),
         ("LUFS_MIN", bornes::LUFS_MIN),
+        ("MEDIA_MAX_S", bornes::MEDIA_MAX_S),
+        ("MONTAGE_MAX_S", bornes::MONTAGE_MAX_S),
         ("OUTIL_LUFS_MAX", bornes::OUTIL_LUFS_MAX),
         ("PARTIE_MIN_S", bornes::PARTIE_MIN_S),
+        ("PHOTO_S", bornes::PHOTO_S),
+        ("ROTATION_PLAN_MAX", bornes::ROTATION_PLAN_MAX),
         ("VITESSE_MAX", bornes::VITESSE_MAX),
         ("VITESSE_MIN", bornes::VITESSE_MIN),
         ("VOLUME_MAX_DB", bornes::VOLUME_MAX_DB),
         ("VOLUME_MIN_DB", bornes::VOLUME_MIN_DB),
+        ("ZOOM_PLAN_MAX", bornes::ZOOM_PLAN_MAX),
+        ("ZOOM_PLAN_MIN", bornes::ZOOM_PLAN_MIN),
     ];
     let lignes = entieres.map(|(nom, valeur)| (nom, valeur.to_string())).into_iter().chain(reelles.map(|(nom, valeur)| (nom, valeur.to_string())));
+    let lignes = lignes.chain([("CADENCES", format!("{:?}", bornes::CADENCES))]);
     let texte: String = lignes.map(|(nom, valeur)| format!("export const {nom} = {valeur};\n")).collect();
     let ici = Config::from_env().out_dir().join("bornes.ts");
     std::fs::write(ici, format!("// Fabriqué par `cargo test -p regie-formats` d'après crates/formats/src/bornes.rs. Ne se modifie pas à la main.\n{texte}")).unwrap();

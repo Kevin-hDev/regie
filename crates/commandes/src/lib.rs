@@ -44,6 +44,7 @@ mod menage;
 mod metricool;
 mod mise_a_jour;
 mod modele_ecoute;
+mod montages;
 mod musique;
 mod noms;
 mod nouvelles;

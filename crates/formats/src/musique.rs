@@ -42,7 +42,7 @@ pub enum Volume {
 #[ts(export)]
 pub struct Partie {
     pub id: Id,
-    /// Un élément de la bibliothèque.
+    /// Un élément de la bibliothèque ; dans un montage, un de ses médias.
     pub morceau: Id,
     pub debut_s: f64,
     pub depart_s: f64,
@@ -53,6 +53,10 @@ pub struct Partie {
     pub volume: Volume,
     pub fondu_debut_s: f64,
     pub fondu_fin_s: f64,
+    /// De combien elle baisse sous la voix. Dans un montage seulement, et sur une piste de musique.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub baisse_db: Option<f64>,
 }
 
 /// Une piste a toujours au moins une partie.

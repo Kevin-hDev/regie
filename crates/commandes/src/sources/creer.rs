@@ -14,6 +14,7 @@ use crate::erreurs::{disque, ranger_plus_tard, refus};
 use crate::etat::Etat;
 use crate::historique::{en_suspens, inscrire, Changement, Entree};
 use crate::idees;
+use crate::montages;
 use crate::noms::nettoyer;
 use crate::reperes::repere;
 use regie_formats::bornes::VIDEOS_MAX;
@@ -35,10 +36,11 @@ pub(crate) struct Projet {
     pub lieu: Option<String>,
     /// Les six places de Régie, aussi dans un dossier qui n'est pas le sien.
     pub places: bool,
+    pub montage: bool,
 }
 
 pub(crate) fn creer(etat: &mut Etat, donnees: &Path, projet: Projet) -> Result<VideoCreee, Erreur> {
-    let Projet { titre, liste, idee, accroche, source, lieu, places } = projet;
+    let Projet { titre, liste, idee, accroche, source, lieu, places, montage } = projet;
     let atelier = etat.atelier(donnees)?;
     let premiere = atelier.fiche.listes.iter().find(|l| l.id == liste).and_then(|l| l.etapes.first());
     let etape = premiere.map(|e| Etape::EnCours { liste, etape: e.id.clone() }).ok_or_else(|| refus(CodeErreur::Introuvable, dit!("Cette liste d'étapes n'existe plus.")))?;
@@ -70,7 +72,11 @@ pub(crate) fn creer(etat: &mut Etat, donnees: &Path, projet: Projet) -> Result<V
         let pieces = BTreeMap::from([(Role::Script, Piece { chemin, repere, choisi: true })]);
         let fiche = Fiche { etape, idee, accroche, pieces, ..nouvelle(&source.id, &unite, &mut Reperes::new(racine)) };
         let video = fiche.id.clone();
-        let action = inscrire(atelier, Entree::nouvelle(dit!("Vidéo créée"), None, Vec::new()), vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))])?;
+        let mut changements = vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))];
+        if montage {
+            changements.push(Changement::Montage(video.clone(), Some(Box::new(montages::vide(video.clone())))));
+        }
+        let action = inscrire(atelier, Entree::nouvelle(dit!("Vidéo créée"), None, Vec::new()), changements)?;
         // Une fiche de plus est toujours une action.
         action.map(|action| VideoCreee { video, action }).ok_or_else(|| disque(ErrorKind::Other.into()))
     });

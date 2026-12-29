@@ -10,7 +10,7 @@ fn liste(banc: &Banc) -> (Id, Etape) {
     (liste.id, etape)
 }
 
-fn demande(banc: &Banc, titre: &str) -> Value {
+pub(super) fn demande(banc: &Banc, titre: &str) -> Value {
     json!({ "type": "creer_video", "titre": titre, "liste": liste(banc).0, "idee": null, "accroche": null, "source": null })
 }
 
@@ -19,7 +19,7 @@ fn avec(mut demande: Value, champ: &str, valeur: Value) -> Value {
     demande
 }
 
-fn creee(reponse: Reponse) -> VideoCreee {
+pub(super) fn creee(reponse: Reponse) -> VideoCreee {
     let Reponse::CreerVideo(creee) = reponse else { unreachable!("{reponse:?}") };
     creee
 }

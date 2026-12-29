@@ -208,7 +208,7 @@ fn les_versions_retenues_les_noms_longs_et_les_noms_pris_sont_bornes() {
 #[test]
 fn les_reglages_disent_ce_qui_change_le_son_et_rien_d_autre() {
     let id = |nom: &str| Id::try_from(nom.to_owned()).unwrap();
-    let partie = Partie { id: id("p"), morceau: id("m"), debut_s: 0.1, depart_s: 0.0, duree_s: None, vitesse: 0.9, garder_hauteur: true, volume: Volume::Constant(-19.0), fondu_debut_s: 0.0, fondu_fin_s: 2.0 };
+    let partie = Partie { id: id("p"), morceau: id("m"), debut_s: 0.1, depart_s: 0.0, duree_s: None, vitesse: 0.9, garder_hauteur: true, volume: Volume::Constant(-19.0), fondu_debut_s: 0.0, fondu_fin_s: 2.0, baisse_db: None };
     let piste = |id_piste: &str, coupee: bool, partie: Partie| Piste { id: id(id_piste), coupee, parties: vec![partie] };
     let repere = Repere { octets: 12, bouts: "ab".into() };
     let empreinte_de = |pistes: &[Piste]| reglages(&repere, pistes);

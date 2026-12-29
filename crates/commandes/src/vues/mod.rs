@@ -13,7 +13,8 @@ use crate::pose;
 use crate::reconnaitre::affichable;
 use crate::sources::{dans_le_nuage, Trace};
 use crate::{chemins, Regie};
-use regie_formats::{Erreur, EtatFichier, EtatPose, EtatRetour, Evenement, Fiche, ListeEtapes, Role, SortieVue, VideoVue};
+use regie_formats::{Erreur, EtatFichier, EtatPose, EtatRetour, Evenement, Fiche, Id, ListeEtapes, Role, SortieVue, VideoVue};
+use std::collections::BTreeSet;
 use std::fs::Metadata;
 use std::path::{Path, PathBuf};
 
@@ -50,7 +51,7 @@ fn regarder(fiche: &Fiche, racine: Option<&Path>) -> Aspect {
     Aspect { etat: EtatFichier::Present, couverture, demande: Some(demande) }
 }
 
-fn assembler(regie: &Regie, examen: Examen<'_>, listes: &[ListeEtapes], aspect: Aspect, connu: Connu) -> VideoVue {
+fn assembler(regie: &Regie, examen: Examen<'_>, listes: &[ListeEtapes], aspect: Aspect, connu: Connu, montage: bool) -> VideoVue {
     let Examen { fiche, pose, racine, .. } = examen;
     let constate = Constate { pose, ecrit: a_ecrire(fiche, listes) && ecrit(racine, fiche), prete: a_controler(fiche, listes) && pret(regie, examen) };
     let refaite = || Some(Evenement::Videos { videos: Some(vec![fiche.id.clone()]) });
@@ -66,12 +67,13 @@ fn assembler(regie: &Regie, examen: Examen<'_>, listes: &[ListeEtapes], aspect: 
         retours_ouverts: fiche.retours.iter().filter(|r| r.etat == EtatRetour::Ouvert).count() as u32,
         sorties: fiche.sorties.iter().map(|(&reseau, s)| SortieVue { reseau, prevue_le: s.prevue_le.clone(), sortie_le: s.sortie_le.clone(), lien: s.lien.clone() }).collect(),
         manque: manquants(fiche, listes, constate),
+        montage,
         modifiee_le: fiche.modifiee_le.clone(),
     }
 }
 
-/// `lecture` : `Vite` pour une liste, `Entiere` pour une seule vidéo.
-fn voir(regie: &Regie, fiches: &[Fiche], listes: &[ListeEtapes], regles: &Regles, racines: &mut Racines, lecture: Lecture) -> Vec<(VideoVue, EtatPose)> {
+/// `montees` : celles qui ont un montage. `lecture` : `Vite` pour une liste, `Entiere` pour une seule vidéo.
+fn voir(regie: &Regie, fiches: &[Fiche], montees: &BTreeSet<Id>, listes: &[ListeEtapes], regles: &Regles, racines: &mut Racines, lecture: Lecture) -> Vec<(VideoVue, EtatPose)> {
     let mut aspects: Vec<Aspect> = fiches.iter().map(|f| regarder(f, racines.de(&f.source))).collect();
     let places: Vec<bool> = aspects.iter().map(|a| a.demande.is_some()).collect();
     let mut connus = regie.medias.connaitre(aspects.iter_mut().filter_map(|a| a.demande.take()).collect()).into_iter();
@@ -79,19 +81,19 @@ fn voir(regie: &Regie, fiches: &[Fiche], listes: &[ListeEtapes], regles: &Regles
     let vues = fiches.iter().zip(aspects).zip(connus).map(|((fiche, aspect), connu)| {
         let racine = racines.de(&fiche.source);
         let pose = pose::fiche::etat(fiche, racine, &regie.medias.cache, lecture);
-        (assembler(regie, Examen { regles, fiche, racine, pose }, listes, aspect, connu), pose)
+        (assembler(regie, Examen { regles, fiche, racine, pose }, listes, aspect, connu, montees.contains(&fiche.id)), pose)
     });
     vues.collect()
 }
 
 pub(crate) fn videos(regie: &Regie) -> Result<Vec<VideoVue>, Erreur> {
-    let (fiches, listes, regles, sources) = {
+    let (fiches, montees, listes, regles, sources) = {
         let mut etat = regie.etat()?;
         let sources = etat.sources();
         let atelier = etat.atelier(&regie.lieux.donnees)?;
         let listes = atelier.fiche.listes.clone();
         let regles = Regles::de(atelier, atelier.fiches.par_id.values().filter(|f| a_controler(f, &listes)));
-        (atelier.fiches.par_id.values().cloned().collect::<Vec<_>>(), listes, regles, sources)
+        (atelier.fiches.par_id.values().cloned().collect::<Vec<_>>(), atelier.montages.keys().cloned().collect(), listes, regles, sources)
     };
-    Ok(voir(regie, &fiches, &listes, &regles, &mut Racines::new(sources), Lecture::Vite).into_iter().map(|(vue, _)| vue).collect())
+    Ok(voir(regie, &fiches, &montees, &listes, &regles, &mut Racines::new(sources), Lecture::Vite).into_iter().map(|(vue, _)| vue).collect())
 }

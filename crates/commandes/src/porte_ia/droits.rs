@@ -104,6 +104,7 @@ fn regle(regie: &Regie, action: &Action) -> Regle {
         | Action::Element { .. }
         | Action::Lecons {}
         | Action::Paroles { .. }
+        | Action::LireMontage { .. }
         | Action::OutilEcoute {}
         | Action::Chiffres {}
         | Action::Metricool {}
@@ -134,6 +135,7 @@ fn regle(regie: &Regie, action: &Action) -> Regle {
         | Action::Renommer { .. }
         | Action::Designer { .. }
         | Action::CreerVideo { .. }
+        | Action::Monter { .. }
         | Action::Rattacher { .. }
         | Action::Juger { .. }
         | Action::Vouloir { .. }
@@ -162,6 +164,8 @@ fn regle(regie: &Regie, action: &Action) -> Regle {
         | Action::FabriquerCouverture { .. }
         | Action::Ecouter { .. }
         | Action::ExporterSousTitres { .. }
+        | Action::ChangerMontage { .. }
+        | Action::ReprendreMontage { .. }
         | Action::Transformer { .. } => Case(DroitIa::Fabriquer),
 
         Action::Planifier { .. }

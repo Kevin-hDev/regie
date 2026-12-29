@@ -118,6 +118,11 @@ pub enum Reponse {
     Rattacher(Fait),
     CreerVideo(VideoCreee),
 
+    Monter(Fait),
+    LireMontage(MontageLu),
+    ChangerMontage(MontageChange),
+    ReprendreMontage(Fait),
+
     ExaminerFichier(FichierExamine),
     /// Dans l'ordre des fichiers donnés.
     Transformer(Vec<Travail>),

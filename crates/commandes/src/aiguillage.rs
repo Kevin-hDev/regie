@@ -2,7 +2,7 @@
 use regie_langues::dit;
 use crate::etat::Etat;
 use crate::erreurs::refus;
-use crate::{automations, bibliotheque, comptes, controle, couverture, demarrage, emplacement, envoi, exemple, fewchat, historique, idees, lecons, legendes, medias, menage, metricool, mise_a_jour, modele_ecoute, musique, outils, paroles, questions, porte_ia, pose, preferences, recherche, retours, sauvegardes, sorties, sources, textes, versions, videos, vues, Regie};
+use crate::{automations, bibliotheque, comptes, controle, couverture, demarrage, emplacement, envoi, exemple, fewchat, historique, idees, lecons, legendes, medias, menage, metricool, mise_a_jour, modele_ecoute, montages, musique, outils, paroles, questions, porte_ia, pose, preferences, recherche, retours, sauvegardes, sorties, sources, textes, versions, videos, vues, Regie};
 use regie_formats::{Action, CodeErreur, Erreur, Evenement, Fait, Reponse, Role};
 
 /// Les actions qui lisent des dossiers ou attendent un travail prennent elles-mêmes le verrou, le temps qu'il faut.
@@ -44,6 +44,9 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::Paroles { video } => Reponse::Paroles(paroles::voir(regie, &video)?),
         Action::Ecouter { video, langue } => Reponse::Ecouter(paroles::ecouter(regie, video, langue)?),
         Action::ExporterSousTitres { video, format, lieu } => Reponse::ExporterSousTitres(paroles::exporter(regie, &video, format, &lieu)?),
+        Action::Monter { video } => Reponse::Monter(montages::monter(regie, video)?),
+        Action::LireMontage { video } => Reponse::LireMontage(montages::voir(regie, &video)?),
+        Action::ReprendreMontage { video } => Reponse::ReprendreMontage(montages::reprendre(regie, video)?),
         Action::OutilEcoute {} => Reponse::OutilEcoute(regie.modele.outil()),
         Action::TelechargerModele {} => Reponse::TelechargerModele(modele_ecoute::telecharger(regie)?),
         Action::ChoisirModele { lieu } => Reponse::ChoisirModele(modele_ecoute::choisir(regie, &lieu)?),
@@ -145,6 +148,13 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
             }
             Reponse::CorrigerPhrase(fait)
         }
+        Action::ChangerMontage { video, revision, geste, aimant, changements } => {
+            let change = montages::changer(etat.atelier(donnees)?, &video, revision, geste, aimant, &changements)?;
+            if change.action.is_some() {
+                etat.annonces.push(Evenement::Videos { videos: Some(vec![video]) });
+            }
+            Reponse::ChangerMontage(change)
+        }
         Action::Planifier { video, reseaux, le } => Reponse::Planifier(sorties::planifier(etat.atelier(donnees)?, &video, reseaux, le)?),
         Action::Constater { video, le, liens } => Reponse::Constater(sorties::constater(etat.atelier(donnees)?, &video, le, liens)?),
         Action::NoterChiffres { video, reseau, releve, le, chiffres } => Reponse::NoterChiffres(sorties::noter_chiffres(etat.atelier(donnees)?, &video, reseau, releve, le, chiffres)?),
@@ -160,7 +170,7 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::RetirerAutomations { automations: a } => Reponse::RetirerAutomations(automations::retirer(etat.atelier(donnees)?, a)?),
         Action::RetirerIdees { idees: i } => Reponse::RetirerIdees(idees::retirer(etat.atelier(donnees)?, i)?),
         Action::Rattacher { video, idee, accroche } => Reponse::Rattacher(idees::rattacher(etat.atelier(donnees)?, &video, idee, accroche)?),
-        Action::CreerVideo { titre, liste, idee, accroche, source, lieu, places } => Reponse::CreerVideo(sources::creer(etat, donnees, sources::Projet { titre, liste, idee, accroche, source, lieu, places })?),
+        Action::CreerVideo { titre, liste, idee, accroche, source, lieu, places, montage } => Reponse::CreerVideo(sources::creer(etat, donnees, sources::Projet { titre, liste, idee, accroche, source, lieu, places, montage })?),
         // Servies par `aiguiller`.
         Action::Bibliotheque {}
         | Action::Element { .. }
@@ -193,6 +203,9 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         | Action::Paroles { .. }
         | Action::Ecouter { .. }
         | Action::ExporterSousTitres { .. }
+        | Action::Monter { .. }
+        | Action::LireMontage { .. }
+        | Action::ReprendreMontage { .. }
         | Action::OutilEcoute {}
         | Action::TelechargerModele {}
         | Action::ChoisirModele { .. }

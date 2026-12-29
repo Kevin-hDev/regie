@@ -116,6 +116,8 @@ pub struct VideoVue {
     pub manque: Vec<Manquant>,
     pub sorties: Vec<SortieVue>,
     pub modifiee_le: String,
+    /// Elle a un montage, lisible ou non.
+    pub montage: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

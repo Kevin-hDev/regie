@@ -1,0 +1,14 @@
+{
+	"version": 1,
+	"cas": [
+		{"nom": "un volume constant le reste", "volume": -19, "de_s": 1, "a_s": 3, "attendu": -19},
+		{"nom": "le milieu d'une ligne", "volume": [{"t": 0, "db": 0}, {"t": 4, "db": -8}], "de_s": 1, "a_s": 3, "attendu": [{"t": 0, "db": -2}, {"t": 2, "db": -6}]},
+		{"nom": "la première moitié", "volume": [{"t": 0, "db": 0}, {"t": 4, "db": -8}], "de_s": 0, "a_s": 1, "attendu": [{"t": 0, "db": 0}, {"t": 1, "db": -2}]},
+		{"nom": "la seconde, jusqu'au bout", "volume": [{"t": 0, "db": 0}, {"t": 4, "db": -8}], "de_s": 1, "a_s": null, "attendu": [{"t": 0, "db": -2}, {"t": 3, "db": -8}]},
+		{"nom": "après le dernier point, plus rien ne bouge", "volume": [{"t": 0, "db": 0}, {"t": 4, "db": -8}], "de_s": 5, "a_s": null, "attendu": -8},
+		{"nom": "avant le premier non plus", "volume": [{"t": 3, "db": -20}, {"t": 6, "db": 0}], "de_s": 0, "a_s": 2, "attendu": -20},
+		{"nom": "un point du dedans garde sa place", "volume": [{"t": 0, "db": -10}, {"t": 2, "db": -30}, {"t": 4, "db": -10}], "de_s": 1, "a_s": 3, "attendu": [{"t": 0, "db": -20}, {"t": 1, "db": -30}, {"t": 2, "db": -20}]},
+		{"nom": "coupé juste sur un point", "volume": [{"t": 0, "db": -10}, {"t": 2, "db": -30}, {"t": 4, "db": -10}], "de_s": 2, "a_s": null, "attendu": [{"t": 0, "db": -30}, {"t": 2, "db": -10}]},
+		{"nom": "au centième de dB et au millième de seconde", "volume": [{"t": 0, "db": 0}, {"t": 3, "db": -10}], "de_s": 1.00049, "a_s": 2, "attendu": [{"t": 0, "db": -3.33}, {"t": 1, "db": -6.67}]}
+	]
+}

@@ -121,6 +121,35 @@ pub const VOLUME_MAX_DB: f64 = 10.0;
 pub const FONDU_MAX_S: f64 = 10.0;
 pub const VITESSE_MIN: f64 = 0.7;
 pub const VITESSE_MAX: f64 = 1.2;
+
+/// Un montage plein, plans et sons aux volumes pleins de points, y tient.
+pub const MONTAGE_OCTETS: u64 = 4 * 1024 * 1024;
+pub const MONTAGE_MAX_S: f64 = 7_200.0;
+pub const PLANS_MAX: usize = 500;
+pub const SONS_MONTAGE_MAX: usize = 300;
+pub const MEDIAS_MAX: usize = 200;
+/// Quatre heures : au-delà, le son décodé dépasserait 4 Go, que son format ne sait pas dire.
+pub const MEDIA_MAX_S: f64 = 14_400.0;
+/// D'un seul geste.
+pub const CHANGEMENTS_MAX: usize = 1_000;
+/// Les images par seconde qu'un montage peut avoir.
+pub const CADENCES: [u32; 5] = [24, 25, 30, 50, 60];
+/// Une photo posée sur la piste Vidéo.
+pub const PHOTO_S: f64 = 3.0;
+pub const ZOOM_PLAN_MIN: f64 = 0.1;
+pub const ZOOM_PLAN_MAX: f64 = 10.0;
+/// En cadres, à partir du centre.
+pub const DECALAGE_PLAN_MAX: f64 = 2.0;
+/// En degrés, dans un sens ou dans l'autre.
+pub const ROTATION_PLAN_MAX: f64 = 360.0;
+/// Ce qu'on enlève au plus d'un bord, puis de deux bords opposés, en part de l'image.
+pub const COUPE_MAX: f64 = 0.9;
+pub const COUPES_OPPOSEES_MAX: f64 = 0.95;
+/// De combien une musique baisse sous la voix.
+pub const BAISSE_MIN_DB: f64 = 3.0;
+pub const BAISSE_MAX_DB: f64 = 24.0;
+pub const BAISSE_DEPART_DB: f64 = 10.0;
+
 pub const LEGENDE_CARACTERES: usize = 5_000;
 /// Les paroles d'une vidéo : douze heures de parole en demandent 10 Mo.
 pub const PAROLES_OCTETS: u64 = 16 * 1024 * 1024;

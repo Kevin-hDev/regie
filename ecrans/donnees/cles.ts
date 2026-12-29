@@ -1,13 +1,14 @@
 // Une clé par lecture. Ce qui tient à une vidéo commence par ['video', id] : une annonce la relit d'un coup.
 import type { Action } from '../plateforme/contrat/Action.ts';
 
-export type TypeLecture = 'demarrage' | 'automations' | 'metricool' | 'videos' | 'video' | 'historique' | 'travaux' | 'lire_texte' | 'lire_version' | 'rechercher' | 'onde' | 'bibliotheque' | 'element' | 'lecons' | 'planche' | 'paroles' | 'outil_ecoute' | 'idees' | 'questions' | 'chiffres' | 'examiner_fichier' | 'transformations' | 'menage' | 'envoi' | 'porte_ia' | 'claude_code' | 'version' | 'preferences' | 'sauvegardes';
+export type TypeLecture = 'demarrage' | 'automations' | 'metricool' | 'videos' | 'video' | 'historique' | 'travaux' | 'lire_texte' | 'lire_version' | 'rechercher' | 'onde' | 'bibliotheque' | 'element' | 'lecons' | 'planche' | 'paroles' | 'lire_montage' | 'outil_ecoute' | 'idees' | 'questions' | 'chiffres' | 'examiner_fichier' | 'transformations' | 'menage' | 'envoi' | 'porte_ia' | 'claude_code' | 'version' | 'preferences' | 'sauvegardes';
 export type Lecture<T extends TypeLecture = TypeLecture> = Extract<Action, { type: T }>;
 
 export function cleDe(action: Lecture): string[] {
 	switch (action.type) {
 		case 'video': return ['video', action.video];
 		case 'paroles': return ['video', action.video, 'paroles'];
+		case 'lire_montage': return ['video', action.video, 'montage'];
 		case 'lire_texte': return ['video', action.video, 'texte', action.chemin];
 		case 'lire_version': return ['video', action.video, 'version', action.chemin, action.version];
 		case 'historique': return action.video === null ? ['historique'] : ['historique', action.video];

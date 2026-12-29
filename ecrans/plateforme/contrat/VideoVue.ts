@@ -21,4 +21,8 @@ mesures: Mesures | null,
 /**
  * Adresse de média, ou null tant qu'elle n'est pas prête.
  */
-affiche: string | null, retours_ouverts: number, manque: Array<Manquant>, sorties: Array<SortieVue>, modifiee_le: string, };
+affiche: string | null, retours_ouverts: number, manque: Array<Manquant>, sorties: Array<SortieVue>, modifiee_le: string, 
+/**
+ * Elle a un montage, lisible ou non.
+ */
+montage: boolean, };

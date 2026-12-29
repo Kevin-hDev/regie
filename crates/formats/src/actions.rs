@@ -1,4 +1,4 @@
-use crate::{ChampElement, Chiffres, ChoixMusique, Cible, CleFewchat, Compte, Consigne, ContenuAutomation, Decoupe, DepartCouverture, Etape, EtatRetour, FormatSousTitres, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Outil, Passage, Piste, Point, Preference, Rayon, Reseau, Reste, Role, SonDesigne, Sujet, UsageSource, Verdict};
+use crate::{ChampElement, ChangementMontage, Chiffres, ChoixMusique, Cible, CleFewchat, Compte, Consigne, ContenuAutomation, Decoupe, DepartCouverture, Etape, EtatRetour, FormatSousTitres, GesteMontage, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Outil, Passage, Piste, Point, Preference, Rayon, Reseau, Reste, Role, SonDesigne, Sujet, UsageSource, Verdict};
 use regie_langues::LangueAppli;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -225,7 +225,20 @@ pub enum Action {
         lieu: Option<String>,
         #[serde(default)]
         places: bool,
+        /// Avec un montage vide, prêt à recevoir des fichiers.
+        #[serde(default)]
+        #[ts(as = "Option<bool>", optional)]
+        montage: bool,
     },
+
+    // Le montage
+    /// La vidéo devient le premier plan, et la musique posée par Régie passe dans le montage. Ses fichiers ne bougent pas.
+    Monter { video: Id },
+    LireMontage { video: Id },
+    /// Tous ou aucun. `revision` : celle qu'on a lue ; dépassée, l'action est refusée. `aimant` : les sons suivent leur image.
+    ChangerMontage { video: Id, revision: u64, geste: GesteMontage, aimant: bool, changements: Vec<ChangementMontage> },
+    /// Un montage qui ne se lit plus : celui de la dernière sauvegarde. Le cassé reste à côté.
+    ReprendreMontage { video: Id },
 
     // La boîte à outils
     ExaminerFichier { fichier: Cible },

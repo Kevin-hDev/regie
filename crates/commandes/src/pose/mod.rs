@@ -4,7 +4,7 @@ pub(crate) mod fiche;
 mod image;
 mod jonction;
 mod melange;
-mod mixage;
+pub(crate) mod mixage;
 pub(crate) mod niveau;
 pub(crate) mod place;
 mod plan;
@@ -114,7 +114,7 @@ fn echantillon(secondes: f64) -> u64 {
 }
 
 /// La vidéo de départ, là et pas restée en ligne.
-fn regarder_le_depart(depart: &Path) -> Result<Metadata, Erreur> {
+pub(crate) fn regarder_le_depart(depart: &Path) -> Result<Metadata, Erreur> {
     let infos = depart.metadata().ok().filter(|m| m.is_file()).ok_or_else(fichier_introuvable)?;
     if dans_le_nuage(&infos) {
         return Err(refus(CodeErreur::FichierIllisible, dit!("Cette vidéo est restée en ligne. Télécharge-la sur cet ordinateur, puis recommence.")));

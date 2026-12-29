@@ -7,7 +7,7 @@ pub(super) fn entre(valeur: f64, min: f64, max: f64) -> bool {
     (min..=max).contains(&valeur)
 }
 
-fn volume(volume: &Volume) -> bool {
+pub(super) fn volume(volume: &Volume) -> bool {
     let sain = |db: f64| entre(db, VOLUME_MIN_DB, VOLUME_MAX_DB);
     match volume {
         Volume::Constant(db) => sain(*db),
@@ -18,7 +18,7 @@ fn volume(volume: &Volume) -> bool {
     }
 }
 
-fn partie(partie: &Partie) -> Result<(), Erreur> {
+pub(super) fn partie(partie: &Partie) -> Result<(), Erreur> {
     if !entre(partie.debut_s, 0.0, INSTANT_MAX_S) || !entre(partie.depart_s, 0.0, INSTANT_MAX_S) || !partie.duree_s.is_none_or(|d| entre(d, PARTIE_MIN_S, INSTANT_MAX_S)) {
         return Err(refus(dit!("Un morceau est placé hors de la vidéo, ou trop court.")));
     }
@@ -35,6 +35,10 @@ pub(super) fn pistes(pistes: &[Piste]) -> Result<(), Erreur> {
     let parties = || pistes.iter().flat_map(|p| &p.parties);
     if pistes.len() > PISTES_MAX || parties().count() > PARTIES_MAX {
         return Err(refus(&dit!("{PISTES_MAX} pistes et {PARTIES_MAX} morceaux au plus.")));
+    }
+    // Elle se règle dans un montage : ici, rien ne l'entendrait.
+    if parties().any(|p| p.baisse_db.is_some()) {
+        return Err(refus(dit!("« Baisser sous la voix » se règle dans un montage.")));
     }
     let mut vus = HashSet::new();
     if pistes.iter().any(|p| p.parties.is_empty()) || !pistes.iter().map(|p| &p.id).chain(parties().map(|p| &p.id)).all(|id| vus.insert(id)) {

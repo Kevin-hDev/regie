@@ -9,6 +9,7 @@ use crate::chemins::{lire_borne, lire_morceau, morceau, Sorte};
 use crate::ecriture::{ecrire, ecrire_du_lot, effacer, jusqu_au_disque};
 use crate::erreurs::{change_ailleurs, disque, ranger_plus_tard, refus};
 use crate::fiches::charger;
+use crate::montages;
 use crate::reperes::empreinte;
 use regie_formats::bornes::ACTION_OCTETS;
 use regie_formats::{CodeErreur, Erreur, Id};
@@ -166,6 +167,7 @@ pub(crate) fn terminer(atelier: &mut Atelier) -> Result<bool, Erreur> {
             atelier.idees = charger(&atelier.racine)?;
             atelier.questions = charger(&atelier.racine)?;
             atelier.automations = charger(&atelier.racine)?;
+            atelier.montages = montages::charger(&atelier.racine)?;
             effacer(&fichier_intention(atelier)).map_err(disque)?;
             ranger_plus_tard(borner(&atelier.racine));
             Ok(true)

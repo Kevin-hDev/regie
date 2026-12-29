@@ -63,6 +63,7 @@ mod metricool_liens;
 mod metricool_morceaux;
 #[cfg(unix)]
 mod mise_a_jour;
+mod montages;
 mod musique;
 mod nouvelles;
 mod onde;

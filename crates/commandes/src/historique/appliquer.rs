@@ -2,7 +2,7 @@
 use super::dehors::Dehors;
 use super::dossiers::{annulees, Lieu};
 use super::intention::{executer, Ecriture, Intention};
-use super::paroles;
+use super::{montages, paroles};
 use super::retrait::{perd, retire};
 use super::{json, trace_atelier, Changement, Defaire, Entree};
 use crate::atelier::{self, lire_fiche_atelier, Atelier, PRINCIPAL};
@@ -11,6 +11,7 @@ use crate::erreurs::{change_ailleurs, disque, refus, trop_recent};
 use crate::fiches::{self, Rangee};
 use crate::fusion::fusionner;
 use crate::horloge::maintenant;
+use crate::montages::resumer;
 use regie_formats::{Auteur, Automation, CodeErreur, Element, Erreur, Fiche, FicheAtelier, Id, Idee, Question, VERSION_ATELIER};
 
 /// Ce que ce changement laisse dans l'historique.
@@ -106,7 +107,7 @@ pub(super) fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, ins
     let (mut videos, mut elements) = (Suite::<Fiche>::de(atelier), Suite::<Element>::de(atelier));
     let (mut idees, mut questions) = (Suite::<Idee>::de(atelier), Suite::<Question>::de(atelier));
     let mut automations = Suite::<Automation>::de(atelier);
-    let mut atelier_apres = None;
+    let (mut atelier_apres, mut montees) = (None, Vec::new());
     for changement in changements {
         match changement {
             Changement::Fiche(id, voulue) => videos.poser(atelier, &mut lot, id, voulue)?,
@@ -130,6 +131,15 @@ pub(super) fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, ins
                 lot.ecritures.push(ecriture);
                 lot.defaire.push(defaire);
             }
+            Changement::Montage(video, voulu) => {
+                let (ecriture, defaire) = montages::poser(&atelier.racine, video.clone(), voulu.clone())?;
+                if let Defaire::Montage { avant, .. } = &defaire {
+                    lot.retire |= perd(avant, &voulu)?;
+                }
+                lot.ecritures.push(ecriture);
+                lot.defaire.push(defaire);
+                montees.push(video);
+            }
         }
     }
     videos.verifier(atelier)?;
@@ -148,6 +158,12 @@ pub(super) fn appliquer(atelier: &mut Atelier, changements: Vec<Changement>, ins
     idees.retenir(atelier);
     questions.retenir(atelier);
     automations.retenir(atelier);
+    for video in montees {
+        match resumer(&atelier.racine, &video) {
+            Some(resume) => atelier.montages.insert(video, resume),
+            None => atelier.montages.remove(&video),
+        };
+    }
     Ok(action)
 }
 

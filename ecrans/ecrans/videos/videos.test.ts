@@ -6,7 +6,7 @@ import { finDuChemin, parents, sousDossiers } from './dossiers.ts';
 import { cleEtape, etapeDeCle, filtrer, garder, lireFiltres, type Vue } from './filtres.ts';
 import { enjambes } from './manques.ts';
 
-const video = (autre: Partial<VideoVue>): VideoVue => ({ id: 'v', titre: 'Été à la mer', source: 's', dossier: '', etape: { type: 'en_cours', liste: 'l', etape: 'a' }, fichier: 'present', mesures: null, affiche: null, retours_ouverts: 0, sorties: [], manque: [], modifiee_le: '2026-01-01', ...autre });
+const video = (autre: Partial<VideoVue>): VideoVue => ({ id: 'v', titre: 'Été à la mer', source: 's', dossier: '', etape: { type: 'en_cours', liste: 'l', etape: 'a' }, fichier: 'present', mesures: null, affiche: null, retours_ouverts: 0, sorties: [], manque: [], montage: false, modifiee_le: '2026-01-01', ...autre });
 const LISTES: ListeEtapes[] = [{ id: 'l', nom: 'L', etapes: ['a', 'b', 'c'].map((id) => ({ id, nom: id, exigences: [] })) }];
 
 test('une étape fait l’aller-retour avec sa clé', () => {

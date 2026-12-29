@@ -16,7 +16,7 @@ fn id(texte: String) -> Id {
 
 fn musique(pistes: usize, parties: usize, points: usize) -> Musique {
     let volume = Volume::Points((0..points).map(|i| PointVolume { t: 12.345 + i as f64, db: -12.345 }).collect());
-    let partie = |_| Partie { id: nouvel_id(), morceau: id("a".repeat(40)), debut_s: 12.345, depart_s: 12.345, duree_s: Some(12.345), vitesse: 1.05, garder_hauteur: true, volume: volume.clone(), fondu_debut_s: 1.255, fondu_fin_s: 1.255 };
+    let partie = |_| Partie { id: nouvel_id(), morceau: id("a".repeat(40)), debut_s: 12.345, depart_s: 12.345, duree_s: Some(12.345), vitesse: 1.05, garder_hauteur: true, volume: volume.clone(), fondu_debut_s: 1.255, fondu_fin_s: 1.255, baisse_db: None };
     let mut reste: Vec<Partie> = (0..parties).map(partie).collect();
     let mut rangees: Vec<Piste> = (0..pistes).map(|_| Piste { id: nouvel_id(), coupee: false, parties: reste.pop().into_iter().collect() }).collect();
     rangees[0].parties.append(&mut reste);
