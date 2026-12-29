@@ -8,6 +8,7 @@ import type { Id } from '../../plateforme/contrat/Id.ts';
 import type { MediaMontage } from '../../plateforme/contrat/MediaMontage.ts';
 import type { Rayon } from '../../plateforme/contrat/Rayon.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
+import { MONTAGE_MAX_S } from '../../plateforme/contrat/bornes.ts';
 import { usePlateforme } from '../../plateforme/contexte.tsx';
 import { enErreur } from '../../plateforme/plateforme.ts';
 import { SANS_FILM, SEUL_A_RETROUVER, refuse } from '../../textes/montage.ts';
@@ -30,7 +31,7 @@ export function useApport(montage: EtatMontage, instant: () => number) {
 	const [demande, setDemande] = useState<Demande | null>(null);
 	const direLErreur = (cause: unknown) => dire(enErreur(cause).message, { erreur: true });
 	/** Un montage encore vide reçoit ses premières images sur la piste ; ensuite, les fichiers attendent dans le volet. */
-	const place = (remplace: Id | null) => (remplace === null && montage.vu.montage.plans.length === 0 ? 0 : null);
+	const place = (remplace: Id | null) => (remplace === null && montage.vu.montage.plans.length === 0 && !montage.enAjout ? 0 : null);
 
 	const recevoir = async (lieux: string[], remplace: Id | null = null) => {
 		if (lieux.length === 0 || montage.vu.lecture_seule) return;
@@ -82,11 +83,8 @@ export function useApport(montage: EtatMontage, instant: () => number) {
 
 	return {
 		demande, recevoir, choisir, prendre, accepter, renoncer: () => setDemande(null),
-		/** Le même fichier, déjà dans le montage, posé à la fin ; un son, au trait de lecture. */
-		poser: (media: MediaMontage) => {
-			const fin = montage.vu.montage.plans.reduce((total, { duree_s }) => total + duree_s, 0);
-			montage.ajouter([ajoutDe(media)], media.genre === 'son' ? instant() : fin);
-		},
+		/** Le même fichier, déjà dans le montage, posé à la fin, même si d'autres arrivent avant lui ; un son, au trait de lecture. */
+		poser: (media: MediaMontage) => montage.ajouter([ajoutDe(media)], media.genre === 'son' ? instant() : MONTAGE_MAX_S),
 		/** Un plan se met à la coupe la plus proche du trait : aucun plan ne se coupe en deux pour lui. */
 		poserAuTrait: (media: MediaMontage) => montage.ajouter([ajoutDe(media)], instant()),
 	};

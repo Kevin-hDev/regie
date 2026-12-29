@@ -40,7 +40,7 @@ export const AJOUT = dit('Ajout au montage');
 export const RETIRE = dit('Retiré du montage.');
 export const ENREGISTRE = (quand: string): string => dit`Enregistré à ${quand}`;
 export const LECTEUR_VIDE = dit('Le montage est vide.');
-export const PANNE = dit("L'image du montage ne s'affiche pas ici.");
+export const PANNE = dit("L'image ou un son de ce montage ne se lit pas ici.");
 export const RELANCER = dit('Réessayer');
 
 export const AILLEURS = dit("Ce fichier n'est dans aucun dossier de Régie.");

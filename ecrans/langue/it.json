@@ -1808,7 +1808,7 @@
 	"Retiré du montage.": "Rimosso dal montaggio.",
 	"Enregistré à {0}": "Salvato alle {0}",
 	"Le montage est vide.": "Il montaggio è vuoto.",
-	"L'image du montage ne s'affiche pas ici.": "L'immagine del montaggio non si vede qui.",
+	"L'image ou un son de ce montage ne se lit pas ici.": "L'immagine o un suono di questo montaggio non si può riprodurre qui.",
 	"Ce fichier n'est dans aucun dossier de Régie.": "Questo file non è in nessuna cartella di Régie.",
 	"Fichier d'ailleurs": "File da un'altra posizione",
 	"Le copier à côté de la vidéo ({0})": "Copialo accanto al video ({0})",

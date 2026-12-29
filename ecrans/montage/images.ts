@@ -31,7 +31,7 @@ const AVANCE_S = 1;
 /** Une photo appartient à son média, qui la ferme ; une image de vidéo, à qui l'a reçue. */
 const lacher = (image: Image) => { if ('timestamp' in image) image.close(); };
 
-async function ouvrirUnePhoto(lire: Promise<ImageBitmap>): Promise<Ouvert> {
+export async function ouvrirUnePhoto(lire: Promise<ImageBitmap>): Promise<Ouvert> {
 	const photo = await lire;
 	return { imageA: async () => photo, suite: async function* (instants) { for (const _ of instants) yield photo; }, fermer: () => photo.close() };
 }
@@ -78,7 +78,7 @@ export function images(depart: Regarde, peindre: (regarde: Regarde, couches: { c
 	let demande: { vu: Regarde; couche: Couche; adresse: string } | null = null;
 	let fixe: { cle: string; image: Image } | null = null;
 	/** Ce qui est à l'écran, pour ne pas repeindre la même chose. */
-	let peint: { montage: Montage; image: Image | null } | null = null;
+	let peint: { montage: Montage; plan: Id | undefined; image: Image | null } | null = null;
 	const medias = new Map<string, Promise<Ouvert>>();
 	const flux = new Map<string, Flux>();
 
@@ -101,8 +101,9 @@ export function images(depart: Regarde, peindre: (regarde: Regarde, couches: { c
 		return media;
 	}
 	function montrer(vu: Regarde, couche?: Couche, image: Image | null = null): void {
-		if (peint?.montage === vu.montage && peint.image === image) return;
-		peint = { montage: vu.montage, image };
+		// Deux plans d'une même photo ont la même image, et chacun son cadrage.
+		if (peint?.montage === vu.montage && peint.plan === couche?.plan && peint.image === image) return;
+		peint = { montage: vu.montage, plan: couche?.plan, image };
 		peindre(vu, couche && image ? [{ couche, image }] : []);
 	}
 	const fermerLesFlux = (sauf: string[] = []) => {

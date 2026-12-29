@@ -1808,7 +1808,7 @@
 	"Retiré du montage.": "已從剪輯中移除。",
 	"Enregistré à {0}": "已於 {0} 儲存",
 	"Le montage est vide.": "剪輯是空的。",
-	"L'image du montage ne s'affiche pas ici.": "剪輯的畫面無法在這裡顯示。",
+	"L'image ou un son de ce montage ne se lit pas ici.": "這個剪輯的畫面或某個聲音無法在這裡播放。",
 	"Ce fichier n'est dans aucun dossier de Régie.": "這個檔案不在任何 Régie 資料夾中。",
 	"Fichier d'ailleurs": "來自其他位置的檔案",
 	"Le copier à côté de la vidéo ({0})": "複製到影片旁（{0}）",

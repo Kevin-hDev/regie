@@ -96,7 +96,8 @@ function conduire(toile: HTMLCanvasElement, place: { instant: number; vitesse: n
 		instant, aller, pause,
 		lire: () => {
 			if (son !== null) return;
-			poser(place.instant >= entree().dureeS ? 0 : place.instant);
+			// Un son peut finir entre deux images : la fin se juge à l'image, comme la place où la lecture s'arrête.
+			poser(rang(place.instant) >= rang(entree().dureeS) ? 0 : place.instant);
 			partir();
 		},
 		changer: () => {

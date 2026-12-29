@@ -123,7 +123,7 @@ test.describe('lireMedia', () => {
 		media.fermer();
 		const apres = await media.imageA(0).then(() => 'lue', () => 'refusée');
 		await new Promise((suite) => setTimeout(suite, 100));
-		return { rangs, seules, apres, dureeS: media.dureeS, l: media.l, h: media.h, ...(window as unknown as Reste).reste() };
+		return { rangs, seules, apres, ...(window as unknown as Reste).reste() };
 	}, { instants, nom });
 
 	test('240 images lues sur 240, chacune la bonne, et rien ne reste ouvert', async ({ page }) => {
@@ -131,7 +131,7 @@ test.describe('lireMedia', () => {
 		const lu = await lire(page, Array.from({ length: 240 }, (_, n) => n / 30 + 0.001));
 		expect(lu.rangs).toEqual(Array.from({ length: 240 }, (_, n) => n));
 		expect(demandes.length, 'servi en plusieurs morceaux').toBeGreaterThan(3);
-		expect(lu).toMatchObject({ dureeS: 8, l: 360, h: 640, seules: [0, 3, 75, 239], apres: 'refusée', images: 0, decodeurs: 0 });
+		expect(lu).toMatchObject({ seules: [0, 3, 75, 239], apres: 'refusée', images: 0, decodeurs: 0 });
 	});
 
 	test('sans la place du morceau, une erreur, et pas une vidéo écourtée', async ({ page }) => {
@@ -171,9 +171,9 @@ test.describe('lireMedia', () => {
 			feuille.drawImage(lue, 0, 0);
 			const photo = [lue.width, lue.height, feuille.getImageData(100, 200, 1, 1).data[3], feuille.getImageData(300, 200, 1, 1).data[3]];
 			lue.close();
-			return { coins, taille: [media.l, media.h, l, h], photo };
+			return { coins, taille: [l, h], photo };
 		});
-		expect(taille).toEqual([180, 320, 180, 320]);
+		expect(taille).toEqual([180, 320]);
 		// Rouge, vert ; bleu, blanc, tournés d'un quart vers la gauche.
 		expect(coins).toEqual(['010', '111', '100', '001']);
 		expect(photo).toEqual([400, 400, 255, 0]);

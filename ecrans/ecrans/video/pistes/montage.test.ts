@@ -3,15 +3,15 @@ import { test } from 'node:test';
 import type { Partie } from '../../../plateforme/contrat/Partie.ts';
 import type { Piste } from '../../../plateforme/contrat/Piste.ts';
 import { gainA } from '../../../son/mixage.ts';
-import { ajouter, basculerLeSon, couper, deplacer, dupliquer, etendueDe, modifier, remplacer, rogner, sansVides, supprimer, trouver, type Cadre, type Calcul, type Montage, type Resultat } from './montage.ts';
+import { ajouter, basculerLeSon, couper, deplacer, dupliquer, etendueDe, modifier, remplacer, rogner, sansVides, supprimer, trouver, type Cadre, type Calcul, type EtatPistes, type Resultat } from './montage.ts';
 import { tirer } from './tirer.ts';
 
 const cadre: Cadre = { dureeS: 60, dureeDe: () => 100 };
 const partie = (id: string, debut_s: number, duree_s: number | null = 10, reste: Partial<Partie> = {}): Partie =>
 	({ id, morceau: 'm', debut_s, depart_s: 0, duree_s, vitesse: 1, garder_hauteur: true, volume: -19, fondu_debut_s: 0, fondu_fin_s: 0, ...reste });
 const piste = (id: string, ...parties: Partie[]): Piste => ({ id, coupee: false, parties });
-const reussi = (resultat: Resultat): Montage => { assert.notEqual(typeof resultat, 'string', String(resultat)); return resultat as Montage; };
-const lue = (montage: Montage, id: string) => trouver(montage.pistes, id)!.partie;
+const reussi = (resultat: Resultat): EtatPistes => { assert.notEqual(typeof resultat, 'string', String(resultat)); return resultat as EtatPistes; };
+const lue = (montage: EtatPistes, id: string) => trouver(montage.pistes, id)!.partie;
 const places = ({ pistes }: { pistes: Piste[] }) => pistes.map(({ parties }) => parties.map(({ id, debut_s }) => `${id}@${debut_s}`).join(' '));
 const soixante = (): Piste[] => Array.from({ length: 6 }, (_, p) => piste(`p${p}`, ...Array.from({ length: 10 }, (_, n) => partie(`${p}-${n}`, n * 5, 5))));
 

@@ -86,6 +86,18 @@ fn trois_videos_et_un_son_entrent_d_un_geste_et_se_preparent_seuls() {
 }
 
 #[test]
+fn deux_ajouts_a_la_fin_gardent_leur_ordre() {
+    let atelier = Atelier::neuf(programmes());
+    for nom in ["un.mp4", "deux.mp4"] {
+        let film = atelier.poser_dedans(nom, "-f lavfi -i testsrc2=s=64x36:r=25:d=1 -c:v libx264 -preset ultrafast -pix_fmt yuv420p");
+        atelier.entrer(json!([film]), false, Some(regie_formats::bornes::MONTAGE_MAX_S), None);
+    }
+    let vu = atelier.scene.vu();
+    let plans: Vec<&Id> = vu.montage.plans.iter().skip(1).map(|p| &p.media).collect();
+    assert_eq!(plans, ["un.mp4", "deux.mp4"].map(|nom| &le_media(&vu, nom).id));
+}
+
+#[test]
 fn les_pistes_se_partagent_et_la_bibliotheque_garde_son_rayon() {
     let atelier = Atelier::neuf(programmes());
     atelier.scene.banc.poser("perso/pas.m4a", media("son.m4a"), 0);

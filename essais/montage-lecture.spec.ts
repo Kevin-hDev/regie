@@ -4,7 +4,7 @@ import path from 'node:path';
 import type { Page } from '@playwright/test';
 import type { MontageVu } from '../ecrans/plateforme/contrat/MontageVu.ts';
 import { HERTZ } from '../ecrans/son/contexte.ts';
-import { FILM, horsDesTrous, imageDuFilm, plan } from './montage/film.ts';
+import { FILM, horsDesTrous, imageDuFilm, plan, son } from './montage/film.ts';
 import type { Essai } from './montage/page.tsx';
 import { compterCeQuiReste, fichier, servir, type Reste } from './montageFichiers.ts';
 import { expect, test } from './page.ts';
@@ -141,6 +141,17 @@ test('en route : couper le son, changer de vitesse, s’arrêter', async ({ page
 	await expect.poll(() => page.evaluate(() => essai.peinte())).toBe([image, image + 1].find((rang) => imageDuFilm(rang) === Math.round(instant)));
 	await expect.poll(niveau).toBeLessThan(0.001);
 	expect(await page.evaluate(() => essai.lecteur.instant() * 30), 'l’horloge est arrêtée').toBe(instant);
+});
+
+test('des sons sans image, dont la fin tombe entre deux images : « Lire » à la fin repart du début', async ({ page }) => {
+	const sons = avec({}, { revision: 2, plans: [], pistes: [{ id: 'pv', sorte: 'voix', coupee: false, parties: [son('consigne', 'voix', 0, 2.49)] }] });
+	await page.evaluate((vu) => { essai.changer(vu); }, sons);
+	await page.waitForFunction(() => essai.lecteur.dureeS < 2.5);
+	await page.evaluate(() => essai.lecteur.aller(2.2));
+	await lire(page);
+	await page.waitForFunction(() => essai.lecteur.instant() > 2.4 && !essai.lecteur.lecture);
+	await lire(page);
+	await page.waitForFunction(() => essai.lecteur.lecture && essai.lecteur.instant() > 0.2 && essai.lecteur.instant() < 2);
 });
 
 test('fermer pendant la lecture : ni image, ni décodeur, ni son ne reste', async ({ page }) => {

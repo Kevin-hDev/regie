@@ -1,5 +1,6 @@
 // L'écran d'un montage sur le banc joué : ses quatre états, ce qu'on y ajoute, ce qui vient d'ailleurs.
 import type { Action } from '../ecrans/plateforme/contrat/Action.ts';
+import { MONTAGE_MAX_S } from '../ecrans/plateforme/contrat/bornes.ts';
 import { annonces } from './donneesEcrans.ts';
 import { MEDIAS, SONS, media, mediaVu, montageVu, ouvert, ouvrirMontage } from './editeurDonnees.ts';
 import { expect, test, type Page } from './page.ts';
@@ -35,7 +36,7 @@ test('les fichiers montrent leur durée et ce qui sert ; un double clic ajoute �
 	await capture(page, `montage-medias-${THEME}`);
 	await vignettes(page).filter({ hasText: 'compost.mp4' }).dblclick();
 	await expect.poll(() => demandees(demandes, 'ajouter_au_montage')).toHaveLength(1);
-	expect(demandees(demandes, 'ajouter_au_montage')[0]).toMatchObject({ a_s: 6, copier: false, ajouts: [{ type: 'fichier', source: 's', chemin: 'v1/compost.mp4' }] });
+	expect(demandees(demandes, 'ajouter_au_montage')[0]).toMatchObject({ a_s: MONTAGE_MAX_S, copier: false, ajouts: [{ type: 'fichier', source: 's', chemin: 'v1/compost.mp4' }] });
 	expect(erreurs).toEqual([]);
 });
 
@@ -45,6 +46,18 @@ test('« Prendre dans Régie » ajoute le film de la vidéo choisie', async ({ p
 	await page.getByRole('dialog').getByRole('option', { name: /Recette du pain/ }).click();
 	await expect.poll(() => demandees(demandes, 'ajouter_au_montage')).toHaveLength(1);
 	expect(demandees(demandes, 'ajouter_au_montage')[0]).toMatchObject({ a_s: 0, ajouts: [{ type: 'fichier', source: 's', chemin: 'vertical.webm' }] });
+});
+
+test('deux films lâchés coup sur coup dans un montage vide : le second attend dans le volet, il ne passe pas devant', async ({ page }) => {
+	const { demandes } = await ouvrirMontage(page, vide(), { examiner_depot: [{ type: 'connu', nom: 'semis.mp4', video: null }] });
+	await expect(bouton(page, 'Prendre dans Régie').first()).toBeVisible();
+	const laches: string[] = [];
+	await annonces(page, () => laches.splice(0).map((lieu) => ({ nom: 'depot', donnees: [lieu] })));
+	for (const [rang, lieu] of ['/x/semis.mp4', '/x/arrosage.mp4'].entries()) {
+		laches.push(lieu);
+		await expect.poll(() => demandees(demandes, 'ajouter_au_montage')).toHaveLength(rang + 1);
+	}
+	expect(demandees(demandes, 'ajouter_au_montage')).toMatchObject([{ a_s: 0 }, { a_s: null }]);
 });
 
 test('retirer un fichier part avec la révision reçue ; un refus « changé ailleurs » le dit et relit', async ({ page }) => {

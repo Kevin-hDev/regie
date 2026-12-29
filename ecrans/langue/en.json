@@ -1808,7 +1808,7 @@
 	"Retiré du montage.": "Removed from the edit.",
 	"Enregistré à {0}": "Saved at {0}",
 	"Le montage est vide.": "The edit is empty.",
-	"L'image du montage ne s'affiche pas ici.": "The edit's picture can't be shown here.",
+	"L'image ou un son de ce montage ne se lit pas ici.": "This edit's picture or one of its sounds can't be played here.",
 	"Ce fichier n'est dans aucun dossier de Régie.": "This file is not in any Régie folder.",
 	"Fichier d'ailleurs": "File from elsewhere",
 	"Le copier à côté de la vidéo ({0})": "Copy it next to the video ({0})",

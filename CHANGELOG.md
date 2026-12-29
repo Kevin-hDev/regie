@@ -23,6 +23,7 @@ What changes in Régie from one version to the next, newest first. The layout fo
 
 - In a video, the handles that resize the tracks and the side panel sit on the edge they move.
 - In the calendar, the times on days of the previous and next month are easier to read.
+- The calendar no longer needs a function that the first releases of macOS 14 do not have.
 
 ## [1.0.0] - 2026-12-28
 

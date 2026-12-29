@@ -1808,7 +1808,7 @@
 	"Retiré du montage.": "Убрано из монтажа.",
 	"Enregistré à {0}": "Сохранено в {0}",
 	"Le montage est vide.": "Монтаж пуст.",
-	"L'image du montage ne s'affiche pas ici.": "Изображение монтажа здесь не отображается.",
+	"L'image ou un son de ce montage ne se lit pas ici.": "Изображение или один из звуков этого монтажа здесь не воспроизводится.",
 	"Ce fichier n'est dans aucun dossier de Régie.": "Этого файла нет ни в одной папке Régie.",
 	"Fichier d'ailleurs": "Файл из другого места",
 	"Le copier à côté de la vidéo ({0})": "Скопировать рядом с видео ({0})",

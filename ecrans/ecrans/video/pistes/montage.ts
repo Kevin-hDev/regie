@@ -16,8 +16,6 @@ export type Cadre<P extends Piste = Piste> = { dureeS: number; dureeDe: (morceau
 type Empechement = 'trop_de_pistes' | 'trop_de_morceaux' | 'hors_du_morceau' | 'dans_un_fondu';
 /** ailleurs : la partie en recouvrait une autre en entier, elle n'est pas dans la piste visée. */
 export type EtatPistes<P extends Piste = Piste> = { pistes: P[]; choisi: Id | null; ailleurs?: boolean };
-/** L'ancien nom, dont les essais de Musique se servent encore. */
-export type { EtatPistes as Montage };
 export type Resultat<P extends Piste = Piste> = EtatPistes<P> | Empechement;
 /** Un geste, à faire sur les pistes qu'on lui donne : il se refait si elles ont changé avant de partir. */
 export type Calcul<P extends Piste = Piste> = (pistes: P[]) => Resultat<P>;

@@ -104,11 +104,11 @@ export function useMontage(recu: MontageVu) {
 	});
 
 	return {
-		vu: montre, /** Celui d'avant le geste qu'on tient. */ base: essai?.base ?? vu, /** Celui de maintenant, gestes envoyés compris. */ actuel, tenu: essai !== null, lecture: { etat: lu.etat, reessayer: lu.reessayer }, choisi: voulu, choisir, aimant,
+		vu: montre, /** Celui d'avant le geste qu'on tient. */ base: essai?.base ?? vu, /** Celui de maintenant, gestes envoyés compris. */ actuel, tenu: essai !== null, choisi: voulu, choisir, aimant,
 		basculerAimant: () => { noterPreference('montage-aimant', !aimant); setAimant(!aimant); },
 		/** Montre sans envoyer, le temps d'un geste. */ essayer: (changements: ChangementMontage[]) => tenir({ base: tenu.current?.base ?? actuel(), changements }),
 		/** Envoie ce qu'on tient, ou `changements`. */ faire, abandonner: () => tenir(null), ajouter,
-		empeche: ajout.erreur, enAjout: ajout.enRoute, enregistre,
+		enAjout: ajout.enRoute, enregistre,
 		preparation: { etat: preparation.etat, erreur: preparation.erreur, relancer: preparer },
 	};
 }

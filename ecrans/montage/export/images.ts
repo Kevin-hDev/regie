@@ -2,16 +2,12 @@
 import type { ExportEnCours } from '../../plateforme/contrat/ExportEnCours.ts';
 import type { Id } from '../../plateforme/contrat/Id.ts';
 import { couches, type Couche } from '../couches.ts';
+import { ouvrirUnePhoto } from '../images.ts';
 import { ouvrirPhoto, ouvrirVideo } from '../lireMedia.ts';
 import type { Image } from '../peintre.ts';
 import { instantDe, mediaDe } from '../temps.ts';
 
 type Ouvert = { suite: (instants: Iterable<number>) => AsyncGenerator<Image | null>; fermer: () => void };
-
-async function photo(adresse: string): Promise<Ouvert> {
-	const image = await ouvrirPhoto(adresse);
-	return { suite: async function* (instants) { for (const _ of instants) yield image; }, fermer: () => image.close() };
-}
 
 /** Ce qu'il faut peindre pour chaque image, vide quand il ne reste que le fond. Rien ne s'en garde : la suivante la ferme. */
 export async function* images({ montage, images: total, images_par_s, largeur, hauteur, instants: voulus }: ExportEnCours, medias: Record<Id, string>): AsyncGenerator<{ couche: Couche; image: Image }[]> {
@@ -27,7 +23,7 @@ export async function* images({ montage, images: total, images_par_s, largeur, h
 				tenu?.ouvert.fermer();
 				tenu = null;
 				if (medias[media] === undefined) throw new Error('Un média du montage manque');
-				tenu = { media, ouvert: await (mediaDe(montage, media)?.genre === 'image' ? photo : ouvrirVideo)(medias[media]) };
+				tenu = { media, ouvert: await (mediaDe(montage, media)?.genre === 'image' ? ouvrirUnePhoto(ouvrirPhoto(medias[media])) : ouvrirVideo(medias[media])) };
 			}
 			const prevues: Couche[] = [];
 			const instants = function* () { for (let m = depart, c = couche(m); c?.plan === plan; c = couche(++m)) { prevues.push(c); yield c.instantS; } };

@@ -163,6 +163,18 @@ test('un saut encore en route ne se peint pas sur la lecture, et changer le plan
 	rienNeReste(lieu);
 });
 
+test('la même photo sur deux plans se repeint au changement de plan : chacun a son cadrage', async () => {
+	const lieu = atelier(montageDe('photo', 'photo'));
+	lieu.viser(0);
+	await attendre();
+	lieu.viser(35);
+	await attendre();
+	assert.deepEqual(lieu.peintes, ['plan-0 photo', 'plan-1 photo']);
+	lieu.fermer();
+	await attendre();
+	rienNeReste(lieu);
+});
+
 test('un média illisible se dit, une fois par essai ; sans adresse, il reste le fond', async () => {
 	const lieu = atelier(montageDe('casse', 'absent'));
 	lieu.viser(0);

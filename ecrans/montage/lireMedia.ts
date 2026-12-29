@@ -2,9 +2,8 @@
 import { Input, MP4, QTFF, UrlSource, VideoSampleSink, type VideoSample } from 'mediabunny';
 import { lireMorceau, lireOctets } from '../plateforme/octets.ts';
 
-/** `l` et `h` : redressées, comme on les voit. Chaque image rendue se ferme par celui qui la reçoit. */
+/** Les images sortent redressées, comme on les voit. Chacune se ferme par celui qui la reçoit. */
 export type MediaLu = {
-	dureeS: number; l: number; h: number;
 	/** La dernière image qui ne dépasse pas cet instant ; avant la première, la première. */
 	imageA: (instantS: number) => Promise<VideoFrame | null>;
 	/** Les mêmes, l'une après l'autre, pour des instants qui avancent : quatre d'avance au plus. */
@@ -41,10 +40,8 @@ export async function ouvrirVideo(adresse: string): Promise<MediaLu> {
 		const premierS = await piste?.getFirstTimestampOrNull();
 		if (!piste || typeof premierS !== 'number' || !(await piste.canDecode())) throw new Error('Aucune image lisible dans ce média');
 		const lecteur = new VideoSampleSink(piste);
-		const [dureeS, l, h] = await Promise.all([piste.computeDuration(), piste.getDisplayWidth(), piste.getDisplayHeight()]);
 		const depuis = (instantS: number) => Math.max(instantS, premierS);
 		return {
-			dureeS, l, h,
 			imageA: async (instantS) => {
 				const lue = await lecteur.getSample(depuis(instantS));
 				return lue && redresser(lue);
