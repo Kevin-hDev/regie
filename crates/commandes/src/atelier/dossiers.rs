@@ -14,6 +14,8 @@ pub(crate) const NOM: &str = "Régie";
 pub(crate) const DONNEES: &str = "Données de Régie";
 /// Les vidéos créées dans Régie, et celles qu'on lui dépose : un dossier chacune.
 pub(crate) const MES_VIDEOS: &str = "Mes vidéos";
+/// Dans un projet de l'utilisateur, les vidéos que Régie y crée : un dossier qui en range, jamais une vidéo.
+pub(crate) const NOUVELLES: &str = "Vidéos de Régie";
 const BIBLIOTHEQUE: &str = "Bibliothèque";
 const RAYONS: [(Rayon, &str); 4] = [(Rayon::Musique, "Musiques"), (Rayon::Bruitage, "Bruitages"), (Rayon::Voix, "Voix"), (Rayon::Image, "Images")];
 /// Ce que la boîte à outils fabrique d'un fichier qui ne vient d'aucune source. Créé seulement là.
@@ -58,6 +60,11 @@ pub(crate) fn est(nom: &str, attendu: &str) -> bool {
 /// Resté vide, il ne dit pas que quelqu'un s'est servi du dossier : une création coupée en laisse.
 pub(super) fn est_a_nous(nom: &str) -> bool {
     [DONNEES, MES_VIDEOS, BIBLIOTHEQUE].into_iter().chain(RAYONS.map(|(_, nom)| nom)).any(|attendu| est(nom, attendu))
+}
+
+/// À la casse près : sur un Mac ou sous Windows, c'est le même dossier.
+pub(crate) fn est_le_rangeur(nom: &str) -> bool {
+    compose(nom).to_lowercase() == NOUVELLES.to_lowercase()
 }
 
 /// Un dossier de `lieu`, créé au besoin. Refuse un lien : ce qu'il y a au bout n'est pas à nous.

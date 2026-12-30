@@ -124,6 +124,16 @@ pub struct SonsTrouves {
     pub tronque: bool,
     /// Un dossier n'a pas encore été lu.
     pub en_lecture: bool,
+    /// Les dossiers où l'utilisateur a retiré des sons de la liste.
+    pub retires: Vec<SonsRetires>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct SonsRetires {
+    pub source: Id,
+    pub nom: String,
+    pub sons: u32,
 }
 
 /// Où en est la version finale par rapport aux réglages de la musique.

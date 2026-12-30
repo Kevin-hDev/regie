@@ -69,6 +69,7 @@ export const CREER = dit('Créer la vidéo');
 export const CREEE = dit('Vidéo créée.');
 export const AUTRE_DOSSIER = dit('Un autre dossier…');
 export const AVEC_PLACES = dit('Avec les six sous-dossiers de Régie');
+export const rangeeDans = (dossier: string): string => dit`La vidéo sera rangée dans « ${dossier} ».`;
 export const SERA_SUIVI = dit('Elle suivra aussi le dossier choisi : chacun de ses sous-dossiers devient une vidéo.');
 export const ceQuiSePasse = (places: boolean, accroche: boolean): string => {
 	const dedans = places ? dit('une place pour chaque chose : script, images, clips, sons, montage et publication') : dit('un fichier pour ton script');

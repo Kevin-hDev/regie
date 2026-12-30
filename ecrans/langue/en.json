@@ -2187,5 +2187,21 @@
 	"Couleur du bas": "Bottom color",
 	"Toutes les catégories": "All categories",
 	"Aucun bruitage de ce nom dans cette catégorie.": "No sound effect by that name in this category.",
-	"Catégorie": "Category"
+	"Catégorie": "Category",
+	"La vidéo sera rangée dans « {0} ».": "The video will go in “{0}”.",
+	"Nouvelles vidéos dans : {0}": "New videos in: {0}",
+	"Nouvelles vidéos sans projet dans : {0}": "New videos without a project in: {0}",
+	"Changer…": "Change…",
+	"Remettre": "Restore",
+	"Changer le dossier des nouvelles vidéos sans projet": "Change the folder for new videos without a project",
+	"Changer le dossier des nouvelles vidéos de {0}": "Change the folder for new videos of {0}",
+	"Remettre le dossier d’origine pour les vidéos sans projet": "Restore the original folder for videos without a project",
+	"Remettre le dossier d’origine pour les vidéos de {0}": "Restore the original folder for videos of {0}",
+	"Retirer tout le dossier « {0} »": "Remove the whole “{0}” folder",
+	"Son retiré de la liste. Son fichier reste à sa place.": "Sound removed from the list. Its file stays where it is.",
+	"Sons retirés de la liste. Les fichiers restent à leur place.": "Sounds removed from the list. The files stay where they are.",
+	"Sons remis dans la liste.": "Sounds are back in the list.",
+	"{0} {0#son retiré|sons retirés}": "{0} {0#sound removed|sounds removed}",
+	"{0} {0#son retiré|sons retirés} de « {1} »": "{0} {0#sound removed|sounds removed} from “{1}”",
+	"Remettre les sons retirés de « {0} »": "Restore the sounds removed from “{0}”"
 }

@@ -33,6 +33,8 @@ What changes in Régie from one version to the next, newest first. The layout fo
 - In an edit, removing, moving or trimming a shot never hides a sound behind another: the two go on separate tracks. Music added after the end starts at the beginning, where you can hear it.
 - The disk cleanup shows how much the copies made for editing take, and lets you clear them. They're made again when you open the edit.
 - Your AI can duplicate a video to start a new one from it, place one of the 179 sound effects that now come with Régie, and add or remove your own fonts.
+- A sound found in your folders can be removed from the list, alone or with its whole folder, and put back. Its file does not move.
+- Settings, “My folders”, lets you choose where new videos go, for each project and for videos without one.
 
 ### Fixed
 
@@ -41,6 +43,10 @@ What changes in Régie from one version to the next, newest first. The layout fo
 - In the calendar, the times on days of the previous and next month are easier to read.
 - The calendar no longer needs a function that the first releases of macOS 14 do not have.
 - While a notice with a button is on screen, ⌘Z (Ctrl+Z on Windows) undoes your last change instead of pressing that button.
+
+### Changed
+
+- A video created in a project now goes in its “Vidéos de Régie” folder instead of the root of the project. Videos already there do not move.
 
 ## [1.0.0] - 2026-12-28
 

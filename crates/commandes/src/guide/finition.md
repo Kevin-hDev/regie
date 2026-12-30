@@ -32,6 +32,16 @@ Tu prends ceux qui serviront, et eux seulement. Régie les copie dans la bibliot
 { "type": "prendre_sons", "rayon": "bruitage", "sons": [{ "source": "s1", "chemin": "Nature/pluie.wav" }] }
 ```
 
+Un son que la personne ne veut plus voir dans cette liste en sort sans que son fichier bouge. Un `chemin` qui désigne un sous-dossier retire tous ses sons. `rendre_sons_trouves` y remet tous ceux d'un même dossier ajouté :
+
+```json
+{ "type": "retirer_sons_trouves", "sons": [{ "source": "s1", "chemin": "Nature/pluie.wav" }] }
+```
+
+```json
+{ "type": "rendre_sons_trouves", "source": "s1" }
+```
+
 Le `rayon` de chaque son est deviné d'après les noms et la taille. Tu le corriges en le prenant, ou plus tard :
 
 ```json

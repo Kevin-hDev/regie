@@ -2187,5 +2187,21 @@
 	"Couleur du bas": "Color de abajo",
 	"Toutes les catégories": "Todas las categorías",
 	"Aucun bruitage de ce nom dans cette catégorie.": "Ningún efecto de sonido con ese nombre en esta categoría.",
-	"Catégorie": "Categoría"
+	"Catégorie": "Categoría",
+	"La vidéo sera rangée dans « {0} ».": "El vídeo se guardará en «{0}».",
+	"Nouvelles vidéos dans : {0}": "Vídeos nuevos en: {0}",
+	"Nouvelles vidéos sans projet dans : {0}": "Vídeos nuevos sin proyecto en: {0}",
+	"Changer…": "Cambiar…",
+	"Remettre": "Restablecer",
+	"Changer le dossier des nouvelles vidéos sans projet": "Cambiar la carpeta de los vídeos nuevos sin proyecto",
+	"Changer le dossier des nouvelles vidéos de {0}": "Cambiar la carpeta de los vídeos nuevos de {0}",
+	"Remettre le dossier d’origine pour les vidéos sans projet": "Restablecer la carpeta original de los vídeos sin proyecto",
+	"Remettre le dossier d’origine pour les vidéos de {0}": "Restablecer la carpeta original de los vídeos de {0}",
+	"Retirer tout le dossier « {0} »": "Quitar toda la carpeta «{0}»",
+	"Son retiré de la liste. Son fichier reste à sa place.": "Sonido quitado de la lista. Su archivo sigue donde estaba.",
+	"Sons retirés de la liste. Les fichiers restent à leur place.": "Sonidos quitados de la lista. Los archivos siguen donde estaban.",
+	"Sons remis dans la liste.": "Los sonidos vuelven a estar en la lista.",
+	"{0} {0#son retiré|sons retirés}": "{0} {0#sonido quitado|sonidos quitados}",
+	"{0} {0#son retiré|sons retirés} de « {1} »": "{0} {0#sonido quitado|sonidos quitados} de «{1}»",
+	"Remettre les sons retirés de « {0} »": "Restablecer los sonidos quitados de «{0}»"
 }

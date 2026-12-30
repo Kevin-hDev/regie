@@ -1,5 +1,5 @@
 //! Ce que les écrans reçoivent. Calculé à la demande, jamais écrit sur le disque.
-use crate::{Controle, Decoupe, Exigence, Fiche, FicheAtelier, GenreIdee, Id, ListeEtapes, Modele, MusiqueVue, Rayon, Role, SortieVue, UsageSource};
+use crate::{Controle, Decoupe, Exigence, Fiche, FicheAtelier, GenreIdee, Id, ListeEtapes, Modele, MusiqueVue, Rayon, Role, SortieVue, UsageSource, OuNaissent};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -17,6 +17,7 @@ pub struct SourceVue {
     pub videos: u32,
     /// Ceux qui y ont été trouvés, déjà dans la bibliothèque ou non ; null tant que ce dossier n'est pas lu.
     pub sons: Option<u32>,
+    pub nouvelles: OuNaissent,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
@@ -27,6 +28,7 @@ pub struct AtelierVu {
     pub exemple: bool,
     pub lieu: String,
     pub sources: Vec<SourceVue>,
+    pub sans_projet: OuNaissent,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]

@@ -14,3 +14,10 @@ export const EN_SONS = { titre: dit("M'en servir dans mes vidéos"), detail: dit
 export const EN_VIDEOS = { titre: dit('Les finir et les publier'), detail: dit('Chaque son devient une vidéo à suivre, comme un podcast.') };
 export const nombreSons = (nombre: number): string => (nombre === 0 ? dit('aucun son') : dit`${nombre} {0#son|sons}`);
 export const sonsAjoutes = (nombre: number): string => dit`${nombre} {0#son ajouté|sons ajoutés}`;
+
+export const retirerLeDossier = (dossier: string): string => dit`Retirer tout le dossier « ${dossier} »`;
+export const SON_RETIRE = dit('Son retiré de la liste. Son fichier reste à sa place.');
+export const SONS_RETIRES = dit('Sons retirés de la liste. Les fichiers restent à leur place.');
+export const REMIS = dit('Sons remis dans la liste.');
+export const sonsRetires = (nombre: number, dossier: string | null): string => (dossier === null ? dit`${nombre} {0#son retiré|sons retirés}` : dit`${nombre} {0#son retiré|sons retirés} de « ${dossier} »`);
+export const remettreLesSons = (dossier: string): string => dit`Remettre les sons retirés de « ${dossier} »`;

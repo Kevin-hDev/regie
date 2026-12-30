@@ -35,6 +35,7 @@ import { PrendreSon } from './PrendreSon.tsx';
 import { RetraitRefuse } from './RetraitRefuse.tsx';
 import { SonsTrouves } from './SonsTrouves.tsx';
 import { cleSon, useSonsTrouves } from './useSonsTrouves.ts';
+import { useRetraitSon } from './useRetraitSon.ts';
 import { useVisibles } from './visibles.ts';
 import './bibliotheque.css';
 
@@ -115,6 +116,16 @@ export function Bibliotheque({ rayon }: { rayon: Rayon }) {
 		flushSync(() => choisirTrouve(son));
 		commande.current?.();
 	};
+	// Le suivant est choisi et prend le clavier : on en retire plusieurs à la suite.
+	const retirerTrouve = useRetraitSon(trouves.sons, (voisin) => {
+		setOuverte(false);
+		flushSync(() => (voisin ? choisirTrouve(voisin) : setChoixTrouve(null)));
+		requestAnimationFrame(() => {
+			const ligne = voisin && gauche.current?.querySelector<HTMLElement>('.sons-trouves [aria-current]');
+			if (ligne) ligne.focus();
+			else if (gauche.current) versListe();
+		});
+	});
 	/** Le son montré vient d'être pris : sa fiche laisse la place à celle de l'élément. */
 	const apresPrise = (son: SonTrouve) => (id: string) => {
 		if (montreTrouve.current === cleSon(son)) flushSync(() => choisirElement(id));
@@ -137,7 +148,7 @@ export function Bibliotheque({ rayon }: { rayon: Rayon }) {
 	const adresse = vu?.adresse == null ? null : plateforme.media(vu.adresse);
 	const adresseTrouvee = trouve?.adresse == null ? null : plateforme.media(trouve.adresse);
 	const contenu = trouve
-		? <FicheTrouvee key={cleTrouvee} son={trouve} rayon={rayon} adresse={adresseTrouvee} liaison={liaison} quandPris={(id) => { apresPrise(trouve)(id); versListe(); }} />
+		? <FicheTrouvee key={cleTrouvee} son={trouve} rayon={rayon} adresse={adresseTrouvee} liaison={liaison} quandPris={(id) => { apresPrise(trouve)(id); versListe(); }} quandRetirer={(tout) => void retirerTrouve(trouve, tout)} />
 		: vu && <Fiche key={vu.id} vu={vu} pose={pose} quandRetirer={() => void retirer()} />;
 	// Partie avec son contenu, la feuille ne revient pas d'elle-même.
 	if (ouverte && !contenu) setOuverte(false);
@@ -158,7 +169,7 @@ export function Bibliotheque({ rayon }: { rayon: Rayon }) {
 					<Liste nom={mots.titre} defile={!trouves.visible} grille={rayon === 'image'} elements={visibles} cle={({ id }) => id} choisi={trouve ? null : vu?.id ?? null} quandChoisi={choisirElement} quandOuvrir={ouvrir} ouvrirAuClic={etroit}
 						rendu={(element) => (rayon === 'image' ? <CarteElement element={element} /> : <LigneElement element={element} />)} />
 				</Zone>
-				<SonsTrouves trouves={trouves} choisi={trouve ? cleTrouvee : null} {...ecoute} basculer={basculer} quandOuvrir={ouvrirTrouve}
+				<SonsTrouves retirer={(son) => void retirerTrouve(son)} trouves={trouves} choisi={trouve ? cleTrouvee : null} {...ecoute} basculer={basculer} quandOuvrir={ouvrirTrouve}
 					choisir={(son, auClavier) => (auClavier || etroit ? ouvrirTrouve(son) : choisirTrouve(son))}
 					gestes={(son) => <PrendreSon son={son} rayon={rayon} quandPris={apresPrise(son)} />} />
 				{etroit && !ouverte && rayon !== 'image' && (trouve

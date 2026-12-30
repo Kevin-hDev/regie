@@ -9,8 +9,8 @@ import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 
 const BILAN = { ajoutees: 2, retrouvees: 0, introuvables: 1, sources_absentes: 1 };
 const SOURCES = [
-	{ id: 's', nom: 'Mes vidéos', decoupe: 'dossier' as const, lieu: '/Films/Mes vidéos', presente: true, videos: 16, usage: 'videos' as const, sons: 0 },
-	{ id: 't', nom: 'Vieux disque', decoupe: 'fichier' as const, lieu: null, presente: false, videos: 4, usage: 'videos' as const, sons: 0 },
+	{ id: 's', nom: 'Mes vidéos', decoupe: 'dossier' as const, lieu: '/Films/Mes vidéos', presente: true, videos: 16, usage: 'videos' as const, sons: 0, nouvelles: { montre: 'Vidéos de Régie', choisi: false } },
+	{ id: 't', nom: 'Vieux disque', decoupe: 'fichier' as const, lieu: null, presente: false, videos: 4, usage: 'videos' as const, sons: 0, nouvelles: { montre: 'Vidéos de Régie', choisi: false } },
 ];
 const PASSEES: ActionPassee[] = Array.from({ length: 120 }, (_, rang) => ({ id: `h${rang}`, le: '2026-05-31T10:00:00Z', quoi: rang === 1 ? 'Dossier de vidéos ajouté' : `Étape changée (${rang + 1})`, video: null, par: rang === 1 ? 'ia' : 'utilisateur', annulable: rang !== 1, annulee: false }));
 

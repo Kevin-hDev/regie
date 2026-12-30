@@ -1125,5 +1125,12 @@
 	"Carillon de gain": "獲勝鈴聲",
 	"Pluie": "雨聲",
 	"Salle de restaurant": "餐廳內部",
-	"Coups à la porte": "敲門聲"
+	"Coups à la porte": "敲門聲",
+	"Un fichier, ou un raccourci, s'appelle déjà « {} » dans ce dossier : Régie ne peut pas y ranger la vidéo. Renomme-le, ou choisis un autre dossier dans Réglages, « Mes dossiers ».": "這個資料夾裡已經有一個叫「{}」的檔案或捷徑，Régie 無法把影片放在那裡。請重新命名，或在「設定」的「我的資料夾」裡選擇其他資料夾。",
+	"Le dossier choisi pour les nouvelles vidéos n'est plus là. Branche le disque, ou change-le dans Réglages, « Mes dossiers ».": "為新影片選的資料夾不見了。請接上磁碟，或在「設定」的「我的資料夾」裡更換。",
+	"Tu es dans l'exemple, où tout disparaît quand tu le quittes. Quitte-le, puis choisis ton dossier.": "你正在範例裡，離開時所有內容都會消失。請先離開範例，再選擇你的資料夾。",
+	"Trop de sons sont déjà retirés de ce dossier. Remets-les dans la liste, ou retire le dossier.": "這個資料夾已經移除太多聲音。請把它們放回清單，或移除這個資料夾。",
+	"Son retiré de la liste": "已從清單移除聲音",
+	"Sons retirés de la liste": "已從清單移除多個聲音",
+	"Sons remis dans la liste": "聲音已放回清單"
 }

@@ -161,6 +161,8 @@ fn regle(regie: &Regie, action: &Action) -> Regle {
 
         Action::AjouterElements { .. }
         | Action::PrendreSons { .. }
+        | Action::RetirerSonsTrouves { .. }
+        | Action::RendreSonsTrouves { .. }
         | Action::ModifierElement { .. }
         | Action::AjouterPreuves { .. }
         | Action::ExporterPreuves { .. }
@@ -212,7 +214,8 @@ fn regle(regie: &Regie, action: &Action) -> Regle {
         | Action::AjouterSource { .. }
         | Action::AjouterPolice { .. }
         | Action::RetrouverSource { .. }
-        | Action::RetirerSource { .. } => Case(DroitIa::Dossiers),
+        | Action::RetirerSource { .. }
+        | Action::ChoisirDossierDesNouvelles { .. } => Case(DroitIa::Dossiers),
 
         Action::ChangerPreference { .. }
         | Action::ChangerComptes { .. }

@@ -14,4 +14,8 @@ usage?: UsageSource,
 /**
  * Sous-dossiers ou fichiers dont l'utilisateur a retiré la vidéo : la relecture ne les ramène pas.
  */
-ignores: Array<string>, };
+ignores: Array<string>, 
+/**
+ * Des sons, relatifs au dossier, que l'utilisateur a retirés de la liste des sons trouvés. Leur fichier ne bouge pas.
+ */
+sons_retires?: Array<string>, };

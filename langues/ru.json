@@ -1125,5 +1125,12 @@
 	"Carillon de gain": "Призовой перезвон",
 	"Pluie": "Дождь",
 	"Salle de restaurant": "Зал ресторана",
-	"Coups à la porte": "Стук в дверь"
+	"Coups à la porte": "Стук в дверь",
+	"Un fichier, ou un raccourci, s'appelle déjà « {} » dans ce dossier : Régie ne peut pas y ranger la vidéo. Renomme-le, ou choisis un autre dossier dans Réglages, « Mes dossiers ».": "В этой папке уже есть файл или ярлык с именем «{}», поэтому Régie не может положить туда видео. Переименуйте его или выберите другую папку в настройках, «Мои папки».",
+	"Le dossier choisi pour les nouvelles vidéos n'est plus là. Branche le disque, ou change-le dans Réglages, « Mes dossiers ».": "Папки, выбранной для новых видео, больше нет. Подключите диск или измените её в настройках, «Мои папки».",
+	"Tu es dans l'exemple, où tout disparaît quand tu le quittes. Quitte-le, puis choisis ton dossier.": "Вы в примере: при выходе из него всё исчезает. Выйдите из примера, затем выберите свою папку.",
+	"Trop de sons sont déjà retirés de ce dossier. Remets-les dans la liste, ou retire le dossier.": "Из этой папки уже убрано слишком много звуков. Верните их в список или уберите папку.",
+	"Son retiré de la liste": "Звук убран из списка",
+	"Sons retirés de la liste": "Звуки убраны из списка",
+	"Sons remis dans la liste": "Звуки возвращены в список"
 }

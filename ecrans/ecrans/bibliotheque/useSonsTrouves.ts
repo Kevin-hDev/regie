@@ -45,9 +45,10 @@ export function useSonsTrouves(rayon: Rayon | null, mots: string, actif = true) 
 	const erreur = actif ? error : null;
 	const enLecture = derniere?.en_lecture ?? false;
 	const tronque = derniere?.tronque ?? false;
+	const retires = derniere?.retires ?? [];
 	return {
-		sons, total: derniere?.total ?? 0, tronque, enLecture, erreur,
-		/** La section a quelque chose à dire. */ visible: sons.length > 0 || enLecture || tronque || erreur !== null,
+		sons, total: derniere?.total ?? 0, tronque, enLecture, erreur, retires,
+		/** La section a quelque chose à dire. */ visible: sons.length > 0 || enLecture || tronque || retires.length > 0 || erreur !== null,
 		suite: hasNextPage ? () => void suite() : null, suiteEnCours: suiteDe === demandee, reessayer: () => void refetch(),
 	};
 }

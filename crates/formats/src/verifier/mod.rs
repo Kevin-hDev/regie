@@ -115,13 +115,13 @@ impl FicheAtelier {
         let etapes = || self.listes.iter().flat_map(|l| &l.etapes);
         let noms = std::iter::once(&self.cree_le).chain(self.listes.iter().map(|l| &l.nom)).chain(etapes().map(|e| &e.nom)).chain(self.sources.iter().map(|s| &s.nom));
         let trop = self.listes.len() > LISTES_MAX || self.listes.iter().any(|l| l.etapes.len() > ETAPES_MAX) || self.sources.len() > SOURCES_MAX;
-        if trop || self.sources.iter().any(|s| s.ignores.len() > IGNORES_MAX) {
+        if trop || self.sources.iter().any(|s| s.ignores.len() > IGNORES_MAX || s.sons_retires.len() > IGNORES_MAX) {
             Err(refus(dit!("Il y a trop de listes, d'étapes ou de dossiers de vidéos. Retires-en, puis recommence.")))
         } else if self.polices_retirees.len() > 2 * POLICES_MAX {
             Err(refus(dit!("Trop de polices ont déjà été retirées. Ajoute à nouveau l'une d'elles, puis recommence.")))
         } else if !controle::tiennent(&self.comptes, &self.lecons) {
             Err(refus(dit!("Il y a trop de comptes ou d'erreurs à ne plus refaire, ou l'un d'eux est trop long. Retires-en, puis recommence.")))
-        } else if noms_courts(noms) && chemins_courts(self.sources.iter().flat_map(|s| &s.ignores)) {
+        } else if noms_courts(noms) && chemins_courts(self.sources.iter().flat_map(|s| s.ignores.iter().chain(&s.sons_retires))) {
             Ok(())
         } else {
             Err(refus(dit!("Un nom de liste, d'étape ou de dossier est trop long. Raccourcis-le, puis recommence.")))
@@ -144,7 +144,7 @@ impl Action {
     pub fn verifier(&self) -> Result<(), Erreur> {
         match self {
             Self::Demarrage {} | Self::Videos {} | Self::Historique { .. } | Self::Travaux {} | Self::RelireSources {} | Self::EssayerExemple {} | Self::QuitterExemple {} => Ok(()),
-            Self::Video { .. } | Self::RetirerSource { .. } | Self::RetirerRetour { .. } | Self::ArreterTravail { .. } | Self::Annuler { .. } | Self::Retablir { .. } | Self::RevenirA { .. } => Ok(()),
+            Self::Video { .. } | Self::RetirerSource { .. } | Self::RendreSonsTrouves { .. } | Self::RetirerRetour { .. } | Self::ArreterTravail { .. } | Self::Annuler { .. } | Self::Retablir { .. } | Self::RevenirA { .. } => Ok(()),
             Self::Bibliotheque {} | Self::Element { .. } | Self::RetirerPreuve { .. } | Self::ReglerReclamation { .. } | Self::RetirerReclamation { .. } | Self::PoserMusique { .. } => Ok(()),
             Self::LireTexte { chemin: c, .. } | Self::LireVersion { chemin: c, .. } | Self::PreparerLecture { chemin: c, .. } | Self::Onde { chemin: c, .. } => chemin(c),
             Self::Rechercher { texte } | Self::SonsTrouves { recherche: texte, .. } if texte.chars().count() > RECHERCHE_CARACTERES => Err(refus(dit!("Cette recherche est trop longue."))),
@@ -180,6 +180,8 @@ impl Action {
             Self::CreerTexte { nom: n, .. } => nom(n, dit!("Le nom du fichier")),
             Self::AjouterElements { lieux: l, .. } | Self::AjouterPreuves { lieux: l, .. } => lieux(l),
             Self::PrendreSons { rayon, sons } => bibliotheque::sons(*rayon, sons),
+            Self::RetirerSonsTrouves { sons } => bibliotheque::retraits(sons),
+            Self::ChoisirDossierDesNouvelles { lieu, .. } => lieu.as_deref().map_or(Ok(()), chemin),
             Self::ModifierElement { champ, .. } => champ.verifier(),
             Self::RetirerElements { elements } => bibliotheque::elements(elements),
             Self::ExporterPreuves { lieu, .. } => chemin(lieu),

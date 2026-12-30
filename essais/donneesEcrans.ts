@@ -15,8 +15,8 @@ export const LISTES: ListeEtapes[] = [{ id: 'l', nom: 'Vidéo courte', etapes: [
 
 export const atelier = (autre: Partial<AtelierVu> = {}): AtelierVu => ({
 	fiche: { version: 1, id: 'a', revision: 1, listes: LISTES, sources: [], comptes: [], lecons: [], polices_retirees: [], cree_le: '2026-01-01T00:00:00Z' },
-	exemple: false, lieu: '/Documents/Régie',
-	sources: [{ id: 's', nom: 'Mes vidéos', decoupe: 'dossier', lieu: '/Films/Mes vidéos', presente: true, videos: 16, usage: 'videos', sons: 0 }],
+	exemple: false, lieu: '/Documents/Régie', sans_projet: { montre: 'Mes vidéos', choisi: false },
+	sources: [{ id: 's', nom: 'Mes vidéos', decoupe: 'dossier', lieu: '/Films/Mes vidéos', presente: true, videos: 16, usage: 'videos', sons: 0, nouvelles: { montre: 'Vidéos de Régie', choisi: false } }],
 	...autre,
 });
 

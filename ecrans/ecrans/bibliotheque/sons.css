@@ -14,3 +14,6 @@
 .volet-musique .sons-trouves { padding: 0; }
 .volet-musique .sons-trouves h2 { padding-inline: 0; }
 .volet-musique .sons-trouves > :is(p, .bouton) { margin-inline: 0; }
+/* Un nom de dossier long passe à la ligne : coupé, on ne saurait plus lequel on retire. */
+.fiche-element .gestes .retirer-dossier { height: auto; white-space: normal; text-align: left; }
+.fiche-element .gestes .retirer-dossier .coupe { white-space: normal; overflow-wrap: anywhere; }

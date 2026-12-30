@@ -8,6 +8,7 @@ import { Interrupteur } from '../../composants/Interrupteur.tsx';
 import { Menu } from '../../composants/Menu.tsx';
 import { aller, lienMontage, lienVideo } from '../../coquille/route.ts';
 import { useEtroit } from '../../coquille/useEtroit.ts';
+import { dedans } from '../../donnees/dedans.ts';
 import { useAction } from '../../donnees/useAction.ts';
 import { useAnnulation } from '../../donnees/useAnnulation.ts';
 import { useDossier } from '../../donnees/dossierChoisi.ts';
@@ -26,9 +27,6 @@ import '../idees/idees.css';
 type Choix = { id: Id | null; nom: string };
 
 const nomDuDossier = (lieu: string) => lieu.split(/[/\\]/).filter(Boolean).at(-1) ?? lieu;
-
-/** `lieu` est à l'intérieur de `dossier`, sur Mac comme sous Windows. */
-const dedans = (lieu: string | null, dossier: string) => lieu !== null && lieu.startsWith(dossier) && /^[/\\]/.test(lieu.slice(dossier.length));
 
 type Autre = { /** Celui qui est choisi, s'il l'est. */ nom: string | null; choisir: () => void };
 
@@ -68,6 +66,8 @@ export function NouvelleVideo({ idee, accroches = [], montage = false, quandFerm
 	const source = voulue === undefined ? rangements.find(({ id }) => id === dossier?.id)?.id ?? null : voulue;
 	const choisie = liste ?? listes[0]?.id;
 	const chezRegie = source === null && lieu === null;
+	// Le dossier où elle sera rangée, dit avant de créer.
+	const naitra = lieu !== null ? nomDuDossier(lieu) : source === null ? atelier && nomDuDossier(atelier.sans_projet.montre) : atelier?.sources.find(({ id }) => id === source)?.nouvelles.montre;
 	const suivi = lieu === null || atelier?.sources.some((une) => une.lieu !== null && (une.lieu === lieu || dedans(lieu, une.lieu)));
 	const ailleurs = async () => {
 		try {
@@ -105,7 +105,7 @@ export function NouvelleVideo({ idee, accroches = [], montage = false, quandFerm
 					<Choisir nom={T.RANGER_DANS} choix={rangements} valeur={source} quand={(id) => { setSource(id); setLieu(null); setErreur(null); }} autre={{ nom: lieu && nomDuDossier(lieu), choisir: () => void ailleurs() }} />
 				</dl>
 				{!chezRegie && <Interrupteur nom={T.AVEC_PLACES} valeur={places} quand={setPlaces} />}
-				<p className="discret petit">{fr(T.ceQuiSePasse(chezRegie || places, dUneAccroche || accroche !== null))}{!suivi && <> {fr(T.SERA_SUIVI)}</>}</p>
+				<p className="discret petit">{fr(T.ceQuiSePasse(chezRegie || places, dUneAccroche || accroche !== null))}{naitra && <> {fr(T.rangeeDans(naitra))}</>}{!suivi && <> {fr(T.SERA_SUIVI)}</>}</p>
 			</div>
 		</Feuille>
 	);

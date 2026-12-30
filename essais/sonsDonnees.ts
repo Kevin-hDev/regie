@@ -22,13 +22,24 @@ export const joues = (page: Page) => page.evaluate(() => [...document.querySelec
 export function dossiers(trouves: SonTrouve[], bibliotheque: ElementVu[] = []) {
 	const restants = [...trouves];
 	const elements = [...bibliotheque];
+	const retires: SonTrouve[] = [];
 	return {
 		reponses: {
 			bibliotheque: () => elements,
 			element: ({ element }: Extract<Action, { type: 'element' }>) => fiche(elements.find(({ id }) => id === element)!),
 			sons_trouves: ({ rayon, recherche, depuis }: Extract<Action, { type: 'sons_trouves' }>) => {
 				const voulus = restants.filter((un) => (rayon === null || un.rayon === rayon) && un.titre.toLowerCase().includes(recherche.toLowerCase()));
-				return { sons: voulus.slice(depuis, depuis + 200), total: voulus.length, tronque: false, en_lecture: false };
+				return { sons: voulus.slice(depuis, depuis + 200), total: voulus.length, tronque: false, en_lecture: false, retires: retires.length > 0 ? [{ source: 's', nom: 'Sons de jardin', sons: retires.length }] : [] };
+			},
+			retirer_sons_trouves: ({ sons }: Extract<Action, { type: 'retirer_sons_trouves' }>) => {
+				const vise = ({ chemin }: SonTrouve) => sons.some((un) => chemin === un.chemin || chemin.startsWith(`${un.chemin}/`));
+				retires.push(...restants.filter(vise));
+				restants.splice(0, restants.length, ...restants.filter((un) => !vise(un)));
+				return { action: 'r1' };
+			},
+			rendre_sons_trouves: () => {
+				restants.push(...retires.splice(0));
+				return { action: 'r2' };
 			},
 			prendre_sons: ({ rayon, sons }: Extract<Action, { type: 'prendre_sons' }>) => {
 				const pris = restants.splice(restants.findIndex(({ chemin }) => chemin === sons[0].chemin), 1)[0];

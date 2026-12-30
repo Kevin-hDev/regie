@@ -2187,5 +2187,21 @@
 	"Couleur du bas": "底部顏色",
 	"Toutes les catégories": "所有類別",
 	"Aucun bruitage de ce nom dans cette catégorie.": "此類別中沒有這個名稱的音效。",
-	"Catégorie": "類別"
+	"Catégorie": "類別",
+	"La vidéo sera rangée dans « {0} ».": "影片會放在「{0}」。",
+	"Nouvelles vidéos dans : {0}": "新影片存放於：{0}",
+	"Nouvelles vidéos sans projet dans : {0}": "沒有專案的新影片存放於：{0}",
+	"Changer…": "更改…",
+	"Remettre": "還原",
+	"Changer le dossier des nouvelles vidéos sans projet": "更改沒有專案的新影片資料夾",
+	"Changer le dossier des nouvelles vidéos de {0}": "更改「{0}」的新影片資料夾",
+	"Remettre le dossier d’origine pour les vidéos sans projet": "還原沒有專案的影片原本的資料夾",
+	"Remettre le dossier d’origine pour les vidéos de {0}": "還原「{0}」影片原本的資料夾",
+	"Retirer tout le dossier « {0} »": "移除整個「{0}」資料夾",
+	"Son retiré de la liste. Son fichier reste à sa place.": "已從清單移除聲音，檔案留在原處。",
+	"Sons retirés de la liste. Les fichiers restent à leur place.": "已從清單移除聲音，檔案留在原處。",
+	"Sons remis dans la liste.": "聲音已放回清單。",
+	"{0} {0#son retiré|sons retirés}": "已移除 {0} 個聲音檔",
+	"{0} {0#son retiré|sons retirés} de « {1} »": "已從「{1}」移除 {0} 個聲音檔",
+	"Remettre les sons retirés de « {0} »": "還原從「{0}」移除的聲音"
 }

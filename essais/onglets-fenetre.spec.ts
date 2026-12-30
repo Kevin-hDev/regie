@@ -8,7 +8,7 @@ import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 import { FAIT, banc as bancVideo, bouton, detail, jouer, lecture } from './videoDonnees.ts';
 
 const COMMANDE = process.platform === 'darwin' ? 'Meta' : 'Control';
-const source = (id: string, nom: string) => ({ id, nom, decoupe: 'dossier', lieu: `/Films/${nom}`, presente: true, videos: 3, usage: 'videos', sons: 0 }) as SourceVue;
+const source = (id: string, nom: string) => ({ id, nom, decoupe: 'dossier', lieu: `/Films/${nom}`, presente: true, videos: 3, usage: 'videos', sons: 0, nouvelles: { montre: 'Vidéos de Régie', choisi: false } }) as SourceVue;
 const SOURCES = [source('s', 'Cuisine'), source('t', 'Jardin')];
 const PRETE = EN_COURS('prete');
 const VIDEOS = [video(1, { etape: PRETE }), video(2, { etape: PRETE }), video(3, { source: 't', etape: PRETE })];

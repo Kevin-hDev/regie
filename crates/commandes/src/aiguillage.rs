@@ -123,6 +123,9 @@ fn sous_verrou(regie: &Regie, action: Action) -> Result<Reponse, Erreur> {
         Action::DeplacerAtelier { lieu } => Reponse::DeplacerAtelier(emplacement::deplacer_atelier(etat, lieux, &lieu)?),
         Action::ChangerListes { listes } => Reponse::ChangerListes(videos::changer_listes(etat.atelier(donnees)?, listes)?),
         Action::RetirerSource { source } => Reponse::RetirerSource(videos::retirer_source(etat.atelier(donnees)?, source)?),
+        Action::ChoisirDossierDesNouvelles { source, lieu } => Reponse::ChoisirDossierDesNouvelles(sources::choisir_le_dossier_des_nouvelles(etat, donnees, source, lieu)?),
+        Action::RetirerSonsTrouves { sons } => Reponse::RetirerSonsTrouves(sources::retirer_sons(etat, donnees, &sons)?),
+        Action::RendreSonsTrouves { source } => Reponse::RendreSonsTrouves(sources::rendre_sons(etat.atelier(donnees)?, &source)?),
         Action::Classer { videos: v, etape } => Reponse::Classer(videos::classer(etat.atelier(donnees)?, v, etape)?),
         Action::Renommer { video, titre } => Reponse::Renommer(videos::renommer(etat.atelier(donnees)?, video, titre)?),
         Action::Designer { video, role, chemin } => Reponse::Designer(videos::designer(etat.atelier(donnees)?, &sources, video, role, chemin)?),
@@ -289,6 +292,11 @@ fn annoncer(etat: &mut Etat, reponse: &Reponse) {
         Reponse::ChangerComptes(f) | Reponse::EcrireLecon(f) | Reponse::RetirerLecon(f) if f.action.is_some() => {
             etat.annonces.push(Evenement::Atelier);
             Evenement::Videos { videos: None }
+        }
+        Reponse::ChoisirDossierDesNouvelles(_) => Evenement::Atelier,
+        Reponse::RetirerSonsTrouves(f) | Reponse::RendreSonsTrouves(f) if f.action.is_some() => {
+            etat.annonces.push(Evenement::Atelier);
+            Evenement::Bibliotheque
         }
         // Les vidéos d'une idée se lisent dans les fiches ; ses sons ne se proposent plus.
         Reponse::RetirerSource(f) if f.action.is_some() => {

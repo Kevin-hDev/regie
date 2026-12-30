@@ -4,6 +4,7 @@ import { useAvis } from '../../composants/Avis.tsx';
 import { Bouton, BoutonIcone } from '../../composants/Bouton.tsx';
 import { chezLesVoisines, garderClavier } from '../../composants/clavier.ts';
 import { Etat } from '../../composants/Etat.tsx';
+import { dedans } from '../../donnees/dedans.ts';
 import { useAction } from '../../donnees/useAction.ts';
 import { useAnnulation } from '../../donnees/useAnnulation.ts';
 import { usePlateforme } from '../../plateforme/contexte.tsx';
@@ -14,8 +15,9 @@ import { ABSENT, AUCUN_DOSSIER, DOSSIERS, DOSSIER_RETIRE, RELIRE, RETROUVER, bil
 import { nombreSons } from '../../textes/sons.ts';
 import { nombreVideos } from '../../textes/videos.ts';
 import { BoutonAjout } from '../videos/Depot.tsx';
+import { Nouvelles } from './Nouvelles.tsx';
 
-export function Dossiers({ sources }: { sources: SourceVue[] }) {
+export function Dossiers({ sources, atelier }: { sources: SourceVue[]; /** Le dossier de Régie : ce qui y est garde ses vidéos. */ atelier: string }) {
 	const plateforme = usePlateforme();
 	const { agir, enCours } = useAction();
 	const { direAvecAnnuler } = useAnnulation();
@@ -46,6 +48,7 @@ export function Dossiers({ sources }: { sources: SourceVue[] }) {
 						<span className="discret petit">{source.usage === 'videos' ? nombreVideos(source.videos) : source.presente && source.sons !== null && nombreSons(source.sons)}</span>
 						{!source.presente && <Bouton onClick={() => tenter(async () => { const lieu = await plateforme.choisirDossier(); if (lieu !== null) dire(bilan(await agir({ type: 'retrouver_source', source: source.id, lieu }))); })}>{RETROUVER}</Bouton>}
 						<BoutonIcone icone={Trash2} nom={retirerDossier(source.nom)} onClick={({ currentTarget }) => retirer(source, currentTarget.closest('li')!)} />
+						{source.usage === 'videos' && source.decoupe === 'dossier' && source.presente && !dedans(source.lieu, atelier) && <Nouvelles source={source.id} nom={source.nom} naissent={source.nouvelles} />}
 					</li>
 				))}
 			</ul>

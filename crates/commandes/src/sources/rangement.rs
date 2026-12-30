@@ -1,5 +1,6 @@
 //! Trouver les dossiers qui sont une vidéo, à n'importe quel étage d'une source, sans imposer une façon de ranger.
 use super::releve::{lignee, Fichier, Releve};
+use crate::atelier::est_le_rangeur;
 use crate::reconnaitre::{compose, designe_une_piece, est_un_contenant, est_un_dossier_de_rushs, est_une_partie, est_une_periode, range_une_sorte};
 use regie_formats::Genre;
 use std::borrow::Cow;
@@ -84,7 +85,7 @@ impl<'a> Rangement<'a> {
 
     /// Des vidéos sont plus bas, chacune dans son dossier.
     fn est_un_rangement(&self, dossier: &str) -> bool {
-        if self.completes(dossier) > 1 || self.contenants(dossier).any(|c| self.est_un_rangement(c)) {
+        if est_le_rangeur(nom(dossier)) || self.completes(dossier) > 1 || self.contenants(dossier).any(|c| self.est_un_rangement(c)) {
             return true;
         }
         let autres = self.avec_medias(dossier).any(|e| !est_une_partie(nom(e)));

@@ -8,6 +8,7 @@ import { DANS_L_EXEMPLE, fichiersGardes } from '../../textes/lancement.ts';
 import { CONFLITS, DEPLACER, DOSSIER_AIDE, DOSSIER_REGIE, ILLISIBLES, deplace } from '../../textes/reglages.ts';
 import { useDesigner } from '../lancement/useDesigner.ts';
 import { QuitterExemple } from '../lancement/QuitterExemple.tsx';
+import { Nouvelles } from './Nouvelles.tsx';
 
 function Fiches({ texte, fiches }: { texte: string; fiches: string[] }) {
 	if (fiches.length === 0) return null;
@@ -46,6 +47,7 @@ export function DossierRegie({ demarrage: { atelier, illisibles, conflits, exemp
 			<h2>{fr(DOSSIER_REGIE)}</h2>
 			<p className="chemin">{atelier?.lieu}</p>
 			{atelier && !atelier.exemple && <Deplacer lieu={atelier.lieu} />}
+			{atelier && !atelier.exemple && <Nouvelles source={null} nom={null} naissent={atelier.sans_projet} />}
 			{atelier?.exemple && <div className="boutons"><p>{fr(DANS_L_EXEMPLE)}</p><QuitterExemple /></div>}
 			{exemple_garde && <p className="petit chemin">{fr(fichiersGardes(exemple_garde))}</p>}
 			<Fiches texte={ILLISIBLES} fiches={illisibles} />

@@ -40,6 +40,16 @@ Régie lit les dossiers là où ils sont, sans rien déplacer. Tu regardes d'abo
 { "type": "ajouter_source", "lieu": "/Volumes/Disque/Sons", "nom": "Sons", "decoupe": "fichier", "usage": "sons", "ignores": [] }
 ```
 
+## Où naissent les nouvelles vidéos
+
+Dans un projet ajouté en « dossier », une nouvelle vidéo est rangée dans son sous-dossier « Vidéos de Régie », pour que la racine reste lisible. Si la personne en veut un autre, tu donnes l'identifiant du projet et le dossier, qui doit exister et que Régie lit (le projet lui-même compris) :
+
+```json
+{ "type": "choisir_dossier_des_nouvelles", "source": "s1", "lieu": "/Volumes/Disque/Films/Cuisine/Montages" }
+```
+
+`source` vaut `null` pour les vidéos sans projet. `lieu` à `null` revient au dossier d'origine. Les vidéos déjà là ne bougent pas.
+
 ## Mettre Régie dans un projet
 
 Régie a son propre dossier : ses notes, « Mes vidéos » et « Bibliothèque ». La personne peut le vouloir à côté de son travail. Tu donnes le dossier où le mettre, et il y arrive en entier, sous le même nom :

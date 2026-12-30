@@ -98,6 +98,13 @@ pub(super) fn elements(elements: &[Id]) -> Result<(), Erreur> {
     }
 }
 
+pub(super) fn retraits(sons: &[SonDesigne]) -> Result<(), Erreur> {
+    if sons.is_empty() || sons.len() > DEPOT_FICHIERS {
+        return Err(refus(&dit!("Choisis entre 1 et {DEPOT_FICHIERS} sons à la fois.")));
+    }
+    sons.iter().try_for_each(|son| chemin(&son.chemin))
+}
+
 /// Que chaque son a bien été trouvé, et qu'il est resté dans son dossier, se vérifie au moment de le prendre.
 pub(super) fn sons(rayon: Rayon, sons: &[SonDesigne]) -> Result<(), Erreur> {
     if rayon == Rayon::Image {

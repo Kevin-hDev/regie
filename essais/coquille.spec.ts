@@ -10,7 +10,7 @@ const video = (rang: number, etape: VideoVue['etape'], retours_ouverts = 0): Vid
 const EN_COURS = { type: 'en_cours', liste: 'l', etape: 'e' } as const;
 const VIDEOS = [video(1, { type: 'a_trier' }), video(2, EN_COURS, 2), video(3, EN_COURS, 1), video(4, { type: 'publiee' })];
 const TRAVAUX: Travail[] = [{ id: 't', genre: 'mesurer', video: 'v1', etat: { type: 'en_cours', part: 0.4 } }];
-const ATELIER = { fiche: { version: 1, id: 'a', revision: 1, listes: [], sources: [], comptes: [], lecons: [], cree_le: '' }, exemple: false, lieu: 'l', sources: [] };
+const ATELIER = { fiche: { version: 1, id: 'a', revision: 1, listes: [], sources: [], comptes: [], lecons: [], cree_le: '' }, exemple: false, lieu: 'l', sans_projet: { montre: 'Mes vidéos', choisi: false }, sources: [] };
 
 const banc = (page: Page, { atelier = ATELIER as object | null, videos = VIDEOS, travaux = TRAVAUX } = {}) =>
 	bancJoue(page, { demarrage: demarrage(atelier), videos, travaux, annuler: { id: 'x', le: '', quoi: 'Retour ajouté', video: null, par: 'utilisateur', annulable: false } });

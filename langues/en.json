@@ -1125,5 +1125,12 @@
 	"Carillon de gain": "Winning chime",
 	"Pluie": "Rain",
 	"Salle de restaurant": "Restaurant room",
-	"Coups à la porte": "Knocks on a door"
+	"Coups à la porte": "Knocks on a door",
+	"Un fichier, ou un raccourci, s'appelle déjà « {} » dans ce dossier : Régie ne peut pas y ranger la vidéo. Renomme-le, ou choisis un autre dossier dans Réglages, « Mes dossiers ».": "A file or a shortcut is already called “{}” in this folder, so Régie can't put the video there. Rename it, or choose another folder in Settings, “My folders”.",
+	"Le dossier choisi pour les nouvelles vidéos n'est plus là. Branche le disque, ou change-le dans Réglages, « Mes dossiers ».": "The folder chosen for new videos is gone. Plug in the drive, or change it in Settings, “My folders”.",
+	"Tu es dans l'exemple, où tout disparaît quand tu le quittes. Quitte-le, puis choisis ton dossier.": "You're in the example, where everything disappears when you leave. Leave it, then choose your folder.",
+	"Trop de sons sont déjà retirés de ce dossier. Remets-les dans la liste, ou retire le dossier.": "Too many sounds are already removed from this folder. Put them back in the list, or remove the folder.",
+	"Son retiré de la liste": "Sound removed from list",
+	"Sons retirés de la liste": "Sounds removed from list",
+	"Sons remis dans la liste": "Sounds back in the list"
 }

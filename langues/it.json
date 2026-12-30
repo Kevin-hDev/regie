@@ -1125,5 +1125,12 @@
 	"Carillon de gain": "Scampanellio di vincita",
 	"Pluie": "Pioggia",
 	"Salle de restaurant": "Sala da ristorante",
-	"Coups à la porte": "Colpi alla porta"
+	"Coups à la porte": "Colpi alla porta",
+	"Un fichier, ou un raccourci, s'appelle déjà « {} » dans ce dossier : Régie ne peut pas y ranger la vidéo. Renomme-le, ou choisis un autre dossier dans Réglages, « Mes dossiers ».": "In questa cartella un file o un collegamento si chiama già «{}»: Régie non può metterci il video. Rinominalo o scegli un’altra cartella in Impostazioni, «Le mie cartelle».",
+	"Le dossier choisi pour les nouvelles vidéos n'est plus là. Branche le disque, ou change-le dans Réglages, « Mes dossiers ».": "La cartella scelta per i nuovi video non c’è più. Collega il disco o cambiala in Impostazioni, «Le mie cartelle».",
+	"Tu es dans l'exemple, où tout disparaît quand tu le quittes. Quitte-le, puis choisis ton dossier.": "Sei nell’esempio, dove tutto sparisce quando esci. Esci, poi scegli la tua cartella.",
+	"Trop de sons sont déjà retirés de ce dossier. Remets-les dans la liste, ou retire le dossier.": "Sono già stati rimossi troppi suoni da questa cartella. Rimettili nell’elenco o rimuovi la cartella.",
+	"Son retiré de la liste": "Suono rimosso dall’elenco",
+	"Sons retirés de la liste": "Suoni rimossi dall’elenco",
+	"Sons remis dans la liste": "Suoni rimessi nell’elenco"
 }

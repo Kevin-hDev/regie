@@ -10,16 +10,22 @@ use crate::medias::Demande;
 use crate::noms::nettoyer;
 use crate::recherche::plie;
 use crate::reconnaitre::{compose, genre, rayon_propose, titre};
-use crate::sources::{Fichier, Trace};
+use crate::sources::{Fichier, Lus, Trace};
 use crate::Regie;
 use regie_formats::bornes::SONS_PAGE;
-use regie_formats::{AjoutElements, CodeErreur, Erreur, Genre, Rayon, SonDesigne, SonTrouve, SonsTrouves, Source};
+use regie_formats::{AjoutElements, CodeErreur, Erreur, Genre, Rayon, SonDesigne, SonTrouve, SonsRetires, SonsTrouves, Source};
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 
 /// Même taille et même nom. Le titre compte aussi : son nom déjà pris, un son se range sous « pluie 2.wav ».
 fn deja_la(ranges: &HashSet<(u64, String)>, son: &Fichier) -> bool {
     [plat(&nettoyer(son.nom())), plat(&titre(son.souche()))].into_iter().any(|nom| ranges.contains(&(son.octets, nom)))
+}
+
+/// Ceux qu'on montre : lus sur le disque, moins ceux que l'utilisateur a retirés.
+fn restants(lus: &Lus, source: &Source) -> Vec<Fichier> {
+    let retires: HashSet<&str> = source.sons_retires.iter().map(String::as_str).collect();
+    lus.fichiers.iter().filter(|f| !retires.contains(f.chemin.as_str())).cloned().collect()
 }
 
 pub(crate) fn lister(regie: &Regie, rayon: Option<Rayon>, recherche: &str, depuis: u32) -> Result<SonsTrouves, Erreur> {
@@ -30,6 +36,7 @@ pub(crate) fn lister(regie: &Regie, rayon: Option<Rayon>, recherche: &str, depui
     };
     let mut trouves = Vec::new();
     let (mut tronque, mut en_lecture) = (false, false);
+    let mut retires = Vec::new();
     let (racines, ranges, pieces) = {
         let mut etat = regie.etat()?;
         let lieux = etat.sources();
@@ -40,12 +47,16 @@ pub(crate) fn lister(regie: &Regie, rayon: Option<Rayon>, recherche: &str, depui
         let suivies = atelier.fiche.sources.clone();
         let racines: BTreeMap<_, _> = suivies.iter().filter_map(|s| Some((s.id.clone(), lieux.racine(&s.id).ok()?))).collect();
         for source in suivies.into_iter().filter(|s| racines.contains_key(&s.id)) {
+            if !source.sons_retires.is_empty() {
+                retires.push(SonsRetires { source: source.id.clone(), nom: source.nom.clone(), sons: source.sons_retires.len() as u32 });
+            }
             let Some(lus) = etat.sons.de(&source.id) else {
                 en_lecture = true;
                 continue;
             };
             tronque |= lus.tronque;
-            trouves.push((source, lus.fichiers.clone()));
+            let montres = restants(lus, &source);
+            trouves.push((source, montres));
         }
         (racines, ranges, pieces)
     };
@@ -54,7 +65,7 @@ pub(crate) fn lister(regie: &Regie, rayon: Option<Rayon>, recherche: &str, depui
     let total = gardes.len() as u32;
     let page = gardes.into_iter().skip(depuis as usize).take(SONS_PAGE);
     let sons = page.filter_map(|(source, son)| Some(montrer(regie, source, racines.get(&source.id)?, son))).collect();
-    Ok(SonsTrouves { sons, total, tronque, en_lecture })
+    Ok(SonsTrouves { sons, total, tronque, en_lecture, retires })
 }
 
 /// Avec de quoi l'écouter et sa durée, si le fichier est là, entier, et toujours dans son dossier.
@@ -74,9 +85,9 @@ pub(crate) fn prendre(regie: &Regie, rayon: Rayon, sons: &[SonDesigne]) -> Resul
     let (racines, atelier, connus) = {
         let mut etat = regie.etat()?;
         let lieux = etat.sources();
-        let suivies: HashSet<_> = etat.atelier(&regie.lieux.donnees)?.fiche.sources.iter().map(|s| s.id.clone()).collect();
+        let suivies = etat.atelier(&regie.lieux.donnees)?.fiche.sources.clone();
         // Seulement ce que Régie a vu elle-même en lisant les dossiers.
-        if !sons.iter().all(|s| suivies.contains(&s.source) && etat.sons.contient(&s.source, &s.chemin)) {
+        if !sons.iter().all(|s| suivies.iter().any(|suivie| suivie.id == s.source && !suivie.sons_retires.contains(&s.chemin)) && etat.sons.contient(&s.source, &s.chemin)) {
             return Err(refus(CodeErreur::Introuvable, dit!("Ce son n'est plus dans tes dossiers. Relis-les, puis recommence.")));
         }
         let racines = sons.iter().map(|s| lieux.racine(&s.source)).collect::<Result<Vec<_>, _>>()?;

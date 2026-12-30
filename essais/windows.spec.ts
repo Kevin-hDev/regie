@@ -5,7 +5,7 @@ import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 
 test.use({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0' });
 
-const ATELIER = { fiche: { version: 1, id: 'a', revision: 1, listes: [], sources: [], comptes: [], lecons: [], cree_le: '' }, exemple: false, lieu: 'l', sources: [] };
+const ATELIER = { fiche: { version: 1, id: 'a', revision: 1, listes: [], sources: [], comptes: [], lecons: [], cree_le: '' }, exemple: false, lieu: 'l', sans_projet: { montre: 'Mes vidéos', choisi: false }, sources: [] };
 
 for (const [nom, atelier, largeur] of [['ouverte', ATELIER, 1280], ['etroite', ATELIER, 640], ['lancement', null, 1280]] as const) {
 	test(`les trois boutons de la fenêtre, ${nom}`, async ({ page }) => {

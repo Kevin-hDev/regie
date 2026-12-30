@@ -49,6 +49,9 @@ pub enum Action {
     RetrouverSource { source: Id, lieu: String },
     /// Retire la source et ses fiches ; aucun fichier de l'utilisateur n'est touché.
     RetirerSource { source: Id },
+    /// Le dossier où naissent les nouvelles vidéos du dossier `source` (null : celles sans projet). `lieu` null rend le
+    /// choix d'origine : « Vidéos de Régie » dans le projet, « Mes vidéos » sans projet.
+    ChoisirDossierDesNouvelles { source: Option<Id>, lieu: Option<String> },
     /// Regarde ce qui a bougé dans les dossiers.
     RelireSources {},
     ExaminerDepot { lieux: Vec<String> },
@@ -95,6 +98,10 @@ pub enum Action {
     },
     /// Copie dans la bibliothèque des sons que `sons_trouves` a montrés. Les originaux ne bougent pas.
     PrendreSons { rayon: Rayon, sons: Vec<SonDesigne> },
+    /// Sort des sons de `sons_trouves` sans toucher à leur fichier. Un `chemin` de sous-dossier les vise tous.
+    RetirerSonsTrouves { sons: Vec<SonDesigne> },
+    /// Remet tous les sons retirés de ce dossier.
+    RendreSonsTrouves { source: Id },
     ModifierElement { element: Id, champ: ChampElement },
     /// Refusé tant qu'une vidéo s'en sert. Le fichier reste dans l'atelier : l'annulation le retrouve.
     RetirerElements { elements: Vec<Id> },

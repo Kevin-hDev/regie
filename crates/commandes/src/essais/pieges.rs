@@ -123,9 +123,9 @@ fn une_video_refusee_ne_laisse_pas_son_dossier() {
     let refus = creer_video(&banc, Some("s"));
     proteger(0o755);
     assert_eq!(code(refus), CodeErreur::Disque);
-    assert_eq!((banc.photo("Regie"), banc.photo("videos"), banc.chemin("videos/Le lac").exists()), (avant.0, avant.1, false));
+    assert_eq!((banc.photo("Regie"), banc.photo("videos"), banc.chemin("videos/Vidéos de Régie").exists()), (avant.0, avant.1, false));
     creer_video(&banc, Some("s")).unwrap();
-    assert!(banc.chemin("videos/Le lac/script.txt").is_file());
+    assert!(banc.chemin("videos/Vidéos de Régie/Le lac/script.txt").is_file());
 }
 
 #[test]

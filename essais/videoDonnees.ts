@@ -36,7 +36,7 @@ export function detail(forme: Forme = 'vertical', { retours = [] as Retour[], id
 	};
 }
 
-export const ATELIER = { fiche: { version: 1, id: 'a', revision: 1, listes: [{ id: 'l', nom: 'Vidéos courtes', etapes: [{ id: 'montage', nom: 'Montage', exigences: [] }, { id: 'relecture', nom: 'Relecture', exigences: [] }] }], sources: [], comptes: [], lecons: [], cree_le: '' }, exemple: false, lieu: 'l', sources: [{ id: 's', nom: 'Vidéos', decoupe: 'dossier' as Decoupe, lieu: 'v', presente: true, videos: 1 }] };
+export const ATELIER = { fiche: { version: 1, id: 'a', revision: 1, listes: [{ id: 'l', nom: 'Vidéos courtes', etapes: [{ id: 'montage', nom: 'Montage', exigences: [] }, { id: 'relecture', nom: 'Relecture', exigences: [] }] }], sources: [], comptes: [], lecons: [], cree_le: '' }, exemple: false, lieu: 'l', sans_projet: { montre: 'Mes vidéos', choisi: false }, sources: [{ id: 's', nom: 'Vidéos', decoupe: 'dossier' as Decoupe, lieu: 'v', presente: true, videos: 1, nouvelles: { montre: 'Vidéos de Régie', choisi: false } }] };
 
 export type Banc = { demandes: Action[]; annoncer: (evenement: Evenement) => Promise<void> };
 

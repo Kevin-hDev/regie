@@ -108,7 +108,7 @@ fn ce_qui_manque_se_dit_avant_de_rien_creer() {
 fn elle_peut_naitre_dans_un_dossier_deja_suivi() {
     let banc = Banc::pret();
     let neuve = creee(banc.ok(avec(demande(&banc, "Le lac"), "source", json!("s"))));
-    assert!(banc.chemin("videos/Le lac/script.txt").is_file() && fs::read_dir(banc.chemin("Regie/Mes vidéos")).unwrap().count() == 0);
+    assert!(banc.chemin("videos/Vidéos de Régie/Le lac/script.txt").is_file() && fs::read_dir(banc.chemin("Regie/Mes vidéos")).unwrap().count() == 0);
     assert_eq!((banc.fiche(&neuve.video).source.as_str(), banc.sources().len()), ("s", 1));
 }
 
