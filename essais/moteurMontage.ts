@@ -21,6 +21,11 @@ export async function ouvrirVivant(page: Page, depart: MontageVu = montageVu(), 
 		void joue.annoncer({ type: 'videos', videos: ['v1'] });
 		return { action, quoi: 'Montage' };
 	};
+	// Un son de la bibliothèque se pose par son seul identifiant : le moteur remet son fichier, jamais ses phrases.
+	const bibliotheque = depart.montage.medias.filter(({ origine }) => origine.type === 'bibliotheque');
+	const avecSesSons = (montage: Montage, changements: Geste['changements']): Montage => ({
+		...montage, medias: [...montage.medias, ...bibliotheque.filter(({ id }) => !montage.medias.some((media) => media.id === id) && changements.some((un) => un.quoi === 'poser_son' && un.son.morceau === id))],
+	});
 	/** Un geste de plus dans l'historique. */
 	const inscrire = (apres: ReturnType<typeof appliquer>): string => {
 		if (typeof apres === 'string') throw new Error(`Le moteur joué refuse : ${apres}`);
@@ -31,7 +36,7 @@ export async function ouvrirVivant(page: Page, depart: MontageVu = montageVu(), 
 	};
 	const joue = await ouvrirMontage(page, () => { etat.lectures += 1; return ouvert(etat.vu); }, {
 		changer_montage: ({ aimant, changements }: Geste) => {
-			const action = inscrire(appliquer(etat.vu.montage, aimant, changements));
+			const action = inscrire(appliquer(avecSesSons(etat.vu.montage, changements), aimant, changements));
 			return { action, revision: etat.vu.montage.revision, modifie_le: '2026-03-04T10:21:00Z' };
 		},
 		historique: () => passe.toReversed().map(({ action, annulee }) => ({ id: action, quoi: 'Montage', par: 'utilisateur', le: '2026-03-04T10:21:00Z', video: 'v1', annulee, annulable: true })),

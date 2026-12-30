@@ -61,7 +61,7 @@ function Ouvert({ recu, titre }: { recu: MontageVu; titre: string }) {
 				{enEntier === null ? <><CadreDuPlan montage={montage} lecteur={lecteur} /><CadreDuDessus montage={montage} lecteur={lecteur} /></> : <Recadrer montage={montage} lecteur={lecteur} id={enEntier} />}
 			</Lecteur>
 			<Reglages montage={montage} lecteur={lecteur} recadrage={{ ouvert: enEntier !== null, basculer: () => recadrer(enEntier === null ? choisi : null) }} exporter={volets.devant === null && <BoutonExport sortie={sortie} />} />
-			{vide ? <PistesVides /> : <PistesMontage montage={montage} lecteur={lecteur} retrouver={(media) => void apport.choisir(media)} depuis={depuis} exporter={sortie.ouvrir} />}
+			{vide ? <PistesVides montage={montage} lecteur={lecteur} /> : <PistesMontage montage={montage} lecteur={lecteur} retrouver={(media) => void apport.choisir(media)} depuis={depuis} exporter={sortie.ouvrir} />}
 			{depuis.tirage && <p className="fantome" style={{ left: depuis.tirage.x, top: depuis.tirage.y }} aria-hidden>{depuis.tirage.objet.nom}</p>}
 			{apport.demande && <FeuilleAilleurs demande={apport.demande} apport={apport} />}
 			{sortie.ouverte && <FeuilleExporter vu={vu} titre={titre} instant={lecteur.instant()} />}

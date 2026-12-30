@@ -11,7 +11,7 @@ import * as M from '../../../textes/musique.ts';
 import { COLLER, DEPLACER, DETACHER, EMPORTER, ENLEVER_APRES, ENLEVER_AVANT, RAISONS } from '../../../textes/pistesMontage.ts';
 import { detacher } from '../menuPlan.ts';
 import type { EtatMontage } from '../useMontage.ts';
-import { cibleDe, cibles, couperGroupe, couperIci, couperPartout, deplacer, dupliquer, enlever, supprimer } from './gestes.ts';
+import { cibleDe, cibles, couperGroupe, couperIci, couperPartout, deplacer, dupliquer, enlever, enleverGroupe, supprimer } from './gestes.ts';
 import { coller, copier, dupliquerGroupe, supprimerGroupe, type Copie, type RaisonGroupe, type VouluGroupe } from './gestesGroupe.ts';
 import { pasDuGroupe } from './glisserGroupe.ts';
 import { nommerPistes } from './groupe.ts';
@@ -57,10 +57,7 @@ export function useGestesMontage(montage: EtatMontage, lecteur: Lecteur, montrer
 	};
 	/** `id` : un élément désigné, choisi ou non. Sans lui, tout ce qui est choisi. */
 	const retirer = (id: Id | null = null) => jouer(M.SUPPRIMER, (ecrit) => (id === null && plusieurs ? supprimerGroupe(ecrit, choisis) : supprimer(ecrit, id ?? choisi)));
-	const raccourcir = (nom: string, cote: 'avant' | 'apres') => jouer(nom, (ecrit, t) => {
-		const voulu = enlever(ecrit, choisi, t, cote);
-		return plusieurs && typeof voulu !== 'string' ? { ...voulu, choisi: [...choisis] } : voulu;
-	});
+	const raccourcir = (nom: string, cote: 'avant' | 'apres') => jouer(nom, (ecrit, t) => (plusieurs ? enleverGroupe(ecrit, choisis, t, cote) : enlever(ecrit, choisi, t, cote)));
 	return {
 		deplacer: unPas,
 		couper: () => jouer(M.COUPER, (ecrit, t) => (plusieurs ? couperGroupe(ecrit, choisis, t) : couperIci(ecrit, choisi, t))),

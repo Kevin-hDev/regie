@@ -8,7 +8,7 @@ import type { Zoom } from './pistes/useZoom.ts';
 import { demandeDe, type Demande } from './touches.ts';
 import type { EtatMontage } from './useMontage.ts';
 
-type Entree = { montage: EtatMontage; lecteur: LecteurMontage; zoom: Zoom; gestes: Gestes; exporter: () => void; /** Un geste de la souris est en cours. */ occupe: boolean };
+type Entree = { montage: EtatMontage; lecteur: LecteurMontage; /** null : le montage est vide, on ne peut qu'y coller. */ zoom: Zoom | null; gestes: Gestes; exporter: () => void; /** Un geste de la souris est en cours. */ occupe: boolean };
 /** Celles-là se répètent tant qu'on les tient ; les autres couperaient ou supprimeraient à la chaîne. */
 const SE_REPETENT: ReadonlySet<Demande['quoi']> = new Set(['image', 'deplacer', 'zoom']);
 
@@ -21,6 +21,7 @@ export function useTouchesMontage(entree: Entree): void {
 		const poser = () => { if (deplace) { deplace = false; ici.current.montage.faire('deplacer'); } };
 		const faire = (demande: Demande, repeat: boolean) => {
 			const { montage, lecteur, zoom, gestes, exporter } = ici.current;
+			if (zoom === null) return gestes.coller();
 			switch (demande.quoi) {
 				case 'image': lecteur.pause(); return lecteur.aller(lecteur.instant() + demande.images * lecteur.imageS);
 				// Refusé une fois, il ne se redit pas tant que la touche est tenue.
@@ -37,6 +38,7 @@ export function useTouchesMontage(entree: Entree): void {
 			const { target, key, repeat } = evenement;
 			const demande = demandeDe(evenement);
 			if (demande === null || (demande.quoi === 'zoom') !== pourLeZoom || evenement.defaultPrevented || !(target instanceof Element)) return;
+			if (ici.current.zoom === null && demande.quoi !== 'coller') return;
 			if (target.closest(ECRITS) !== null || document.querySelector(OUVERTS) !== null) return;
 			// Une liste ou un curseur se sert lui-même des flèches.
 			if (demande.quoi === 'image' && target.closest(A_FLECHES) !== null) return;

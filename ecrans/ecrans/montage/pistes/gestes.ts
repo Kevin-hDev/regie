@@ -14,7 +14,7 @@ import { surLesSons } from './sonsDe.ts';
 import type { VouluGroupe } from './gestesGroupe.ts';
 import { ciblesDessus, couperDessus, deplacerDessus, dupliquerDessus, enleverDessus, retirerDessus, type CibleDessus } from './gestesDessus.ts';
 
-export type Raison = 'rien_dessous' | 'choisir_dabord' | 'trop_pres_du_bord' | 'dans_un_fondu' | 'trop_de_sons' | 'suit_la_voix' | 'vitesse';
+export type Raison = 'rien_dessous' | 'aucun_dessous' | 'choisir_dabord' | 'trop_pres_du_bord' | 'dans_un_fondu' | 'trop_de_sons' | 'suit_la_voix' | 'vitesse';
 export type Voulu = { geste: GesteMontage; changements: ChangementMontage[]; choisi: Id | null; /** Où va le trait de lecture ; absent, il reste. */ instantS?: number };
 export type Cible = { id: Id; debutS: number; finS: number } & ({ genre: 'plan'; plan: Plan; rang: number } | { genre: 'son'; son: Partie; sorte: Rayon; piste: Id }) | CibleDessus | CibleTransition;
 
@@ -75,10 +75,9 @@ export function couperGroupe(montage: Montage, choisis: ReadonlySet<Id>, t: numb
 	return typeof fait === 'string' ? fait : { geste: 'couper', changements: fait.changements, choisi: fait.droites.filter((id) => id !== null) };
 }
 
-/** Enlever ce qui est avant le trait, ou après. Sur un plan, le trait suit l'image qu'il montrait. */
-export function enlever(montage: Montage, choisi: Id | null, t: number, cote: 'avant' | 'apres'): Voulu | Raison {
-	const cible = sousLeTrait(montage, choisi, t);
-	if (cible === null) return 'rien_dessous';
+type Cote = 'avant' | 'apres';
+/** Sur un plan, le trait suit l'image qu'il montrait. */
+function raccourcir(montage: Montage, cible: Cible, t: number, cote: Cote): Voulu | Raison {
 	if (cible.genre === 'transition') return 'rien_dessous';
 	if (cible.genre !== 'plan' && cible.genre !== 'son') return enleverDessus(montage, cible, t, cote);
 	const { passe, reste, min } = passees(montage, cible, t);
@@ -87,7 +86,22 @@ export function enlever(montage: Montage, choisi: Id | null, t: number, cote: 'a
 	if (cible.genre === 'son') return deSons('raccourcir', surLesSons(montage, cible.sorte, (pistes, cadre) => M.rogner(pistes, cible.id, bord, t, cadre)));
 	const ips = montage.format.images_par_s;
 	const plan = rogner(cible.plan, bord, instantDe(cote === 'avant' ? passe : -reste, ips), dureeDuFichier(montage, cible.plan.media), ips);
-	return { geste: 'raccourcir', changements: [{ quoi: 'poser_plan', plan, rang: null }], choisi, ...(cote === 'avant' && { instantS: cible.debutS }) };
+	return { geste: 'raccourcir', changements: [{ quoi: 'poser_plan', plan, rang: null }], choisi: cible.id, ...(cote === 'avant' && { instantS: cible.debutS }) };
+}
+/** Enlever ce qui est avant le trait, ou après. */
+export function enlever(montage: Montage, choisi: Id | null, t: number, cote: Cote): Voulu | Raison {
+	const cible = sousLeTrait(montage, choisi, t);
+	if (cible === null) return 'rien_dessous';
+	const voulu = raccourcir(montage, cible, t, cote);
+	return typeof voulu === 'string' || cible.genre !== 'plan' ? voulu : { ...voulu, choisi };
+}
+/** Ceux du groupe qui sont sous le trait, et eux seuls. Le plan en dernier : avec l'aimant il déplace la suite, qui doit déjà être raccourcie. */
+export function enleverGroupe(montage: Montage, choisis: ReadonlySet<Id>, t: number, cote: Cote): VouluGroupe | Raison {
+	const sous = cibles(montage).filter((cible) => choisis.has(cible.id) && dessous(cible, t)).reverse();
+	if (sous.length === 0) return 'aucun_dessous';
+	const voulus = sous.map((cible) => raccourcir(montage, cible, t, cote));
+	const faits = voulus.filter((voulu) => typeof voulu !== 'string');
+	return faits.length === 0 ? (voulus.at(-1) as Raison) : { ...faits.at(-1)!, changements: faits.flatMap(({ changements }) => changements), choisi: [...choisis] };
 }
 
 export function dupliquer(montage: Montage, id: Id | null, t: number, neuf = M.nouvelId()): Voulu | Raison {

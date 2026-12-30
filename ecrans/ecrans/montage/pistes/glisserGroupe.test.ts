@@ -35,6 +35,9 @@ test('sans plan, tout suit la main du même écart, et s’arrête quand le prem
 test('le bord de celui qu’on tient se colle, les autres suivent', () => {
 	const colle = apres(tire(['v1', 'v2'], 'v1', 2.9, { seuilS: 0.2 }));
 	assert.deepEqual([debut(colle, 'v1'), debut(colle, 'v2')], [4, 8]);
+	// v1 finit à 3 s : tiré de 0,9 s, c'est sa fin qui touche le bord de « b ».
+	const parLaFin = apres(tire(['v1', 'v2'], 'v1', 0.9, { seuilS: 0.2 }));
+	assert.deepEqual([debut(parLaFin, 'v1'), debut(parLaFin, 'v2')], [2, 6]);
 });
 
 test('les plans passent ensemble, dans leur ordre, et le reste du groupe les suit', () => {
@@ -62,6 +65,15 @@ test('on envoie le moins de passages possible', () => {
 	assert.ok(typeof voulu !== 'string');
 	assert.equal(voulu.length, 1);
 	assert.equal(apres(voulu, cent).plans[0].id, 'p90');
+});
+
+test('au clavier, touche tenue : une voix passée sur une piste neuve ne fait pas sauter le groupe', () => {
+	const plein = montageJoue({ plans: montage.plans, pistes: [pisteJouee('v', 'voix', sonJoue('v1', 1, 2), sonJoue('x', 3, 0.5)), pisteJouee('w', 'voix', sonJoue('y', 3, 0.5), sonJoue('w1', 10, 2))] });
+	const pas = (montre: Montage, dx: number) => { const voulu = pasDuGroupe(plein, montre, true, new Set(['v1', 'w1']), dx, (source) => `${source}-neuve`); assert.ok(typeof voulu !== 'string', `${voulu}`); return apres(voulu.changements, plein); };
+	const avance = pas(plein, 45);
+	assert.deepEqual(avance.pistes.map(({ id }) => id), ['v', 'w', 'v-neuve']);
+	const encore = pas(avance, 15);
+	assert.deepEqual([debut(encore, 'v1'), debut(encore, 'w1')], [3, 12]);
 });
 
 test('au clavier : les plans d’un rang, ensemble ; sans plan, d’une image, touche tenue comprise', () => {

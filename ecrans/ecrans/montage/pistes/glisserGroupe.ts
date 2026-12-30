@@ -68,8 +68,9 @@ export function tirerGroupe(montage: Montage, aimant: boolean, choisis: Readonly
 	}
 	if (tenu.genre === 'plan') return [];
 	const aimants = [0, lectureS, dureeDe(montage, dureeMesuree(montage)), ...toutes.filter((cible) => !choisis.has(cible.id)).flatMap(({ debutS, finS }) => [debutS, finS])];
-	const auDebut = coller(tenu.debutS + ecartS, aimants, seuilS) - tenu.debutS;
-	const colle = auDebut !== ecartS ? auDebut : coller(tenu.finS + ecartS, aimants, seuilS) - tenu.finS;
+	const vise = tenu.debutS + ecartS;
+	const place = coller(vise, aimants, seuilS);
+	const colle = place === vise ? coller(tenu.finS + ecartS, aimants, seuilS) - tenu.finS : place - tenu.debutS;
 	return deplacer(montage, aimant, choisis, null, imageDe(colle, ips), idPiste);
 }
 
@@ -80,7 +81,9 @@ export function pasDuGroupe(montage: Montage, montre: Montage, aimant: boolean, 
 	if (avant.plans.length + avant.libres.length === 0) return avant.phrases.length > 0 ? 'suit_la_voix' : 'choisir_dabord';
 	const premier = ({ plans }: Montage) => plans.findIndex(({ id }) => choisis.has(id));
 	const rang = Math.max(0, Math.min(montage.plans.length - avant.plans.length, premier(montre) + Math.sign(dx)));
-	const deja = imageDe(ici.libres[0]?.debutS ?? 0, ips) - imageDe(avant.libres[0]?.debutS ?? 0, ips);
+	// Le même des deux côtés : passé sur une piste neuve, un son change de rang.
+	const depart = avant.libres[0];
+	const deja = depart === undefined ? 0 : imageDe(ici.libres.find(({ id }) => id === depart.id)?.debutS ?? depart.debutS, ips) - imageDe(depart.debutS, ips);
 	const changements = avant.plans.length === 0 ? deplacer(montage, aimant, choisis, null, deja + dx, idPiste) : rang === premier(montage) ? [] : deplacer(montage, aimant, choisis, rang, 0, idPiste);
 	return typeof changements === 'string' ? changements : { geste: 'deplacer', changements, choisi: null };
 }

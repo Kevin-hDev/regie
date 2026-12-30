@@ -3,10 +3,14 @@ import { FolderOpen } from 'lucide-react';
 import { useState } from 'react';
 import { Bouton } from '../../composants/Bouton.tsx';
 import { Message } from '../../composants/Zone.tsx';
+import type { LecteurMontage } from '../../montage/useLecteurMontage.ts';
 import { fr } from '../../textes/francais.ts';
 import * as T from '../../textes/montage.ts';
 import { ChoisirVideo } from '../videos/ChoisirVideo.tsx';
+import { useGestesMontage } from './pistes/useGestesMontage.ts';
 import type { Apport } from './useApport.ts';
+import type { EtatMontage } from './useMontage.ts';
+import { useTouchesMontage } from './useTouchesMontage.ts';
 
 export function VoletVide({ apport, fige }: { apport: Apport; fige: boolean }) {
 	const [choisir, setChoisir] = useState(false);
@@ -23,7 +27,10 @@ export function VoletVide({ apport, fige }: { apport: Apport; fige: boolean }) {
 	);
 }
 
-export function PistesVides() {
+export function PistesVides({ montage, lecteur }: { montage: EtatMontage; lecteur: LecteurMontage }) {
+	// Vidé d'un coup pour être recollé, un montage n'a plus de pistes pour écouter le clavier.
+	const gestes = useGestesMontage(montage, lecteur, () => {});
+	useTouchesMontage({ montage, lecteur, zoom: null, gestes, exporter: () => {}, occupe: false });
 	return (
 		<section className="pistes-vides" aria-label={T.AUCUNE_PISTE}>
 			<p>{fr(T.AUCUNE_PISTE)}</p>

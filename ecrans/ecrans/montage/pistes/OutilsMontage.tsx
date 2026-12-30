@@ -16,7 +16,7 @@ import { SUPPR, avecCommande, avecMaj } from '../../../textes/raccourcis.ts';
 import { Historique } from '../../video/historique/Historique.tsx';
 import { Outil } from '../../video/pistes/Outils.tsx';
 import type { EtatMontage } from '../useMontage.ts';
-import { cibleDe, couperGroupe, couperIci, enlever, type Raison } from './gestes.ts';
+import { cibleDe, couperGroupe, couperIci, enlever, enleverGroupe, type Raison } from './gestes.ts';
 import type { Gestes } from './useGestesMontage.ts';
 import type { Zoom } from './useZoom.ts';
 
@@ -29,7 +29,9 @@ function useRaisons(montage: Montage, choisi: Id | null, choisis: ReadonlySet<Id
 		const avant = garde.current;
 		if (avant?.montage === montage && avant.choisis === choisis && avant.image === image) return avant.dites;
 		const t = instantDe(image, ips);
-		const reponses = [choisis.size > 1 ? couperGroupe(montage, choisis, t) : couperIci(montage, choisi, t), enlever(montage, choisi, t, 'avant'), enlever(montage, choisi, t, 'apres')];
+		const reponses = choisis.size > 1
+			? [couperGroupe(montage, choisis, t), enleverGroupe(montage, choisis, t, 'avant'), enleverGroupe(montage, choisis, t, 'apres')]
+			: [couperIci(montage, choisi, t), enlever(montage, choisi, t, 'avant'), enlever(montage, choisi, t, 'apres')];
 		garde.current = { montage, choisis, image, dites: reponses.map((reponse) => (typeof reponse === 'string' ? reponse : '')).join(' ') };
 		return garde.current.dites;
 	});

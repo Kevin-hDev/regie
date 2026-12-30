@@ -5,6 +5,7 @@ import type { Dessus } from '../../../plateforme/contrat/Dessus.ts';
 import type { Id } from '../../../plateforme/contrat/Id.ts';
 import type { MediaMontage } from '../../../plateforme/contrat/MediaMontage.ts';
 import type { Montage } from '../../../plateforme/contrat/Montage.ts';
+import type { PhrasesMedia } from '../../../plateforme/contrat/PhrasesMedia.ts';
 import type { Plan } from '../../../plateforme/contrat/Plan.ts';
 import { appliquer } from '../../../montage/appliquer.ts';
 import { bords, coupeProche, departDuSon, imageDe, mediaDe, planA } from '../../../montage/temps.ts';
@@ -18,10 +19,16 @@ import { decale, groupeDe, poserSons, seCroisent, type SonDeGroupe } from './gro
 export type VouluGroupe = Omit<Voulu, 'choisi'> & { choisi: Voulu['choisi'] | readonly Id[]; medias?: MediaMontage[] };
 export type RaisonGroupe = Raison | 'apres_la_fin' | 'rien_copie' | 'autre_montage';
 
+/** Les plans et les sons, avec le fichier que chacun lit. Les sous-titres sont au fichier : tous ceux qui le lisent montrent les mêmes. */
+const liseurs = ({ plans, pistes }: Montage): { id: Id; media: Id }[] => [...plans, ...pistes.flatMap(({ parties }) => parties.map(({ id, morceau }) => ({ id, media: morceau })))];
+
 export function supprimerGroupe(montage: Montage, choisis: ReadonlySet<Id>): VouluGroupe | RaisonGroupe {
 	const { plans, sons, dessus, phrases } = groupeDe(montage, choisis);
+	const [partis, restants] = [true, false].map((siens) => new Set(liseurs(montage).filter(({ id }) => choisis.has(id) === siens).map(({ media }) => media)));
+	// Entourés avec une copie, ce sont aussi ceux de l'original, qui reste.
+	const aRetirer = phrases.filter(({ phrase: { media } }) => !partis.has(media) || !restants.has(media));
 	const changements: ChangementMontage[] = [
-		...[...phrases, ...dessus].flatMap((un) => retirerDessus(un).changements),
+		...[...aRetirer, ...dessus].flatMap((un) => retirerDessus(un).changements),
 		...sons.map(({ id }) => ({ quoi: 'retirer_son', id }) as const),
 		...plans.map(({ id }) => ({ quoi: 'retirer_plan', id }) as const),
 	];
@@ -29,11 +36,12 @@ export function supprimerGroupe(montage: Montage, choisis: ReadonlySet<Id>): Vou
 }
 
 /** `departS` : le début du premier plan, ou du premier élément sans plan. Tout le reste se pose par rapport à lui. */
-export type Copie = { video: Id; departS: number; plans: Plan[]; sons: SonDeGroupe[]; dessus: { dessus: Dessus; rang: number }[]; medias: MediaMontage[] };
+export type Copie = { video: Id; departS: number; plans: Plan[]; sons: SonDeGroupe[]; dessus: { dessus: Dessus; rang: number }[]; medias: MediaMontage[]; /** Toutes celles des fichiers copiés : couper pour coller ailleurs les retire du montage. */ phrases: PhrasesMedia[] };
 
 export function copier(montage: Montage, choisis: ReadonlySet<Id>): Copie | RaisonGroupe {
 	const { plans, sons, dessus, libres, phrases } = groupeDe(montage, choisis);
 	if (plans.length + libres.length === 0) return phrases.length > 0 ? 'suit_la_voix' : 'choisir_dabord';
+	const lus = new Set(liseurs(montage).filter(({ id }) => choisis.has(id)).map(({ media }) => media));
 	return {
 		video: montage.video, departS: plans[0]?.debutS ?? Math.min(...libres.map(({ debutS }) => debutS)),
 		// Une transition mène au plan d'après : elle ne se copie que s'il vient aussi.
@@ -41,7 +49,20 @@ export function copier(montage: Montage, choisis: ReadonlySet<Id>): Copie | Rais
 		sons: sons.map(({ son, piste }) => ({ son, piste: montage.pistes.find(({ id }) => id === piste)! })),
 		dessus: dessus.map(({ dessus: un, rang }) => ({ dessus: un, rang })),
 		medias: montage.medias.filter(({ id, origine }) => origine.type === 'bibliotheque' && sons.some(({ son }) => son.morceau === id)),
+		phrases: montage.sous_titres.medias.filter(({ media }) => lus.has(media)),
 	};
+}
+
+/** Celles qui manquent. Tant qu'un fichier est lu et qu'il en a, une absente a été retirée exprès : elle ne revient pas. */
+function phrasesARendre(montage: Montage, copiees: PhrasesMedia[]): ChangementMontage[] {
+	const lus = new Set(liseurs(montage).map(({ media }) => media));
+	return copiees.flatMap(({ media, phrases }) => {
+		const siennes = montage.sous_titres.medias.find((un) => un.media === media)?.phrases ?? [];
+		if (lus.has(media) && siennes.length > 0) return [];
+		// Réécouté depuis, le fichier a les mêmes paroles sous d'autres noms.
+		const manquent = phrases.filter((une) => !siennes.some(({ id, debut_s, fin_s }) => id === une.id || (debut_s < une.fin_s && une.debut_s < fin_s)));
+		return manquent.length === 0 ? [] : [{ quoi: 'poser_phrases', media, phrases: [...siennes, ...manquent] } as const];
+	});
 }
 
 type Endroit = { /** Où entrent les plans. */ rang: number; /** De combien bouge le reste, en images. */ images: number; /** Chaque copie juste devant son original, au lieu de tout devant. */ chacunDevant: boolean };
@@ -63,7 +84,7 @@ function poserCopie(montage: Montage, aimant: boolean, geste: Voulu['geste'], co
 	if (typeof deSons === 'string') return deSons;
 	// Le dernier d'abord : chaque copie décalerait le rang de celles d'après.
 	const deDessus = (chacunDevant ? dessus.toReversed() : dessus).map((un) => ({ quoi: 'poser_dessus', dessus: un.dessus, rang: chacunDevant ? un.rang + 1 : null }) as const);
-	const changements = [...dePlans, ...deDessus, ...deSons];
+	const changements = [...dePlans, ...deDessus, ...deSons, ...phrasesARendre(montage, copie.phrases)];
 	const apres = appliquer(connu, aimant, changements);
 	if (typeof apres !== 'string' && sons.some(({ son, piste }) => piste.sorte === 'musique' && departDuSon(apres, 'musique', son.debut_s) !== son.debut_s)) return 'apres_la_fin';
 	return rendre(changements, [...plans, ...dessus.map((un) => un.dessus), ...sons.map(({ son }) => son)].map(({ id }) => id));

@@ -4,9 +4,10 @@ import type { Dessus } from '../../../plateforme/contrat/Dessus.ts';
 import type { Id } from '../../../plateforme/contrat/Id.ts';
 import type { MediaMontage } from '../../../plateforme/contrat/MediaMontage.ts';
 import type { Montage } from '../../../plateforme/contrat/Montage.ts';
+import type { Phrase } from '../../../plateforme/contrat/Phrase.ts';
 import { appliquer } from '../../../montage/appliquer.ts';
 import { neuf as dessusNeuf } from '../dessus/reglerDessus.ts';
-import { couperGroupe, cibles, voisin } from './gestes.ts';
+import { couperGroupe, cibles, enleverGroupe, voisin } from './gestes.ts';
 import { coller, copier, dupliquerGroupe, supprimerGroupe, type Copie, type RaisonGroupe, type VouluGroupe } from './gestesGroupe.ts';
 import { basculer } from './groupe.ts';
 import { montageJoue, pisteJouee, planJoue, sonJoue } from './montageJoue.ts';
@@ -28,6 +29,12 @@ const choisisDe = (voulu: VouluGroupe | RaisonGroupe) => (typeof voulu === 'stri
 /** « ce que c'est : son début, sa piste ». */
 const ou = (de: Montage, ...ids: Id[]) => ids.map((id) => { const un = cibles(de).find((cible) => cible.id === id); return un === undefined ? null : `${Math.round(un.debutS * 100) / 100}${un.genre === 'son' ? ` ${un.piste}` : ''}`; });
 
+const phrase = (id: Id, debut_s: number, fin_s: number, corrigee = false): Phrase => ({ id, debut_s, fin_s, mots: [{ debut_s, fin_s, texte: 'Paille' }], corrigee });
+const dites = (media: Id, ...phrases: Phrase[]): Pick<Montage, 'sous_titres'> => ({ sous_titres: { ...montage.sous_titres, medias: [{ media, phrases }] } });
+/** Les phrases de chaque fichier ; une étoile marque celles qu'on a corrigées. */
+const phrasesDe = (de: Montage) => Object.fromEntries(de.sous_titres.medias.map(({ media, phrases }) => [media, phrases.map(({ id, corrigee }) => `${id}${corrigee ? '*' : ''}`).join(' ')]));
+const AIR: MediaMontage = { ...montage.medias[3], id: 'air', origine: { type: 'bibliotheque' } };
+
 test('ajouter et retirer du choix ; une transition ne va dans aucun groupe', () => {
 	assert.deepEqual(basculer(['a', 'v1'], 't1'), ['a', 'v1', 't1']);
 	assert.deepEqual(basculer(['a', 'v1'], 'a'), ['v1']);
@@ -42,10 +49,9 @@ test('supprimer un groupe : plans, sons et textes en une fois, le reste suit son
 });
 
 test('une phrase montrée deux fois ne se retire qu’une fois', () => {
-	const phrase = { id: 'p', debut_s: 0, fin_s: 2, mots: [{ debut_s: 0, fin_s: 2, texte: 'Paille' }], corrigee: false };
-	const lue = montageJoue({ plans: [planJoue('a', 'm'), planJoue('b', 'm')], sous_titres: { ...montage.sous_titres, medias: [{ media: 'm', phrases: [phrase] }] } });
+	const lue = montageJoue({ plans: [planJoue('a', 'm'), planJoue('b', 'm')], ...dites('m', phrase('p', 0, 2)) });
 	assert.equal(cibles(lue).filter(({ id }) => id === 'm/p').length, 2);
-	assert.deepEqual(fait(supprimerGroupe(lue, new Set(['a', 'm/p'])), lue).sous_titres.medias, []);
+	assert.deepEqual(phrasesDe(fait(supprimerGroupe(lue, new Set(['a', 'b', 'm/p'])), lue)), {});
 	assert.equal(copier(lue, new Set(['m/p'])), 'suit_la_voix');
 });
 
@@ -71,12 +77,42 @@ test('coller sans plan : le premier va au trait, sur une autre piste si la place
 });
 
 test('un son de la bibliothèque se recolle après avoir été coupé', () => {
-	const air: MediaMontage = { ...montage.medias[3], id: 'air', origine: { type: 'bibliotheque' } };
-	const avec = montageJoue({ medias: [...montage.medias, air], pistes: [pisteJouee('mu', 'musique', sonJoue('x', 0, 5, { morceau: 'air' }))] });
+	const avec = montageJoue({ medias: [...montage.medias, AIR], pistes: [pisteJouee('mu', 'musique', sonJoue('x', 0, 5, { morceau: 'air' }))] });
 	const garde = copie(copier(avec, new Set(['x', 'a'])));
 	const sans = fait(supprimerGroupe(avec, new Set(['x'])), avec);
 	assert.equal(sans.medias.some(({ id }) => id === 'air'), false);
 	assert.deepEqual(ou(fait(coller(sans, true, garde, 0, compteur()), sans), 'n1'), ['0 n2']);
+});
+
+test('couper puis coller une voix de la bibliothèque rend ses sous-titres, corrections comprises', () => {
+	const lue = montageJoue({ medias: [...montage.medias, AIR], pistes: [pisteJouee('v', 'voix', sonJoue('x', 0, 5, { morceau: 'air' }))], ...dites('air', phrase('p1', 0, 2), phrase('p2', 2, 4, true)) });
+	for (const choisis of [['x'], ['x', 'a'], ['x', 'a', 'air/p1', 'air/p2']]) {
+		const garde = copie(copier(lue, new Set(choisis)));
+		const sans = fait(supprimerGroupe(lue, new Set(choisis)), lue);
+		assert.deepEqual(phrasesDe(sans), {});
+		assert.deepEqual(phrasesDe(fait(coller(sans, true, garde, 0, compteur()), sans)), { air: 'p1 p2*' }, choisis.join(' '));
+	}
+});
+
+test('un fichier apporté retrouve ses phrases coupées avec lui, sans en doubler aucune', () => {
+	const lue = montageJoue({ plans: [planJoue('a', 'm'), planJoue('c', 'photo')], ...dites('m', phrase('p1', 0, 2), phrase('p2', 2, 4, true)) });
+	const garde = copie(copier(lue, new Set(['a', 'm/p1'])));
+	const recoller = (de: Montage) => phrasesDe(fait(coller(de, true, garde, 0, compteur()), de));
+	assert.deepEqual(recoller(fait(supprimerGroupe(lue, new Set(['a', 'm/p1', 'm/p2'])), lue)), { m: 'p1 p2*' });
+	const sans = fait(supprimerGroupe(lue, new Set(['a', 'm/p1'])), lue);
+	assert.deepEqual([phrasesDe(sans), recoller(sans)], [{ m: 'p2*' }, { m: 'p1 p2*' }]);
+	// Réécouté entre-temps : ses phrases ont d'autres noms, aux mêmes instants.
+	assert.deepEqual(recoller({ ...sans, ...dites('m', phrase('q1', 0.5, 2.5)) }), { m: 'q1' });
+	// L'original est resté : la phrase qu'on lui a retirée depuis ne revient pas avec sa copie.
+	assert.deepEqual(recoller({ ...lue, ...dites('m', phrase('p2', 2, 4, true)) }), { m: 'p2*' });
+});
+
+test('retirer une copie et ses sous-titres les laisse à l’original', () => {
+	const lue = montageJoue({ plans: [planJoue('a', 'm'), planJoue('b', 'm'), planJoue('c', 'photo')], ...dites('m', phrase('p', 0, 2)) });
+	const reste = (...choisis: Id[]) => phrasesDe(fait(supprimerGroupe(lue, new Set(choisis)), lue));
+	assert.deepEqual([reste('b', 'm/p'), reste('a', 'b', 'm/p'), reste('c', 'm/p')], [{ m: 'p' }, {}, {}]);
+	const voix = montageJoue({ pistes: [pisteJouee('v', 'voix', sonJoue('v1', 0, 3), sonJoue('v2', 5, 3))], ...dites('son', phrase('p', 0, 2)) });
+	assert.deepEqual(phrasesDe(fait(supprimerGroupe(voix, new Set(['v2', 'son/p'])), voix)), { son: 'p' });
 });
 
 test('dupliquer un groupe : les copies le suivent, les écarts restent', () => {
@@ -113,4 +149,18 @@ test('le clavier va sur ce qui reste, pas sur un autre du groupe retiré', () =>
 	assert.equal(voisin(montage, 'a', new Set(['a', 'b'])), 'c');
 	assert.equal(voisin(montage, 'c', new Set(['b', 'c'])), 'a');
 	assert.equal(voisin(montage, 'v1', new Set(['v1', 'v2', 'a'])), 'b');
+});
+
+test('enlever à plusieurs : les choisis sous le trait et eux seuls, toujours en face de la même image', () => {
+	const tous = ['a', 'b', 'v1', 'v2', 't2'];
+	const voulu = enleverGroupe(montage, new Set(tous), 7, 'avant');
+	const apres = fait(voulu);
+	// « b » commence à 4 et perd trois secondes : ce qui se passait à 7 s, sur les trois, se passe maintenant à 4.
+	assert.deepEqual(ou(apres, ...tous), ['0', '4', '1 v', '4 v', '4']);
+	assert.deepEqual([apres.plans[1].duree_s, choisisDe(voulu), typeof voulu !== 'string' && voulu.instantS], [3, tous, 4]);
+	const sansPlan = enleverGroupe(montage, new Set(['a', 'v2']), 7, 'apres');
+	assert.deepEqual([fait(sansPlan).plans, typeof sansPlan !== 'string' && sansPlan.instantS], [montage.plans, undefined]);
+	assert.equal(cibles(fait(sansPlan)).find(({ id }) => id === 'v2')?.finS, 7);
+	assert.equal(enleverGroupe(montage, new Set(['a', 'v1']), 7, 'avant'), 'aucun_dessous');
+	assert.equal(enleverGroupe(montage, new Set(['b', 'c']), 4, 'avant'), 'trop_pres_du_bord');
 });

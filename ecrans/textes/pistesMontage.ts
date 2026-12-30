@@ -26,6 +26,7 @@ export const AU_TRAIT = dit('Poser au trait de lecture');
 /** Dites après le nom de l'outil : « Couper ici : … ». */
 export const RAISONS = {
 	rien_dessous: dit("mets d'abord le trait de lecture sur un plan"),
+	aucun_dessous: dit("mets d'abord le trait de lecture sur ce que tu as choisi"),
 	choisir_dabord: dit("choisis d'abord un plan ou un son"),
 	trop_pres_du_bord: dit("le trait est trop près d'un bord"),
 	dans_un_fondu: dit('ici, le son monte ou descend'),

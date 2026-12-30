@@ -36,7 +36,9 @@ export function useMontage(recu: MontageVu) {
 	const client = useQueryClient();
 	const dire = useAvis();
 	const { agir } = useAction();
-	const { direAvecAnnuler } = useAnnulation(video);
+	const { annuler } = useAnnulation(video);
+	/** L'« Annuler » d'un retrait ne survit pas au geste d'après : il vise ce retrait, que le moteur ne défait plus dès qu'autre chose l'a suivi. */
+	const retirerAvis = useRef(() => {});
 	const lu = useLecture({ type: 'lire_montage', video });
 	const enRoute = useSyncExternalStore(suivre, () => attendu(video));
 	const vu = enRoute ?? (lu.donnees?.type === 'ouvert' ? lu.donnees.vu : recu);
@@ -87,13 +89,15 @@ export function useMontage(recu: MontageVu) {
 			if (tenu.current?.base.montage.revision === revision) tenu.current = { ...tenu.current, base: enregistrer(tenu.current.base, fait) };
 			return fait;
 		};
+		retirerAvis.current();
 		envoyer(video, { ...base, montage: apres }, agirSur, (acquis, dernier) => {
 			client.setQueryData<MontageLu>(cle, { type: 'ouvert', vu: acquis });
 			if (dernier) void relire();
 		}).then((fait) => {
 			if (fait === null) return;
 			setEnregistre(heure(fait.modifie_le));
-			if (geste === 'retirer') direAvecAnnuler(RETIRE, fait);
+			const { action } = fait;
+			if (geste === 'retirer' && action !== null && attendu(video) === null) retirerAvis.current = dire(RETIRE, { annuler: () => annuler(action) });
 		}, (cause: unknown) => {
 			const erreur = enErreur(cause);
 			dire(erreur.code === 'change_ailleurs' ? CHANGE_AILLEURS : erreur.message, { erreur: true });
@@ -104,7 +108,9 @@ export function useMontage(recu: MontageVu) {
 
 	const ajout = useTravail('ajouter_au_montage', video);
 	const ajouter = (ajouts: AjoutMontage[], aS: number | null, copier = false, remplace: Id | null = null) => {
-		if (!vu.lecture_seule && ajouts.length > 0) ajout.lancer({ type: 'ajouter_au_montage', video, ajouts, copier, a_s: aS, remplace });
+		if (vu.lecture_seule || ajouts.length === 0) return;
+		retirerAvis.current();
+		ajout.lancer({ type: 'ajouter_au_montage', video, ajouts, copier, a_s: aS, remplace });
 	};
 	const vue = useRef(ajout.erreur);
 	useEffect(() => regarderPrises(vu.montage), [vu.montage]);

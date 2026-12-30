@@ -1,12 +1,14 @@
 /* Les pistes d'un montage. Les plans et les ondes sont peints sur une toile par piste ; ce qui se clique est posé dessus, transparent. */
 .pistes-montage { grid-row: 3; grid-column: 1 / -1; display: grid; grid-template-rows: minmax(0, 1fr); min-width: 0; max-height: 45dvh; }
-.pistes-montage > .pistes { min-height: 0; padding-inline-start: var(--e6); }
+.pistes-montage > .pistes { min-height: 0; padding-block-end: 0; padding-inline-start: var(--e6); }
 .pistes-montage .outils-pistes { flex-wrap: nowrap; min-width: 0; overflow: hidden; padding: var(--e1) var(--e6) var(--e1) 0; }
 .pistes-montage .enregistre { flex: 0 1 auto; min-width: 0; margin-inline-start: var(--e6); font-size: var(--texte-petit); }
 .pistes-montage .loupe { align-items: center; gap: var(--e1); }
 .pistes-montage .loupe input { width: 96px; }
 /* La place de la barre est prise d'avance : agrandir les pistes ne fait pas bouger l'image au-dessus. */
-.pistes-montage .pistes-defile { overflow-x: scroll; }
+.pistes-montage .pistes-defile { overflow-x: scroll; padding-block-end: 0; }
+/* Tout le vide sous la dernière piste est aux pistes, et il en reste toujours : c'est de là que part le cadre qui choisit. */
+.pistes-montage .pistes-large { padding-block-end: calc(var(--e9) + var(--e2)); }
 .pistes-montage .rail { overflow: visible; }
 .pistes-montage .piste { flex-grow: 0; }
 .pistes-montage .piste:is(.voix, .musique, .bruitage) .rail { background: var(--rayure); }

@@ -73,6 +73,33 @@ test('le cadre ne part ni d’un élément, ni de son bord, ni de la règle, ni 
 	await page.mouse.up();
 });
 
+for (const { nom, hauteur, vu } of [
+	{ nom: 'des pistes qui tiennent dans la hauteur', hauteur: 800, vu: montageGarni },
+	{ nom: 'des pistes qui dépassent', hauteur: 620, vu: montageGarni },
+	{ nom: 'une seule piste', hauteur: 800, vu: () => montagePlein({ pistes: [] }) },
+]) test(`sous la dernière piste, tout le vide démarre un cadre : ${nom}`, async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: hauteur });
+	await ouvrirPlein(page, vu());
+	await expect(pose(page, 'a')).toBeVisible();
+	for (let fois = 0; fois < 4; fois += 1) await page.keyboard.press('Meta+=');
+	const { fin, bas, zone, barre } = await page.locator('.pistes-montage .pistes-defile').evaluate((vue: HTMLElement) => {
+		vue.scrollTop = vue.scrollHeight;
+		const du = (un: Element) => un.getBoundingClientRect().bottom;
+		return { fin: du([...vue.querySelectorAll('.piste')].at(-1)!), bas: vue.getBoundingClientRect().top + vue.clientHeight, zone: du(vue.closest('.pistes-montage')!), barre: vue.offsetHeight - vue.clientHeight };
+	});
+	expect(bas - fin, 'la marge sous les pistes').toBeGreaterThanOrEqual(24);
+	expect(zone - barre - bas, 'rien de vide qui ne réponde pas').toBeLessThanOrEqual(1);
+	const { x } = await au(page, 'film', 1);
+	for (const y of [fin + 3, (fin + bas) / 2, bas - 3]) {
+		await cerner(page, { x, y }, { x: x + 60, y: fin - 60 }, { tenir: true });
+		await expect(cadre(page)).toBeVisible();
+		await expect.poll(() => choisisIci(page)).not.toBe('');
+		await page.keyboard.press('Escape');
+		await page.mouse.up();
+	}
+	await capture(page, `groupe-vide-${hauteur}-${vu().montage.pistes.length}-${THEME}`);
+});
+
 test('Maj ou la commande et un clic ajoutent, puis retirent ; un cadre avec Maj ajoute', async ({ page }) => {
 	const { gestes } = await ouvrirPlein(page);
 	await pose(page, 'b').click();
