@@ -161,7 +161,6 @@ fn regle(regie: &Regie, action: &Action) -> Regle {
 
         Action::AjouterElements { .. }
         | Action::PrendreSons { .. }
-        | Action::RetirerSonsTrouves { .. }
         | Action::RendreSonsTrouves { .. }
         | Action::ModifierElement { .. }
         | Action::AjouterPreuves { .. }
@@ -198,6 +197,7 @@ fn regle(regie: &Regie, action: &Action) -> Regle {
         | Action::RetirerPolice { .. }
         | Action::RetirerChiffres { .. }
         | Action::RetirerIdees { .. }
+        | Action::RetirerSonsTrouves { .. }
         | Action::RetirerAutomations { .. } => Case(DroitIa::Retirer),
 
         Action::Jeter { .. } => Case(DroitIa::Jeter),

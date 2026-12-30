@@ -50,13 +50,13 @@ pub(crate) fn creer(etat: &mut Etat, donnees: &Path, projet: Projet) -> Result<V
     if atelier.fiches.par_id.len() >= VIDEOS_MAX {
         return Err(trop_de_videos());
     }
-    // Dans un dossier à lui, l'utilisateur a peut-être déjà ses habitudes : les places de Régie n'y vont que s'il les demande.
-    let places = places || source.is_none() && lieu.is_none();
-    let (dedans, place): (&[&str], _) = if places { (&D_UNE_VIDEO, format!("{}/{SCRIPT}", atelier::SCRIPT)) } else { (&[], SCRIPT.into()) };
     let lieu = match lieu {
         Some(lieu) => Some(lieu),
         None => nouvelles::choisi(etat, donnees, source.as_ref())?,
     };
+    // Dans un dossier à lui, l'utilisateur a peut-être déjà ses habitudes : les places de Régie n'y vont que s'il les demande.
+    let places = places || source.is_none() && lieu.is_none();
+    let (dedans, place): (&[&str], _) = if places { (&D_UNE_VIDEO, format!("{}/{SCRIPT}", atelier::SCRIPT)) } else { (&[], SCRIPT.into()) };
     let (source, racine, dans) = match lieu {
         Some(lieu) => endroit::trouver(etat, donnees, &lieu)?,
         None => {

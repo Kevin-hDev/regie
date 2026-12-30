@@ -31,7 +31,7 @@ pub(crate) use depot::examiner as examiner_depot;
 pub(crate) use dupliquer::{cloner, dupliquer, nommer, nommer_libre, Depart, Ecart};
 pub(crate) use lieux::dossier_de_l_atelier;
 pub(crate) use nouvelles::{choisir as choisir_le_dossier_des_nouvelles, montre as dossier_montre, sans_projet as dossier_sans_projet};
-pub(crate) use retraits::{rendre as rendre_sons, retirer as retirer_sons};
+pub(crate) use retraits::{rendre as rendre_sons, retirer as retirer_sons, Retires};
 pub(crate) use nuage::dans_le_nuage;
 pub(crate) use fil::{par_repere, Perdu};
 pub(crate) use rapprocher::a_regarder;

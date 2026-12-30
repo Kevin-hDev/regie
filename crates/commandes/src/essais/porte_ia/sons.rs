@@ -40,3 +40,15 @@ fn une_page_entiere_tient_dans_une_reponse() {
     assert_eq!(lu["actions"][0]["donnees"]["sons"].as_array().unwrap().len(), SONS_PAGE, "{lu}");
     assert!(lu.to_string().len() < IA_LIGNE_OCTETS);
 }
+
+#[test]
+fn retirer_un_son_de_la_liste_suit_la_case_retirer() {
+    let banc = Banc::sans_source();
+    banc.poser("sons/pluie.wav", son(1), 1);
+    banc.ajouter_sons("sons");
+    let source = banc.sources()[0].id.clone();
+    let porte = Porte::ouverte(banc);
+    porte.refuser(&[DroitIa::Retirer]);
+    let phrase = porte.une(json!({ "type": "retirer_sons_trouves", "sons": [{ "source": source, "chemin": "pluie.wav" }] })).unwrap_err();
+    assert!(phrase.contains("L'utilisateur ne laisse pas son IA"), "{phrase}");
+}

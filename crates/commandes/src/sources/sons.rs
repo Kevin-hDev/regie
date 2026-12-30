@@ -1,10 +1,11 @@
 //! Les sons vus en lisant les dossiers. Rien n'en est écrit : la lecture suivante les retrouve.
 use super::releve::{Fichier, Releve};
+use super::retraits::Retires;
 use crate::etat::Etat;
 use crate::reconnaitre::sans_les_produits;
 use regie_formats::bornes::{IGNORES_MAX, SONS_TROUVES_MAX};
 use regie_formats::{Erreur, Evenement, Genre, Id, Source};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 
 /// Ceux d'une source, dans l'ordre des chemins.
@@ -38,10 +39,10 @@ impl Sons {
         let mut place = SONS_TROUVES_MAX;
         for source in suivies {
             let Some(lus) = self.0.get_mut(&source.id) else { continue };
-            let retires: HashSet<&str> = source.sons_retires.iter().map(String::as_str).collect();
+            let retires = Retires::de(source);
             let mut manque = false;
             lus.fichiers.retain(|f| {
-                if retires.contains(f.chemin.as_str()) {
+                if retires.couvre(&f.chemin) {
                     return true;
                 }
                 manque |= place == 0;

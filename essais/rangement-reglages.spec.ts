@@ -1,4 +1,6 @@
 // Où naissent les nouvelles vidéos : dit et changé dans les réglages, redit avant de créer.
+import { fr } from '../ecrans/textes/francais.ts';
+import { SERA_SUIVI } from '../ecrans/textes/idees.ts';
 import { expect, test, type Page } from './page.ts';
 import { bancJoue, demarrage } from './bancJoue.ts';
 import { atelier } from './donneesEcrans.ts';
@@ -49,4 +51,15 @@ test('nouvelle vidéo : la feuille dit dans quel dossier elle sera rangée', asy
 	await expect(feuille).toContainText('La vidéo sera rangée dans « Vidéos de Régie ».');
 	await capture(page, 'rangement-nouvelle');
 	await sansFauteGrave(page);
+});
+
+test('nouvelle vidéo : un dossier choisi sans projet, ailleurs, se lit dans le menu et garde l’interrupteur', async ({ page }) => {
+	await bancJoue(page, { demarrage: demarrage(atelier({ sources: [], sans_projet: { montre: '/Ailleurs/Semis', choisi: true } })), videos: [], travaux: [] });
+	await page.goto('/#/videos');
+	await page.getByRole('button', { name: 'Nouvelle vidéo' }).first().click();
+	const feuille = page.getByRole('dialog');
+	await expect(feuille.getByRole('button', { name: /^Ranger dans/ })).toContainText('Semis');
+	await expect(feuille.getByRole('switch')).toBeVisible();
+	await expect(feuille).toContainText('La vidéo sera rangée dans « Semis ».');
+	await expect(feuille).toContainText(fr(SERA_SUIVI));
 });

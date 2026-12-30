@@ -40,7 +40,7 @@ pub struct Source {
     /// Sous-dossiers ou fichiers dont l'utilisateur a retiré la vidéo : la relecture ne les ramène pas.
     #[serde(default)]
     pub ignores: Vec<String>,
-    /// Des sons, relatifs au dossier, que l'utilisateur a retirés de la liste des sons trouvés. Leur fichier ne bouge pas.
+    /// Des sons, ou des sous-dossiers entiers, relatifs au dossier, que l'utilisateur a retirés de la liste des sons trouvés. Leur fichier ne bouge pas.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<String>>", optional)]
     pub sons_retires: Vec<String>,

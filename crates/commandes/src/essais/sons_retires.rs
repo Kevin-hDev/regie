@@ -86,3 +86,26 @@ fn retire_il_ne_prend_plus_de_place_parmi_les_cinq_mille() {
     banc.relire();
     assert_eq!(compte(), (SONS_TROUVES_MAX, false));
 }
+
+#[test]
+fn le_compte_ne_dit_que_les_retires_que_la_liste_pourrait_montrer() {
+    let (banc, source) = jardin();
+    retirer(&banc, &source, &["Nature/pluie.wav"]).unwrap();
+    assert!(banc.sons_trouves(json!({ "recherche": "cloche" })).retires.is_empty());
+    std::fs::rename(banc.chemin("sons/Nature/pluie.wav"), banc.chemin("sons/Nature/averse.wav")).unwrap();
+    banc.relire();
+    assert!(banc.sons_trouves(json!({})).retires.is_empty());
+}
+
+#[test]
+fn un_sous_dossier_retire_couvre_aussi_ce_qu_on_y_lit_plus_tard() {
+    let (banc, source) = jardin();
+    retirer(&banc, &source, &["Nature"]).unwrap();
+    banc.poser("sons/Nature/vent.wav", son(4), 1);
+    banc.relire();
+    assert_eq!((banc.chemins_trouves(), comptes(&banc)), (vec!["cloche.wav".into()], Some(1)));
+    let prendre = json!({ "type": "prendre_sons", "rayon": "bruitage", "sons": [{ "source": source, "chemin": "Nature/vent.wav" }] });
+    assert_eq!(code(banc.agir(prendre)), CodeErreur::Introuvable);
+    banc.ok(json!({ "type": "rendre_sons_trouves", "source": source }));
+    assert_eq!(banc.chemins_trouves().len(), 4);
+}

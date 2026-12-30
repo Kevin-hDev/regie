@@ -16,6 +16,6 @@ usage?: UsageSource,
  */
 ignores: Array<string>, 
 /**
- * Des sons, relatifs au dossier, que l'utilisateur a retirés de la liste des sons trouvés. Leur fichier ne bouge pas.
+ * Des sons, ou des sous-dossiers entiers, relatifs au dossier, que l'utilisateur a retirés de la liste des sons trouvés. Leur fichier ne bouge pas.
  */
 sons_retires?: Array<string>, };

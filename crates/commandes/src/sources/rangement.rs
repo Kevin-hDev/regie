@@ -80,7 +80,7 @@ impl<'a> Rangement<'a> {
     }
 
     fn contenants(&self, dossier: &str) -> impl Iterator<Item = &'a str> + '_ {
-        self.avec_medias(dossier).filter(|e| est_un_contenant(nom(e)))
+        self.avec_medias(dossier).filter(|e| est_un_contenant(nom(e)) || est_le_rangeur(nom(e)))
     }
 
     /// Des vidéos sont plus bas, chacune dans son dossier.
@@ -163,6 +163,11 @@ mod essais {
         }
         // Une vidéo oubliée à côté des dossiers ne les fait pas disparaître.
         assert_eq!(trouver(&["Cuisine/intro.mp4", "Cuisine/une/script.txt", "Cuisine/une/a.mp4", "Cuisine/deux/rushs/a.mp4"], &[]), ["Cuisine/deux", "Cuisine/une"]);
+    }
+
+    #[test]
+    fn le_dossier_de_regie_ne_fait_pas_de_son_projet_une_video() {
+        assert_eq!(trouver(&["Potager/script.txt", "Potager/Vidéos de Régie/Semis/film.mp4"], &[]), ["Potager/Vidéos de Régie/Semis"]);
     }
 
     #[test]

@@ -1,4 +1,5 @@
 //! Le premier écran : l'atelier s'il est là, sinon quoi proposer.
+use crate::sources::Retires;
 use crate::atelier::{est_un_atelier, NOM};
 use crate::etapes;
 use crate::etat::Etat;
@@ -7,7 +8,6 @@ use crate::fiches::conflits_du_principal;
 use crate::sources::{dossier_montre, dossier_sans_projet};
 use crate::Lieux;
 use regie_formats::{AtelierVu, Demarrage, Erreur, Modele, ModeleVu, SourceVue};
-use std::collections::HashSet;
 use std::path::Path;
 
 pub(crate) fn vue(etat: &mut Etat, donnees: &Path) -> Result<AtelierVu, Erreur> {
@@ -25,8 +25,8 @@ pub(crate) fn vue(etat: &mut Etat, donnees: &Path) -> Result<AtelierVu, Erreur> 
     }).collect();
     let (fiche, lieu) = (atelier.fiche.clone(), atelier.lieu().display().to_string());
     for source in &mut sources {
-        let retires: HashSet<&str> = fiche.sources.iter().find(|s| s.id == source.id).map_or_else(HashSet::new, |s| s.sons_retires.iter().map(String::as_str).collect());
-        source.sons = etat.sons.de(&source.id).map(|lus| lus.fichiers.iter().filter(|f| !retires.contains(f.chemin.as_str())).count() as u32);
+        let retires = fiche.sources.iter().find(|s| s.id == source.id).map(Retires::de);
+        source.sons = etat.sons.de(&source.id).map(|lus| lus.fichiers.iter().filter(|f| !retires.as_ref().is_some_and(|r| r.couvre(&f.chemin))).count() as u32);
     }
     Ok(AtelierVu { fiche, exemple, lieu, sources, sans_projet })
 }

@@ -61,14 +61,19 @@ export function NouvelleVideo({ idee, accroches = [], montage = false, quandFerm
 	const dUneAccroche = idee?.note.genre === 'accroche';
 	const listes = atelier?.fiche.listes ?? [];
 	// Celles du dossier de Régie sont déjà le premier choix.
-	const rangements: Choix[] = [{ id: null, nom: T.CHEZ_REGIE }, ...(atelier?.sources.filter(({ presente, usage, decoupe, lieu }) => presente && usage === 'videos' && decoupe === 'dossier' && !dedans(lieu, atelier.lieu)).map(({ id, nom }) => ({ id, nom })) ?? [])];
+	// Sans projet, le dossier choisi dans les réglages prend la place de celui de Régie.
+	const sansProjet = atelier?.sans_projet.choisi ? atelier.sans_projet.montre : null;
+	const rangements: Choix[] = [{ id: null, nom: sansProjet === null ? T.CHEZ_REGIE : nomDuDossier(sansProjet) }, ...(atelier?.sources.filter(({ presente, usage, decoupe, lieu }) => presente && usage === 'videos' && decoupe === 'dossier' && !dedans(lieu, atelier.lieu)).map(({ id, nom }) => ({ id, nom })) ?? [])];
 	// Sans autre choix, elle naît dans le dossier que le menu montre.
 	const source = voulue === undefined ? rangements.find(({ id }) => id === dossier?.id)?.id ?? null : voulue;
 	const choisie = liste ?? listes[0]?.id;
-	const chezRegie = source === null && lieu === null;
+	const chezRegie = source === null && lieu === null && sansProjet === null;
 	// Le dossier où elle sera rangée, dit avant de créer.
 	const naitra = lieu !== null ? nomDuDossier(lieu) : source === null ? atelier && nomDuDossier(atelier.sans_projet.montre) : atelier?.sources.find(({ id }) => id === source)?.nouvelles.montre;
-	const suivi = lieu === null || atelier?.sources.some((une) => une.lieu !== null && (une.lieu === lieu || dedans(lieu, une.lieu)));
+	// Le dossier entier où elle ira quand il a été désigné, ici ou dans les réglages. Un chemin court est déjà dans son projet.
+	const duProjet = atelier?.sources.find(({ id }) => id === source)?.nouvelles;
+	const reel = lieu ?? (source === null ? sansProjet : duProjet?.choisi && /^([/\\]|[A-Za-z]:)/.test(duProjet.montre) ? duProjet.montre : null);
+	const suivi = reel === null || atelier === undefined || atelier === null || dedans(reel, atelier.lieu) || atelier.sources.some((une) => une.lieu !== null && (une.lieu === reel || dedans(reel, une.lieu)));
 	const ailleurs = async () => {
 		try {
 			const choisi = await plateforme.choisirDossier();

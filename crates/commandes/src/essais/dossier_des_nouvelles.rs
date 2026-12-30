@@ -136,3 +136,38 @@ fn lu_pour_la_premiere_fois_il_ne_devient_pas_une_video() {
     vide.ajouter("jardin", "dossier");
     assert_eq!(dossiers(&vide), ["Le lac"]);
 }
+
+#[test]
+fn le_projet_deplace_et_retrouve_emmene_son_dossier_choisi() {
+    let banc = Banc::pret();
+    banc.poser("videos/Saison 2/notes.txt", "x", 1);
+    let lieu = banc.autoriser("videos/Saison 2");
+    choisir(&banc, Some("s"), Some(&lieu)).unwrap();
+    creee(&banc, "Le lac", Some("s"));
+    std::fs::rename(banc.chemin("videos"), banc.chemin("ailleurs")).unwrap();
+    banc.ok(json!({ "type": "retrouver_source", "source": "s", "lieu": banc.autoriser("ailleurs") }));
+    assert_eq!(creee(&banc, "La mer", Some("s")).dossier, "Saison 2/La mer");
+    assert!(banc.chemin("ailleurs/Saison 2/La mer").is_dir());
+}
+
+#[test]
+fn le_dossier_sans_projet_suit_le_dossier_de_regie_deplace() {
+    let banc = Banc::sans_source();
+    banc.poser("Regie/Mes vidéos/Potager/notes.txt", "x", 1);
+    let lieu = banc.autoriser("Regie/Mes vidéos/Potager");
+    choisir(&banc, None, Some(&lieu)).unwrap();
+    std::fs::create_dir(banc.chemin("disque")).unwrap();
+    banc.ok(json!({ "type": "deplacer_atelier", "lieu": banc.autoriser("disque") }));
+    nouvelle(&banc, "Le lac", None).unwrap();
+    assert!(banc.chemin("disque/Regie/Mes vidéos/Potager/Le lac").is_dir());
+}
+
+#[test]
+fn dans_un_dossier_choisi_sans_projet_les_places_de_regie_ne_vont_que_demandees() {
+    let banc = Banc::sans_source();
+    banc.poser("jardin/notes.txt", "x", 1);
+    let lieu = banc.autoriser("jardin");
+    choisir(&banc, None, Some(&lieu)).unwrap();
+    creee(&banc, "Le lac", None);
+    assert_eq!(std::fs::read_dir(banc.chemin("jardin/Le lac")).unwrap().count(), 1);
+}
