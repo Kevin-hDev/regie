@@ -33,7 +33,7 @@ import './montage.css';
 function Ouvert({ recu, titre }: { recu: MontageVu; titre: string }) {
 	const montage = useMontage(recu);
 	const plateforme = usePlateforme();
-	const { vu, choisi } = montage;
+	const { vu, choisi, choisis } = montage;
 	const [recadre, recadrer] = useState<Id | null>(null);
 	useEffect(() => recadrer(null), [choisi]);
 	const enEntier = recadre !== null && recadre === choisi ? recadre : null;
@@ -41,7 +41,7 @@ function Ouvert({ recu, titre }: { recu: MontageVu; titre: string }) {
 	const lecteur = useLecteurMontage(montre, (media) => plateforme.media(media), useAdressesPolices());
 	const apport = useApport(montage, lecteur.instant, lecteur.aller);
 	const depuis = useDepuisVolets(montage, lecteur.instant);
-	const volets = useVoletReglages(choisi, montage.gardeDevant);
+	const volets = useVoletReglages(choisi ?? (choisis.size > 1 ? 'plusieurs' : null), montage.gardeDevant);
 	const sortie = useExport(vu, lecteur);
 	usePlace(montage, lecteur);
 	useMenuAuClavier();

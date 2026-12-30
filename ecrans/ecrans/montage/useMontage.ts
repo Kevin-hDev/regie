@@ -1,6 +1,6 @@
 // La seule porte de l'écran vers le montage : ce qui est montré, ce qu'on tient, et ce qui part vers le moteur.
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useAvis } from '../../composants/Avis.tsx';
 import { cleDe } from '../../donnees/cles.ts';
 import { lirePreference, noterPreference } from '../../donnees/preferences.ts';
@@ -9,16 +9,21 @@ import { useAnnulation } from '../../donnees/useAnnulation.ts';
 import { useLecture } from '../../donnees/useLecture.ts';
 import { useTravail } from '../../donnees/useTravail.ts';
 import { appliquer } from '../../montage/appliquer.ts';
+import { mediaDe } from '../../montage/temps.ts';
+import { CHANGEMENTS_MAX } from '../../plateforme/contrat/bornes.ts';
 import type { AjoutMontage } from '../../plateforme/contrat/AjoutMontage.ts';
 import type { ChangementMontage } from '../../plateforme/contrat/ChangementMontage.ts';
 import type { GesteMontage } from '../../plateforme/contrat/GesteMontage.ts';
 import type { Id } from '../../plateforme/contrat/Id.ts';
+import type { MediaMontage } from '../../plateforme/contrat/MediaMontage.ts';
 import type { MontageLu } from '../../plateforme/contrat/MontageLu.ts';
 import type { MontageVu } from '../../plateforme/contrat/MontageVu.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
-import { CHANGE_AILLEURS, EMPECHEMENTS, RETIRE } from '../../textes/montage.ts';
+import { CHANGE_AILLEURS, EMPECHEMENTS, RETIRE, TROP_D_UN_COUP } from '../../textes/montage.ts';
 import { heure } from '../../textes/temps.ts';
 import { attendu, enregistrer, envoyer, suivre } from './envois.ts';
+import { cibles } from './pistes/gestes.ts';
+import { basculer } from './pistes/groupe.ts';
 import { regarderPrises } from './prises.ts';
 import type { Volet } from './useVoletReglages.ts';
 
@@ -36,7 +41,7 @@ export function useMontage(recu: MontageVu) {
 	const enRoute = useSyncExternalStore(suivre, () => attendu(video));
 	const vu = enRoute ?? (lu.donnees?.type === 'ouvert' ? lu.donnees.vu : recu);
 	const [aimant, setAimant] = useState(() => lirePreference('montage-aimant') !== false);
-	const [voulu, choisir] = useState<Id | null>(null);
+	const [voulus, setVoulus] = useState<readonly Id[]>([]);
 	const [essai, setEssai] = useState<Essai | null>(null);
 	const tenu = useRef<Essai | null>(null);
 	const [enregistre, setEnregistre] = useState<string | null>(null);
@@ -52,17 +57,30 @@ export function useMontage(recu: MontageVu) {
 		const apres = appliquer(essai.base.montage, aimant, essai.changements);
 		return { ...vu, montage: typeof apres === 'string' ? essai.base.montage : apres };
 	}, [vu, essai, aimant]);
+	const choisir = useCallback((ids: Id | readonly Id[] | null) => setVoulus((avant) => {
+		const suivants = ids === null ? [] : typeof ids === 'string' ? [ids] : ids;
+		return suivants.length === avant.length && suivants.every((id, rang) => id === avant[rang]) ? avant : suivants;
+	}), []);
+	// À plusieurs, celui qu'une annulation vient de reprendre ne compte plus : « 3 éléments choisis » en montrerait deux.
+	const choisis = useMemo((): ReadonlySet<Id> => {
+		if (voulus.length < 2) return new Set(voulus);
+		const la = new Set(cibles(montre.montage).map(({ id }) => id));
+		return new Set(voulus.filter((id) => la.has(id)));
+	}, [voulus, montre.montage]);
 	const relire = () => client.invalidateQueries({ queryKey: cle, exact: true });
 
-	const faire = (geste: GesteMontage, voulus?: ChangementMontage[]) => {
+	const faire = (geste: GesteMontage, demandes?: ChangementMontage[], medias: MediaMontage[] = []): boolean => {
 		const [tient, base] = [tenu.current, actuel()];
-		const changements = voulus ?? tient?.changements ?? [];
+		const changements = demandes ?? tient?.changements ?? [];
 		tenir(null);
-		if (base.lecture_seule || changements.length === 0) return;
+		const refuser = (raison: string) => { dire(raison, { erreur: true }); return false; };
+		if (base.lecture_seule || changements.length === 0) return !base.lecture_seule;
 		// Ce qu'on tenait a été calculé sur un montage que quelqu'un d'autre a changé depuis : l'envoyer écraserait son travail.
-		if (voulus === undefined && tient?.base.montage.revision !== base.montage.revision) return dire(CHANGE_AILLEURS, { erreur: true });
-		const apres = appliquer(base.montage, aimant, changements);
-		if (typeof apres === 'string') return dire(EMPECHEMENTS[apres], { erreur: true });
+		if (demandes === undefined && tient?.base.montage.revision !== base.montage.revision) return refuser(CHANGE_AILLEURS);
+		if (changements.length > CHANGEMENTS_MAX) return refuser(TROP_D_UN_COUP);
+		const remis = medias.filter(({ id }) => mediaDe(base.montage, id) === undefined);
+		const apres = appliquer({ ...base.montage, medias: [...base.montage.medias, ...remis] }, aimant, changements);
+		if (typeof apres === 'string') return refuser(EMPECHEMENTS[apres]);
 		const agirSur = async (revision: number) => {
 			const fait = await agir({ type: 'changer_montage', video, revision, geste, aimant, changements });
 			// Le geste d'après se tenait déjà : il suit celui-ci, pas un autre.
@@ -81,6 +99,7 @@ export function useMontage(recu: MontageVu) {
 			dire(erreur.code === 'change_ailleurs' ? CHANGE_AILLEURS : erreur.message, { erreur: true });
 			return relire();
 		});
+		return true;
 	};
 
 	const ajout = useTravail('ajouter_au_montage', video);
@@ -108,10 +127,12 @@ export function useMontage(recu: MontageVu) {
 	});
 
 	return {
-		vu: montre, /** Celui d'avant le geste qu'on tient. */ base: essai?.base ?? vu, /** Celui de maintenant, gestes envoyés compris. */ actuel, tenu: essai !== null, choisi: voulu, choisir, aimant,
+		vu: montre, /** Celui d'avant le geste qu'on tient. */ base: essai?.base ?? vu, /** Celui de maintenant, gestes envoyés compris. */ actuel, tenu: essai !== null, aimant,
+		/** Tout ce qui est choisi. */ choisis, /** Le seul choisi ; null s'il n'y en a aucun, ou plusieurs. */ choisi: choisis.size === 1 ? [...choisis][0] : null, /** Remplace tout le choix. */ choisir,
+		/** Ajoute ou retire. */ basculer: useCallback((id: Id) => setVoulus((avant) => basculer(avant, id)), []),
 		basculerAimant: () => { noterPreference('montage-aimant', !aimant); setAimant(!aimant); },
 		/** Montre sans envoyer, le temps d'un geste. */ essayer: (changements: ChangementMontage[]) => tenir({ base: tenu.current?.base ?? actuel(), changements }),
-		/** Envoie ce qu'on tient, ou `changements`. */ faire, abandonner: () => tenir(null), ajouter,
+		/** Envoie ce qu'on tient, ou `demandes`. Rend false quand c'est refusé, et le dit. `medias` : voir `VouluGroupe`. */ faire, abandonner: () => tenir(null), ajouter,
 		enAjout: ajout.enRoute, ajoutRate: ajout.erreur, enregistre,
 		/** Le volet où une prise se fait. */ gardeDevant, garderDevant,
 		preparation: { etat: preparation.etat, erreur: preparation.erreur, relancer: preparer },

@@ -36,6 +36,8 @@ What changes in Régie from one version to the next, newest first. The layout fo
 - A sound found in your folders can be removed from the list, alone or with its whole folder, and put back. Its file does not move.
 - Settings, “My folders”, lets you choose where new videos go, for each project and for videos without one.
 - The Export panel shows the folder your video goes to, and lets you pick another one: it gets a copy, with its subtitle file, without ever replacing a file there, and “Show in Finder” opens that copy. Régie still keeps the video with its project. Your AI can choose a folder too.
+- Select several items at once in an edit: hold the mouse button in an empty spot of the tracks and drag a box around shots, texts, images, subtitles and sounds. Shift-click or ⌘-click (Ctrl-click on Windows) adds or removes one, and ⌘A (Ctrl+A) selects everything.
+- Move, split, duplicate, copy, cut, paste or delete everything you selected in an edit as one change, with a single undo. The gaps between items stay the same.
 
 ### Fixed
 

@@ -22,26 +22,30 @@ import { PisteVideo } from './PisteVideo.tsx';
 import { useReserve, type Reserve } from './reserve.ts';
 import { useClavierSuit } from './useClavierSuit.ts';
 import { useGestesMontage } from './useGestesMontage.ts';
+import { useSelection } from './useSelection.ts';
 import { useZoom, type Zoom } from './useZoom.ts';
 import './pistesMontage.css';
 
 /** Ce que chaque piste reçoit. */
-export type VuePistes = { montage: EtatMontage; lecteur: LecteurMontage; zoom: Zoom; /** Ceux qui sont des boutons ; les autres sont seulement peints. */ montres: ReadonlySet<Id>; reserve: Reserve; /** Les plans et les sons tels qu'on les voit. */ poses: Cible[] };
+export type VuePistes = { montage: EtatMontage; lecteur: LecteurMontage; zoom: Zoom; /** Tout ce qui est choisi, quand il y en a plusieurs ; vide sinon. */ groupe: ReadonlySet<Id>; /** De combien la main tire le groupe ; null quand on ne le tient pas. */ ecartS: number | null; /** Ceux qui sont des boutons ; les autres sont seulement peints. */ montres: ReadonlySet<Id>; reserve: Reserve; /** Les plans et les sons tels qu'on les voit. */ poses: Cible[] };
 /** Un repère écrit tous les 80 pixels au plus serré, et aucun que le bord droit couperait. */
 const [ECART_PX, TEXTE_PX] = [80, 48];
+const SANS_GROUPE: ReadonlySet<Id> = new Set();
 
 type Props = { montage: EtatMontage; lecteur: LecteurMontage; retrouver: (media: Id) => void; depuis: DepuisVolets; exporter: () => void };
 export function PistesMontage({ montage, lecteur, retrouver, depuis: { place, viser, viserDans }, exporter }: Props) {
-	const { vu, choisi, choisir } = montage;
+	const { vu, choisi, choisir, choisis } = montage;
+	const groupe = choisis.size > 1 ? choisis : SANS_GROUPE;
 	const ecrit = vu.montage;
 	const { images_par_s: ips } = ecrit.format;
 	const zoom = useZoom({ lecteur, ips, tenu: montage.tenu, depart: echelleNotee(), noter: noterEchelle });
 	const reserve = useReserve(vu);
 	const gestes = useGestesMontage(montage, lecteur, zoom.montrer);
-	useTouchesMontage({ montage, lecteur, zoom, gestes, exporter });
-	const auClavier = useClavierSuit(ecrit, choisi);
+	const auClavier = useClavierSuit(ecrit, choisis);
 	const [menu, setMenu] = useState<{ point: Point; id: Id } | null>(null);
 	const poses = useMemo(() => cibles(ecrit), [ecrit]);
+	const selection = useSelection({ montage, lecteur, zoom, poses, groupe });
+	useTouchesMontage({ montage, lecteur, zoom, gestes, exporter, occupe: selection.occupe });
 	const montres = useMemo(() => aMontrer(poses, zoom.vue, zoom.pxParS, new Set([choisi, auClavier])), [poses, zoom.vue, zoom.pxParS, choisi, auClavier]);
 	const traits = useMemo(() => graduationsEntre(zoom.vue.deS, Math.min(zoom.vue.aS, zoom.porteeS - TEXTE_PX / zoom.pxParS), ECART_PX / zoom.pxParS, ips).map(({ s, image: rang }) => ({ instantS: s + rang / ips, texte: rang === 0 ? horloge(s, { long: s >= 3600 }) : image(rang) })), [zoom.vue, zoom.pxParS, zoom.porteeS, ips]);
 
@@ -58,20 +62,23 @@ export function PistesMontage({ montage, lecteur, retrouver, depuis: { place, vi
 	});
 
 	const surMenu = (evenement: MouseEvent) => {
-		const id = (evenement.target as Element).closest('.morceau')?.querySelector<HTMLElement>('[data-partie]')?.dataset.partie;
-		if (id === undefined || vu.lecture_seule) return;
+		const id = selection.sous(evenement);
+		// Un élément sans bouton n'a de menu que dans un groupe : il s'ouvre pour tout ce qui est choisi.
+		const aLui = (evenement.target as Element).closest('.morceau') !== null;
+		if (id == null || (!aLui && !groupe.has(id)) || vu.lecture_seule) return;
 		evenement.preventDefault();
-		choisir(id);
+		if (!groupe.has(id)) choisir(id);
 		setMenu({ point: pointDe(evenement), id });
 	};
 	const surMenuDe = menu && poses.find(({ id }) => id === menu.id);
-	const vue: VuePistes = { montage, lecteur, zoom, montres, reserve, poses };
+	const vue: VuePistes = { montage, lecteur, zoom, groupe, ecartS: selection.ecartS, montres, reserve, poses };
 	return (
-		<div className="pistes-montage" onContextMenu={surMenu}>
+		<div ref={selection.zone} className="pistes-montage" data-glisse={selection.ecartS !== null || undefined} onContextMenu={surMenu} {...selection.ecouteurs}>
 			<Pistes lecteur={lecteur} reperes={[]} zoom={zoom.zoom} porteeS={zoom.porteeS} cadre={zoom.cadre} traits={traits} pas={[1 / ips, 5 / ips]} outils={<OutilsMontage montage={montage} lecteur={lecteur} zoom={zoom} gestes={gestes} />}>
 				<PistesDessus {...vue} />
 				<PisteVideo {...vue} retrouver={retrouver} coupeS={place !== null && place.son === null ? place.instantS : null} />
 				{(['voix', 'musique', 'bruitage'] as const).map((sorte) => <PistesSons key={sorte} {...vue} sorte={sorte} apporte={place} />)}
+				<span ref={selection.cerne} className="cerne" aria-hidden />
 			</Pistes>
 			{menu && surMenuDe && <MenuPiste montage={montage} cible={surMenuDe} point={menu.point} t={lecteur.instant()} gestes={gestes} retrouver={retrouver} fermer={() => setMenu(null)} />}
 		</div>

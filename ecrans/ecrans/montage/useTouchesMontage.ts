@@ -8,7 +8,7 @@ import type { Zoom } from './pistes/useZoom.ts';
 import { demandeDe, type Demande } from './touches.ts';
 import type { EtatMontage } from './useMontage.ts';
 
-type Entree = { montage: EtatMontage; lecteur: LecteurMontage; zoom: Zoom; gestes: Gestes; exporter: () => void };
+type Entree = { montage: EtatMontage; lecteur: LecteurMontage; zoom: Zoom; gestes: Gestes; exporter: () => void; /** Un geste de la souris est en cours. */ occupe: boolean };
 /** Celles-là se répètent tant qu'on les tient ; les autres couperaient ou supprimeraient à la chaîne. */
 const SE_REPETENT: ReadonlySet<Demande['quoi']> = new Set(['image', 'deplacer', 'zoom']);
 
@@ -40,11 +40,13 @@ export function useTouchesMontage(entree: Entree): void {
 			if (target.closest(ECRITS) !== null || document.querySelector(OUVERTS) !== null) return;
 			// Une liste ou un curseur se sert lui-même des flèches.
 			if (demande.quoi === 'image' && target.closest(A_FLECHES) !== null) return;
-			const { choisi, tenu } = ici.current.montage;
-			if (demande.quoi === 'laisser' && choisi === null) return;
+			const { choisis, tenu } = ici.current.montage;
+			if (demande.quoi === 'laisser' && choisis.size === 0) return;
+			// Du texte est surligné : c'est lui qu'on copie.
+			if ((demande.quoi === 'copier' || demande.quoi === 'emporter') && getSelection()?.isCollapsed === false) return;
 			evenement.preventDefault();
 			// Tenu à la souris, un plan attend qu'on le lâche.
-			if ((tenu && !deplace) || (repeat && !SE_REPETENT.has(demande.quoi))) return;
+			if (((tenu || ici.current.occupe) && !deplace) || (repeat && !SE_REPETENT.has(demande.quoi))) return;
 			if (demande.quoi !== 'deplacer') poser();
 			faire(demande, repeat && key.startsWith('Arrow'));
 		};

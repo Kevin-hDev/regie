@@ -13,6 +13,8 @@ import { SEUIL_COLLE_PX } from '../../video/pistes/PistesMusique.tsx';
 import { useGlisser } from '../../video/pistes/useGlisser.ts';
 import { introuvable } from '../introuvable.ts';
 import { MarquesTransition } from '../transitions/MarquesTransition.tsx';
+import { FILM } from './cerner.ts';
+import { Etroits } from './Etroits.tsx';
 import { cibles, type Cible } from './gestes.ts';
 import { GESTES_PLAN, tirerPlan, type PrisePlan, type TiragePlan } from './glisserPlan.ts';
 import { peindrePlans } from './peindrePlans.ts';
@@ -21,7 +23,7 @@ import { Toile } from './Toile.tsx';
 import type { VuePistes } from './PistesMontage.tsx';
 
 /** `coupeS` : là où se posera l'image qu'on apporte. */
-export function PisteVideo({ montage, lecteur, zoom, montres, reserve, poses, retrouver, coupeS }: VuePistes & { retrouver: (media: Id) => void; coupeS: number | null }) {
+export function PisteVideo({ montage, lecteur, zoom, groupe, ecartS: ecartGroupeS, montres, reserve, poses, retrouver, coupeS }: VuePistes & { retrouver: (media: Id) => void; coupeS: number | null }) {
 	const { vu: { montage: ecrit, medias, lecture_seule: fige }, base, choisi, choisir, aimant } = montage;
 	const zone = useRef<HTMLDivElement>(null);
 	const dernier = useRef<TiragePlan | null>(null);
@@ -54,12 +56,16 @@ export function PisteVideo({ montage, lecteur, zoom, montres, reserve, poses, re
 	};
 
 	const tenu = tire?.prise === 'corps' ? tire.id : null;
+	const groupeTenu = ecartGroupeS !== null;
+	/** Ceux qui suivent la main. Tous choisis, ils n'ont nulle part où passer : ils restent en place. */
+	const enMain = useMemo((): ReadonlySet<Id> => (tenu !== null ? new Set([tenu]) : groupeTenu && base.montage.plans.some(({ id }) => !groupe.has(id)) ? groupe : new Set()), [tenu, groupeTenu, groupe, base]);
 	const plans = useMemo(() => poses.filter((pose): pose is Extract<Cible, { genre: 'plan' }> => pose.genre === 'plan'), [poses]);
-	const peindre = useMemo(() => peindrePlans(plans.filter(({ id }) => id !== tenu), reserve.imagesDe), [plans, tenu, reserve.imagesDe]);
-	const depart = tenu === null ? undefined : cibles(base.montage).find(({ id }) => id === tenu);
+	const peindre = useMemo(() => peindrePlans(plans.filter(({ id }) => !enMain.has(id)), reserve.imagesDe), [plans, enMain, reserve.imagesDe]);
+	const decaleS = ecartGroupeS ?? ecartS;
+	const enLAir = enMain.size === 0 ? [] : cibles(base.montage).flatMap((un) => (un.genre === 'plan' && enMain.has(un.id) ? [{ plan: un.plan, debutS: un.debutS + decaleS, finS: un.finS + decaleS }] : []));
 	return (
 		<div ref={zone} className="piste-video" data-glisse={tenu !== null || undefined} {...ecouteurs}>
-			<Piste nom={VIDEO} className="film" commande={<BoutonIcone icone={ecrit.plans_muets ? VolumeX : Volume2} nom={sonDe(VIDEO, ecrit.plans_muets)} aria-pressed={ecrit.plans_muets} disabled={fige} onClick={() => montage.faire('silence', [{ quoi: 'plans_muets', muets: !ecrit.plans_muets }])} />}>
+			<Piste nom={VIDEO} className="film" data-rangee={FILM} commande={<BoutonIcone icone={ecrit.plans_muets ? VolumeX : Volume2} nom={sonDe(VIDEO, ecrit.plans_muets)} aria-pressed={ecrit.plans_muets} disabled={fige} onClick={() => montage.faire('silence', [{ quoi: 'plans_muets', muets: !ecrit.plans_muets }])} />}>
 				<Toile vue={zoom.vue} porteeS={zoom.porteeS} peindre={peindre} suivre={reserve.suivre} />
 				{/* Un plan trop étroit pour porter un bouton se choisit d'ici. */}
 				<div className="balayage" {...balayer(lecteur, zoom.porteeS)} onClick={(evenement) => choisir(planA(ecrit, instantSous(evenement, zoom.porteeS))?.plan.id ?? null)} />
@@ -67,11 +73,12 @@ export function PisteVideo({ montage, lecteur, zoom, montres, reserve, poses, re
 					const media = mediaDe(ecrit, plan.media);
 					const manque = introuvable(medias[plan.media]);
 					return (
-						<PlanSurPiste key={id} plan={plan} nom={media?.nom ?? INTROUVABLE} debutS={debutS} finS={finS} porteeS={zoom.porteeS} choisi={choisi === id} tenu={tenu === id} manque={manque}
-							choisir={() => choisir(id)} prendre={fige ? undefined : prendre} retrouver={manque && !fige && media?.origine.type === 'fichier' ? () => retrouver(plan.media) : undefined} />
+						<PlanSurPiste key={id} plan={plan} nom={media?.nom ?? INTROUVABLE} debutS={debutS} finS={finS} porteeS={zoom.porteeS} choisi={choisi === id || groupe.has(id)} tenu={enMain.has(id)} manque={manque}
+							choisir={() => choisir(id)} prendre={fige || groupe.has(id) ? undefined : prendre} retrouver={manque && !fige && media?.origine.type === 'fichier' ? () => retrouver(plan.media) : undefined} />
 					);
 				})}
-				{depart?.genre === 'plan' && <Toile className="tenue" vue={zoom.vue} porteeS={zoom.porteeS} peindre={peindrePlans([{ plan: depart.plan, debutS: depart.debutS + ecartS, finS: depart.finS + ecartS }], reserve.imagesDe)} suivre={reserve.suivre} />}
+				<Etroits parmi={plans} groupe={groupe} montres={montres} zoom={zoom} />
+				{enLAir.length > 0 && <Toile className="tenue" vue={zoom.vue} porteeS={zoom.porteeS} peindre={peindrePlans(enLAir, reserve.imagesDe)} suivre={reserve.suivre} />}
 				<MarquesTransition montage={ecrit} porteeS={zoom.porteeS} choisi={choisi} choisir={choisir} />
 				{coupeS !== null && <span className="coupe-visee" style={{ left: partDe(coupeS, zoom.porteeS) }} aria-hidden />}
 			</Piste>

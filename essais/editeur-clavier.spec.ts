@@ -99,7 +99,7 @@ for (const { clavier, commande, systeme } of [
 			await expect(page.getByRole('tooltip')).toContainText(commande === 'Meta' ? '⌘D' : 'Ctrl + D');
 			await page.keyboard.press('?');
 			const liste = page.getByRole('dialog').locator('section', { has: page.getByRole('heading', { name: 'Dans un montage' }) });
-			await expect(liste.locator('dt')).toHaveCount(19);
+			await expect(liste.locator('dt')).toHaveCount(25);
 			await expect(liste).toContainText('Exporter');
 			await expect(liste).toContainText(commande === 'Meta' ? '⌘' : 'Ctrl');
 		});

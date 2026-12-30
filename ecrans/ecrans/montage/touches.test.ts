@@ -11,8 +11,9 @@ test('la commande est ⌘ sur Mac et Ctrl ailleurs, jamais l’autre', () => {
 		assert.deepEqual(demandeDe(touche('B', { ...tenue, shiftKey: true }), surMac), { quoi: 'couperPartout' });
 		assert.deepEqual(demandeDe(touche('d', tenue), surMac), { quoi: 'dupliquer' });
 		assert.deepEqual(demandeDe(touche('e', tenue), surMac), { quoi: 'exporter' });
-		for (const lettre of ['D', 'E']) assert.equal(demandeDe(touche(lettre, { ...tenue, shiftKey: true }), surMac), null);
-		for (const lettre of ['b', 'e']) assert.equal(demandeDe(touche(lettre, autre), surMac), null);
+		assert.deepEqual(['a', 'c', 'x', 'v'].map((lettre) => demandeDe(touche(lettre, tenue), surMac)), ['toutChoisir', 'copier', 'emporter', 'coller'].map((quoi) => ({ quoi })));
+		for (const lettre of ['D', 'E', 'A', 'C', 'X', 'V']) assert.equal(demandeDe(touche(lettre, { ...tenue, shiftKey: true }), surMac), null);
+		for (const lettre of ['b', 'e', 'a', 'c', 'x', 'v']) assert.equal(demandeDe(touche(lettre, autre), surMac), null);
 		assert.deepEqual(['+', '-', '0'].map((key) => demandeDe(touche(key, tenue), surMac)), [1, -1, 0].map((sens) => ({ quoi: 'zoom', sens })));
 	}
 });

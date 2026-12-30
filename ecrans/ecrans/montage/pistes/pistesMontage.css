@@ -37,6 +37,8 @@
 @container (max-width: 3em) { .pistes-montage .morceau-nom { display: none; } }
 @container (max-width: 11em) { .plan .retrouver { display: none; } }
 
+.cerne { display: none; position: absolute; z-index: 1; border: var(--trait) solid var(--accent); border-radius: var(--e1); background: color-mix(in srgb, var(--accent) 20%, transparent); pointer-events: none; }
+.etroits { position: absolute; inset-block: 0; z-index: 1; min-width: var(--e1); border-radius: var(--e1); box-shadow: inset 0 0 0 var(--e1) var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); pointer-events: none; }
 .coupe-visee { position: absolute; z-index: 6; top: calc(-1 * var(--e2)); bottom: calc(-1 * var(--e2)); width: 3px; margin-inline-start: -1.5px; border-radius: var(--rond); background: var(--accent); pointer-events: none; }
 .a-poser-ici { position: absolute; inset-block: 0; z-index: 6; min-width: var(--e5); border: var(--trait-point) dashed var(--accent); border-radius: var(--rayon); background: color-mix(in srgb, var(--accent) 20%, transparent); pointer-events: none; }
 @media (max-width: 760px) { .pistes-montage .enregistre { display: none; } }

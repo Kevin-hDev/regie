@@ -12,6 +12,9 @@ export const ENLEVER_AVANT = dit('Enlever ce qui est avant');
 export const ENLEVER_APRES = dit('Enlever ce qui est après');
 export const DETACHER = dit('Détacher le son');
 export const DEPLACER = dit('Déplacer');
+/** « Couper ici » fend un plan en deux ; celui-ci l'emporte. */
+export const EMPORTER = dit('Couper pour coller ailleurs');
+export const COLLER = dit('Coller au trait de lecture');
 export const AIMANT = dit('Aimant');
 export const ZOOM = dit('Zoom des pistes');
 export const VOIR_TOUT = dit('Voir tout');
@@ -27,6 +30,9 @@ export const RAISONS = {
 	trop_pres_du_bord: dit("le trait est trop près d'un bord"),
 	dans_un_fondu: dit('ici, le son monte ou descend'),
 	trop_de_sons: dit('ce montage a trop de sons ou de pistes'),
+	apres_la_fin: dit('une musique commencerait après la fin'),
+	rien_copie: dit("copie d'abord quelque chose"),
+	autre_montage: dit("ce que tu as copié vient d'un autre montage"),
 	suit_la_voix: dit('un sous-titre suit la voix, il ne se règle pas ici'),
 	vitesse: dit('remets d\'abord ce plan à la vitesse 1×'),
 	lecture_seule: dit('mets Régie à jour pour modifier ce montage'),

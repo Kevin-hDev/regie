@@ -16,21 +16,21 @@ import { SUPPR, avecCommande, avecMaj } from '../../../textes/raccourcis.ts';
 import { Historique } from '../../video/historique/Historique.tsx';
 import { Outil } from '../../video/pistes/Outils.tsx';
 import type { EtatMontage } from '../useMontage.ts';
-import { cibleDe, couperIci, enlever, type Raison } from './gestes.ts';
+import { cibleDe, couperGroupe, couperIci, enlever, type Raison } from './gestes.ts';
 import type { Gestes } from './useGestesMontage.ts';
 import type { Zoom } from './useZoom.ts';
 
 /** Ce qui empêche de couper, d'enlever avant et d'enlever après, là où est le trait. En lecture il avance à chaque image : la barre ne se redessine que quand une réponse change. */
-function useRaisons(montage: Montage, choisi: Id | null, lecteur: Lecteur): (Raison | null)[] {
-	const garde = useRef<{ montage: Montage; choisi: Id | null; image: number; dites: string } | null>(null);
+function useRaisons(montage: Montage, choisi: Id | null, choisis: ReadonlySet<Id>, lecteur: Lecteur): (Raison | null)[] {
+	const garde = useRef<{ montage: Montage; choisis: ReadonlySet<Id>; image: number; dites: string } | null>(null);
 	const { images_par_s: ips } = montage.format;
 	const dites = useSyncExternalStore(lecteur.suivre, () => {
 		const image = imageVue(lecteur.instant(), ips);
 		const avant = garde.current;
-		if (avant?.montage === montage && avant.choisi === choisi && avant.image === image) return avant.dites;
+		if (avant?.montage === montage && avant.choisis === choisis && avant.image === image) return avant.dites;
 		const t = instantDe(image, ips);
-		const reponses = [couperIci(montage, choisi, t), enlever(montage, choisi, t, 'avant'), enlever(montage, choisi, t, 'apres')];
-		garde.current = { montage, choisi, image, dites: reponses.map((reponse) => (typeof reponse === 'string' ? reponse : '')).join(' ') };
+		const reponses = [choisis.size > 1 ? couperGroupe(montage, choisis, t) : couperIci(montage, choisi, t), enlever(montage, choisi, t, 'avant'), enlever(montage, choisi, t, 'apres')];
+		garde.current = { montage, choisis, image, dites: reponses.map((reponse) => (typeof reponse === 'string' ? reponse : '')).join(' ') };
 		return garde.current.dites;
 	});
 	return dites.split(' ').map((raison) => (raison === '' ? null : (raison as Raison)));
@@ -38,12 +38,12 @@ function useRaisons(montage: Montage, choisi: Id | null, lecteur: Lecteur): (Rai
 
 type Props = { montage: EtatMontage; lecteur: Lecteur; zoom: Zoom; gestes: Gestes };
 export function OutilsMontage({ montage, lecteur, zoom, gestes }: Props) {
-	const { vu: { montage: ecrit, lecture_seule }, choisi, aimant, enregistre } = montage;
+	const { vu: { montage: ecrit, lecture_seule }, choisi, choisis, aimant, enregistre } = montage;
 	const { aller } = useAnnulation();
 	const [historique, ouvrirHistorique] = useState(false);
-	const [couper, avant, apres] = useRaisons(ecrit, choisi, lecteur);
+	const [couper, avant, apres] = useRaisons(ecrit, choisi, choisis, lecteur);
 	const pourquoi = (raison: Raison | null) => (lecture_seule ? T.RAISONS.lecture_seule : raison && T.RAISONS[raison]);
-	const surUn = pourquoi(cibleDe(ecrit, choisi) === null ? 'choisir_dabord' : null);
+	const surUn = pourquoi(choisis.size < 2 && cibleDe(ecrit, choisi) === null ? 'choisir_dabord' : null);
 	return (
 		<div className="outils-pistes" role="toolbar" aria-label={M.OUTILS}>
 			<Outil icone={Undo2} nom={H.ANNULER} touche={avecCommande('Z')} raison={null} faire={() => aller('annuler', ecrit.video)} />

@@ -9,6 +9,8 @@ import { nombre } from './controle.ts';
 export const REGLAGES = dit('Réglages');
 export const CE_MONTAGE = dit('Ce montage');
 export const RIEN_DE_CHOISI = dit('Rien de choisi');
+export const elementsChoisis = (nombre: number): string => dit`${nombre} {0#élément choisi|éléments choisis}`;
+export const POUR_TOUS = dit('Gestes communs');
 export const VIDEO = dit('Vidéo');
 export const PHOTO = dit('Photo');
 export const SORTES: Record<Exclude<Rayon, 'image'>, string> = { voix: dit('Voix'), musique: dit('Musique'), bruitage: dit('Bruitage') };

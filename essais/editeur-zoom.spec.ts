@@ -103,12 +103,12 @@ test('500 plans et 300 sons : un geste sous 50 ms, moins de 200 éléments dans 
 		// Du pointeur à l'image d'après : ce que la personne attend à chaque mouvement.
 		addEventListener('pointermove', ({ timeStamp }) => requestAnimationFrame(() => { const voie = new MessageChannel(); voie.port1.onmessage = () => longues.push(performance.now() - timeStamp); voie.port2.postMessage(0); }), { capture: true });
 	});
-	const prendre = async (cible: string, dx: number) => {
+	const prendre = async (cible: string, dx: number, dy = 0) => {
 		const { x, y, width, height } = (await page.locator(cible).first().boundingBox())!;
 		await page.mouse.move(x + width / 2, y + height / 2);
 		await page.mouse.down();
 		await page.evaluate(() => { (window as unknown as { longues: number[] }).longues.length = 0; });
-		for (let pas = 1; pas <= 40; pas += 1) { await page.mouse.move(x + width / 2 + (dx * pas) / 40, y + height / 2); await page.evaluate(() => new Promise(requestAnimationFrame)); }
+		for (let pas = 1; pas <= 40; pas += 1) { await page.mouse.move(x + width / 2 + (dx * pas) / 40, y + height / 2 + (dy * pas) / 40); await page.evaluate(() => new Promise(requestAnimationFrame)); }
 		const longues = (await page.evaluate(() => (window as unknown as { longues: number[] }).longues)).toSorted((une, autre) => une - autre);
 		await page.mouse.up();
 		return { milieu: longues[Math.floor(longues.length / 2)], pire: longues.at(-1)! };
@@ -120,8 +120,22 @@ test('500 plans et 300 sons : un geste sous 50 ms, moins de 200 éléments dans 
 		compte[`tirer un ${nom}, au pire (ms)`] = pire;
 	}
 	await expect.poll(() => vivant.gestes.length).toBe(2);
+	// À plusieurs : entourer depuis le vide au bout des pistes, puis tirer ce qu'on a entouré, puis les 800.
+	await page.keyboard.press('Shift+Z');
+	const mesurer = async (nom: string, cible: string, dx: number, dy: number) => { const { milieu, pire } = await prendre(cible, dx, dy); compte[`${nom}, au milieu (ms)`] = milieu; compte[`${nom}, au pire (ms)`] = pire; };
+	await page.evaluate(() => { const vide = document.createElement('i'); vide.id = 'vide'; vide.style.cssText = 'position:absolute;right:1px;top:50%;width:2px;height:2px;pointer-events:none'; document.querySelector('.piste.bruitage .rail')!.append(vide); });
+	await mesurer('entourer', '#vide', -700, -120);
+	compte['choisis en entourant'] = Number.parseInt(await page.locator('.volet-reglages h2').innerText(), 10);
+	await mesurer('tirer les entourés', '.piste.film .rail', -60, 0);
+	await page.keyboard.press('ControlOrMeta+a');
+	await expect(page.getByText('800 éléments choisis')).toBeVisible();
+	await mesurer('tirer les 800', '.piste.film .rail', 60, 0);
 	console.table(Object.fromEntries(Object.entries(compte).map(([nom, valeur]) => [nom, Math.round(valeur * 10) / 10])));
 	expect(Math.max(compte['éléments, tout en vue'], compte['éléments, agrandi'])).toBeLessThan(200);
 	expect(compte['tirer un plan, au milieu (ms)']).toBeLessThan(50);
 	expect(compte['tirer un son, au milieu (ms)']).toBeLessThan(50);
+	expect(compte['choisis en entourant']).toBeGreaterThan(200);
+	expect(compte['entourer, au milieu (ms)']).toBeLessThan(50);
+	expect(compte['tirer les entourés, au milieu (ms)']).toBeLessThan(50);
+	expect(compte['tirer les 800, au milieu (ms)']).toBeLessThan(50);
 });

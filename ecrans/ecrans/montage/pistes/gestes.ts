@@ -11,6 +11,7 @@ import * as M from '../../video/pistes/montage.ts';
 import { cibleTransition, planDeTransition, poserTransition, type CibleTransition } from '../transitions/transitions.ts';
 import { dureeDuFichier, rogner } from './glisserPlan.ts';
 import { surLesSons } from './sonsDe.ts';
+import type { VouluGroupe } from './gestesGroupe.ts';
 import { ciblesDessus, couperDessus, deplacerDessus, dupliquerDessus, enleverDessus, retirerDessus, type CibleDessus } from './gestesDessus.ts';
 
 export type Raison = 'rien_dessous' | 'choisir_dabord' | 'trop_pres_du_bord' | 'dans_un_fondu' | 'trop_de_sons' | 'suit_la_voix' | 'vitesse';
@@ -54,14 +55,24 @@ export function couperIci(montage: Montage, choisi: Id | null, t: number, neuf =
 	return cible === null ? 'rien_dessous' : couper(montage, cible, t, neuf);
 }
 
-/** Tout ce qui est sous le trait et peut se couper là ; le reste ne bouge pas. */
-export function couperPartout(montage: Montage, t: number, neuf: () => Id = M.nouvelId): Voulu | Raison {
-	const sous = cibles(montage).filter((cible) => dessous(cible, t));
+/** Tout ce qui, dans `sous`, peut se couper là ; le reste ne bouge pas. */
+function couperTous(montage: Montage, sous: Cible[], t: number, neuf: () => Id): { changements: ChangementMontage[]; droites: (Id | null)[] } | Raison {
 	if (sous.length === 0) return 'rien_dessous';
 	const coupes = sous.map((cible) => couper(montage, cible, t, neuf()));
 	const faites = coupes.filter((coupe) => typeof coupe !== 'string');
 	// Le dernier d'abord : chaque copie s'insère après son original, et décalerait le rang de ceux qui viennent après.
-	return faites.length === 0 ? (coupes[0] as Raison) : { geste: 'couper', changements: [...faites].reverse().flatMap(({ changements }) => changements), choisi: faites[0].choisi };
+	return faites.length === 0 ? (coupes[0] as Raison) : { changements: [...faites].reverse().flatMap(({ changements }) => changements), droites: faites.map(({ choisi }) => choisi) };
+}
+export function couperPartout(montage: Montage, t: number, neuf: () => Id = M.nouvelId): Voulu | Raison {
+	const fait = couperTous(montage, cibles(montage).filter((cible) => dessous(cible, t)), t, neuf);
+	return typeof fait === 'string' ? fait : { geste: 'couper', changements: fait.changements, choisi: fait.droites[0] };
+}
+/** Ceux du groupe qui sont sous le trait, sinon le plan sous le trait. Les moitiés de droite sont choisies. */
+export function couperGroupe(montage: Montage, choisis: ReadonlySet<Id>, t: number, neuf: () => Id = M.nouvelId): VouluGroupe | Raison {
+	const sous = cibles(montage).filter((cible) => choisis.has(cible.id) && dessous(cible, t));
+	if (sous.length === 0) return couperIci(montage, null, t, neuf());
+	const fait = couperTous(montage, sous, t, neuf);
+	return typeof fait === 'string' ? fait : { geste: 'couper', changements: fait.changements, choisi: fait.droites.filter((id) => id !== null) };
 }
 
 /** Enlever ce qui est avant le trait, ou après. Sur un plan, le trait suit l'image qu'il montrait. */
@@ -97,13 +108,14 @@ export function supprimer(montage: Montage, id: Id | null): Voulu | Raison {
 	return { geste: 'retirer', changements: [cible.genre === 'plan' ? { quoi: 'retirer_plan', id: cible.id } : { quoi: 'retirer_son', id: cible.id }], choisi: null };
 }
 
-/** Celui qui prend le clavier quand `id` s'en va : le suivant de la même piste, sinon le précédent. */
-export function voisin(montage: Montage, id: Id): Id | null {
+/** Celui qui prend le clavier quand `id` s'en va : le suivant de la même piste, sinon le précédent. `partis` : ceux qui s'en vont avec lui. */
+export function voisin(montage: Montage, id: Id, partis: ReadonlySet<Id> = new Set()): Id | null {
 	const coupe = planDeTransition(id);
 	if (coupe !== null) return coupe;
 	const suite = [montage.plans, ...montage.pistes.map(({ parties }) => parties), ciblesDessus(montage)].find((piste) => piste.some((un) => un.id === id)) ?? [];
 	const rang = suite.findIndex((un) => un.id === id);
-	return (suite[rang + 1] ?? suite[rang - 1] ?? montage.plans[0])?.id ?? null;
+	const reste = (un: { id: Id }) => !partis.has(un.id);
+	return (suite.slice(rang + 1).find(reste) ?? suite.slice(0, Math.max(0, rang)).findLast(reste) ?? montage.plans.find(reste))?.id ?? null;
 }
 
 /**

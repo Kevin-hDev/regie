@@ -6,12 +6,16 @@ const SEUIL_BOUGE_PX = { souris: 3, doigt: 10 };
 /** À cette distance d'un bord, les pistes défilent ; tout au bord, de `VITE_PX` par image. */
 const BORD_PX = 36;
 const VITE_PX = 18;
+/** Les pistes sont bien moins hautes que longues. */
+const VITE_EN_HAUTEUR_PX = 6;
+const defilement = (ici: number, debut: number, fin: number, vite: number) => Math.max(-1, Math.min(1, (Math.max(0, ici - (fin - BORD_PX)) - Math.max(0, debut + BORD_PX - ici)) / BORD_PX)) * vite;
 
 type Suites<T> = {
 	/** `dx` : depuis l'appui, ce que les pistes ont défilé compris. Rend false quand ce qu'on tirait n'existe plus. */
 	bouger: (objet: T, dx: number, y: number) => boolean;
 	/** Le geste est fini, gardé ou non. Vient avant `lacher`. */ oublier: () => void;
 	lacher: (objet: T) => void;
+	/** Près du haut ou du bas, les pistes défilent aussi. */ enHauteur?: (objet: T) => boolean;
 };
 type Geste<T> = { objet: T; pointeur: number; seuilPx: number; x: number; y: number; defile: number; iciX: number; iciY: number; parti: boolean };
 
@@ -25,6 +29,8 @@ export function useGlisser<T>(zone: RefObject<HTMLElement | null>, suites: Suite
 
 	const suivreIci = useRef(suivre);
 	suivreIci.current = suivre;
+	const enHauteurIci = useRef(suites.enHauteur);
+	enHauteurIci.current = suites.enHauteur;
 	useEffect(() => {
 		if (tire === null || cadre === undefined) return;
 		let image = 0;
@@ -32,12 +38,13 @@ export function useGlisser<T>(zone: RefObject<HTMLElement | null>, suites: Suite
 			image = requestAnimationFrame(defiler);
 			const [vue, actuel] = [cadre.current, geste.current];
 			if (vue === null || actuel === null) return;
-			const { left, right } = vue.getBoundingClientRect();
-			const debut = vue.querySelector('.piste-nom')?.getBoundingClientRect().right ?? left;
-			const dehors = Math.max(0, actuel.iciX - (right - BORD_PX)) - Math.max(0, debut + BORD_PX - actuel.iciX);
-			const avant = vue.scrollLeft;
-			if (dehors !== 0) vue.scrollLeft += Math.max(-1, Math.min(1, dehors / BORD_PX)) * VITE_PX;
-			if (vue.scrollLeft !== avant) suivreIci.current(actuel);
+			const { left, right, top, bottom } = vue.getBoundingClientRect();
+			const avant = [vue.scrollLeft, vue.scrollTop];
+			const enX = defilement(actuel.iciX, vue.querySelector('.piste-nom')?.getBoundingClientRect().right ?? left, right, VITE_PX);
+			if (enX !== 0) vue.scrollLeft += enX;
+			const enY = enHauteurIci.current?.(actuel.objet) ? defilement(actuel.iciY, vue.querySelector('.piste.haut')?.getBoundingClientRect().bottom ?? top, bottom, VITE_EN_HAUTEUR_PX) : 0;
+			if (enY !== 0) vue.scrollTop += enY;
+			if (vue.scrollLeft !== avant[0] || vue.scrollTop !== avant[1]) suivreIci.current(actuel);
 		};
 		image = requestAnimationFrame(defiler);
 		return () => cancelAnimationFrame(image);

@@ -27,7 +27,7 @@ export type EtatSons<P extends Piste> = {
 export type Vue<P extends Piste> = {
 	/** Ce que la largeur du rail représente. */ porteeS: number; /** Ce qui défile. */ cadre: RefObject<HTMLElement | null>;
 	/** D'autres instants où s'arrêter ; null : rien ne se colle. */ aimants: number[] | null; /** Rien ne s'y tire. */ fige: boolean;
-	/** Ceux-là seulement sont des boutons ; les autres se voient sur `fond`. */ montres: ReadonlySet<Id>; fond: (piste: P) => ReactNode;
+	/** Ceux-là seulement sont des boutons ; les autres se voient sur `fond`. */ montres: ReadonlySet<Id>; /** Choisis à plusieurs : ils se tirent ensemble, par ce qui entoure les pistes. */ groupe: ReadonlySet<Id>; fond: (piste: P) => ReactNode;
 	surVide: (evenement: { clientX: number; currentTarget: Element }, piste: P) => void;
 	nomDe: (rang: number, combien: number) => string; sonDe: (rang: number, coupee: boolean) => string; classe: string; pistesMax: number;
 };
@@ -106,15 +106,16 @@ export function PistesMusique<P extends Piste>({ musique, adresses, cadre, lecte
 	return (
 		<div ref={zone} className="pistes-musique" data-glisse={enGlissant || undefined} style={{ '--rangees': auDepart ?? pistes.length } as CSSProperties} {...ecouteurs}>
 			{pistes.map((ligne, piste) => (
-				<Rangee key={ligne.id} nom={nomDe(piste + 1, pistes.length)} className={auDepart !== null && piste >= auDepart ? `${classe} nouvelle` : classe} data-coupee={ligne.coupee || undefined}
+				<Rangee key={ligne.id} nom={nomDe(piste + 1, pistes.length)} className={auDepart !== null && piste >= auDepart ? `${classe} nouvelle` : classe} data-coupee={ligne.coupee || undefined} data-rangee={ligne.id}
 					commande={<BoutonIcone icone={ligne.coupee ? VolumeX : Volume2} nom={sonDe(piste + 1, ligne.coupee)} aria-pressed={ligne.coupee} onClick={() => musique.faire('silence', (avant) => ({ pistes: basculerLeSon(avant, ligne.id), choisi }))} />}>
 					{vue?.fond(ligne)}
 					<div className="balayage" {...balayer(lecteur, porteeS)} onClick={(evenement) => (vue ? vue.surVide(evenement, ligne) : musique.choisir(null))} />
 					{ligne.parties.filter(({ id }) => vue?.montres.has(id) ?? true).map((partie) => {
 						const { debut, fin } = etendueDe(partie, cadre);
+						const duGroupe = vue?.groupe.has(partie.id) ?? false;
 						return (
 							<Morceau key={partie.id} partie={partie} titre={musique.titreDe(partie.morceau)} debutS={debut} finS={fin} dureeS={porteeS} dureeMorceauS={cadre.dureeDe(partie.morceau)} adresse={adresses?.get(partie.morceau) ?? null}
-								choisi={choisi === partie.id} choisir={() => montrer(partie.id)} prendre={vue?.fige ? undefined : prendre(partie.id)} surTouche={vue ? undefined : surTouche(piste, partie)} volume={vue ? undefined : gestesVolume(partie.id)} />
+								choisi={choisi === partie.id || duGroupe} choisir={() => montrer(partie.id)} prendre={vue?.fige || duGroupe ? undefined : prendre(partie.id)} surTouche={vue ? undefined : surTouche(piste, partie)} volume={vue ? undefined : gestesVolume(partie.id)} />
 						);
 					})}
 				</Rangee>

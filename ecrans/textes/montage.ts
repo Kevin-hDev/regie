@@ -60,6 +60,7 @@ export const reprendreLaSauvegarde = (jour: string): string => dit`Reprendre la 
 export const TROP_RECENT = dit("Ce montage vient d'une Régie plus récente. Mets Régie à jour pour le modifier.");
 export const PAS_DE_MONTAGE = dit("Cette vidéo n'a pas encore de montage.");
 export const CHANGE_AILLEURS = dit("Ce montage vient de changer. Ton dernier geste n'a pas été gardé.");
+export const TROP_D_UN_COUP = dit("Ce geste change trop de choses d'un coup. Choisis moins d'éléments, puis recommence.");
 export const MUSIQUE_AU_MONTAGE = dit('La musique de cette vidéo se règle dans son montage.');
 
 /** Ce qu'un geste refusé dit, dans les mots du moteur quand il en a. */
