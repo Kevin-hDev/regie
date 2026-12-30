@@ -83,8 +83,12 @@ impl Livraison {
     fn copier(&self, fait: &std::path::Path, terminaison: Terminaison, sous_titres: Option<&str>, suivi: &Suivi<'_>) {
         let Some(dossier) = &self.copie else { return };
         // Notée dans les projets suivis qui la contiennent : leur relecture ne la prendra pas pour une vidéo de plus.
-        let noter = |places: &[&std::path::Path]| {
+        let noter = |places: &[(&std::path::Path, u64)]| {
             let sources = crate::etat::ouvrir(&self.etat)?.sources();
+            // Hors de tout projet, rien à noter : la copie ne dépend pas de l'atelier.
+            if !sources.contiennent(places) {
+                return Ok(());
+            }
             self.origine.rouvrir(&self.etat, &self.donnees, |atelier| noter_les_copies(atelier, &sources, places))
         };
         let nom = self.modele.rsplit('/').next().unwrap_or(&self.modele);

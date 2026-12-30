@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
+use std::thread::JoinHandle;
 
 /// Au-delà, les plus anciennes notes sont oubliées : des disques qu'on ne rebranche plus.
 const NOTES_MAX: usize = 100;
@@ -62,29 +63,51 @@ fn oublier_si_parti(note: &Path, provisoire: &Path) {
     }
 }
 
-/// À l'ouverture : rien ici n'empêche Régie de se lancer.
-pub(crate) fn nettoyer(donnees: &Path) {
-    let Ok(lues) = fs::read_dir(notes(donnees)) else { return };
+/// À l'ouverture. Les notes, locales, se listent ici ; les fichiers qu'elles nomment, peut-être sur un disque réseau absent,
+/// s'effacent dans un fil à part que rien n'attend. Un provisoire noté ensuite n'est pas dans la liste.
+pub(crate) fn nettoyer(donnees: &Path) -> Option<JoinHandle<()>> {
+    let listees = lister(donnees);
+    if listees.is_empty() {
+        return None;
+    }
+    match std::thread::Builder::new().name("restes".into()).spawn(move || effacer(listees)) {
+        Ok(fil) => Some(fil),
+        Err(panne) => {
+            eprintln!("restes de copie non effacés : {:?}", panne.kind());
+            None
+        }
+    }
+}
+
+/// Chaque note, avec le provisoire qu'elle nomme. Les notes abîmées ou en trop partent.
+fn lister(donnees: &Path) -> Vec<(PathBuf, PathBuf)> {
+    let Ok(lues) = fs::read_dir(notes(donnees)) else { return Vec::new() };
     let mut lues: Vec<_> = lues.flatten().map(|e| (e.metadata().and_then(|m| m.modified()).ok(), e.path())).collect();
     lues.sort_by_key(|(quand, _)| std::cmp::Reverse(*quand));
+    let mut listees = Vec::new();
     for (rang, (_, note)) in lues.into_iter().enumerate() {
         let mut octets = Vec::new();
         let lue = fs::File::open(&note).and_then(|f| f.take(NOTE_OCTETS_MAX).read_to_end(&mut octets));
         let provisoire = lue.ok().and_then(|_| serde_json::from_slice::<Note>(&octets).ok()).map(|n| n.chemin);
         // Seul un fichier au nom de provisoire de Régie s'efface, quoi que dise la note.
         match provisoire.filter(|p| p.file_name().is_some_and(|nom| est_temporaire(&nom.to_string_lossy()))) {
-            Some(provisoire) if rang < NOTES_MAX => {
-                if let Err(panne) = fs::remove_file(&provisoire) {
-                    if panne.kind() != io::ErrorKind::NotFound {
-                        eprintln!("reste de copie non effacé : {:?}", panne.kind());
-                    }
-                }
-                oublier_si_parti(&note, &provisoire);
-            }
+            Some(provisoire) if rang < NOTES_MAX => listees.push((note, provisoire)),
             _ => {
                 let _ = fs::remove_file(&note);
             }
         }
+    }
+    listees
+}
+
+fn effacer(listees: Vec<(PathBuf, PathBuf)>) {
+    for (note, provisoire) in listees {
+        if let Err(panne) = fs::remove_file(&provisoire) {
+            if panne.kind() != io::ErrorKind::NotFound {
+                eprintln!("reste de copie non effacé : {:?}", panne.kind());
+            }
+        }
+        oublier_si_parti(&note, &provisoire);
     }
 }
 
@@ -99,9 +122,19 @@ mod essais {
         let provisoire = Provisoire::nouveau(donnees.path(), choisi.path()).unwrap();
         fs::write(provisoire.chemin(), "moitié").unwrap();
         std::mem::forget(provisoire);
-        nettoyer(donnees.path());
+        nettoyer(donnees.path()).unwrap().join().unwrap();
         assert_eq!(fs::read_dir(choisi.path()).unwrap().count(), 0);
         assert_eq!(fs::read_dir(notes(donnees.path())).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn un_provisoire_note_apres_l_ouverture_reste() {
+        let (donnees, choisi) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let listees = lister(donnees.path());
+        let provisoire = Provisoire::nouveau(donnees.path(), choisi.path()).unwrap();
+        fs::write(provisoire.chemin(), "en cours").unwrap();
+        effacer(listees);
+        assert!(provisoire.chemin().is_file());
     }
 
     #[test]

@@ -21,6 +21,8 @@ const RAYONS: [(Rayon, &str); 4] = [(Rayon::Musique, "Musiques"), (Rayon::Bruita
 /// Ce que la boîte à outils fabrique d'un fichier qui ne vient d'aucune source. Créé seulement là.
 pub(crate) const SORTIES: &str = "Sorties";
 pub(crate) const PRINCIPAL: &str = "atelier.json";
+/// Les copies d'export posées dans un projet suivi (`sources/copies.rs`).
+pub(crate) const COPIES: &str = "copies.json";
 /// Tout ce que Régie écrit dans ses données, à côté du fichier principal. Un dossier de plus s'ajoute ici : sinon il ne se sauvegarde pas.
 pub(crate) const D_ELLE: [&str; 11] = ["automations", "bibliotheque", "couvertures", "fiches", "historique", "idees", "montages", "paroles", "polices", "questions", "textes"];
 

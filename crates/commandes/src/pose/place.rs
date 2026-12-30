@@ -52,7 +52,8 @@ pub(crate) fn meme_disque(un: &Path, autre: &Path) -> bool {
 /// La même lettre ou le même partage. Dans le doute, le même : on demande plus de place, jamais moins.
 #[cfg(not(unix))]
 pub(crate) fn meme_disque(un: &Path, autre: &Path) -> bool {
-    match (dunce::canonicalize(un), dunce::canonicalize(autre)) {
+    // La forme longue des deux côtés : `dunce` la garde pour un chemin très long, et `\\?\C:` passerait pour un autre disque que `C:`.
+    match (std::fs::canonicalize(un), std::fs::canonicalize(autre)) {
         (Ok(un), Ok(autre)) => un.components().next() == autre.components().next(),
         _ => true,
     }
@@ -78,7 +79,8 @@ fn libre_windows(dossier: &Path) -> Option<u64> {
     use std::os::windows::ffi::OsStrExt;
     use windows::core::PCWSTR;
     use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
-    let large: Vec<u16> = dossier.as_os_str().encode_wide().chain([0]).collect();
+    // La barre finale, qu'un partage réseau demande.
+    let large: Vec<u16> = dossier.join("").as_os_str().encode_wide().chain([0]).collect();
     let mut libre = 0;
     // SAFETY: `large` finit par un zéro et vit pendant l'appel, qui n'écrit que dans `libre`.
     unsafe { GetDiskFreeSpaceExW(PCWSTR(large.as_ptr()), Some(&mut libre), None, None) }.ok()?;

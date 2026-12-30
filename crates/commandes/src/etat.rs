@@ -57,6 +57,11 @@ impl Sources {
         lieu.ok_or_else(|| refus(CodeErreur::SourceAbsente, dit!("Le dossier de cette vidéo n'est pas là. Branche le disque, ou désigne à nouveau le dossier.")))
     }
 
+    /// Une de ces places est-elle dans un projet ?
+    pub(crate) fn contiennent(&self, places: &[(&Path, u64)]) -> bool {
+        self.lieux.keys().any(|id| self.racine(id).is_ok_and(|racine| places.iter().any(|(place, _)| place.starts_with(&racine))))
+    }
+
     pub(crate) fn fichier(&self, fiche: &Fiche, relatif: &str) -> Result<PathBuf, Erreur> {
         resoudre(&self.racine(&fiche.source)?, relatif)
     }

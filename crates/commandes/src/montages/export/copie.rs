@@ -67,7 +67,7 @@ fn sait_cloner(dossier: &Path) -> bool {
     fs::write(un.chemin(), "x").is_ok() && cloner(un.chemin(), deux.chemin())
 }
 
-pub(super) type Noter<'n> = dyn Fn(&[&Path]) -> Result<(), Erreur> + 'n;
+pub(super) type Noter<'n> = dyn Fn(&[(&Path, u64)]) -> Result<(), Erreur> + 'n;
 
 pub(super) struct Voulue<'v> {
     /// Les données de Régie, où les provisoires de la copie se notent.
@@ -81,7 +81,7 @@ pub(super) struct Voulue<'v> {
 }
 
 /// L'export est déjà réussi : une copie ratée se dit, sans le défaire.
-/// `noter` : reçoit les places qui vont être prises, avant qu'elles le soient.
+/// `noter` : reçoit les places qui vont être prises, avec leur taille, avant qu'elles le soient.
 pub(super) fn copier(dossier: &Path, voulue: &Voulue<'_>, arret: &AtomicBool, noter: &Noter<'_>) -> CopieExport {
     match poser(dossier, voulue, arret, noter) {
         Ok((place, panne)) => CopieExport { lieu: place.into_os_string().into_string().ok(), panne },
@@ -97,6 +97,8 @@ fn poser(dossier: &Path, voulue: &Voulue<'_>, arret: &AtomicBool, noter: &Noter<
     let en_cours = Provisoire::nouveau(voulue.donnees, dossier).map_err(disque)?;
     dupliquer(voulue.fait, en_cours.chemin(), arret)?;
     let srt = voulue.sous_titres.map(|texte| Provisoire::nouveau(voulue.donnees, dossier).and_then(|srt| fs::write(srt.chemin(), texte).map(|()| srt))).transpose().map_err(disque)?;
+    let octets = en_cours.chemin().metadata().map_err(disque)?.len();
+    let octets_srt = voulue.sous_titres.map(|texte| texte.len() as u64);
     let nommage = Fabrication { racine: dossier, depart: voulue.nom, terminaison: voulue.terminaison, ancienne: None };
     for rang in 1..=NOMS_MAX {
         let place = dossier.join(nommage.nom(rang));
@@ -105,7 +107,8 @@ fn poser(dossier: &Path, voulue: &Voulue<'_>, arret: &AtomicBool, noter: &Noter<
         if a_cote.symlink_metadata().is_ok() || place.symlink_metadata().is_ok() {
             continue;
         }
-        noter(&if srt.is_some() { vec![place.as_path(), a_cote.as_path()] } else { vec![place.as_path()] })?;
+        let places = [(place.as_path(), octets), (a_cote.as_path(), octets_srt.unwrap_or_default())];
+        noter(&places[..1 + usize::from(srt.is_some())])?;
         if fabriques::poser(en_cours.chemin(), &place, None).map_err(disque)?.is_none() {
             continue;
         }

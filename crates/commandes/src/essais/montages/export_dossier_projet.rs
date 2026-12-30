@@ -115,7 +115,59 @@ fn les_restes_d_une_copie_coupee_partent_a_l_ouverture_suivante() {
         fs::write(marques.join(nom), json!({ "version": 1, "chemin": chemin }).to_string()).unwrap();
     }
     atelier.scene.banc.relancer();
+    // L'effacement passe dans son fil : on l'attend, sans qu'il retienne l'ouverture.
+    let debut = std::time::Instant::now();
+    while (reste.exists() || noms(&marques).len() > 1) && debut.elapsed() < std::time::Duration::from_secs(10) {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
     assert!(!reste.exists());
     assert_eq!(fs::read_to_string(&precieux).unwrap(), "à moi");
     assert_eq!(noms(&marques), ["trois"]);
+}
+
+const NOTES: &str = "Regie/Données de Régie/copies.json";
+
+#[test]
+fn un_autre_fichier_sous_le_nom_d_une_copie_se_montre() {
+    let atelier = Atelier::a_exporter(programmes());
+    let banc = &atelier.scene.banc;
+    relu(&atelier);
+    let (dossier, lieu) = dans_un_projet(&atelier, "videos/Semis");
+    exporter(&atelier, &lieu, json!({}));
+    assert_eq!(relu(&atelier).0, 0);
+    // Une note sans taille n'écarte rien.
+    let notes = fs::read_to_string(banc.chemin(NOTES)).unwrap();
+    let mut sans: Value = serde_json::from_str(&notes).unwrap();
+    sans["copies"][0].as_object_mut().unwrap().remove("octets");
+    // Retouchée : la note de la copie ne la concerne plus.
+    fs::write(dossier.join("jardin-finale.mp4"), "une version retouchée").unwrap();
+    assert_eq!(relu(&atelier).0, 1);
+    fs::write(banc.chemin(NOTES), sans.to_string()).unwrap();
+    banc.poser("videos/autre2/autre2.mp4", "x", 1);
+    assert_eq!(relu(&atelier).0, 1);
+}
+
+#[test]
+fn des_notes_plus_recentes_ne_se_recrivent_pas_et_n_empechent_rien_hors_des_projets() {
+    let atelier = Atelier::a_exporter(programmes());
+    let banc = &atelier.scene.banc;
+    let recent = r#"{"version":99,"copies":"une autre forme"}"#;
+    fs::write(banc.chemin(NOTES), recent).unwrap();
+    let (_garde, ailleurs, lieu) = choisi(&atelier);
+    assert_eq!(exporter(&atelier, &lieu, json!({})), faite(&ailleurs, "jardin-finale.mp4"));
+    let (dossier, lieu) = dans_un_projet(&atelier, "videos/Exports");
+    let rendu = exporter(&atelier, &lieu, json!({})).unwrap();
+    assert!(rendu.lieu.is_none() && rendu.panne.is_some(), "{rendu:?}");
+    assert!(noms(&dossier).is_empty());
+    assert_eq!(fs::read_to_string(banc.chemin(NOTES)).unwrap(), recent);
+}
+
+#[test]
+fn des_notes_abimees_sont_gardees_de_cote() {
+    let atelier = Atelier::a_exporter(programmes());
+    let banc = &atelier.scene.banc;
+    fs::write(banc.chemin(NOTES), "pas du json").unwrap();
+    let (dossier, lieu) = dans_un_projet(&atelier, "videos/Exports");
+    assert_eq!(exporter(&atelier, &lieu, json!({})), faite(&dossier, "jardin-finale.mp4"));
+    assert_eq!(fs::read_to_string(banc.chemin("Regie/Données de Régie/copies.illisible.json")).unwrap(), "pas du json");
 }
