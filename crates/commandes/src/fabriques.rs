@@ -20,7 +20,7 @@ use std::io::{self, ErrorKind, Read};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-const NOMS_MAX: u32 = 100;
+pub(crate) const NOMS_MAX: u32 = 100;
 /// La limite des disques courants, en octets sur le Mac et en caractères sous Windows : la plus dure des deux.
 const NOM_OCTETS: usize = 255;
 const MORCEAU: usize = 1024 * 1024;
@@ -127,7 +127,7 @@ impl Fabrication<'_> {
         Err(refus(CodeErreur::DemandeInvalide, dit!("Cent fichiers portent déjà ce nom à côté de la vidéo. Range-en quelques-uns ailleurs, puis recommence.")))
     }
 
-    fn nom(&self, rang: u32) -> String {
+    pub(crate) fn nom(&self, rang: u32) -> String {
         let Terminaison(quoi, extension) = self.terminaison;
         let fin = if rang == 1 { format!("-{quoi}.{extension}") } else { format!("-{quoi}-{rang}.{extension}") };
         let nom = couper(self.depart).1;

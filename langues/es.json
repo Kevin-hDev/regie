@@ -1132,5 +1132,12 @@
 	"Trop de sons sont déjà retirés de ce dossier. Remets-les dans la liste, ou retire le dossier.": "Ya se han quitado demasiados sonidos de esta carpeta. Vuelve a ponerlos en la lista o quita la carpeta.",
 	"Son retiré de la liste": "Sonido quitado de la lista",
 	"Sons retirés de la liste": "Sonidos quitados de la lista",
-	"Sons remis dans la liste": "Sonidos devueltos a la lista"
+	"Sons remis dans la liste": "Sonidos devueltos a la lista",
+	"Régie ne peut pas écrire dans le dossier choisi. Choisis-en un autre.": "Régie no puede escribir en la carpeta elegida. Elige otra.",
+	"La copie a été arrêtée.": "Se ha detenido la copia.",
+	"Cent fichiers portent déjà ce nom dans le dossier choisi. Ranges-en quelques-uns ailleurs, puis recommence.": "Ya hay cien archivos con este nombre en la carpeta elegida. Guarda algunos en otro sitio y vuelve a intentarlo.",
+	"Le dossier choisi pour l'export est introuvable. Rebranche son disque, ou choisis-en un autre.": "No se encuentra la carpeta elegida para la exportación. Vuelve a conectar su disco o elige otra.",
+	"Le fichier de ses sous-titres n'a pas pu être copié. Recommence.": "No se ha podido copiar su archivo de subtítulos. Vuelve a intentarlo.",
+	"Ce que tu as choisi n'est pas un dossier. Choisis-en un.": "Lo que has elegido no es una carpeta. Elige una carpeta.",
+	"Il manque {} Go sur le disque du dossier choisi. Libère de la place, ou choisis un autre dossier.": "Faltan {} GB en el disco de la carpeta elegida. Libera espacio o elige otra carpeta."
 }

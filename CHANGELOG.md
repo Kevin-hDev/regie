@@ -35,6 +35,7 @@ What changes in Régie from one version to the next, newest first. The layout fo
 - Your AI can duplicate a video to start a new one from it, place one of the 179 sound effects that now come with Régie, and add or remove your own fonts.
 - A sound found in your folders can be removed from the list, alone or with its whole folder, and put back. Its file does not move.
 - Settings, “My folders”, lets you choose where new videos go, for each project and for videos without one.
+- The Export panel shows the folder your video goes to, and lets you pick another one: it gets a copy, with its subtitle file, without ever replacing a file there, and “Show in Finder” opens that copy. Régie still keeps the video with its project. Your AI can choose a folder too.
 
 ### Fixed
 

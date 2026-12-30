@@ -48,7 +48,8 @@ test('au clavier seul : la commande ouvre, Échap rend la main, Entrée exporte,
 	await auClavier(page, 'Exporter');
 	await expect(ici.getByRole('textbox')).toBeFocused();
 	await page.keyboard.type(' au levain');
-	// « Fichier », puis « Taille ».
+	// « Changer… » (le dossier), « Fichier », puis « Taille ».
+	await page.keyboard.press('Tab');
 	await page.keyboard.press('Tab');
 	await page.keyboard.press('Tab');
 	await page.keyboard.press('ArrowLeft');

@@ -1132,5 +1132,12 @@
 	"Trop de sons sont déjà retirés de ce dossier. Remets-les dans la liste, ou retire le dossier.": "Too many sounds are already removed from this folder. Put them back in the list, or remove the folder.",
 	"Son retiré de la liste": "Sound removed from list",
 	"Sons retirés de la liste": "Sounds removed from list",
-	"Sons remis dans la liste": "Sounds back in the list"
+	"Sons remis dans la liste": "Sounds back in the list",
+	"Régie ne peut pas écrire dans le dossier choisi. Choisis-en un autre.": "Régie can't write to the chosen folder. Choose another one.",
+	"La copie a été arrêtée.": "The copy was stopped.",
+	"Cent fichiers portent déjà ce nom dans le dossier choisi. Ranges-en quelques-uns ailleurs, puis recommence.": "A hundred files in the chosen folder already have this name. Move some of them elsewhere, then try again.",
+	"Le dossier choisi pour l'export est introuvable. Rebranche son disque, ou choisis-en un autre.": "The folder chosen for the export can't be found. Reconnect its disk, or choose another one.",
+	"Le fichier de ses sous-titres n'a pas pu être copié. Recommence.": "Its subtitle file couldn't be copied. Try again.",
+	"Ce que tu as choisi n'est pas un dossier. Choisis-en un.": "What you chose isn't a folder. Choose a folder.",
+	"Il manque {} Go sur le disque du dossier choisi. Libère de la place, ou choisis un autre dossier.": "The chosen folder's disk is {} GB short. Free up space, or choose another folder."
 }

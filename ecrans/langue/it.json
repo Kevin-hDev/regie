@@ -2203,5 +2203,8 @@
 	"Sons remis dans la liste.": "I suoni sono di nuovo nell’elenco.",
 	"{0} {0#son retiré|sons retirés}": "{0} {0#suono rimosso|suoni rimossi}",
 	"{0} {0#son retiré|sons retirés} de « {1} »": "{0} {0#suono rimosso|suoni rimossi} da «{1}»",
-	"Remettre les sons retirés de « {0} »": "Ripristina i suoni rimossi da «{0}»"
+	"Remettre les sons retirés de « {0} »": "Ripristina i suoni rimossi da «{0}»",
+	"{0} est prêt. {1}": "{0} è pronto. {1}",
+	"Régie en garde aussi une dans le dossier de la vidéo, pour la suite.": "Régie ne tiene anche una nella cartella del video, per i passi successivi.",
+	"{0} est prêt, mais pas sa copie dans le dossier choisi. {1}": "{0} è pronto, ma non la sua copia nella cartella scelta. {1}"
 }

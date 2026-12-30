@@ -1132,5 +1132,12 @@
 	"Trop de sons sont déjà retirés de ce dossier. Remets-les dans la liste, ou retire le dossier.": "Sono già stati rimossi troppi suoni da questa cartella. Rimettili nell’elenco o rimuovi la cartella.",
 	"Son retiré de la liste": "Suono rimosso dall’elenco",
 	"Sons retirés de la liste": "Suoni rimossi dall’elenco",
-	"Sons remis dans la liste": "Suoni rimessi nell’elenco"
+	"Sons remis dans la liste": "Suoni rimessi nell’elenco",
+	"Régie ne peut pas écrire dans le dossier choisi. Choisis-en un autre.": "Régie non può scrivere nella cartella scelta. Scegline un’altra.",
+	"La copie a été arrêtée.": "La copia è stata interrotta.",
+	"Cent fichiers portent déjà ce nom dans le dossier choisi. Ranges-en quelques-uns ailleurs, puis recommence.": "Nella cartella scelta cento file hanno già questo nome. Spostane alcuni altrove, poi riprova.",
+	"Le dossier choisi pour l'export est introuvable. Rebranche son disque, ou choisis-en un autre.": "La cartella scelta per l’esportazione non si trova. Ricollega il suo disco o scegline un’altra.",
+	"Le fichier de ses sous-titres n'a pas pu être copié. Recommence.": "Non è stato possibile copiare il file dei suoi sottotitoli. Riprova.",
+	"Ce que tu as choisi n'est pas un dossier. Choisis-en un.": "Quello che hai scelto non è una cartella. Scegline una.",
+	"Il manque {} Go sur le disque du dossier choisi. Libère de la place, ou choisis un autre dossier.": "Sul disco della cartella scelta mancano {} GB. Libera spazio o scegli un’altra cartella."
 }

@@ -2203,5 +2203,8 @@
 	"Sons remis dans la liste.": "Sounds are back in the list.",
 	"{0} {0#son retiré|sons retirés}": "{0} {0#sound removed|sounds removed}",
 	"{0} {0#son retiré|sons retirés} de « {1} »": "{0} {0#sound removed|sounds removed} from “{1}”",
-	"Remettre les sons retirés de « {0} »": "Restore the sounds removed from “{0}”"
+	"Remettre les sons retirés de « {0} »": "Restore the sounds removed from “{0}”",
+	"{0} est prêt. {1}": "{0} is ready. {1}",
+	"Régie en garde aussi une dans le dossier de la vidéo, pour la suite.": "Régie also keeps one in the video's folder, for what comes next.",
+	"{0} est prêt, mais pas sa copie dans le dossier choisi. {1}": "{0} is ready, but not its copy in the chosen folder. {1}"
 }

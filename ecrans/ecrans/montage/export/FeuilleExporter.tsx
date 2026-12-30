@@ -22,6 +22,7 @@ import { fr } from '../../../textes/francais.ts';
 import { CADENCE } from '../../../textes/reglagesMontage.ts';
 import { useClassement } from '../../videos/classement.ts';
 import { choixDe, exporter, fermerExport, noterChoix, type Choix } from './demande.ts';
+import { DossierExport } from './DossierExport.tsx';
 import { estimer, poidsDuSon } from './estimer.ts';
 import { nomDuFichier } from './nomDuFichier.ts';
 import { avertissements, empechement } from './prevenir.ts';
@@ -78,7 +79,7 @@ export function FeuilleExporter({ vu, titre, instant }: { vu: MontageVu; titre: 
 		setPart(true);
 		setRefus(null);
 		try {
-			const demande = { type: 'exporter_montage' as const, video, nom: nom.trim(), taille: choix.taille, images_par_s: imagesParS, qualite: choix.qualite, srt: son === null && sousTitres && choix.srt, ...(son !== null && { format: son }) };
+			const demande = { type: 'exporter_montage' as const, video, nom: nom.trim(), taille: choix.taille, images_par_s: imagesParS, qualite: choix.qualite, srt: son === null && sousTitres && choix.srt, ...(son !== null && { format: son }), ...(choix.dossier !== null && { dossier: choix.dossier }) };
 			const { id } = await exporter(agir, client, demande);
 			if (renonce.current) return void await agir({ type: 'arreter_travail', travail: id });
 			fermerExport(video);
@@ -107,6 +108,7 @@ export function FeuilleExporter({ vu, titre, instant }: { vu: MontageVu; titre: 
 				</figure>}
 				<div>
 					<Champ nom={T.NOM} valeur={nom} max={NOM_CARACTERES} quand={(neuf) => changer({ nom: neuf })} erreur={nom.trim() !== '' ? null : son === null ? T.SANS_NOM : T.SON_SANS_NOM} aide={(!deja ? T.enregistreSous : son === null ? T.dejaLa : T.sonDejaLa)(fichier)} />
+					<DossierExport video={video} choisi={choix.dossier} quand={(dossier) => changer({ dossier })} />
 					<Reglage nom={T.FICHIER} textes={T.FICHIERS} valeur={choix.format} quand={(format) => changer({ format })} />
 					{son === null && <>
 						<Reglage nom={T.TAILLE} textes={T.TAILLES} valeur={choix.taille} quand={(taille) => changer({ taille })} />

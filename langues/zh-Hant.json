@@ -1132,5 +1132,12 @@
 	"Trop de sons sont déjà retirés de ce dossier. Remets-les dans la liste, ou retire le dossier.": "這個資料夾已經移除太多聲音。請把它們放回清單，或移除這個資料夾。",
 	"Son retiré de la liste": "已從清單移除聲音",
 	"Sons retirés de la liste": "已從清單移除多個聲音",
-	"Sons remis dans la liste": "聲音已放回清單"
+	"Sons remis dans la liste": "聲音已放回清單",
+	"Régie ne peut pas écrire dans le dossier choisi. Choisis-en un autre.": "Régie 無法寫入所選的資料夾。請改選其他資料夾。",
+	"La copie a été arrêtée.": "複製已停止。",
+	"Cent fichiers portent déjà ce nom dans le dossier choisi. Ranges-en quelques-uns ailleurs, puis recommence.": "所選資料夾中已有一百個檔案使用這個名稱。請把其中幾個移到別處，再試一次。",
+	"Le dossier choisi pour l'export est introuvable. Rebranche son disque, ou choisis-en un autre.": "找不到匯出所選的資料夾。請重新接上它所在的磁碟，或改選其他資料夾。",
+	"Le fichier de ses sous-titres n'a pas pu être copié. Recommence.": "無法複製它的字幕檔。請再試一次。",
+	"Ce que tu as choisi n'est pas un dossier. Choisis-en un.": "你選的不是資料夾。請選一個資料夾。",
+	"Il manque {} Go sur le disque du dossier choisi. Libère de la place, ou choisis un autre dossier.": "所選資料夾所在的磁碟還差 {} GB。請釋出空間，或改選其他資料夾。"
 }

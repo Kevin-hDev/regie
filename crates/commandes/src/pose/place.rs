@@ -28,6 +28,11 @@ pub(crate) fn verifier(besoins: &[(&Path, u64)]) -> Result<(), Erreur> {
     if manque(besoins) > 0 { Err(disque(ErrorKind::StorageFull.into())) } else { Ok(()) }
 }
 
+/// En gigaoctets, arrondis au dixième supérieur.
+pub(crate) fn en_go(octets: u64) -> String {
+    format!("{:.1}", (octets as f64 / 1e8).ceil() / 10.0).replace('.', regie_langues::virgule())
+}
+
 /// Les octets qui manquent au disque le plus en peine. `besoins` : ceux à écrire dans chaque dossier. Deux dossiers du même disque se
 /// partagent sa place.
 pub(crate) fn manque(besoins: &[(&Path, u64)]) -> u64 {
@@ -39,14 +44,14 @@ pub(crate) fn manque(besoins: &[(&Path, u64)]) -> u64 {
 }
 
 #[cfg(unix)]
-fn meme_disque(un: &Path, autre: &Path) -> bool {
+pub(crate) fn meme_disque(un: &Path, autre: &Path) -> bool {
     use std::os::unix::fs::MetadataExt;
     matches!((un.metadata(), autre.metadata()), (Ok(un), Ok(autre)) if un.dev() == autre.dev())
 }
 
 /// Dans le doute, le même : on demande plus de place, jamais moins.
 #[cfg(not(unix))]
-fn meme_disque(_un: &Path, _autre: &Path) -> bool {
+pub(crate) fn meme_disque(_un: &Path, _autre: &Path) -> bool {
     true
 }
 

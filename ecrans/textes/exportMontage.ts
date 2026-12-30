@@ -15,6 +15,10 @@ export const SON_SANS_NOM = dit('Donne un nom au son.');
 export const enregistreSous = (fichier: string): string => dit`Régie l'enregistre sous « ${fichier} ».`;
 export const dejaLa = (fichier: string): string => dit`« ${fichier} » est déjà là. Si c'est la version d'avant de ce montage, Régie la remplace. Sinon, elle ajoute un numéro au nom.`;
 export const sonDejaLa = (fichier: string): string => dit`« ${fichier} » est déjà là. Régie le garde et ajoute un numéro au nom du nouveau.`;
+export const DOSSIER = dit('Dossier');
+export const CHANGER_DE_DOSSIER = dit('Changer…');
+export const REMETTRE_LE_DOSSIER = dit('Remettre');
+export const GARDEE_AUSSI = dit('Régie en garde aussi une dans le dossier de la vidéo, pour la suite.');
 export const TAILLE = dit('Taille');
 export const TAILLES: Record<TailleExport, string> = { '720p': '720p', '1080p': '1080p', '4k': '4K' };
 export const QUALITE = dit('Qualité');
@@ -37,6 +41,8 @@ export const manque = (nom: string): string => dit`Il manque « ${nom} ». Retro
 export const enLigne = (nom: string): string => dit`« ${nom} » est resté en ligne. Télécharge-le sur cet ordinateur, puis exporte.`;
 
 export const pret = (fichier: string): string => dit`${fichier} est prêt`;
+export const pretSansCopie = (fichier: string, raison: string): string => dit`${fichier} est prêt, mais pas sa copie dans le dossier choisi. ${raison}`;
+export const pretAvecSouci = (fichier: string, souci: string): string => dit`${fichier} est prêt. ${souci}`;
 export const VIDEO_PRETE = dit('Ta vidéo est prête.');
 export const SON_PRET = dit('Ton son est prêt.');
 export const VOIR = dit('Voir la vidéo');

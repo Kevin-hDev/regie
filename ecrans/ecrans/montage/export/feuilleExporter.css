@@ -9,6 +9,8 @@
 .export canvas[hidden] { display: none; }
 .export figcaption { padding-top: var(--e3); text-align: center; }
 .export .champ p { overflow-wrap: anywhere; }
+.dossier-export > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e3); }
+.dossier-export > div > p { flex: 1 1 12ch; min-width: 0; }
 .avertit { display: flex; gap: var(--e3); overflow-wrap: anywhere; }
 .avertit > .icone { margin-top: .15em; color: var(--manque); }
 .pied-export { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--e4); width: 100%; }

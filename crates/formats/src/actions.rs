@@ -260,7 +260,8 @@ pub enum Action {
     /// Fabrique la vidéo telle que le montage la montre, à côté de celle de départ. Un seul export à la fois, et la fenêtre de
     /// Régie reste ouverte : c'est elle qui dessine les images. `nom` : sans extension, « -finale » s'y ajoute. `srt` : ses
     /// sous-titres aussi, dans un fichier du même nom à côté d'elle, si le montage en a. `format` : `m4a` ou `wav` n'écrit que le
-    /// son, sous « -son », sans la fenêtre ; `taille`, `images_par_s`, `qualite` et `srt` ne servent alors à rien.
+    /// son, sous « -son », sans la fenêtre ; `taille`, `images_par_s`, `qualite` et `srt` ne servent alors à rien. `dossier` : en
+    /// plus, une copie (et son `.srt`) dans ce dossier choisi par l'utilisateur, sans rien y remplacer.
     ExporterMontage {
         video: Id,
         nom: String,
@@ -273,6 +274,9 @@ pub enum Action {
         #[serde(default)]
         #[ts(as = "Option<FormatExport>", optional)]
         format: FormatExport,
+        #[serde(default)]
+        #[ts(optional)]
+        dossier: Option<String>,
     },
     /// La fenêtre se met à dessiner, depuis la première image. `secours` : elle enverra des images entières, que FFmpeg codera.
     CommencerExport { travail: Id, secours: bool },

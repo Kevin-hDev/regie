@@ -213,7 +213,7 @@ impl Action {
             Self::DupliquerVideo { .. } | Self::Monter { .. } | Self::LireMontage { .. } | Self::ReprendreMontage { .. } | Self::PreparerMontage { .. } => Ok(()),
             Self::ChangerMontage { changements, .. } => montage::changements(changements),
             Self::AjouterAuMontage { ajouts, a_s, remplace, .. } => montage::ajouts(ajouts, *a_s, remplace.is_some()),
-            Self::ExporterMontage { nom: n, images_par_s, .. } => nom(n, dit!("Le nom du fichier")).and_then(|()| montage::cadence(*images_par_s)),
+            Self::ExporterMontage { nom: n, images_par_s, dossier, .. } => nom(n, dit!("Le nom du fichier")).and_then(|()| montage::cadence(*images_par_s)).and_then(|()| dossier.as_deref().map_or(Ok(()), chemin)),
             Self::FinirPrise { a_s, .. } if !finition::entre(*a_s, 0.0, MONTAGE_MAX_S) => Err(refus(dit!("Cette seconde n'existe pas dans la vidéo."))),
             Self::EcrireSousTitres { .. } | Self::CommencerExport { .. } | Self::CommencerPrise { .. } | Self::FinirPrise { .. } | Self::AbandonnerPrise { .. } => Ok(()),
             Self::FinirExport { panne, .. } => montage::panne(panne.as_deref()),

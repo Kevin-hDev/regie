@@ -2203,5 +2203,8 @@
 	"Sons remis dans la liste.": "Звуки снова в списке.",
 	"{0} {0#son retiré|sons retirés}": "{0} {0#звук убран|звука убрано|звуков убрано}",
 	"{0} {0#son retiré|sons retirés} de « {1} »": "{0} {0#звук убран|звука убрано|звуков убрано} из «{1}»",
-	"Remettre les sons retirés de « {0} »": "Вернуть звуки, убранные из «{0}»"
+	"Remettre les sons retirés de « {0} »": "Вернуть звуки, убранные из «{0}»",
+	"{0} est prêt. {1}": "Файл {0} готов. {1}",
+	"Régie en garde aussi une dans le dossier de la vidéo, pour la suite.": "Ещё одна копия останется в папке видео — для следующих шагов.",
+	"{0} est prêt, mais pas sa copie dans le dossier choisi. {1}": "Файл {0} готов, но его копия в выбранной папке — нет. {1}"
 }

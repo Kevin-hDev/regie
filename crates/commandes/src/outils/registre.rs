@@ -55,7 +55,7 @@ impl Outils {
         let dire = |e: &Entree| {
             let etat = travaux.iter().find(|t| t.id == e.travail).map(|t| t.etat.clone());
             let etat = etat.or_else(|| e.fin.as_ref().map(|f| f.etat.clone())).unwrap_or(EtatTravail::Arrete);
-            let travail = Travail { id: e.travail.clone(), genre: GenreTravail::Transformation, video: None, etat };
+            let travail = Travail { id: e.travail.clone(), genre: GenreTravail::Transformation, video: None, etat, copie: None };
             let ouvrage = e.fin.as_ref().and_then(|f| f.ouvrage.as_ref()).map(|(o, _)| o.clone());
             Transformation { travail, fichier: e.fichier.clone(), nom: e.nom.clone(), octets: e.octets, outil: e.outil, ouvrage }
         };

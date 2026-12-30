@@ -66,7 +66,7 @@ impl Registre {
 
     pub(super) fn inscrire(&mut self, genre: GenreTravail, video: Option<Id>, cle: Option<String>, a_part: bool) -> Result<(Travail, Arc<AtomicBool>), Erreur> {
         self.verifier(1)?;
-        let travail = Travail { id: nouvel_id(), genre, video, etat: EtatTravail::EnAttente };
+        let travail = Travail { id: nouvel_id(), genre, video, etat: EtatTravail::EnAttente, copie: None };
         let arret = Arc::new(AtomicBool::new(false));
         self.places.push_back(Place { travail: travail.clone(), arret: Arc::clone(&arret), par: auteur(), lot: lot(), dit: None, cle, a_part });
         self.vivants += 1;

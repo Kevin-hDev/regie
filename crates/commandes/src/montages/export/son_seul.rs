@@ -13,8 +13,11 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 /// Le travail fini rend l'adresse où écouter le son : aucune fiche ne dit où il est.
-pub(crate) fn lancer(regie: &Regie, video: Id, nom: &str, sorte: SorteSon) -> Result<Travail, Erreur> {
-    let export = preparer(regie, &video, nom)?;
+pub(crate) fn lancer(regie: &Regie, video: Id, nom: &str, sorte: SorteSon, dossier: Option<&str>) -> Result<Travail, Erreur> {
+    let mut export = preparer(regie, &video, nom)?;
+    export.livraison.choisir(regie, dossier)?;
+    // Le son brut pèse plus que le fichier fini, quel qu'il soit.
+    export.livraison.verifier_la_place_de_la_copie(crate::pose::place::du_brouillon(export.duree_s))?;
     let cle = format!("export {video}");
     regie.travaux.lancer(GenreTravail::Export, Some(video), Some(cle), move |suivi| faire(export, sorte, suivi))
 }
@@ -41,7 +44,7 @@ fn faire(mut export: Preparation, sorte: SorteSon, suivi: &Suivi<'_>) -> Result<
     let voulue = ACoudre { image: None, sorte, sons: &sons.pistes, morceaux: &sons.morceaux, parle: &sons.parle, duree_s: export.duree_s, provisoires: &dossier.0, sortie: en_cours.chemin() };
     let posee = coudre(&medias.programmes, &voulue, etape(0.3, 0.99))?;
     suivi.noter("export_mesure", format!("{sorte:?}, {:.1} s, {:.1} LUFS, {:.1} dB", posee.duree_s, posee.lufs, posee.crete_db));
-    let place = export.livraison.installer_le_son(en_cours, posee.empreinte, sorte, suivi.arret)?;
+    let place = export.livraison.installer_le_son(en_cours, posee.empreinte, sorte, suivi)?;
     // Repris aussitôt par un autre programme, il n'a pas d'adresse ; l'export, lui, est fait.
     Ok(place.metadata().ok().map(|infos| medias.adresse_de(place, Trace::new(&infos), None)))
 }

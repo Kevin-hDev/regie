@@ -51,10 +51,10 @@ pub(crate) fn aiguiller(regie: &Regie, action: Action) -> Result<Reponse, Erreur
         Action::PreparerMontage { video } => Reponse::PreparerMontage(montages::preparer(regie, video)?),
         Action::AjouterAuMontage { video, ajouts, copier, a_s, remplace } => Reponse::AjouterAuMontage(montages::ajouter(regie, video, ajouts, copier, a_s, remplace)?),
         Action::EcrireSousTitres { video, garder_corrigees } => Reponse::EcrireSousTitres(montages::ecrire_les_sous_titres(regie, video, garder_corrigees)?),
-        Action::ExporterMontage { video, nom, taille, images_par_s, qualite, srt, format } => Reponse::ExporterMontage(match format {
-            FormatExport::Video => export::lancer(regie, video, &nom, taille, images_par_s, qualite, srt)?,
-            FormatExport::M4a => export::son_seul::lancer(regie, video, &nom, pose::SorteSon::M4a)?,
-            FormatExport::Wav => export::son_seul::lancer(regie, video, &nom, pose::SorteSon::Wav)?,
+        Action::ExporterMontage { video, nom, taille, images_par_s, qualite, srt, format, dossier } => Reponse::ExporterMontage(match format {
+            FormatExport::Video => export::lancer(regie, video, &nom, taille, images_par_s, qualite, srt, dossier.as_deref())?,
+            FormatExport::M4a => export::son_seul::lancer(regie, video, &nom, pose::SorteSon::M4a, dossier.as_deref())?,
+            FormatExport::Wav => export::son_seul::lancer(regie, video, &nom, pose::SorteSon::Wav, dossier.as_deref())?,
         }),
         Action::CommencerExport { travail, secours } => Reponse::CommencerExport(Box::new(export::commencer(regie, &travail, secours)?)),
         Action::FinirExport { travail, images, panne } => Reponse::FinirExport(export::finir(regie, &travail, images, panne)?),

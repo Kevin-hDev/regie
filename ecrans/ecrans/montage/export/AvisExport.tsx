@@ -47,7 +47,7 @@ export function AvisExport() {
 	const dits = useRef<Set<Id> | null>(null);
 	const dernier = useRef<{ video: Id; retirer: () => void } | null>(null);
 
-	const annoncer = useCallback(async ({ id, video, etat }: Travail) => {
+	const annoncer = useCallback(async ({ id, video, etat, copie }: Travail) => {
 		if (video === null) return;
 		const signaler = (cause: unknown) => dire(enErreur(cause).message, { erreur: true });
 		const poser = (...avis: Parameters<typeof dire>) => { dernier.current = { video, retirer: dire(...avis) }; };
@@ -61,11 +61,20 @@ export function AvisExport() {
 			return poser(etat.message, { erreur: true, gestes: [{ nom: RECOMMENCER, faire: recommencer }] });
 		}
 		const voir = { nom: T.VOIR, faire: () => aller(lienVideo(video)) };
+		const montrer = (cible: Parameters<typeof plateforme.montrer>[0]) => ({ nom: montrerDans(SUR_MAC), faire: () => void plateforme.montrer(cible).catch(signaler) });
+		const nomDe = (chemin: string) => chemin.split(/[\\/]/).at(-1)!;
+		// La copie dans le dossier choisi est celle que la personne attend : c'est elle qu'on nomme et qu'on montre.
+		if (copie?.lieu !== undefined) {
+			const nom = nomDe(copie.lieu);
+			return poser(copie.panne === undefined ? T.pret(nom) : T.pretAvecSouci(nom, copie.panne), { gestes: [montrer({ type: 'lieu', lieu: copie.lieu }), voir], reste: true });
+		}
 		// Aucune fiche ne dit où est un son exporté : le travail rend l'adresse où il se lit.
 		const son = etat.type === 'fini' ? etat.adresse : null;
 		const chemin = await agir({ type: 'video', video }).then(({ fiche, fichiers }) => (son === null ? fiche.fabriques.finale : fichiers.find(({ adresse }) => adresse === son))?.chemin, (cause: unknown) => { console.warn('Fichier exporté introuvable', enErreur(cause).message); return undefined; });
 		if (chemin === undefined) return poser(son === null ? T.VIDEO_PRETE : T.SON_PRET, { gestes: [voir], reste: true });
-		poser(T.pret(chemin.split('/').at(-1)!), { gestes: [{ nom: montrerDans(SUR_MAC), faire: () => void plateforme.montrer({ type: 'video', video, chemin }).catch(signaler) }, voir], reste: true });
+		const gestes = [montrer({ type: 'video', video, chemin }), voir];
+		if (copie?.panne !== undefined) return poser(T.pretSansCopie(nomDe(chemin), copie.panne), { erreur: true, gestes });
+		poser(T.pret(nomDe(chemin)), { gestes, reste: true });
 	}, [agir, client, dire, plateforme]);
 
 	useEffect(() => {

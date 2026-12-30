@@ -1,5 +1,6 @@
 //! D'un montage à une vidéo finie. La page dessine les images ; Régie les reçoit, mélange le son, assemble, contrôle, puis nomme.
 mod attendre;
+mod copie;
 mod cours;
 mod installer;
 mod preparer;
@@ -53,8 +54,10 @@ struct Export {
     srt: Option<u8>,
 }
 
-pub(crate) fn lancer(regie: &Regie, video: Id, nom: &str, taille: TailleExport, images_par_s: u32, qualite: QualiteExport, srt: bool) -> Result<Travail, Erreur> {
-    let export = preparer(regie, &video, nom, taille, images_par_s, qualite, srt)?;
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn lancer(regie: &Regie, video: Id, nom: &str, taille: TailleExport, images_par_s: u32, qualite: QualiteExport, srt: bool, dossier: Option<&str>) -> Result<Travail, Erreur> {
+    let mut export = preparer(regie, &video, nom, taille, images_par_s, qualite, srt)?;
+    export.prepare.livraison.choisir(regie, dossier)?;
     let cle = format!("export {video}");
     regie.travaux.lancer(GenreTravail::Export, Some(video), Some(cle), move |suivi| export.faire(suivi).map(|()| None))
 }
@@ -113,7 +116,7 @@ impl Export {
         let voulue = ACoudre { image: Some(Images { fichier: &image, nombre: images, cadre }), sorte: SorteSon::M4a, sons: &sons.pistes, morceaux: &sons.morceaux, parle: &sons.parle, duree_s, provisoires: &dossier.0, sortie: en_cours.chemin() };
         let posee = coudre(&livraison.medias.programmes, &voulue, etape(DESSIN.1, 0.99))?;
         suivi.noter("export_mesure", format!("{} × {}, {images} images, {:.1} s, {:.1} LUFS, {:.1} dB", cadre.0, cadre.1, posee.duree_s, posee.lufs, posee.crete_db));
-        livraison.installer(en_cours, posee.empreinte, self.srt.and_then(|ligne| srt::texte(&ouvert.montage, ligne)), suivi.arret)
+        livraison.installer(en_cours, posee.empreinte, self.srt.and_then(|ligne| srt::texte(&ouvert.montage, ligne)), suivi)
     }
 
     fn a_dessiner(&self, medias: BTreeMap<Id, String>) -> ExportEnCours {
@@ -129,11 +132,9 @@ impl Export {
         let son = (duree_s * f64::from(DEBIT_SON) / 8.0) as u64;
         match place::manque(&[(dossier, image + place::du_brouillon(duree_s)), (&self.prepare.livraison.dossier()?, image + son)]) {
             0 => Ok(()),
-            manque => {
-                let go = format!("{:.1}", (manque as f64 / 1e8).ceil() / 10.0).replace('.', regie_langues::virgule());
-                Err(refus(CodeErreur::Disque, &dit!("Il manque {} Go sur ce disque. Libère de la place, puis recommence.", go)))
-            }
-        }
+            manque => Err(refus(CodeErreur::Disque, &dit!("Il manque {} Go sur ce disque. Libère de la place, puis recommence.", place::en_go(manque)))),
+        }?;
+        self.prepare.livraison.verifier_la_place_de_la_copie(image + son)
     }
 
     /// Toutes les images, dans un seul fichier. La page qui recommence, ou qui passe au secours, repart de la première.

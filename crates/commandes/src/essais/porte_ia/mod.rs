@@ -9,6 +9,7 @@ mod dossier;
 mod droits;
 mod ecritures;
 mod editeur;
+mod export_dossier;
 mod interrupteur;
 mod lectures;
 mod lots;

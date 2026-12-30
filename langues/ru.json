@@ -1132,5 +1132,12 @@
 	"Trop de sons sont déjà retirés de ce dossier. Remets-les dans la liste, ou retire le dossier.": "Из этой папки уже убрано слишком много звуков. Верните их в список или уберите папку.",
 	"Son retiré de la liste": "Звук убран из списка",
 	"Sons retirés de la liste": "Звуки убраны из списка",
-	"Sons remis dans la liste": "Звуки возвращены в список"
+	"Sons remis dans la liste": "Звуки возвращены в список",
+	"Régie ne peut pas écrire dans le dossier choisi. Choisis-en un autre.": "Régie не может записывать в выбранную папку. Выберите другую.",
+	"La copie a été arrêtée.": "Копирование остановлено.",
+	"Cent fichiers portent déjà ce nom dans le dossier choisi. Ranges-en quelques-uns ailleurs, puis recommence.": "В выбранной папке уже сто файлов с этим именем. Переместите несколько из них и повторите.",
+	"Le dossier choisi pour l'export est introuvable. Rebranche son disque, ou choisis-en un autre.": "Папка, выбранная для экспорта, не найдена. Подключите её диск или выберите другую.",
+	"Le fichier de ses sous-titres n'a pas pu être copié. Recommence.": "Не удалось скопировать файл субтитров. Повторите.",
+	"Ce que tu as choisi n'est pas un dossier. Choisis-en un.": "Вы выбрали не папку. Выберите папку.",
+	"Il manque {} Go sur le disque du dossier choisi. Libère de la place, ou choisis un autre dossier.": "На диске выбранной папки не хватает {} ГБ. Освободите место или выберите другую папку."
 }

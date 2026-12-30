@@ -115,7 +115,7 @@ fn permettre(regie: &Regie, valeur: &mut Value) -> Result<(), Erreur> {
     };
     match valeur {
         Value::Object(champs) => champs.iter_mut().try_for_each(|(nom, valeur)| match (nom.as_str(), valeur) {
-            ("lieu", Value::String(lieu)) => un(lieu),
+            ("lieu" | "dossier", Value::String(lieu)) => un(lieu),
             ("lieux", Value::Array(lieux)) => lieux.iter_mut().try_for_each(|l| if let Value::String(lieu) = l { un(lieu) } else { Ok(()) }),
             (_, dedans) => permettre(regie, dedans),
         }),

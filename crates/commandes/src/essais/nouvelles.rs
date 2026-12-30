@@ -57,7 +57,7 @@ impl Scene {
         let (id, debut) = (nouvel_id(), Instant::now());
         let etats = [(0, EtatTravail::EnAttente), (0, EtatTravail::EnCours { part: 0.0 }), (s / 2, EtatTravail::EnCours { part: 0.5 }), (s, fin)];
         for (a, etat) in etats {
-            let travail = Travail { id: id.clone(), genre, video: video.cloned(), etat };
+            let travail = Travail { id: id.clone(), genre, video: video.cloned(), etat, copie: None };
             self.nouvelles.entendre_a(&Evenement::Travail { travail }, debut + Duration::from_secs(a));
         }
     }

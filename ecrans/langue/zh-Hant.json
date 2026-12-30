@@ -2203,5 +2203,8 @@
 	"Sons remis dans la liste.": "聲音已放回清單。",
 	"{0} {0#son retiré|sons retirés}": "已移除 {0} 個聲音檔",
 	"{0} {0#son retiré|sons retirés} de « {1} »": "已從「{1}」移除 {0} 個聲音檔",
-	"Remettre les sons retirés de « {0} »": "還原從「{0}」移除的聲音"
+	"Remettre les sons retirés de « {0} »": "還原從「{0}」移除的聲音",
+	"{0} est prêt. {1}": "{0} 已就緒。{1}",
+	"Régie en garde aussi une dans le dossier de la vidéo, pour la suite.": "Régie 也會在影片的資料夾留一份，供之後使用。",
+	"{0} est prêt, mais pas sa copie dans le dossier choisi. {1}": "{0} 已就緒，但所選資料夾中的副本未完成。{1}"
 }

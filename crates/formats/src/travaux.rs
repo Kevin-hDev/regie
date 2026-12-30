@@ -72,4 +72,21 @@ pub struct Travail {
     pub genre: GenreTravail,
     pub video: Option<Id>,
     pub etat: EtatTravail,
+    /// D'un export vers un dossier choisi : ce qu'est devenue la copie qui devait y aller.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub copie: Option<CopieExport>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct CopieExport {
+    /// Où est la copie sur l'ordinateur, à redonner comme `lieu` pour la montrer. Absent : elle n'a pas été faite.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub lieu: Option<String>,
+    /// Ce qui a manqué, à dire à l'utilisateur.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub panne: Option<String>,
 }

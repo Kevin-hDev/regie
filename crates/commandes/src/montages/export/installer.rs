@@ -1,11 +1,12 @@
 //! Où va la vidéo exportée, et sous quel nom. Elle n'y paraît qu'entière et contrôlée ; la fiche est écrite avant.
+use super::copie::{self, Voulue};
 use super::srt;
 use crate::annonces::Annonces;
 use crate::atelier::Atelier;
 use crate::erreurs::disque;
 use crate::etat::{diffuser, Etat, Sources};
 use crate::fabriques::origine::Origine;
-use crate::fabriques::{ajouter_version, EnCours, Fabrication, Neuve, FINALE, SON_M4A, SON_WAV};
+use crate::fabriques::{ajouter_version, EnCours, Fabrication, Neuve, Terminaison, FINALE, SON_M4A, SON_WAV};
 use crate::historique::{inscrire, Changement, Entree};
 use crate::medias::Medias;
 use crate::montages::a_remplacer;
@@ -13,6 +14,7 @@ use crate::noms::nettoyer;
 use crate::pose::fiche::{a_cote, depart};
 use crate::pose::SorteSon;
 use crate::programmes::arrete;
+use crate::travaux::Suivi;
 use crate::reconnaitre::compose;
 use crate::reperes::repere;
 use crate::Regie;
@@ -20,7 +22,7 @@ use regie_formats::{ChoixMusique, Erreur, Evenement, Fabrique, Fiche, Id, Piece,
 use regie_langues::dit;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 
 pub(super) struct Livraison {
@@ -37,6 +39,8 @@ pub(super) struct Livraison {
     pub reglages: String,
     /// Ceux de la bibliothèque qu'on entend.
     pub sons: BTreeSet<Id>,
+    /// Le dossier choisi pour l'export, qui en reçoit une copie.
+    copie: Option<PathBuf>,
 }
 
 impl Livraison {
@@ -48,7 +52,7 @@ impl Livraison {
             dossier => format!("{dossier}/{nom}"),
         };
         let depart = depart(fiche).map(str::to_owned);
-        Ok(Self { etat: Arc::clone(&regie.etat), donnees: regie.lieux.donnees.clone(), annonces: Arc::clone(&regie.annonces), medias: Arc::clone(&regie.medias), origine, modele, depart, reglages, sons })
+        Ok(Self { etat: Arc::clone(&regie.etat), donnees: regie.lieux.donnees.clone(), annonces: Arc::clone(&regie.annonces), medias: Arc::clone(&regie.medias), origine, modele, depart, reglages, sons, copie: None })
     }
 
     fn fabrication<'f>(&'f self, ancienne: Option<&'f Fabrique>) -> Fabrication<'f> {
@@ -63,8 +67,35 @@ impl Livraison {
         self.fabrication(None).commencer()
     }
 
+    pub(super) fn choisir(&mut self, regie: &Regie, dossier: Option<&str>) -> Result<(), Erreur> {
+        let sans_choix = self.dossier()?;
+        self.copie = dossier.map(|lieu| copie::choisie(regie, lieu, &sans_choix)).transpose()?.flatten();
+        Ok(())
+    }
+
+    pub(super) fn verifier_la_place_de_la_copie(&self, octets: u64) -> Result<(), Erreur> {
+        let Some(dossier) = &self.copie else { return Ok(()) };
+        copie::verifier_la_place(dossier, &self.dossier()?, octets)
+    }
+
+    fn copier(&self, fait: &std::path::Path, terminaison: Terminaison, sous_titres: Option<&str>, suivi: &Suivi<'_>) {
+        let Some(dossier) = &self.copie else { return };
+        let nom = self.modele.rsplit('/').next().unwrap_or(&self.modele);
+        let mut copie = copie::copier(dossier, &Voulue { fait, nom, terminaison, sous_titres }, suivi.arret);
+        // « Montrer dans le Finder » n'ouvre que ce que l'utilisateur a désigné : la copie en fait partie.
+        if let Some(lieu) = &mut copie.lieu {
+            match crate::etat::ouvrir(&self.etat).and_then(|mut etat| etat.autorisations.ajouter(&[PathBuf::from(&*lieu)])) {
+                Ok(mut rendus) => *lieu = rendus.pop().unwrap_or_default(),
+                Err(panne) => suivi.noter("copie_non_montrable", format!("{:?}", panne.code)),
+            }
+        }
+        suivi.noter("copie_export", if copie.panne.is_some() { "ratee" } else { "faite" }.into());
+        suivi.copie(copie);
+    }
+
     /// `sous_titres` : le texte du `.srt` à poser ensuite à côté d'elle, sous le nom qu'elle a pu prendre. Sans lui, celui d'avant part.
-    pub(super) fn installer(&self, en_cours: EnCours, empreinte: String, sous_titres: Option<String>, arret: &AtomicBool) -> Result<(), Erreur> {
+    pub(super) fn installer(&self, en_cours: EnCours, empreinte: String, sous_titres: Option<String>, suivi: &Suivi<'_>) -> Result<(), Erreur> {
+        let arret = suivi.arret;
         let repere = repere(en_cours.chemin()).map_err(disque)?;
         let sources = crate::etat::ouvrir(&self.etat)?.sources();
         let ancienne = self.origine.rouvrir(&self.etat, &self.donnees, |atelier| Ok(self.remplacable(atelier, &sources)))?;
@@ -88,14 +119,18 @@ impl Livraison {
         diffuser(&self.etat, &self.annonces);
         let finale = installee?;
         let video = self.origine.racine.join(&finale.chemin);
-        match sous_titres {
-            Some(texte) => srt::poser(&video, &texte, &finale.sous_titres),
+        let pose = match &sous_titres {
+            Some(texte) => srt::poser(&video, texte, &finale.sous_titres),
             None => srt::retirer(&video, &finale.sous_titres),
-        }
+        };
+        // Même quand le `.srt` n'a pas pu se poser chez la vidéo : elle est exportée, et sa copie est due.
+        self.copier(&video, FINALE, sous_titres.as_deref(), suivi);
+        pose
     }
 
     /// Le son seul, sous un nom libre. La fiche n'en garde rien : l'exporter ne finit pas la vidéo. Rend sa place.
-    pub(super) fn installer_le_son(&self, en_cours: EnCours, empreinte: String, sorte: SorteSon, arret: &AtomicBool) -> Result<PathBuf, Erreur> {
+    pub(super) fn installer_le_son(&self, en_cours: EnCours, empreinte: String, sorte: SorteSon, suivi: &Suivi<'_>) -> Result<PathBuf, Erreur> {
+        let arret = suivi.arret;
         let terminaison = match sorte {
             SorteSon::M4a => SON_M4A,
             SorteSon::Wav => SON_WAV,
@@ -106,7 +141,9 @@ impl Livraison {
         })?;
         self.annonces.dire(Evenement::Videos { videos: Some(vec![self.origine.video.clone()]) });
         diffuser(&self.etat, &self.annonces);
-        Ok(self.origine.racine.join(pose.chemin))
+        let son = self.origine.racine.join(pose.chemin);
+        self.copier(&son, terminaison, None, suivi);
+        Ok(son)
     }
 
     /// La version d'avant, si elle porte le nom demandé et qu'aucun montage ne la lit. Sinon la neuve prend un numéro.

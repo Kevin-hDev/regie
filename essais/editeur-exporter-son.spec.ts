@@ -49,6 +49,8 @@ test('choisi à la souris, le son cache ce qui ne règle que l’image, et part 
 test('au clavier : les flèches changent le fichier, Entrée exporte, et revenir à la vidéo rend ses réglages', async ({ page }) => {
 	const { envois } = await ouvrirAExporter(page, DE_BASE);
 	await auClavier(page, 'Exporter');
+	// « Changer… », puis « Fichier ».
+	await page.keyboard.press('Tab');
 	await page.keyboard.press('Tab');
 	await expect(sorte(page, 'Vidéo MP4')).toBeFocused();
 	await page.keyboard.press('ArrowRight');
