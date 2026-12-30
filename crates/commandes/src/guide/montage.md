@@ -325,7 +325,7 @@ Il rend le chemin d'une image à ouvrir : une seule, ou plusieurs rangées en pl
 
 Pour le son seul, ajoute `"format": "m4a"` (léger) ou `"wav"` (intact) : « -son » s'ajoute alors au nom, un fichier déjà là n'est jamais remplacé, et `taille`, `images_par_s`, `qualite` et `srt` ne changent rien. La vidéo garde son étape et sa vidéo finie.
 
-Si l'utilisateur veut le fichier ailleurs, ajoute `"dossier"` : le chemin complet du dossier qu'il t'a désigné. Le fichier exporté reste avec sa vidéo, et une copie (avec son `.srt`) est posée dans ce dossier, sous un nom libre : rien n'y est remplacé. Une fois le travail fini, `travaux` y ajoute « copie » : son « lieu » quand elle y est, sa « panne » quand elle a manqué (l’export, lui, est réussi). Un dossier pris dans un projet suivi peut y faire apparaître une seconde vidéo : préfère un dossier hors des projets.
+Si l'utilisateur veut le fichier ailleurs, ajoute `"dossier"` : le chemin complet du dossier qu'il t'a désigné. Le fichier exporté reste avec sa vidéo, et une copie (avec son `.srt`) est posée dans ce dossier, sous un nom libre : rien n'y est remplacé. Une fois le travail fini, `travaux` y ajoute « copie » : son « lieu » quand elle y est, sa « panne » quand elle a manqué (l’export, lui, est réussi). La copie posée dans un projet déjà suivi n’y devient ni une vidéo ni une pièce ; un projet suivi après l’export, lui, la prendrait.
 
 `travaux` dit quand c'est fini. `lire_video` montre alors le nouveau fichier. Une fois que tu l'as vérifié, tu fais avancer la vidéo avec `changer_etape` : `a_faire` cite alors ce qui lui manque encore. Un travail se coupe avec :
 

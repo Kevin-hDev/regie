@@ -17,6 +17,7 @@ mod entendre_pendant;
 #[cfg(unix)]
 mod export_coupures;
 mod export_dossier;
+mod export_dossier_projet;
 mod export_fini;
 mod export_page;
 mod export_pannes;

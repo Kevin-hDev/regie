@@ -2,6 +2,7 @@
 //! remettent en face sous le verrou, d'après leur état du moment.
 use regie_langues::dit;
 use super::ajouter::RIEN;
+use super::copies;
 use super::rapprocher::{rapprocher, Rapproche};
 use super::releve::{relever_source, Releve, Trace};
 use super::reperes::Reperes;
@@ -14,7 +15,7 @@ use crate::montages::{self, Monte};
 use crate::Regie;
 use regie_formats::bornes::VIDEOS_MAX;
 use regie_formats::{Bilan, CodeErreur, Erreur, Evenement, Fiche, Id, Source};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Un autre ordinateur qui écrit sans arrêt finirait par l'emporter : on le dit alors.
 const ESSAIS: usize = 3;
@@ -36,8 +37,10 @@ fn fiches_de<'a>(atelier: &'a Atelier, source: &Id) -> Vec<&'a Fiche> {
 
 impl Lue {
     /// Un premier rapprochement, sans suite, pour lire hors du verrou les repères dont le vrai aura besoin.
-    fn lire(source: &Source, racine: PathBuf, fiches: &[Fiche], montes: &[Monte]) -> Result<(Self, Rapproche), Erreur> {
-        let mut lue = Self { source: source.id.clone(), releve: relever_source(&racine)?, reperes: Reperes::new(racine.clone()), racine };
+    fn lire(atelier: &Path, source: &Source, racine: PathBuf, fiches: &[Fiche], montes: &[Monte]) -> Result<(Self, Rapproche), Erreur> {
+        let mut releve = relever_source(&racine)?;
+        copies::ecarter(&mut releve, atelier, &source.id);
+        let mut lue = Self { source: source.id.clone(), releve, reperes: Reperes::new(racine.clone()), racine };
         let a_blanc = lue.rapprocher(source, &fiches.iter().collect::<Vec<_>>(), montes, VIDEOS_MAX);
         lue.reperes.sur_disque = false;
         Ok((lue, a_blanc))
@@ -61,7 +64,7 @@ pub(crate) fn relire(regie: &Regie) -> Result<Bilan, Erreur> {
 /// `seule` : personne ne l'a demandée (`relire_seule.rs`).
 pub(super) fn tout(regie: &Regie, seule: bool) -> Result<Bilan, Erreur> {
     let donnees = &regie.lieux.donnees;
-    let a_lire: Vec<ALire> = {
+    let (dossier_de_regie, a_lire): (PathBuf, Vec<ALire>) = {
         let mut etat = regie.etat()?;
         let sources = etat.sources();
         let atelier = etat.atelier(donnees)?;
@@ -69,14 +72,15 @@ pub(super) fn tout(regie: &Regie, seule: bool) -> Result<Bilan, Erreur> {
         atelier.relire()?;
         let a_lire = atelier.fiche.sources.iter().map(|s| (s.clone(), sources.racine(&s.id).ok(), fiches_de(atelier, &s.id).into_iter().cloned().collect(), montages::dans(&atelier.montages, &s.id))).collect();
         // Toujours : un dossier débranché ou un fichier effacé se voit aux écrans sans changer aucune fiche.
+        let dossier = atelier.racine.clone();
         etat.annonces.push(Evenement::Atelier);
-        a_lire
+        (dossier, a_lire)
     };
     let mut absentes = 0;
     let mut refusee = None;
     let (mut lues, mut sans_sons) = (Vec::new(), Vec::new());
     for (source, racine, fiches, montes) in a_lire {
-        match racine.map(|r| Lue::lire(&source, r, &fiches, &montes)) {
+        match racine.map(|r| Lue::lire(&dossier_de_regie, &source, r, &fiches, &montes)) {
             None => {
                 absentes += 1;
                 sans_sons.push((source.id, Vec::new()));
@@ -97,15 +101,15 @@ pub(super) fn tout(regie: &Regie, seule: bool) -> Result<Bilan, Erreur> {
 
 pub(crate) fn retrouver(regie: &Regie, source: &Id, lieu: &str) -> Result<Bilan, Erreur> {
     let donnees = &regie.lieux.donnees;
-    let (racine, connue, fiches, montes) = {
+    let (dossier_de_regie, racine, connue, fiches, montes) = {
         let mut etat = regie.etat()?;
         let racine = lieux::verifier(&mut etat, donnees, lieu, Some(source))?;
         let atelier = etat.atelier(donnees)?;
         let connue = atelier.fiche.sources.iter().find(|s| s.id == *source).cloned();
         let connue = connue.ok_or_else(|| refus(CodeErreur::Introuvable, dit!("Ce dossier de vidéos n'est plus dans la liste.")))?;
-        (racine, connue, fiches_de(atelier, source).into_iter().cloned().collect::<Vec<_>>(), montages::dans(&atelier.montages, source))
+        (atelier.racine.clone(), racine, connue, fiches_de(atelier, source).into_iter().cloned().collect::<Vec<_>>(), montages::dans(&atelier.montages, source))
     };
-    let (lue, a_blanc) = Lue::lire(&connue, racine, &fiches, &montes)?;
+    let (lue, a_blanc) = Lue::lire(&dossier_de_regie, &connue, racine, &fiches, &montes)?;
     if a_blanc.presents == 0 && a_blanc.introuvables > 0 {
         return Err(refus(CodeErreur::DemandeInvalide, dit!("Aucune des vidéos suivies n'est dans ce dossier. Choisis celui où elles sont maintenant.")));
     }

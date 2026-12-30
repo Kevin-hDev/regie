@@ -17,7 +17,7 @@ pub(crate) fn lancer(regie: &Regie, video: Id, nom: &str, sorte: SorteSon, dossi
     let mut export = preparer(regie, &video, nom)?;
     export.livraison.choisir(regie, dossier)?;
     // Le son brut pèse plus que le fichier fini, quel qu'il soit.
-    export.livraison.verifier_la_place_de_la_copie(crate::pose::place::du_brouillon(export.duree_s))?;
+    export.livraison.verifier_la_place_de_la_copie(crate::pose::place::du_brouillon(export.duree_s), &[])?;
     let cle = format!("export {video}");
     regie.travaux.lancer(GenreTravail::Export, Some(video), Some(cle), move |suivi| faire(export, sorte, suivi))
 }

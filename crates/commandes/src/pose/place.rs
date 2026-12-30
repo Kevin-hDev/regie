@@ -49,10 +49,13 @@ pub(crate) fn meme_disque(un: &Path, autre: &Path) -> bool {
     matches!((un.metadata(), autre.metadata()), (Ok(un), Ok(autre)) if un.dev() == autre.dev())
 }
 
-/// Dans le doute, le même : on demande plus de place, jamais moins.
+/// La même lettre ou le même partage. Dans le doute, le même : on demande plus de place, jamais moins.
 #[cfg(not(unix))]
-pub(crate) fn meme_disque(_un: &Path, _autre: &Path) -> bool {
-    true
+pub(crate) fn meme_disque(un: &Path, autre: &Path) -> bool {
+    match (dunce::canonicalize(un), dunce::canonicalize(autre)) {
+        (Ok(un), Ok(autre)) => un.components().next() == autre.components().next(),
+        _ => true,
+    }
 }
 
 /// Rien quand le système ne le dit pas : la pose échouera en route, proprement, si la place manque.
@@ -63,9 +66,23 @@ fn libre(dossier: &Path) -> Option<u64> {
     }
     #[cfg(target_os = "macos")]
     return rustix::fs::statvfs(dossier).ok().map(|d| d.f_bavail.saturating_mul(d.f_frsize));
-    // Sous Windows, réserver le brouillon entier dès sa création fait déjà ce refus.
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    return libre_windows(dossier);
+    #[cfg(not(any(target_os = "macos", windows)))]
     return Some(dossier).and(None);
+}
+
+/// Les octets que ce compte peut encore écrire sur le disque du dossier.
+#[cfg(windows)]
+fn libre_windows(dossier: &Path) -> Option<u64> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows::core::PCWSTR;
+    use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+    let large: Vec<u16> = dossier.as_os_str().encode_wide().chain([0]).collect();
+    let mut libre = 0;
+    // SAFETY: `large` finit par un zéro et vit pendant l'appel, qui n'écrit que dans `libre`.
+    unsafe { GetDiskFreeSpaceExW(PCWSTR(large.as_ptr()), Some(&mut libre), None, None) }.ok()?;
+    Some(libre)
 }
 
 /// La place que les essais font croire.

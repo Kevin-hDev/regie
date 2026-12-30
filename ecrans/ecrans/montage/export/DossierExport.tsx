@@ -13,15 +13,19 @@ export function DossierExport({ video, choisi, quand }: { video: Id; choisi: str
 	const plateforme = usePlateforme();
 	const dire = useAvis();
 	const detail = useLecture({ type: 'video', video }).donnees;
-	const sources = useLecture({ type: 'demarrage' }).donnees?.atelier?.sources ?? [];
-	// Comme le moteur (`a_cote`) : à côté du film de départ, sinon dans le dossier de la vidéo.
-	const depart = detail?.musique.depart ?? null;
+	const source = useLecture({ type: 'demarrage' }).donnees?.atelier?.sources.find(({ id }) => id === detail?.vue.source);
+	// Comme le moteur (`a_cote`) : à côté du film de départ s'il est là, sinon dans le dossier de la vidéo.
+	const film = detail?.musique.depart ?? null;
+	const depart = film !== null && (detail!.tronque || detail!.fichiers.some(({ chemin }) => chemin === film)) ? film : null;
 	const dedans = depart === null ? detail?.vue.dossier : depart.slice(0, Math.max(depart.lastIndexOf('/'), 0));
-	const sien = [sources.find(({ id }) => id === detail?.vue.source)?.nom, dedans].filter(Boolean).join('/');
+	const sien = [source?.nom, dedans].filter(Boolean).join('/');
+	// Désigné, le dossier de la vidéo n'est pas « un autre » : rien à garder ni à dire de plus.
+	const chezElle = [source?.lieu, dedans].filter(Boolean).join('/');
+	const meme = (lieu: string) => lieu.replaceAll('\\', '/').normalize() === chezElle.replaceAll('\\', '/').normalize();
 	const changer = async () => {
 		try {
 			const lieu = await plateforme.choisirDossier();
-			if (lieu !== null) quand(lieu);
+			if (lieu !== null) quand(meme(lieu) ? null : lieu);
 		} catch (cause) {
 			dire(enErreur(cause).message, { erreur: true });
 		}

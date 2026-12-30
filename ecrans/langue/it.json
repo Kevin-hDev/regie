@@ -2216,5 +2216,6 @@
 	"Remettre les sons retirés de « {0} »": "Ripristina i suoni rimossi da «{0}»",
 	"{0} est prêt. {1}": "{0} è pronto. {1}",
 	"Régie en garde aussi une dans le dossier de la vidéo, pour la suite.": "Régie ne tiene anche una nella cartella del video, per i passi successivi.",
-	"{0} est prêt, mais pas sa copie dans le dossier choisi. {1}": "{0} è pronto, ma non la sua copia nella cartella scelta. {1}"
+	"{0} est prêt, mais pas sa copie dans le dossier choisi. {1}": "{0} è pronto, ma non la sua copia nella cartella scelta. {1}",
+	"Dans ce dossier, Régie l'enregistre sous « {0} » sans rien remplacer : un numéro s'ajoute au nom si besoin.": "In questa cartella, Régie lo salva come «{0}» senza sostituire nulla: se serve, aggiunge un numero al nome."
 }

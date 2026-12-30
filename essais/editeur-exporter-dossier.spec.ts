@@ -47,6 +47,54 @@ test('la feuille montre le dossier, en prend un autre, le garde pour la vidéo, 
 	await expect.poll(() => envois('exporter_montage').map((une) => une.dossier)).toEqual([AILLEURS, AILLEURS]);
 });
 
+test('au clavier, Entrée sur « Changer… » et « Remettre » fait ce que dit le bouton, sans exporter', async ({ page }) => {
+	const { envois } = await ouvrirAExporter(page, DE_BASE);
+	await bouton(page).click();
+	const ici = feuille(page);
+	await page.route('**/choisir', (route) => route.fulfill({ json: AILLEURS }));
+	await ici.getByRole('button', { name: 'Changer…' }).press('Enter');
+	await expect(ici.locator('.dossier-export')).toContainText(AILLEURS);
+	await ici.getByRole('button', { name: 'Remettre' }).press('Enter');
+	await expect(ici.locator('.dossier-export')).not.toContainText(AILLEURS);
+	await expect(ici).toBeVisible();
+	expect(envois('exporter_montage')).toEqual([]);
+});
+
+test('ailleurs, l’aide sous le nom ne promet aucun remplacement, et le refus d’avant s’efface', async ({ page }) => {
+	await ouvrirAExporter(page, DE_BASE);
+	const message = 'Le dossier choisi pour l’export est introuvable. Rebranche son disque, ou choisis-en un autre.';
+	await page.route('**/agir', (route) => (route.request().postDataJSON().type === 'exporter_montage' ? route.fulfill({ status: 400, json: { code: 'introuvable', message, reessayable: true } }) : route.fallback()));
+	await bouton(page).click();
+	const ici = feuille(page);
+	await choisir(page);
+	await expect(ici).toContainText("sans rien remplacer : un numéro s'ajoute au nom si besoin.");
+	await ici.getByRole('button', { name: 'Exporter' }).click();
+	await expect(ici.getByRole('alert')).toHaveText(message);
+	await ici.getByRole('button', { name: 'Remettre' }).click();
+	await expect(ici.getByRole('alert')).toHaveCount(0);
+	await expect(ici).not.toContainText('sans rien remplacer');
+});
+
+test('désigner le dossier de la vidéo revient à ne rien changer', async ({ page }) => {
+	await ouvrirAExporter(page, DE_BASE);
+	await bouton(page).click();
+	const ici = feuille(page);
+	await page.route('**/choisir', (route) => route.fulfill({ json: 'v' }));
+	const choisi = page.waitForResponse('**/choisir');
+	await ici.getByRole('button', { name: 'Changer…' }).click();
+	await choisi;
+	await expect(ici.locator('.dossier-export')).toContainText('Vidéos');
+	await expect(ici.getByRole('button', { name: 'Remettre' })).toHaveCount(0);
+	await expect(ici).not.toContainText('Régie en garde aussi une');
+});
+
+test('le film de départ disparu, la feuille montre le dossier de la vidéo, comme le moteur', async ({ page }) => {
+	await ouvrirAExporter(page, DE_BASE, { video: { ...lu, musique: { ...lu.musique, depart: 'Rendus/parti.mp4' } } });
+	await bouton(page).click();
+	await expect(feuille(page).locator('.dossier-export')).toContainText('Vidéos');
+	await expect(feuille(page).locator('.dossier-export')).not.toContainText('Rendus');
+});
+
 async function finir(page: Page, copie: CopieExport): Promise<Cible[]> {
 	const montres: Cible[] = [];
 	const { dire } = await ouvrirAExporter(page, DE_BASE, { video: FINIE });

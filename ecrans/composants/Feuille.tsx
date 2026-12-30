@@ -9,13 +9,13 @@ import './feuille.css';
 type Props = { titre: string; quandFerme: () => void; children: ReactNode; actions?: ReactNode; large?: boolean; gardee?: boolean; valider?: () => void };
 
 /** Une fenêtre au-dessus de la page. Échap, la croix ou un clic à côté la ferment, et le focus revient d'où il venait. `gardee` : le clic à côté ne compte pas, comme le second d'un double clic sur le bouton qui l'ouvre.
-    `valider` : ce que fait Entrée depuis n'importe quel réglage. Sur un bouton de la tête ou du pied, elle fait ce que dit ce bouton. */
+    `valider` : ce que fait Entrée depuis n'importe quel réglage. Sur un bouton, elle fait ce que dit ce bouton ; celui qui a un rôle (choix, interrupteur) est un réglage. */
 export function Feuille({ titre, quandFerme, children, actions, large = false, gardee = false, valider }: Props) {
 	const id = useId();
 	const fenetre = useRef<HTMLDialogElement>(null);
 	useLayoutEffect(() => ouvrirFenetre(fenetre.current!), []);
 	const surTouche = (evenement: KeyboardEvent) => {
-		if (evenement.key !== 'Enter' || evenement.nativeEvent.isComposing || (evenement.target as Element).closest('header, footer') !== null) return;
+		if (evenement.key !== 'Enter' || evenement.nativeEvent.isComposing || (evenement.target as Element).closest('header, footer, button:not([role])') !== null) return;
 		evenement.preventDefault();
 		if (!evenement.repeat) valider!();
 	};

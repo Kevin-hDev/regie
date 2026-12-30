@@ -29,8 +29,8 @@ rustix.workspace = true
 [target.'cfg(windows)'.dependencies]
 # Le numéro d'un fichier, que la bibliothèque standard ne donne pas encore sous Windows. `walkdir` l'emploie déjà.
 winapi-util.workspace = true
-# La liste d'accès d'un fichier (`identite/acces.rs`).
-windows.workspace = true
+# La liste d'accès d'un fichier (`identite/acces.rs`), et la place libre d'un disque (`pose/place.rs`).
+windows = { workspace = true, features = ["Win32_Storage_FileSystem"] }
 
 [dev-dependencies]
 # Comme dans l'appli, où Tauri l'allume : c'est par là que passait la faille que `poupees_russes` rejoue.

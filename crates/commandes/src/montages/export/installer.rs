@@ -17,6 +17,7 @@ use crate::programmes::arrete;
 use crate::travaux::Suivi;
 use crate::reconnaitre::compose;
 use crate::reperes::repere;
+use crate::sources::noter_les_copies;
 use crate::Regie;
 use regie_formats::{ChoixMusique, Erreur, Evenement, Fabrique, Fiche, Id, Piece, Repere, Role};
 use regie_langues::dit;
@@ -73,15 +74,21 @@ impl Livraison {
         Ok(())
     }
 
-    pub(super) fn verifier_la_place_de_la_copie(&self, octets: u64) -> Result<(), Erreur> {
+    /// `deja` : ce que l'export écrit avant la copie.
+    pub(super) fn verifier_la_place_de_la_copie(&self, octets: u64, deja: &[(&std::path::Path, u64)]) -> Result<(), Erreur> {
         let Some(dossier) = &self.copie else { return Ok(()) };
-        copie::verifier_la_place(dossier, &self.dossier()?, octets)
+        copie::verifier_la_place(dossier, &self.dossier()?, octets, deja)
     }
 
     fn copier(&self, fait: &std::path::Path, terminaison: Terminaison, sous_titres: Option<&str>, suivi: &Suivi<'_>) {
         let Some(dossier) = &self.copie else { return };
+        // Notée dans les projets suivis qui la contiennent : leur relecture ne la prendra pas pour une vidéo de plus.
+        let noter = |places: &[&std::path::Path]| {
+            let sources = crate::etat::ouvrir(&self.etat)?.sources();
+            self.origine.rouvrir(&self.etat, &self.donnees, |atelier| noter_les_copies(atelier, &sources, places))
+        };
         let nom = self.modele.rsplit('/').next().unwrap_or(&self.modele);
-        let mut copie = copie::copier(dossier, &Voulue { fait, nom, terminaison, sous_titres }, suivi.arret);
+        let mut copie = copie::copier(dossier, &Voulue { donnees: &self.donnees, fait, nom, terminaison, sous_titres }, suivi.arret, &noter);
         // « Montrer dans le Finder » n'ouvre que ce que l'utilisateur a désigné : la copie en fait partie.
         if let Some(lieu) = &mut copie.lieu {
             match crate::etat::ouvrir(&self.etat).and_then(|mut etat| etat.autorisations.ajouter(&[PathBuf::from(&*lieu)])) {
@@ -89,7 +96,9 @@ impl Livraison {
                 Err(panne) => suivi.noter("copie_non_montrable", format!("{:?}", panne.code)),
             }
         }
-        suivi.noter("copie_export", if copie.panne.is_some() { "ratee" } else { "faite" }.into());
+        // Avec la sorte de la panne du disque, jamais le message du système.
+        let detail = crate::erreurs::detail().map_or(String::new(), |sorte| format!(" {sorte:?}"));
+        suivi.noter("copie_export", if copie.panne.is_some() { format!("ratee{detail}") } else { "faite".into() });
         suivi.copie(copie);
     }
 
@@ -123,9 +132,10 @@ impl Livraison {
             Some(texte) => srt::poser(&video, texte, &finale.sous_titres),
             None => srt::retirer(&video, &finale.sous_titres),
         };
-        // Même quand le `.srt` n'a pas pu se poser chez la vidéo : elle est exportée, et sa copie est due.
+        // L'export raté ne laisse pas de copie que rien ne nommerait.
+        pose?;
         self.copier(&video, FINALE, sous_titres.as_deref(), suivi);
-        pose
+        Ok(())
     }
 
     /// Le son seul, sous un nom libre. La fiche n'en garde rien : l'exporter ne finit pas la vidéo. Rend sa place.

@@ -2216,5 +2216,6 @@
 	"Remettre les sons retirés de « {0} »": "還原從「{0}」移除的聲音",
 	"{0} est prêt. {1}": "{0} 已就緒。{1}",
 	"Régie en garde aussi une dans le dossier de la vidéo, pour la suite.": "Régie 也會在影片的資料夾留一份，供之後使用。",
-	"{0} est prêt, mais pas sa copie dans le dossier choisi. {1}": "{0} 已就緒，但所選資料夾中的副本未完成。{1}"
+	"{0} est prêt, mais pas sa copie dans le dossier choisi. {1}": "{0} 已就緒，但所選資料夾中的副本未完成。{1}",
+	"Dans ce dossier, Régie l'enregistre sous « {0} » sans rien remplacer : un numéro s'ajoute au nom si besoin.": "Régie 會以「{0}」存入這個資料夾，不會取代任何檔案：需要時會在名稱後加上編號。"
 }

@@ -1,4 +1,5 @@
 //! Mettre en face les fiches d'une source et ce qu'il y a sur le disque. Ne décide que de ce qui est sûr, n'écrit rien.
+use super::copies;
 use super::fil::suivre;
 use super::proposition::{a_des_videos, unites, Unite};
 use super::releve::{lignee, relever, Fichier, ENTREES_MAX, NIVEAUX_MAX};
@@ -78,8 +79,9 @@ fn redeviner(fiche: &mut Fiche, unite: &Unite<'_>, reconnus: &BTreeMap<Role, &Fi
 }
 
 /// Ce que Régie regarderait d'elle-même dans le sous-dossier d'une vidéo, tel qu'il est maintenant.
-pub(crate) fn a_regarder(racine: &Path, fiche: &Fiche, montes: &[Monte]) -> Result<Option<Piece>, Erreur> {
-    let releve = relever(racine, &resoudre_dans(racine, &fiche.dossier)?, NIVEAUX_MAX, ENTREES_MAX)?;
+pub(crate) fn a_regarder(atelier: &Path, racine: &Path, fiche: &Fiche, montes: &[Monte]) -> Result<Option<Piece>, Erreur> {
+    let mut releve = relever(racine, &resoudre_dans(racine, &fiche.dossier)?, NIVEAUX_MAX, ENTREES_MAX)?;
+    copies::ecarter(&mut releve, atelier, &fiche.source);
     let reconnu = reconnus(&fiche.dossier, &releve.fichiers.iter().collect::<Vec<_>>(), Some(fiche), &noms(montes)).remove(&Role::Regarder);
     Ok(reconnu.map(|f| Piece { chemin: f.chemin.clone(), repere: Reperes::new(racine.into()).ou_inconnu(f), choisi: false }))
 }

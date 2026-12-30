@@ -72,7 +72,8 @@ export function FeuilleExporter({ vu, titre, instant }: { vu: MontageVu; titre: 
 	const eteint = part || empeche !== null || nom.trim() === '';
 	const souci = empeche ?? refus;
 
-	const changer = (neuf: Partial<Choix>) => { const voulu = { ...choix, ...neuf }; setChoix(voulu); noterChoix(video, voulu); };
+	// Un refus d'avant ne dit plus rien de ce qu'on vient de régler.
+	const changer = (neuf: Partial<Choix>) => { const voulu = { ...choix, ...neuf }; setChoix(voulu); noterChoix(video, voulu); setRefus(null); };
 	const fermer = () => { renonce.current = true; fermerExport(video); };
 	const envoyer = async () => {
 		if (eteint) return;
@@ -107,7 +108,7 @@ export function FeuilleExporter({ vu, titre, instant }: { vu: MontageVu; titre: 
 					<figcaption className="petit discret">{T.dureeEtCadre(apercu.dureeS, largeur, hauteur)}</figcaption>
 				</figure>}
 				<div>
-					<Champ nom={T.NOM} valeur={nom} max={NOM_CARACTERES} quand={(neuf) => changer({ nom: neuf })} erreur={nom.trim() !== '' ? null : son === null ? T.SANS_NOM : T.SON_SANS_NOM} aide={(!deja ? T.enregistreSous : son === null ? T.dejaLa : T.sonDejaLa)(fichier)} />
+					<Champ nom={T.NOM} valeur={nom} max={NOM_CARACTERES} quand={(neuf) => changer({ nom: neuf })} erreur={nom.trim() !== '' ? null : son === null ? T.SANS_NOM : T.SON_SANS_NOM} aide={(choix.dossier !== null ? T.enregistreAilleurs : !deja ? T.enregistreSous : son === null ? T.dejaLa : T.sonDejaLa)(fichier)} />
 					<DossierExport video={video} choisi={choix.dossier} quand={(dossier) => changer({ dossier })} />
 					<Reglage nom={T.FICHIER} textes={T.FICHIERS} valeur={choix.format} quand={(format) => changer({ format })} />
 					{son === null && <>

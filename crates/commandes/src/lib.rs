@@ -176,6 +176,7 @@ impl Regie {
         for provisoires in [montages::export::provisoires, montages::prise::provisoires] {
             ecriture::vider_les_provisoires(&provisoires(&lieux.donnees));
         }
+        montages::export::restes::nettoyer(&lieux.donnees);
         exemple::reprendre(&lieux.donnees, &mut reglages, &journal);
         let cache_octets = reglages.preferences.cache_octets();
         let etat = Etat { ferme: false, autorisations: Default::default(), reglages, atelier: None, sons: Default::default(), sauvegarde_ratee: None, annonces: Vec::new() };

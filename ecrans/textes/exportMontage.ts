@@ -13,6 +13,7 @@ export const NOM = dit('Nom');
 export const SANS_NOM = dit('Donne un nom à la vidéo.');
 export const SON_SANS_NOM = dit('Donne un nom au son.');
 export const enregistreSous = (fichier: string): string => dit`Régie l'enregistre sous « ${fichier} ».`;
+export const enregistreAilleurs = (fichier: string): string => dit`Dans ce dossier, Régie l'enregistre sous « ${fichier} » sans rien remplacer : un numéro s'ajoute au nom si besoin.`;
 export const dejaLa = (fichier: string): string => dit`« ${fichier} » est déjà là. Si c'est la version d'avant de ce montage, Régie la remplace. Sinon, elle ajoute un numéro au nom.`;
 export const sonDejaLa = (fichier: string): string => dit`« ${fichier} » est déjà là. Régie le garde et ajoute un numéro au nom du nouveau.`;
 export const DOSSIER = dit('Dossier');

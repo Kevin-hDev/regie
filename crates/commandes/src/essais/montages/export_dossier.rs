@@ -7,32 +7,32 @@ use crate::essais::plateau::programmes;
 use regie_formats::{CodeErreur, CopieExport, Role};
 
 /// Un dossier à part, choisi par l'utilisateur, et ce qu'une demande en redonne.
-fn choisi(atelier: &Atelier) -> (tempfile::TempDir, PathBuf, String) {
+pub(super) fn choisi(atelier: &Atelier) -> (tempfile::TempDir, PathBuf, String) {
     let dossier = tempfile::tempdir().unwrap();
     let lieu = atelier.scene.banc.regie.autoriser(&[dossier.path().to_owned()]).unwrap().remove(0);
     (dossier, PathBuf::from(&lieu), lieu)
 }
 
-fn copie(atelier: &Atelier, travail: &Id) -> Option<CopieExport> {
+pub(super) fn copie(atelier: &Atelier, travail: &Id) -> Option<CopieExport> {
     let Reponse::Travaux(travaux) = atelier.scene.banc.ok(json!({ "type": "travaux" })) else { unreachable!() };
     travaux.into_iter().find(|t| t.id == *travail).unwrap().copie
 }
 
 /// Un export mené au bout vers ce dossier, et ce qu'il dit de sa copie.
-fn exporter(atelier: &Atelier, lieu: &str, suite: Value) -> Option<CopieExport> {
+pub(super) fn exporter(atelier: &Atelier, lieu: &str, suite: Value) -> Option<CopieExport> {
     let travail = atelier.demander_l_export("jardin", avec(json!({ "dossier": lieu }), suite)).unwrap();
     atelier.dessiner(&travail, 90);
     assert_eq!(atelier.scene.banc.fin(&travail), FINI);
     copie(atelier, &travail)
 }
 
-fn noms(dossier: &Path) -> Vec<String> {
+pub(super) fn noms(dossier: &Path) -> Vec<String> {
     let mut noms: Vec<_> = fs::read_dir(dossier).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
     noms.sort();
     noms
 }
 
-fn faite(dossier: &Path, nom: &str) -> Option<CopieExport> {
+pub(super) fn faite(dossier: &Path, nom: &str) -> Option<CopieExport> {
     Some(CopieExport { lieu: Some(dossier.join(nom).into_os_string().into_string().unwrap()), panne: None })
 }
 
@@ -116,7 +116,8 @@ fn un_dossier_qui_ne_convient_pas_est_refuse_avant_de_commencer() {
         fs::create_dir(&ferme).unwrap();
         let ferme = autoriser(&ferme);
         droits(&ferme, 0o500);
-        refuse(&ferme, CodeErreur::Disque, "Régie ne peut pas écrire dans le dossier choisi. Choisis-en un autre.");
+        let attendu = if cfg!(target_os = "macos") { "Le Mac refuse l'accès à ce dossier. Autorise Régie dans Réglages Système, Confidentialité et sécurité, Fichiers et dossiers, puis recommence." } else { "L'ordinateur refuse l'accès à ce dossier. Vérifie que ton compte a les droits pour le lire et y écrire, puis recommence." };
+        refuse(&ferme, CodeErreur::Disque, attendu);
         droits(&ferme, 0o700);
     }
     assert!(atelier.restes().iter().all(|nom| !nom.starts_with("jardin")));

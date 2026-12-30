@@ -5,6 +5,7 @@ mod cours;
 mod installer;
 mod preparer;
 mod recevoir;
+pub(crate) mod restes;
 mod secours;
 pub(crate) mod son_seul;
 mod sons;
@@ -130,11 +131,13 @@ impl Export {
     /// Avant de dessiner : manquer de place au bout de dix minutes les ferait perdre.
     fn verifier_la_place(&self, dossier: &Path, image: u64, duree_s: f64) -> Result<(), Erreur> {
         let son = (duree_s * f64::from(DEBIT_SON) / 8.0) as u64;
-        match place::manque(&[(dossier, image + place::du_brouillon(duree_s)), (&self.prepare.livraison.dossier()?, image + son)]) {
+        let video = self.prepare.livraison.dossier()?;
+        let besoins = [(dossier, image + place::du_brouillon(duree_s)), (video.as_path(), image + son)];
+        match place::manque(&besoins) {
             0 => Ok(()),
             manque => Err(refus(CodeErreur::Disque, &dit!("Il manque {} Go sur ce disque. Libère de la place, puis recommence.", place::en_go(manque)))),
         }?;
-        self.prepare.livraison.verifier_la_place_de_la_copie(image + son)
+        self.prepare.livraison.verifier_la_place_de_la_copie(image + son, &besoins)
     }
 
     /// Toutes les images, dans un seul fichier. La page qui recommence, ou qui passe au secours, repart de la première.

@@ -2216,5 +2216,6 @@
 	"Remettre les sons retirés de « {0} »": "Restore the sounds removed from “{0}”",
 	"{0} est prêt. {1}": "{0} is ready. {1}",
 	"Régie en garde aussi une dans le dossier de la vidéo, pour la suite.": "Régie also keeps one in the video's folder, for what comes next.",
-	"{0} est prêt, mais pas sa copie dans le dossier choisi. {1}": "{0} is ready, but not its copy in the chosen folder. {1}"
+	"{0} est prêt, mais pas sa copie dans le dossier choisi. {1}": "{0} is ready, but not its copy in the chosen folder. {1}",
+	"Dans ce dossier, Régie l'enregistre sous « {0} » sans rien remplacer : un numéro s'ajoute au nom si besoin.": "In this folder, Régie saves it as “{0}” without replacing anything: a number is added to the name if needed."
 }
