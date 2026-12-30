@@ -25,4 +25,8 @@ affiche: string | null, retours_ouverts: number, manque: Array<Manquant>, sortie
 /**
  * Elle a un montage, lisible ou non.
  */
-montage: boolean, };
+montage: boolean, 
+/**
+ * L'utilisateur l'a retirée de « Montages » : son montage est gardé, « Monter » l'y remet.
+ */
+hors_montages: boolean, };

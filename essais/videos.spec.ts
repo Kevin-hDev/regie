@@ -23,7 +23,7 @@ const MELANGE: VideoVue[] = [
 async function banc(page: Page, videos = MELANGE) {
 	await affiches(page);
 	return bancJoue(page, {
-		demarrage: demarrage(atelier()), videos, travaux: [], classer: { action: 'c1' }, retirer_videos: { action: 'r1' },
+		demarrage: demarrage(atelier()), videos, travaux: [], classer: { action: 'c1' }, retirer_videos: { action: 'r1' }, retirer_montages: { action: 'm1' }, monter: { action: 'm2' },
 		annuler: { id: 'c1', le: '', quoi: 'Étape changée', video: null, par: 'utilisateur', annulable: false },
 	});
 }
@@ -234,6 +234,65 @@ test('l’aperçu pour une vidéo, la barre pour plusieurs : un appel, ce qui ma
 	await apercu.getByRole('button', { name: 'Étape : Finition' }).click();
 	await page.getByRole('menuitem', { name: 'Retirer de Régie' }).click();
 	await expect.poll(() => demandes.filter(({ type }) => type === 'retirer_videos').at(-1)).toEqual({ type: 'retirer_videos', videos: ['v2'] });
+});
+
+test('« Retirer de Montages » sort la vidéo de la page, pas de Régie', async ({ page }) => {
+	const videos = [2, 3, 4].map((rang) => video(rang, { montage: true, ...(rang === 4 && { hors_montages: true }) }));
+	const demandes = await banc(page, videos);
+	const sorties = () => demandes.filter(({ type }) => type === 'retirer_montages');
+	const THEME = process.env.REGIE_THEME ?? 'dark';
+	await page.goto('/#/videos/montages');
+	// Celle qu'on a déjà sortie n'y est plus.
+	await expect(lignes(page)).toHaveCount(2);
+	await ligne(page, 'Trois nœuds').click();
+	const apercu = page.getByRole('complementary', { name: 'Vidéo choisie' });
+	await apercu.getByRole('button', { name: 'Étape : Finition' }).click();
+	await expect(page.getByRole('menuitem', { name: 'Retirer de Régie' })).toBeVisible();
+	await capture(page, `montages-retirer-menu-${THEME}`);
+	await page.getByRole('menuitem', { name: 'Retirer de Montages' }).click();
+	await expect(page.locator('.avis')).toContainText('1 vidéo retirée de Montages. Son montage est gardé.');
+	await expect.poll(sorties).toEqual([{ type: 'retirer_montages', videos: ['v2'] }]);
+	await page.locator('.avis').getByRole('button', { name: 'Annuler' }).click();
+	await expect.poll(() => demandes).toContainEqual({ type: 'annuler', action: 'm1' });
+
+	await capture(page, `montages-retirer-une-${THEME}`);
+	await apercu.getByRole('button', { name: 'Retirer de Montages' }).click();
+	await expect.poll(sorties).toHaveLength(2);
+	await ligne(page, 'Trois nœuds').click({ button: 'right' });
+	await page.getByRole('menuitem', { name: 'Retirer de Montages' }).click();
+	await expect.poll(sorties).toHaveLength(3);
+
+	await ligne(page, 'Trois nœuds').click();
+	await ligne(page, 'Ranger son').click({ modifiers: ['ControlOrMeta'] });
+	const barre = page.getByRole('toolbar');
+	// La barre porte alors le geste : pas deux boutons du même nom qui ne feraient pas la même chose.
+	await expect(apercu.getByRole('button', { name: 'Retirer de Montages' })).toHaveCount(0);
+	await expect(barre.getByRole('button', { name: 'Retirer de Régie' })).toBeVisible();
+	await sansFauteGrave(page);
+	await capture(page, `montages-retirer-${THEME}`);
+	await page.setViewportSize({ width: 900, height: 700 });
+	for (const bouton of await barre.getByRole('button').all()) await expect(bouton).toBeInViewport({ ratio: 1 });
+	await capture(page, `montages-retirer-etroit-${THEME}`);
+	await barre.getByRole('button', { name: 'Retirer de Montages' }).click();
+	await expect(page.locator('.avis')).toContainText('2 vidéos retirées de Montages. Leurs montages sont gardés.');
+	expect(sorties().at(-1)).toEqual({ type: 'retirer_montages', videos: ['v2', 'v3'] });
+	expect(demandes.filter(({ type }) => type === 'retirer_videos')).toEqual([]);
+
+	// Ailleurs, la barre ne parle que de Régie ; sur une vidéo déjà sortie, le menu non plus.
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto('/#/videos/finir');
+	await ligne(page, 'Trois nœuds').click();
+	await ligne(page, 'Ranger son').click({ modifiers: ['ControlOrMeta'] });
+	await expect(barre.getByRole('button', { name: 'Retirer de Régie' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Retirer de Montages' })).toHaveCount(0);
+	await lignes(page).nth(2).click({ button: 'right' });
+	await expect(page.getByRole('menuitem', { name: 'Retirer de Régie' })).toBeVisible();
+	await expect(page.getByRole('menuitem', { name: 'Retirer de Montages' })).toHaveCount(0);
+	// S'y remettre la remet dans la page.
+	await page.getByRole('menuitem', { name: 'Ouvrir le montage' }).click();
+	await expect.poll(() => demandes).toContainEqual({ type: 'monter', video: 'v4' });
+	await expect(page.locator('.avis')).toContainText('De nouveau dans Montages.');
+	await expect(page).toHaveURL(/#\/montage\/v4$/);
 });
 
 test('colonnes : glisser une carte, ou Alt et les flèches, ou le menu', async ({ page }) => {

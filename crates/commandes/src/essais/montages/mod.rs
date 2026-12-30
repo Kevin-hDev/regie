@@ -38,6 +38,7 @@ mod prise_pannes;
 mod reprendre;
 mod retrouver;
 mod sons;
+mod sortir;
 mod sons_d_abord;
 mod sous_titres;
 mod voix;

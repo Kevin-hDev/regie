@@ -120,6 +120,8 @@ pub struct VideoVue {
     pub modifiee_le: String,
     /// Elle a un montage, lisible ou non.
     pub montage: bool,
+    /// L'utilisateur l'a retirée de « Montages » : son montage est gardé, « Monter » l'y remet.
+    pub hors_montages: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

@@ -8,6 +8,7 @@ What changes in Régie from one version to the next, newest first. The layout fo
 
 ### Added
 
+- “Remove from Edits”, on the Edits page and in the menu of a video: the video leaves the page, keeps its stage, and its edit is kept. Opening the edit again, or changing it, brings the video back. An assistant can do it too.
 - Sixty fonts for texts and subtitles instead of fourteen, sorted by family: punchy, modern, round, elegant, handwritten, retro. Each name is written in its own font, and you can search the list. A letter a font lacks is written in another one instead of showing as an empty box.
 - Tabs at the top of the window, so you can work on several videos and projects at once. Each tab keeps its page, its folder and its own Back and Forward, and your tabs come back when you reopen Régie. Open one with “+”, with ⌘T (Ctrl+T on Windows), or by ⌘-clicking a link. Drag a tab to move it, or press Alt and an arrow key.
 - Sounds in your folders: Régie finds the music, voice and sound effect files next to your videos and lists them under “In your folders” in the Library. Choose one to see it and play it in the side panel. A file is copied only when you add it.

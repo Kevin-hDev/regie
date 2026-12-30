@@ -39,11 +39,7 @@ fn repere_du_depart(fiche: &Fiche, source: Option<&Path>, lecture: Lecture) -> O
 
 /// L'empreinte de chaque montage ; vide pour un illisible, qu'aucune version finale ne porte.
 pub(crate) fn traces<'a>(montages: impl IntoIterator<Item = (&'a Id, &'a MontageResume)>) -> BTreeMap<Id, String> {
-    let trace = |resume: &MontageResume| match resume {
-        MontageResume::Lu { trace, .. } => trace.clone(),
-        MontageResume::Illisible => String::new(),
-    };
-    montages.into_iter().map(|(video, resume)| (video.clone(), trace(resume))).collect()
+    montages.into_iter().map(|(video, resume)| (video.clone(), resume.trace().to_owned())).collect()
 }
 
 /// `montage` : l'empreinte du sien, s'il en a un. `source` : son dossier résolu, ou rien si elle est débranchée.

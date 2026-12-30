@@ -30,7 +30,7 @@ fn fiche(retours: usize, texte: &str, reponse: &str, musique: Musique, legendes:
     Fiche {
         version: VERSION_FICHE, id: nouvel_id(), revision: 1, titre: "Une vidéo au nom assez long pour tenir sur deux lignes".into(), source: nouvel_id(), dossier: "2026/12/2026-12-25-une-video-au-nom-assez-long".into(),
         pieces: ROLES.map(piece).into(), ecartes: Default::default(), etape: Etape::Publiee, retours: (0..retours).map(retour).collect(), musique,
-        legendes: RESEAUX[..legendes].iter().map(|r| (reseau(r), legende.into())).collect(), controle: Default::default(), fabriques: Default::default(), lecons_vues: Default::default(), sorties: Default::default(), idee: None, accroche: None, creee_le: maintenant(), modifiee_le: maintenant(),
+        legendes: RESEAUX[..legendes].iter().map(|r| (reseau(r), legende.into())).collect(), controle: Default::default(), fabriques: Default::default(), lecons_vues: Default::default(), sorties: Default::default(), idee: None, accroche: None, hors_montages: None, creee_le: maintenant(), modifiee_le: maintenant(),
     }
 }
 

@@ -155,8 +155,8 @@ impl Action {
             Self::AjouterSource { lieu, nom: n, .. } => chemin(lieu).and_then(|()| nom(n, dit!("Le nom de la source"))),
             Self::ExaminerDepot { lieux: l } | Self::CopierDansAtelier { lieux: l } => lieux(l),
             Self::ChangerListes { listes: l } => listes(l),
-            Self::Classer { videos, .. } | Self::RetirerVideos { videos } | Self::Destiner { videos, .. } if videos.is_empty() || videos.len() > VIDEOS_MAX => Err(refus(dit!("Choisis au moins une vidéo."))),
-            Self::Classer { .. } | Self::RetirerVideos { .. } | Self::Destiner { .. } => Ok(()),
+            Self::Classer { videos, .. } | Self::RetirerVideos { videos } | Self::RetirerMontages { videos } | Self::Destiner { videos, .. } if videos.is_empty() || videos.len() > VIDEOS_MAX => Err(refus(dit!("Choisis au moins une vidéo."))),
+            Self::Classer { .. } | Self::RetirerVideos { .. } | Self::RetirerMontages { .. } | Self::Destiner { .. } => Ok(()),
             Self::Renommer { titre, .. } => nom(titre, dit!("Le titre")),
             Self::Designer { chemin: c, .. } => c.as_deref().map_or(Ok(()), chemin),
             Self::AjouterRetour { instant_s, texte, point: p, .. } => {

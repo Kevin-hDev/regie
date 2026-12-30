@@ -9,6 +9,9 @@ export const MONTER = dit('Monter');
 export const OUVRIR_MONTAGE = dit('Ouvrir le montage');
 export const NOUVEAU_MONTAGE = dit('Nouveau montage');
 export const MONTAGE_CREE = dit('Montage créé.');
+export const REMISE_DANS_MONTAGES = dit('De nouveau dans Montages.');
+export const RETIRER_DE_MONTAGES = dit('Retirer de Montages');
+export const retireesDeMontages = (nombre: number): string => dit`${nombre} {0#vidéo retirée|vidéos retirées} de Montages. {0#Son montage est gardé|Leurs montages sont gardés}.`;
 
 export const MEDIAS = dit('Médias');
 export const SONS = dit('Sons');

@@ -30,7 +30,7 @@ fn a_regarder(banc: &Banc, titre: &str) -> String {
 }
 
 /// Deux vidéos : « rosiers » et « semis », chacune avec sa prise.
-fn jardin() -> (Banc, Id, Id) {
+pub(super) fn jardin() -> (Banc, Id, Id) {
     let banc = Banc::sans_source();
     banc.poser("jardin/rosiers/prise-1.mp4", "rosiers un", 1);
     banc.poser("jardin/semis/graines.mp4", "des graines", 1);

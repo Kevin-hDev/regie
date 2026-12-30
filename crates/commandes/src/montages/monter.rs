@@ -2,7 +2,7 @@
 //! ne bouge.
 use super::garder::lire;
 use super::temps::{calee, caler_le_son};
-use super::{de_la_bibliotheque, vide};
+use super::{de_la_bibliotheque, vide, MontageResume};
 use crate::atelier::Atelier;
 use crate::chemins::resoudre_dans;
 use crate::erreurs::{change_ailleurs, disque, refus};
@@ -28,6 +28,11 @@ pub(crate) fn monter(regie: &Regie, video: Id) -> Result<Fait, Erreur> {
         let sources = etat.sources();
         let atelier = etat.atelier(donnees)?;
         let fiche = atelier.video(&video)?.clone();
+        if super::est_sortie(&fiche, atelier.montages.get(&video).map(MontageResume::trace)) {
+            let fait = super::sortir::remettre(atelier, &video)?;
+            etat.annonces.push(Evenement::Videos { videos: Some(vec![video]) });
+            return Ok(fait);
+        }
         if lire(&atelier.racine, &video)?.is_some() {
             return Ok(Fait { action: None });
         }

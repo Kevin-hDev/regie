@@ -29,7 +29,7 @@ export const EXPLICATIONS: Record<string, Explication> = {
 	'videos/montages': {
 		sert: dit('Les vidéos que tu assembles dans Régie, avec tes fichiers et tes sons.'),
 		vient: dit('Des vidéos qui ont un montage, commencé avec « Nouveau montage » ou « Monter ».'),
-		faire: dit('Ouvre un montage pour le continuer. Tes fichiers ne sont jamais modifiés.'),
+		faire: dit("Ouvre un montage pour le continuer. Pour enlever une vidéo d'ici, choisis-la, puis « Retirer de Montages » : son montage et tes fichiers sont gardés."),
 	},
 	'videos/finir': {
 		sert: dit('Les vidéos en cours de fabrication.'),

@@ -45,4 +45,8 @@ sorties: { [key in Reseau]?: Sortie },
 /**
  * L'idée dont elle vient, et l'accroche qui l'ouvre. Retirées, elles laissent ici un identifiant qui ne mène à rien.
  */
-idee: Id | null, accroche: Id | null, creee_le: string, modifiee_le: string, };
+idee: Id | null, accroche: Id | null, 
+/**
+ * L'empreinte de son montage quand l'utilisateur l'a retirée de « Montages » : retouché depuis, il y revient tout seul.
+ */
+hors_montages: string | null, creee_le: string, modifiee_le: string, };

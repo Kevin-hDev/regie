@@ -123,6 +123,7 @@ pub enum Reponse {
     DupliquerVideo(VideoCreee),
 
     Monter(Fait),
+    RetirerMontages(Fait),
     LireMontage(MontageLu),
     ChangerMontage(MontageChange),
     ReprendreMontage(Fait),

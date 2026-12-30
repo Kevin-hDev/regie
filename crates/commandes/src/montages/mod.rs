@@ -21,6 +21,7 @@ mod reprendre;
 mod retrouver;
 mod son_apporte;
 mod sons;
+mod sortir;
 mod sous_titres;
 mod temps;
 mod volume;
@@ -34,6 +35,7 @@ pub(crate) use garder::{chemin, en_texte, modifiables, trace};
 pub(crate) use monter::monter;
 pub(crate) use paroles::{phrases_du_montage, voir_les_paroles};
 pub(crate) use reprendre::reprendre;
+pub(crate) use sortir::{est_sortie, sortir};
 pub(crate) use retrouver::{a_remplacer, dans, noter, retrouver, Monte};
 pub(crate) use vue::voir;
 pub(crate) use ia::{pour_l_ia, PourIa, Lu};
@@ -60,6 +62,13 @@ pub(crate) enum MontageResume {
         duree_s: f64,
     },
     Illisible,
+}
+
+impl MontageResume {
+    /// Vide pour un montage illisible.
+    pub(crate) fn trace(&self) -> &str {
+        if let Self::Lu { trace, .. } = self { trace } else { "" }
+    }
 }
 
 /// `None` : la vidéo n'a pas de montage.

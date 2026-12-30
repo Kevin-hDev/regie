@@ -1,6 +1,6 @@
 // Ce que chaque vue garde, et l'ordre des vidéos. Les filtres vivent dans l'adresse, le tri aussi.
 import { lieu } from '../../langue/dire.ts';
-import { estADater, estAFinir, estSortie } from '../../donnees/etapes.ts';
+import { estADater, estAFinir, estDansMontages, estSortie } from '../../donnees/etapes.ts';
 import { estProgrammee, prochaine } from '../../donnees/sorties.ts';
 import { RECHERCHE_CARACTERES } from '../../plateforme/contrat/bornes.ts';
 import type { Etape } from '../../plateforme/contrat/Etape.ts';
@@ -16,7 +16,7 @@ export type Filtres = { mots: string; etapes: string[]; manque: Exigence[]; reto
 
 const GARDER: Record<Vue, (video: VideoVue, listes: ListeEtapes[]) => boolean> = {
 	'a-trier': ({ etape }) => etape.type === 'a_trier',
-	montages: ({ montage }) => montage,
+	montages: estDansMontages,
 	finir: estAFinir,
 	pretes: estADater,
 	toutes: () => true,

@@ -1,13 +1,14 @@
 //! Les fichiers que des montages désignent dans une source, et ce qu'ils deviennent quand on les range ailleurs. Comme pour
 //! une fiche, rien n'est deviné : un nouveau chemin seulement s'il est sûr.
-use super::{modifiables, MontageResume};
+use super::garder::trace;
+use super::{est_sortie, modifiables, MontageResume};
 use crate::historique::{noter_reperes, Changement};
 use crate::atelier::Atelier;
 use crate::chemins::resoudre_dans;
 use crate::etat::Sources;
 use crate::reconnaitre::compose;
 use crate::sources::{par_repere, Perdu, Place, Reperes, Terrain};
-use regie_formats::{Erreur, Fabrique, Id, OrigineMedia, Repere};
+use regie_formats::{Erreur, Fabrique, Fiche, Id, OrigineMedia, Repere};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 
@@ -98,6 +99,12 @@ pub(crate) fn noter(atelier: &mut Atelier, changes: Vec<Monte>) -> Result<Vec<Id
             if let (OrigineMedia::Fichier { chemin, .. }, Some(neuf)) = (&mut media.origine, neuf) {
                 *chemin = neuf;
             }
+        }
+        // Retirée de « Montages », elle le reste : personne n'a touché à son montage.
+        let retiree = atelier.video(&video).ok().filter(|f| est_sortie(f, atelier.montages.get(&video).map(MontageResume::trace)));
+        if let Some(fiche) = retiree {
+            let fiche = Fiche { hors_montages: Some(trace(&montage)?), ..fiche.clone() };
+            changements.push(Changement::Fiche(video.clone(), Some(Box::new(fiche))));
         }
         videos.push(video.clone());
         changements.push(Changement::Montage(video, Some(Box::new(montage))));

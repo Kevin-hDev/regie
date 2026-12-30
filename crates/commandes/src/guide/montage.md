@@ -307,6 +307,16 @@ Pour repartir d'une vidéo sans toucher à l'originale. La copie prend le script
 { "type": "dupliquer_video", "video": "a1" }
 ```
 
+## Retirer une vidéo de la page « Montages »
+
+La page « Montages » montre les vidéos qui ont un montage. Pour en sortir une ou plusieurs :
+
+```json
+{ "type": "retirer_montages", "videos": ["a1"] }
+```
+
+La vidéo garde son étape, et son montage reste entier. `monter`, ou un changement dans le montage, la remet dans la page.
+
 ## Regarder
 
 `voir_montage` reçoit `video` et de 1 à 12 `instants`, en secondes :

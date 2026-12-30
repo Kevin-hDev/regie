@@ -130,10 +130,10 @@ export function Videos({ vue }: { vue: Vue }) {
 						: <Liste key={forme} nom={VUES[vue]} defile grille={forme === 'grille'} elements={visibles} cle={({ id }) => id} cases={vue === 'a-trier' || etroit ? 'toujours' : 'discretes'} ouvrirAuClic={etroit} {...commun}
 							rendu={(video) => (forme === 'grille' ? <CarteVideo video={video} listes={listes} lieu={nomLieu(video)} /> : vue === 'programmees' ? <LigneSortie sortie={prochaine(video)!} maintenant={maintenant} /> : <LigneVideo video={video} listes={listes} lieu={nomLieu(video)} />)} />}
 				</Zone>
-				{vue !== 'a-trier' && selection.size > 0 && <BarreSelection ids={[...selection]} listes={listes} programmees={vue === 'programmees'} classement={classement}
+				{vue !== 'a-trier' && selection.size > 0 && <BarreSelection ids={[...selection]} listes={listes} programmees={vue === 'programmees'} montages={vue === 'montages'} classement={classement}
 					toutChoisir={forme === 'colonnes' ? undefined : { toutes: selection.size === visibles.length, quand: (tout) => choisir(new Set(tout ? visibles.map(({ id }) => id) : [])) }} />}
 			</div>
-			{apercu && <Apercu video={regardee} listes={listes} ouvrir={ouvrir} texte={vue === 'montages' ? OUVRIR_MONTAGE : undefined} classement={classement} />}
+			{apercu && <Apercu video={regardee} listes={listes} ouvrir={ouvrir} texte={vue === 'montages' ? OUVRIR_MONTAGE : undefined} classement={classement} sortir={vue === 'montages' && selection.size === 0} />}
 			{apercu && <Poignee nom={LARGEUR_APERCU} garde="apercu" variable="--apercu" zone=".apercu" vers="gauche" min={220} max={520} />}
 			{menu && visees.length > 0 && <MenuContextuel nom={visees.length === 1 ? visees[0].titre : choisies(visees.length)} point={menu.point} fermer={() => setMenu(null)} sections={sectionsMenu(visees, {
 				listes, classement, ouvrir, monter, dupliquer,

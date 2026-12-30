@@ -144,6 +144,7 @@ fn regle(regie: &Regie, action: &Action) -> Regle {
         | Action::CreerVideo { .. }
         | Action::DupliquerVideo { .. }
         | Action::Monter { .. }
+        | Action::RetirerMontages { .. }
         | Action::Rattacher { .. }
         | Action::Juger { .. }
         | Action::Vouloir { .. }

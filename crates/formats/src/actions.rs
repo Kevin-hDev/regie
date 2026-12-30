@@ -244,6 +244,8 @@ pub enum Action {
     // Le montage
     /// La vidéo devient le premier plan, et la musique posée par Régie passe dans le montage. Ses fichiers ne bougent pas.
     Monter { video: Id },
+    /// Elles quittent la page « Montages » et gardent leur montage : `Monter`, ou un changement au montage, les y remet.
+    RetirerMontages { videos: Vec<Id> },
     LireMontage { video: Id },
     /// Tous ou aucun. `revision` : celle qu'on a lue ; dépassée, l'action est refusée. `aimant` : les sons suivent leur image.
     ChangerMontage { video: Id, revision: u64, geste: GesteMontage, aimant: bool, changements: Vec<ChangementMontage> },

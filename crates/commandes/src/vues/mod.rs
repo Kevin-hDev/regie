@@ -9,6 +9,7 @@ use crate::etapes::{a_controler, a_ecrire, manquants, Constate};
 use crate::etat::Racines;
 use crate::fabriques::fraicheur::Lecture;
 use crate::medias::{Connu, Demande};
+use crate::montages::est_sortie;
 use crate::pose;
 use crate::reconnaitre::affichable;
 use crate::sources::{dans_le_nuage, Trace};
@@ -51,9 +52,9 @@ fn regarder(fiche: &Fiche, racine: Option<&Path>) -> Aspect {
     Aspect { etat: EtatFichier::Present, couverture, demande: Some(demande) }
 }
 
-fn assembler(regie: &Regie, examen: Examen<'_>, listes: &[ListeEtapes], aspect: Aspect, connu: Connu, montage: bool) -> VideoVue {
+fn assembler(regie: &Regie, examen: Examen<'_>, listes: &[ListeEtapes], aspect: Aspect, connu: Connu, montage: Option<&str>) -> VideoVue {
     let Examen { fiche, pose, racine, .. } = examen;
-    let constate = Constate { pose, ecrit: a_ecrire(fiche, listes) && ecrit(racine, fiche), prete: a_controler(fiche, listes) && pret(regie, examen), montage };
+    let constate = Constate { pose, ecrit: a_ecrire(fiche, listes) && ecrit(racine, fiche), prete: a_controler(fiche, listes) && pret(regie, examen), montage: montage.is_some() };
     let refaite = || Some(Evenement::Videos { videos: Some(vec![fiche.id.clone()]) });
     VideoVue {
         id: fiche.id.clone(),
@@ -67,7 +68,8 @@ fn assembler(regie: &Regie, examen: Examen<'_>, listes: &[ListeEtapes], aspect: 
         retours_ouverts: fiche.retours.iter().filter(|r| r.etat == EtatRetour::Ouvert).count() as u32,
         sorties: fiche.sorties.iter().map(|(&reseau, s)| SortieVue { reseau, prevue_le: s.prevue_le.clone(), sortie_le: s.sortie_le.clone(), lien: s.lien.clone() }).collect(),
         manque: manquants(fiche, listes, constate),
-        montage,
+        montage: montage.is_some(),
+        hors_montages: est_sortie(fiche, montage),
         modifiee_le: fiche.modifiee_le.clone(),
     }
 }
@@ -80,8 +82,9 @@ fn voir(regie: &Regie, fiches: &[Fiche], montees: &BTreeMap<Id, String>, listes:
     let connus = places.into_iter().map(|demande| if demande { connus.next().unwrap_or_default() } else { Connu::default() });
     let vues = fiches.iter().zip(aspects).zip(connus).map(|((fiche, aspect), connu)| {
         let racine = racines.de(&fiche.source);
-        let pose = pose::fiche::etat(fiche, montees.get(&fiche.id).map(String::as_str), racine, &regie.medias.cache, lecture);
-        (assembler(regie, Examen { regles, fiche, racine, pose }, listes, aspect, connu, montees.contains_key(&fiche.id)), pose)
+        let montage = montees.get(&fiche.id).map(String::as_str);
+        let pose = pose::fiche::etat(fiche, montage, racine, &regie.medias.cache, lecture);
+        (assembler(regie, Examen { regles, fiche, racine, pose }, listes, aspect, connu, montage), pose)
     });
     vues.collect()
 }

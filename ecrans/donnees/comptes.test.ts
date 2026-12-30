@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { VideoVue } from '../plateforme/contrat/VideoVue.ts';
 import { compter } from './comptes.ts';
 
-const video = (etape: VideoVue['etape'], retours_ouverts = 0): VideoVue => ({ id: 'v', titre: 't', source: 's', dossier: '', etape, fichier: 'present', mesures: null, affiche: null, retours_ouverts, sorties: [], manque: [], montage: false, modifiee_le: '2026-01-01T00:00:00Z' });
+const video = (etape: VideoVue['etape'], retours_ouverts = 0): VideoVue => ({ id: 'v', titre: 't', source: 's', dossier: '', etape, fichier: 'present', mesures: null, affiche: null, retours_ouverts, sorties: [], manque: [], montage: false, hors_montages: false, modifiee_le: '2026-01-01T00:00:00Z' });
 
 test('les comptes de la barre viennent des vidéos', () => {
 	const prevue = { reseau: 'tiktok' as const, prevue_le: '2026-01-02T10:00:00Z', sortie_le: null, lien: '' };
