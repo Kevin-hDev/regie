@@ -10,49 +10,48 @@ What changes in Régie from one version to the next, newest first. The layout fo
 
 ### Added
 
-- “Remove from Edits”, on the Edits page and in the menu of a video: the video leaves the page, keeps its stage, and its edit is kept. Opening the edit again, or changing it, brings the video back. An assistant can do it too.
-- Sixty fonts for texts and subtitles instead of fourteen, sorted by family: punchy, modern, round, elegant, handwritten, retro. Each name is written in its own font, and you can search the list. A letter a font lacks is written in another one instead of showing as an empty box.
-- Tabs at the top of the window, so you can work on several videos and projects at once. Each tab keeps its page, its folder and its own Back and Forward, and your tabs come back when you reopen Régie. Open one with “+”, with ⌘T (Ctrl+T on Windows), or by ⌘-clicking a link. Drag a tab to move it, or press Alt and an arrow key.
-- Sounds in your folders: Régie finds the music, voice and sound effect files next to your videos and lists them under “In your folders” in the Library. Choose one to see it and play it in the side panel. A file is copied only when you add it.
-- Folders that hold only sounds. When you add one, Régie asks whether to use its sounds in your videos or to publish them as podcasts.
-- A “Voice” section in the Library, next to Music, Sound effects and Images.
-- A first video editing screen: a “Montages” section and tab, “New edit” and “Edit” on a video, a Media panel and a Sounds panel next to the player, and files you can choose or drop into an edit.
-- The tracks of an edit, under the player: your shots with their pictures, your voices, music and sound effects with their waveforms. Drag a file or a sound onto them, move, shorten, split or duplicate a shot, detach its sound, undo it all, and zoom from the whole edit down to a single frame. Every one of these also has its key, listed under “?”.
-- A settings panel in an edit. Choose a shot to frame it, turn it, crop it, or set its sound; choose a sound for its volume, fades and speed; choose nothing for the format of the whole edit. You can also drag a shot or its corners right on the picture, and show the parts TikTok, Instagram or YouTube cover with their buttons.
-- Export an edit to an MP4 video, with the “Export” button or ⌘E (Ctrl+E on Windows). Choose its name, size (720p, 1080p or 4K), frames per second and quality; Régie estimates how big the file will be and says what won't be in it. You can keep editing, change tabs or reload while it works: the tab shows how far along it is, “Stop” is one click away, and a message tells you when the video is ready, whether you or your AI started it.
-- Export just the sound of an edit, as an M4A or WAV file. It goes next to your video and never replaces a file that's already there. Your AI can do it too.
-- Your AI can work on an edit: read it, change it, look at images from it (one, or a sheet of several with the time under each) and export it. A new “montage” guide explains how. Start a new conversation with your AI after the update.
-- Subtitles written from the voice in an edit: Régie listens to your shots and voice tracks on your computer and writes short subtitles, each at the moment it's said. Lines you've corrected can stay. Undo it like any other change.
-- An export can also save the subtitles in an SRT file next to the video. Export it again without them and Régie removes its old file, unless you've changed it.
-- When an edit has subtitles, the search and your AI read them instead of the transcript of the original video.
-- A shot that is sped up or slowed down keeps its sound in step with its picture, with or without its original pitch.
-- Text on top of the picture in an edit, with 37 ready-made styles sorted into families (titles, hooks, tags, quotes, neon, retro, handwriting, numbers), and images or videos laid over your shots. Each style is shown as your video will draw it, and moves when you point at it.
-- Subtitles in 27 ready-made styles, one click for all of them: colored or boxed spoken word, one giant word, karaoke, neon, comic book, typewriter and more. Then adjust anything, correct or remove a line, or choose how many words show at a time.
-- Text effects: capitals, letter spacing, gradient, shadow, glow, a rounded background or one per line, and new ways to come in, such as letter by letter or word by word.
-- Your AI can pick any of these styles by its name.
-- 51 transitions between shots, sorted by family (essentials, camera, light, digital, shapes, 3D, textures), each with an animated preview and a search box; a slow zoom in or out on a shot, light, contrast and saturation, and a speed from 0.5× to 2×.
-- Record your voice over an edit with your microphone.
-- 179 sound effects that come with Régie, in eight categories, your own fonts, and “Duplicate” to start a new video from one you already have.
-- In an edit, removing, moving or trimming a shot never hides a sound behind another: the two go on separate tracks. Music added after the end starts at the beginning, where you can hear it.
+**Edit a video in Régie**
+
+- An “Edits” page, with “New edit” there and “Edit” on a video. Drop in your files, then move, shorten, split or duplicate each shot under the player, and zoom from the whole edit down to a single frame. Every action has its key, listed under “?”.
+- Frame, turn or crop a shot, right on the picture if you like, and see the parts TikTok, Instagram or YouTube cover with their buttons. Slow it down or speed it up, from 0.5× to 2×, with or without its original pitch. Add a slow zoom, and set its light, contrast and saturation.
+- Text over the picture, in 37 ready-made styles, and images or videos laid over your shots.
+- Subtitles written from the voice, on your computer, in 27 styles: one click changes them all. Correct a line, remove it, or choose how many words show at a time.
+- 60 fonts, 51 transitions and 179 sound effects come with Régie, sorted by family. You can add your own fonts.
+- Volume, fades and speed for each sound, and your own voice recorded over the edit with your microphone.
+- Select several items by dragging a box around them, then move, copy or delete them together. One undo brings them all back.
+- Export to MP4 in 720p, 1080p or 4K, or only the sound in M4A or WAV. The subtitles can go in an SRT file next to it. You can send a copy to a folder you choose, and an export never replaces a file of yours.
+- “Duplicate” starts a new video from one you already have. “Remove from Edits” takes a video off the page and keeps its edit.
 - The disk cleanup shows how much the copies made for editing take, and lets you clear them. They're made again when you open the edit.
-- Your AI can duplicate a video to start a new one from it, place one of the 179 sound effects that now come with Régie, and add or remove your own fonts.
-- A sound found in your folders can be removed from the list, alone or with its whole folder, and put back. Its file does not move.
-- Settings, “My folders”, lets you choose where new videos go, for each project and for videos without one.
-- The Export panel shows the folder your video goes to, and lets you pick another one: it gets a copy, with its subtitle file, without ever replacing a file there, and “Show in Finder” opens that copy. Régie still keeps the video with its project. A copy placed in a project you already follow does not show up there as a second video, and leftovers of a copy cut short are cleared the next time Régie opens. Your AI can choose a folder too.
-- Select several items at once in an edit: hold the mouse button in an empty spot of the tracks and drag a box around shots, texts, images, subtitles and sounds. Shift-click or ⌘-click (Ctrl-click on Windows) adds or removes one, and ⌘A (Ctrl+A) selects everything.
-- Move, split, duplicate, copy, cut, paste or delete everything you selected in an edit as one change, with a single undo. The gaps between items stay the same.
 
-### Fixed
+**Work on several videos at once**
 
-- In a video, the handles that resize the tracks and the side panel sit on the edge they move.
-- Duplicating a sound in a video no longer covers the one after it: the copy goes on another track. Trimming the start of music that runs past the end of the video no longer shortens it.
-- In the calendar, the times on days of the previous and next month are easier to read.
-- The calendar no longer needs a function that the first releases of macOS 14 do not have.
-- While a notice with a button is on screen, ⌘Z (Ctrl+Z on Windows) undoes your last change instead of pressing that button.
+- Tabs at the top of the window. Each one keeps its page and its folder, and they come back when you reopen Régie. Open one with “+” or ⌘T (Ctrl+T on Windows), and drag it to move it.
+
+**The sounds in your folders**
+
+- Régie finds the music, voices and sound effects next to your videos and lists them in the Library, under “In your folders”. A file is copied only when you add it, and you can take a sound or a whole folder off the list.
+- A folder can hold only sounds, to use in your videos or to publish as podcasts.
+- A “Voice” section in the Library, next to Music, Sound effects and Images.
+
+**With your AI**
+
+- It can work on an edit like you do: read it, change it, look at images from it and export it. It can also duplicate a video, choose a style by its name, and place the sound effects that come with Régie. Start a new conversation with your AI after the update.
+
+**Settings**
+
+- “My folders” lets you choose where new videos go, for each project and for videos without one.
 
 ### Changed
 
 - A video created in a project now goes in its “Vidéos de Régie” folder instead of the root of the project. Videos already there do not move.
+
+### Fixed
+
+- Duplicating a sound in a video no longer covers the one after it: the copy goes on another track.
+- Trimming the start of music that runs past the end of the video no longer shortens it.
+- In a video, the handles that resize the tracks and the side panel sit on the edge they move.
+- In the calendar, the times on days of the previous and next month are easier to read, and the page opens on the first releases of macOS 14.
+- While a notice with a button is on screen, ⌘Z (Ctrl+Z on Windows) undoes your last change instead of pressing that button.
 
 ## [1.0.0] - 2026-12-28
 

@@ -124,6 +124,23 @@ fn trois_videos_et_un_son_sont_prets_d_un_coup_et_rien_ne_se_refait() {
     assert_eq!(atelier.copies(), copies);
 }
 
+/// Une durée qui ne tombe pas sur une seconde, puis une image qui s'arrête avant son son.
+#[test]
+fn chaque_case_de_la_bande_a_son_image() {
+    let atelier = Atelier::neuf(programmes());
+    let rouge = "-c:v libx264 -preset ultrafast -pix_fmt yuv420p";
+    atelier.ajouter("entame", "entame.mp4", Genre::Video, &format!("-f lavfi -i color=red:s=64x64:r=25:d=2.4 {rouge}"));
+    atelier.ajouter("bref", "bref.mp4", Genre::Video, &format!("-f lavfi -i color=red:s=64x64:r=25:d=1.2 -f lavfi -i sine=d=4.3 -c:a aac {rouge}"));
+    let vu = atelier.preparer();
+    for (id, nombre) in [("entame", 3), ("bref", 5)] {
+        let bande = atelier.media(&vu, id).bande.unwrap();
+        assert_eq!(bande.nombre, nombre, "{id}");
+        let (points, large, haut) = image(&atelier.chemin(&Some(bande.adresse.clone())));
+        let rouges: Vec<u8> = (0..nombre as usize).map(|rang| points[(haut / 2 * large + rang * bande.largeur as usize + bande.largeur as usize / 2) * 3]).collect();
+        assert!(rouges.iter().all(|r| *r > 200), "{id} : {rouges:?}");
+    }
+}
+
 #[test]
 fn un_fichier_illisible_se_dit_et_n_empeche_pas_les_autres() {
     let atelier = Atelier::neuf(programmes());

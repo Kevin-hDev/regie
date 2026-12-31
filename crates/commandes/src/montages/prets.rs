@@ -84,7 +84,7 @@ pub(super) fn chercher(copies: &Cache, montage: &Montage, media: &MediaMontage, 
         }
         Genre::Video => {
             pret.legere = trouver("legere 1", "mp4");
-            pret.bande = trouver("bande 1", "jpg");
+            pret.bande = trouver(bande::RECETTE, "jpg");
             let verdict = trouver("lisible 1", "txt").and_then(|v| std::fs::read_to_string(v).ok());
             pret.original = match verdict.as_deref() {
                 Some("direct") => Original::Depart,

@@ -59,7 +59,7 @@ function briquesRust(racine) {
 	const executer = (commande, args) => execFileSync(commande, args, { cwd: racine, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 	const hote = /^host: (.+)$/m.exec(executer('rustc', ['-vV']))?.[1];
 	if (!hote) throw new Error('rustc ne dit pas pour quel ordinateur il construit.');
-	const { packages, resolve } = JSON.parse(executer('cargo', ['metadata', '--offline', '--locked', '--format-version', '1', '--filter-platform', hote]));
+	const { packages, resolve } = JSON.parse(executer('cargo', ['metadata', '--locked', '--format-version', '1', '--filter-platform', hote]));
 	const noeuds = new Map(resolve.nodes.map((n) => [n.id, n]));
 	const depart = packages.find((p) => p.name === 'regie-appli')?.id;
 	const vus = new Set([depart]);

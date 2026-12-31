@@ -31,6 +31,7 @@ Au premier lancement, choisis le dossier de tes vidéos. Pour regarder avant de 
 
 - **Voir où en est chaque vidéo.** Les étapes sont les tiennes, et tu décides de ce qu'il faut avoir pour passer à la suivante.
 - **Finir une vidéo.** Tu poses une musique, tu règles les volumes et les fondus, tu choisis la couverture et tu écris la légende. La version finale est un nouveau fichier, à côté du tien.
+- **Monter une vidéo.** Tu coupes et tu ranges tes plans, puis tu ajoutes des textes, des sous-titres écrits d'après la voix, des transitions, de la musique et des bruitages. Régie l'exporte en MP4 sans toucher à tes fichiers.
 - **La vérifier avant de la publier.** Régie mesure la vidéo : une image restée figée, un son trop bas, une taille ou une durée que le réseau refuse. Elle dessine aussi sur l'image la place des boutons de TikTok ou d'Instagram, pour que tu voies le texte qu'ils cacheront.
 - **Lire ce qui est dit.** Elle écoute tes vidéos sur ton ordinateur, te laisse corriger les phrases et en fait des sous-titres. Ce modèle d'écoute se télécharge une fois, il pèse 1,6 Go.
 - **Garder tes musiques et leurs licences.** La capture ou la facture qui prouve ton droit reste avec le morceau. Le jour d'une réclamation, tu les exportes ensemble.
@@ -40,6 +41,8 @@ Au premier lancement, choisis le dossier de tes vidéos. Pour regarder avant de 
 - **Alléger, convertir, passer une vidéo en vertical**, ou envoyer des fichiers à ton téléphone par le Wi-Fi en scannant un code.
 
 ![Une vidéo ouverte : l'image, les retours à traiter, et le son sur la ligne de temps](docs/images/video.webp)
+
+![Un montage ouvert : les styles de texte, la vidéo, et ses plans sur la ligne de temps](docs/images/montage.webp)
 
 Elle ne publie rien à ta place. Son thème est sombre au départ ; tu peux le passer en clair, ou lui faire suivre celui de l'ordinateur.
 

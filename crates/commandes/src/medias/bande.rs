@@ -5,6 +5,7 @@ use regie_formats::Mesures;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
+pub(crate) const RECETTE: &str = "bande 2";
 pub(crate) const HAUTEUR: u32 = 96;
 pub(crate) const COLONNES: u32 = 25;
 const NOMBRE_MAX: u32 = 600;
@@ -25,10 +26,11 @@ pub(crate) fn grille(mesures: &Mesures) -> Grille {
 }
 
 impl Medias {
+    /// `round=up` compte les images comme [`grille`] ; `tpad` répète la dernière quand le son dure plus longtemps : sinon, des cases noires.
     /// `legere` : déjà redressée et en couleurs ordinaires, et bien plus vite lue que le départ.
     pub(crate) fn tirer_la_bande(&self, cle: &str, legere: &Path, mesures: &Mesures, arret: &AtomicBool) -> Result<PathBuf, Echec> {
         let Grille { pas_s, nombre, largeur } = grille(mesures);
-        let filtre = format!("fps=1/{pas_s}:start_time=0,scale={largeur}:{HAUTEUR}:{COULEURS_JPEG},setsar=1,format=yuvj420p,tile={COLONNES}x{}", nombre.div_ceil(COLONNES));
+        let filtre = format!("fps=1/{pas_s}:start_time=0:round=up,tpad=stop=-1:stop_mode=clone,scale={largeur}:{HAUTEUR}:{COULEURS_JPEG},setsar=1,format=yuvj420p,tile={COLONNES}x{}", nombre.div_ceil(COLONNES));
         self.copies.fabriquer(cle, "jpg", |sortie| {
             let mut commande = self.programmes.ffmpeg().map_err(|_| Echec::Absent)?;
             commande.arg("-i").arg(legere).args(["-frames:v", "1", "-vf", &filtre, "-q:v", "4", "-f", "mjpeg"]).arg(sortie);
