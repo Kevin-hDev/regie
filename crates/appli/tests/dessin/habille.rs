@@ -98,7 +98,9 @@ pub fn scene(fenetre: &WebviewWindow, regie: &Regie, dossier: &Path) {
     let [juste, gauche, droite] = [ecart(&seul, &attendue, 0..L), ecart(&melee, &avant, 0..L / 2 - 20), ecart(&melee, &apres, L / 2 + 20..L)];
     println!("hors transition, à {juste:.1} du film ; au milieu du volet, {gauche:.1} à gauche et {droite:.1} à droite");
     // La mire bouge de 2 à 3 d'une image à la suivante ; d'un plan à l'autre, il y a plus de 100.
-    assert!(juste < 1.5 && gauche < 1.5 && droite < 1.5);
+    // Sans carte graphique, Chromium garde 95 % du bleu : l'image juste y est à 2,9, et ses voisines à 4,5.
+    let admis = if cfg!(windows) { 3.5 } else { 1.5 };
+    assert!(juste < admis && gauche < admis && droite < admis);
 
     let grossi = |image: &Image| image[H / 2 * L..][..L].iter().filter(|[r, _, b]| *r > 128 && *b < 128).count() as f64 / CARRE;
     println!("le mouvement : {:.2} puis {:.2} fois", grossi(&ecrite), grossi(&nue));
