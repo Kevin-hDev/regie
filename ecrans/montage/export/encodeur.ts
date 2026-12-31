@@ -69,9 +69,12 @@ export function envoyerEntieres(peintre: Peintre, voulu: ExportEnCours, envoi: E
 	return {
 		ajouter: async (n) => {
 			const tampon = tampons[n % 2];
+			const T = (self as any).T; const a = performance.now();
 			peintre.lire('nv12', tampon);
+			const b = performance.now(); T.lire = (T.lire ?? 0) + b - a;
 			await enRoute;
-			enRoute = envoi(0, n, tampon);
+			const c = performance.now(); T.attendre = (T.attendre ?? 0) + c - b;
+			enRoute = envoi(0, n, tampon).then(() => { T.envoi = (T.envoi ?? 0) + performance.now() - c; });
 			// Le refus se lit à l'image suivante : d'ici là, il n'est pas perdu.
 			enRoute.catch(() => undefined);
 		},
