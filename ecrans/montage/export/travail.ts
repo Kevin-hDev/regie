@@ -21,8 +21,6 @@ const SIGNE_TOUTES_LES = 60;
 const ESSAI_IMAGES = 10;
 
 let arrete = false;
-const T: Record<string, number> = { image: 0, peindre: 0, ajouter: 0, debut: performance.now() };
-(self as any).T = T;
 
 /** `null` : arrêté, il n'y a rien à dire. */
 async function dessiner({ export: voulu, medias, polices, adresse, secours }: Extract<VersLeFil, { quoi: 'commencer' }>): Promise<DuFil | null> {
@@ -37,24 +35,18 @@ async function dessiner({ export: voulu, medias, polices, adresse, secours }: Ex
 		}
 		dessin = peintre(new OffscreenCanvas(voulu.largeur, voulu.hauteur));
 		sortie = await (secours ? envoyerEntieres : coder)(dessin, voulu, envoi);
-		T.pret = performance.now() - T.debut;
-		let avant = performance.now();
 		for await (const couches of images(voulu, medias)) {
-			const a = performance.now(); T.image += a - avant;
 			if (arrete) return null;
 			dessin.peindre(voulu.montage.format.fond, couches);
-			const b = performance.now(); T.peindre += b - a;
 			await sortie.ajouter(faites);
-			avant = performance.now(); T.ajouter += avant - b;
 			faites += 1;
 			if (faites % SIGNE_TOUTES_LES === 0) await envoi(0, faites, null);
 		}
 		await sortie.finir();
-		T.fin = performance.now() - avant; T.total = performance.now() - T.debut;
-		return { quoi: 'fini', images: faites, T } as any;
+		return { quoi: 'fini', images: faites };
 	} catch (cause) {
 		if (arrete) return null;
-		if (cause instanceof EncodageImpossible && !secours && faites < ESSAI_IMAGES) return { quoi: 'secours', cause: String(cause), apres: performance.now() - T.debut } as any;
+		if (cause instanceof EncodageImpossible && !secours && faites < ESSAI_IMAGES) return { quoi: 'secours' };
 		return { quoi: 'panne', raison: `image ${faites} : ${String(cause)}` };
 	} finally {
 		await sortie?.fermer();

@@ -72,12 +72,10 @@ pub fn scenes(fenetre: &WebviewWindow, regie: &Regie, dossier: &Path, ouverte: I
     // Sous Windows, une page que personne ne voit se dit visible : elle ne s'endort pas.
     assert_eq!(demander(fenetre, "document.visibilityState").as_deref(), Some(if cfg!(windows) { "\"visible\"" } else { "\"hidden\"" }));
     // Avant l'attente, qui compte depuis l'ouverture : elle ne l'allonge pas.
-    demander(fenetre, "globalThis.recus = []; globalThis.dire0 = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m) { this.addEventListener('message', ({ data }) => recus.push(data)); return dire0.call(this, m); }; globalThis.dits = []; (async () => { const g = new OffscreenCanvas(8, 8).getContext('webgl2'); const d = g.getExtension('WEBGL_debug_renderer_info'); dits.push(g.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : g.RENDERER)); for (const h of ['prefer-hardware', 'no-preference', 'prefer-software']) for (const codec of ['avc1.64001f', 'avc1.42001f']) { let r; try { r = (await VideoEncoder.isConfigSupported({ codec, width: 720, height: 1280, bitrate: 6e6, framerate: 30, hardwareAcceleration: h })).supported; } catch (e) { r = String(e); } dits.push(h + ' ' + codec + ' ' + r); } })(); 0");
-    let t0 = Instant::now();
-    habille::scene(fenetre, regie, dossier);
-    println!("DIAG {:.1?} {:?}", t0.elapsed(), demander(fenetre, "dits"));
-    println!("DIAG {:?}", demander(fenetre, "recus"));
+    demander(fenetre, include_str!("banc.js"));
+    println!("DIAG {}", attendre("le banc", || demander(fenetre, "globalThis.bancDit").filter(|dit| dit != "null")));
     if std::env::var_os("JAMAIS").is_none() { panic!("fin du diagnostic") }
+    habille::scene(fenetre, regie, dossier);
     tour::scene(regie, dossier);
     // macOS endort une page cachée depuis longtemps, sauf si on l'en empêche.
     std::thread::sleep(Duration::from_secs(90).saturating_sub(ouverte.elapsed()));
