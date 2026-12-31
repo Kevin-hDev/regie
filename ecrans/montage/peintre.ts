@@ -18,20 +18,21 @@ export type Peintre = {
 };
 
 // Les couleurs arrivent déjà mêlées à leur opacité : on l'en sort le temps de les régler.
-// Le flou lit autour de chaque point, en spirale, de moins en moins fort vers le bord.
+// Le flou lit autour de chaque point, en spirale, de moins en moins fort vers le bord. Ses pentes se prennent avant la boucle : avec
+// `texture` dedans, Windows (DirectX) joue la boucle même sans flou, et une image demande 262 ms au lieu de 3.
 const COLORER = `uniform sampler2D image; uniform float opacite; uniform vec2 flou;
 ${REGLER}
-vec4 brouiller() {
+vec4 brouiller(vec2 dx, vec2 dy) {
 	vec4 somme = vec4(0); float poids = 0.;
 	for (float n = .5; n < 96.; n++) {
 		float loin = sqrt(n / 96.), pese = exp(-3. * loin * loin);
-		somme += pese * texture(image, uv + flou * loin * vec2(cos(n * 2.39996), sin(n * 2.39996)));
+		somme += pese * textureGrad(image, uv + flou * loin * vec2(cos(n * 2.39996), sin(n * 2.39996)), dx, dy);
 		poids += pese;
 	}
 	return somme / poids;
 }
 void main() {
-	couleur = flou == vec2(0) ? texture(image, uv) : brouiller();
+	couleur = flou == vec2(0) ? texture(image, uv) : brouiller(dFdx(uv), dFdy(uv));
 	if (couleurs != vec3(0) && couleur.a > 0.) couleur.rgb = regler(couleur.rgb / couleur.a) * couleur.a;
 	couleur *= opacite;
 }`;

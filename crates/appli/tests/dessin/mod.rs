@@ -72,9 +72,6 @@ pub fn scenes(fenetre: &WebviewWindow, regie: &Regie, dossier: &Path, ouverte: I
     // Sous Windows, une page que personne ne voit se dit visible : elle ne s'endort pas.
     assert_eq!(demander(fenetre, "document.visibilityState").as_deref(), Some(if cfg!(windows) { "\"visible\"" } else { "\"hidden\"" }));
     // Avant l'attente, qui compte depuis l'ouverture : elle ne l'allonge pas.
-    demander(fenetre, include_str!("banc.js"));
-    println!("DIAG {}", attendre("le banc", || demander(fenetre, "globalThis.bancDit").filter(|dit| dit != "null")));
-    if std::env::var_os("JAMAIS").is_none() { panic!("fin du diagnostic") }
     habille::scene(fenetre, regie, dossier);
     tour::scene(regie, dossier);
     // macOS endort une page cachée depuis longtemps, sauf si on l'en empêche.
