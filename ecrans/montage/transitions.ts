@@ -8,9 +8,10 @@ import { TABLE } from './transitions/table.ts';
 const CODES = import.meta.glob<string>('./transitions/*.glsl', { query: '?raw', import: 'default', eager: true });
 const code = (nom: string) => CODES[`./transitions/${nom}.glsl`];
 
+// `textureLod`, pour les boucles de certaines : voir le flou de `peintre.ts`. Les deux plans n'ont qu'une taille, l'image est la même.
 const brancher = (points: string) => `uniform float progress; uniform sampler2D avant, apres; uniform vec2 proportions;
-vec4 getFromColor(vec2 p) { return texture(avant, (p - .5) / proportions + .5); }
-vec4 getToColor(vec2 p) { return texture(apres, (p - .5) / proportions + .5); }
+vec4 getFromColor(vec2 p) { return textureLod(avant, (p - .5) / proportions + .5, 0.); }
+vec4 getToColor(vec2 p) { return textureLod(apres, (p - .5) / proportions + .5, 0.); }
 ${code('commun')}
 ${points}
 void main() { couleur = transition((uv - .5) * proportions + .5); }`;
