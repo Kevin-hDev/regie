@@ -37,7 +37,7 @@ pub(crate) fn exporter(regie: &Regie, id: &Id, lieu: &str) -> Result<Exporte, Er
         let element = connu(atelier, id)?.clone();
         let titre = |r: &Reclamation| r.video.as_ref().and_then(|v| atelier.fiches.par_id.get(v)).map(|f| f.titre.clone());
         let reclamations = element.reclamations.iter().map(|r| (r.clone(), titre(r))).collect();
-        let videos = usages::relever(atelier.fiches.par_id.values()).remove(id).unwrap_or_default();
+        let videos = usages::relever(atelier.fiches.par_id.values(), &atelier.montages).remove(id).unwrap_or_default();
         (dossier, Matiere { racine: atelier.racine.clone(), element, videos, reclamations })
     };
     if !dossier.is_dir() {

@@ -15,7 +15,15 @@ name = "connexion"
 harness = false
 
 [[test]]
+name = "export"
+harness = false
+
+[[test]]
 name = "theme"
+harness = false
+
+[[test]]
+name = "fenetre"
 harness = false
 
 [build-dependencies]
@@ -35,8 +43,13 @@ tauri-plugin-opener.workspace = true
 tauri-plugin-single-instance.workspace = true
 
 [dev-dependencies]
+dunce.workspace = true
 serde_json.workspace = true
 tempfile = "=3.27.0"
+
+# Cmd+Q, frappé pour de faux dans l'appli de l'essai.
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+objc2-app-kit = { workspace = true, features = ["NSGraphicsContext", "NSMenu"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2.workspace = true

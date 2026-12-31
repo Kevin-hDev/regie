@@ -38,7 +38,7 @@ type Ecoutee = Banc & {
 };
 
 export async function ecoutee(page: Page, { paroles, outil: pose = OUTIL, travaux = [], forme = 'vertical', adresse = 'video/v1?onglet=paroles', dossier = '/Films/Sorties', fichiers = ['/Téléchargements/ggml-large-v3-turbo.bin'], reponses = {}, refus = {} }: Options = {}): Promise<Ecoutee> {
-	const tenu: Ecoutee['tenu'] = { paroles: { empeche: null, ecoute: ecoute(), ...paroles }, outil: pose, travaux };
+	const tenu: Ecoutee['tenu'] = { paroles: { empeche: null, ecoute: ecoute(), du_montage: null, ...paroles }, outil: pose, travaux };
 	let joue: Banc | null = null;
 	const lancer = (genre: Travail['genre']) => () => {
 		const neuf = travail(genre, { type: 'en_attente' }, undefined, String(tenu.travaux.length));

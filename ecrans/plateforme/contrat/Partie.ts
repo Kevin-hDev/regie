@@ -8,10 +8,14 @@ import type { Volume } from "./Volume.ts";
  */
 export type Partie = { id: Id, 
 /**
- * Un élément de la bibliothèque.
+ * Un élément de la bibliothèque ; dans un montage, un de ses médias.
  */
 morceau: Id, debut_s: number, depart_s: number, 
 /**
  * null : jusqu'au bout du morceau, ou de la vidéo.
  */
-duree_s: number | null, vitesse: number, garder_hauteur: boolean, volume: Volume, fondu_debut_s: number, fondu_fin_s: number, };
+duree_s: number | null, vitesse: number, garder_hauteur: boolean, volume: Volume, fondu_debut_s: number, fondu_fin_s: number, 
+/**
+ * De combien elle baisse sous la voix. Dans un montage seulement, et sur une piste de musique.
+ */
+baisse_db?: number, };

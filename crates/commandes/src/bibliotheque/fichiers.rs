@@ -82,7 +82,7 @@ impl Pris {
 }
 
 /// Ni les majuscules ni la façon d'écrire un accent ne séparent deux noms sur un Mac ou sous Windows.
-fn plat(nom: &str) -> String {
+pub(super) fn plat(nom: &str) -> String {
     compose(nom).to_lowercase()
 }
 

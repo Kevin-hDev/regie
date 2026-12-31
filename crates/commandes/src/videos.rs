@@ -112,10 +112,11 @@ pub(crate) fn rendre_le_choix(regie: &Regie, video: Id) -> Result<Fait, Erreur> 
         let fiche = atelier.video(&video)?.clone();
         let entier = atelier.fiche.sources.iter().any(|s| s.id == fiche.source && est_un_dossier(&fiche, s));
         let racine = if entier { Some(sources.racine(&fiche.source)?) } else { None };
-        Ok((fiche, racine))
+        let montes = crate::montages::dans(&atelier.montages, &fiche.source);
+        Ok((fiche, racine, montes, atelier.racine.clone()))
     };
     let vue = regarder(&mut *regie.etat()?)?;
-    let reconnue = vue.1.as_ref().map(|racine| a_regarder(racine, &vue.0)).transpose()?;
+    let reconnue = vue.1.as_ref().map(|racine| a_regarder(&vue.3, racine, &vue.0, &vue.2)).transpose()?;
     let mut etat = regie.etat()?;
     if regarder(&mut etat)? != vue {
         return Err(change_ailleurs());
@@ -201,7 +202,8 @@ pub(crate) fn retirer_source(atelier: &mut Atelier, source: Id) -> Result<Fait, 
     if voulu.sources.len() == atelier.fiche.sources.len() {
         return Err(refus(CodeErreur::Introuvable, dit!("Ce dossier de vidéos n'est plus dans la liste.")));
     }
+    let quoi = if atelier.fiche.sources.iter().any(|s| s.id == source && s.de_sons()) { dit!("Dossier de sons retiré") } else { dit!("Dossier de vidéos retiré") };
     let mut changements = vec![Changement::Atelier(Box::new(voulu))];
     changements.extend(atelier.fiches.par_id.values().filter(|f| f.source == source).map(|f| Changement::Fiche(f.id.clone(), None)));
-    fait(atelier, dit!("Dossier de vidéos retiré").into(), None, changements)
+    fait(atelier, quoi.into(), None, changements)
 }

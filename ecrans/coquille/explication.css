@@ -1,5 +1,5 @@
 /* Dans une petite fenêtre, la page garde plus de la moitié de la hauteur : l'explication défile. */
-.corps:has(> .explique) { grid-template-rows: auto fit-content(45%) minmax(0, 1fr); }
+.corps:has(> .explique) { grid-template-rows: auto fit-content(40%) minmax(0, 1fr); }
 .explique { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: var(--e8); padding: var(--e6) var(--e7) var(--e6) var(--e9); border-block: var(--trait) solid var(--filet); background: var(--rayure); overflow-y: auto; }
 .explique h2 { font-size: var(--texte-petit); font-weight: 600; color: var(--encre-2); margin: 0 0 var(--e2); }
 .explique p { margin: 0; line-height: 1.45; text-wrap: pretty; }

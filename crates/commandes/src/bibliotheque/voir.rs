@@ -15,7 +15,7 @@ pub(crate) fn lister(regie: &Regie) -> Result<Vec<ElementVu>, Erreur> {
     let (racine, elements) = {
         let mut etat = regie.etat()?;
         let atelier = etat.atelier(&regie.lieux.donnees)?;
-        let usages = usages::relever(atelier.fiches.par_id.values());
+        let usages = usages::relever(atelier.fiches.par_id.values(), &atelier.montages);
         let elements: Vec<_> = atelier.elements.par_id.values().map(|e| (e.clone(), usages.get(&e.id).map_or(0, Vec::len))).collect();
         (atelier.racine.clone(), elements)
     };
@@ -61,7 +61,7 @@ pub(crate) struct Morceaux {
 
 impl Morceaux {
     pub(crate) fn de(atelier: &Atelier, fiche: &Fiche) -> Self {
-        let usages = usages::relever(atelier.fiches.par_id.values());
+        let usages = usages::relever(atelier.fiches.par_id.values(), &atelier.montages);
         let (mut elements, mut retires) = (Vec::new(), Vec::new());
         for id in fiche.musique.elements() {
             match atelier.elements.par_id.get(id) {
@@ -93,7 +93,7 @@ pub(crate) fn detail(regie: &Regie, id: &Id) -> Result<ElementDetail, Erreur> {
         let mut etat = regie.etat()?;
         let atelier = etat.atelier(&regie.lieux.donnees)?;
         let element = connu(atelier, id)?.clone();
-        (atelier.racine.clone(), element, usages::relever(atelier.fiches.par_id.values()).remove(id).unwrap_or_default())
+        (atelier.racine.clone(), element, usages::relever(atelier.fiches.par_id.values(), &atelier.montages).remove(id).unwrap_or_default())
     };
     let preuves_abimees = abimees(regie, &racine, &element)?;
     let vu = voir(regie, &racine, std::iter::once((&element, videos.len()))).remove(0);

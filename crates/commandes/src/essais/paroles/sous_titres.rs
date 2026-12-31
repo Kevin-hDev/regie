@@ -18,7 +18,7 @@ fn phrase(debut_s: f64, pas: f64, texte: &str) -> Phrase {
 }
 
 /// `(début, fin, lignes)`, relus du fichier comme le ferait un lecteur.
-fn relire(srt: &str) -> Vec<(f64, f64, Vec<&str>)> {
+pub(in crate::essais) fn relire(srt: &str) -> Vec<(f64, f64, Vec<&str>)> {
     let instant = |texte: &str| {
         let nombres: Vec<f64> = texte.split([':', ',']).map(|n| n.parse().unwrap()).collect();
         nombres[0] * 3600.0 + nombres[1] * 60.0 + nombres[2] + nombres[3] / 1000.0

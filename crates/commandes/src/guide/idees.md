@@ -24,6 +24,12 @@ Avec `source` ou `lieu`, seul le script est créé. Tu ajoutes `"places": true` 
 
 Tu ne crées une vidéo que pour une idée que l'utilisateur a choisie, ou s'il t'a laissé produire seul. Une liste pleine de vidéos vides cache celles qui avancent. Pour savoir laquelle il veut, tu poses une seule question avec tes trois meilleures idées comme réponses.
 
+Pour repartir d'une vidéo déjà faite, tu la dupliques. La copie reçoit son script, ses légendes et son montage, et recommence à la première étape ; la version finale, la couverture et les sorties restent à la première :
+
+```json
+{ "type": "dupliquer_video", "video": "a1" }
+```
+
 ## Relier une vidéo qui existe déjà
 
 ```json

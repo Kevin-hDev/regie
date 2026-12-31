@@ -10,7 +10,7 @@ fn liste(banc: &Banc) -> (Id, Etape) {
     (liste.id, etape)
 }
 
-fn demande(banc: &Banc, titre: &str) -> Value {
+pub(super) fn demande(banc: &Banc, titre: &str) -> Value {
     json!({ "type": "creer_video", "titre": titre, "liste": liste(banc).0, "idee": null, "accroche": null, "source": null })
 }
 
@@ -19,7 +19,7 @@ fn avec(mut demande: Value, champ: &str, valeur: Value) -> Value {
     demande
 }
 
-fn creee(reponse: Reponse) -> VideoCreee {
+pub(super) fn creee(reponse: Reponse) -> VideoCreee {
     let Reponse::CreerVideo(creee) = reponse else { unreachable!("{reponse:?}") };
     creee
 }
@@ -108,7 +108,7 @@ fn ce_qui_manque_se_dit_avant_de_rien_creer() {
 fn elle_peut_naitre_dans_un_dossier_deja_suivi() {
     let banc = Banc::pret();
     let neuve = creee(banc.ok(avec(demande(&banc, "Le lac"), "source", json!("s"))));
-    assert!(banc.chemin("videos/Le lac/script.txt").is_file() && fs::read_dir(banc.chemin("Regie/Mes vidéos")).unwrap().count() == 0);
+    assert!(banc.chemin("videos/Vidéos de Régie/Le lac/script.txt").is_file() && fs::read_dir(banc.chemin("Regie/Mes vidéos")).unwrap().count() == 0);
     assert_eq!((banc.fiche(&neuve.video).source.as_str(), banc.sources().len()), ("s", 1));
 }
 

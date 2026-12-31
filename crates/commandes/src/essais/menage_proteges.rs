@@ -27,10 +27,10 @@ fn tout_ce_qu_une_fiche_cite_est_protege() {
         for (role, nom) in roles {
             f.pieces.insert(role, piece(&format!("{nom}.mp4")));
         }
-        let fabrique = regie_formats::Fabrique { chemin: "fabrique.mp4".into(), empreintes: Vec::new(), depart: Some("depart.mp4".into()), reglages: String::new(), element: None, le: maintenant() };
+        let fabrique = regie_formats::Fabrique { chemin: "fabrique.mp4".into(), empreintes: Vec::new(), sous_titres: Vec::new(), depart: Some("depart.mp4".into()), reglages: String::new(), element: None, le: maintenant() };
         f.fabriques.insert(Role::Finale, fabrique);
         // L'accent décomposé, puis la majuscule que le disque ne distingue pas.
-        f.fabriques.insert(Role::Regarder, regie_formats::Fabrique { chemin: "e\u{301}te\u{301}.mp4".into(), empreintes: Vec::new(), depart: Some("Film.mp4".into()), reglages: String::new(), element: None, le: maintenant() });
+        f.fabriques.insert(Role::Regarder, regie_formats::Fabrique { chemin: "e\u{301}te\u{301}.mp4".into(), empreintes: Vec::new(), sous_titres: Vec::new(), depart: Some("Film.mp4".into()), reglages: String::new(), element: None, le: maintenant() });
     });
     let bilan = banc.bilan();
     assert_eq!(bilan.doublons.len(), cites.len());

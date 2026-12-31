@@ -8,7 +8,7 @@ use crate::erreurs::{disque, refus};
 use crate::etat::Etat;
 use crate::reglages::ecrire_reglages;
 use crate::Lieux;
-use regie_formats::{AtelierVu, CodeErreur, Erreur, Evenement, Modele, ReglagesOrdinateur, Source};
+use regie_formats::{AtelierVu, CodeErreur, Erreur, Evenement, Id, Modele, ReglagesOrdinateur, Source};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -36,15 +36,21 @@ fn place(voulu: PathBuf) -> Result<PathBuf, Erreur> {
     Ok(if est_un_atelier(&voulu) || !voulu.is_dir() || vide(&voulu)? { voulu } else { voulu.join(NOM) })
 }
 
-/// Les dossiers de vidéos rangés chez Régie l'ont suivie : on les cherche au même endroit, dans son dossier d'aujourd'hui.
-/// Les `siennes` seulement : celles d'un autre dossier de Régie, débranché peut-être, l'attendent où elles sont.
+/// Le chemin qu'aurait `lieu`, noté sous `ancien`, maintenant que ce dossier est `neuf`.
+pub(crate) fn la_bas(lieu: &str, ancien: &Path, neuf: &Path) -> Option<String> {
+    let reste = Path::new(lieu).strip_prefix(ancien).ok()?;
+    dedans(neuf, reste).ok()?.into_os_string().into_string().ok()
+}
+
+/// Les dossiers de vidéos rangés chez Régie, et ceux choisis pour les nouvelles vidéos, l'ont suivie : on les cherche au même endroit,
+/// dans son dossier d'aujourd'hui. Les `siennes` seulement : celles d'un autre dossier de Régie, débranché peut-être, l'attendent.
 fn suivre(reglages: &mut ReglagesOrdinateur, neuf: &Path, siennes: &[Source]) {
     let Some(ancien) = reglages.atelier.as_ref().map(PathBuf::from) else { return };
-    for (_, lieu) in reglages.sources.iter_mut().filter(|(id, _)| siennes.iter().any(|s| s.id == **id)) {
-        let Ok(reste) = Path::new(lieu).strip_prefix(&ancien) else { continue };
-        let Ok(la) = dedans(neuf, reste) else { continue };
-        if let Some(texte) = la.to_str().filter(|_| la.is_dir() && !Path::new(lieu).is_dir()) {
-            *lieu = texte.to_owned();
+    let sienne = |(id, _): &(&Id, &mut String)| siennes.iter().any(|s| s.id == **id);
+    let notes = reglages.sources.iter_mut().filter(sienne).chain(reglages.dossiers_des_nouvelles.iter_mut().filter(sienne));
+    for lieu in notes.map(|(_, lieu)| lieu).chain(reglages.nouvelles_sans_projet.as_mut()) {
+        if let Some(la) = la_bas(lieu, &ancien, neuf).filter(|la| Path::new(la).is_dir() && !Path::new(lieu).is_dir()) {
+            *lieu = la;
         }
     }
 }

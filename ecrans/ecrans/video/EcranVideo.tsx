@@ -1,8 +1,8 @@
 // L'écran d'une vidéo et sa barre du haut : le titre modifiable sur place, ce qui manque, l'étape, la vidéo d'avant et d'après.
-import { ChevronLeft, ChevronRight, ListChecks, Pencil, Smartphone } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ListChecks, Pencil, Scissors, Smartphone } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { BoutonIcone } from '../../composants/Bouton.tsx';
+import { Bouton, BoutonIcone } from '../../composants/Bouton.tsx';
 import { useAvis } from '../../composants/Avis.tsx';
 import { Infobulle } from '../../composants/Infobulle.tsx';
 import { Menu } from '../../composants/Menu.tsx';
@@ -18,6 +18,8 @@ import { enErreur } from '../../plateforme/plateforme.ts';
 import { OUVRIR } from '../../textes/controle.ts';
 import { fr } from '../../textes/francais.ts';
 import * as T from '../../textes/video.ts';
+import { MONTER, OUVRIR_MONTAGE } from '../../textes/montage.ts';
+import { useMonter } from '../montage/useMonter.ts';
 import { ENVOYER } from '../../textes/envoi.ts';
 import { useEnvoyer } from '../envoi/useEnvoyer.ts';
 import { nomEtape } from '../../textes/videos.ts';
@@ -98,6 +100,7 @@ export function EcranVideo({ detail, children }: { detail: VideoDetail; children
 	const sections = sectionsEtapes(listes, (etape) => void classer([fiche.id], etape), { actuelle: fiche.etape, fins: ['a_trier', 'publiee', 'abandonnee'] });
 	const voisine = (pas: number) => aller(lienVideo(ordre[rang + pas]));
 	const envoyer = useEnvoyer();
+	const { monter, enCours } = useMonter();
 	// La version regardée, et la couverture quand elle est là ; la légende suit la vidéo.
 	const couverture = detail.fichiers.find(({ chemin }) => chemin === fiche.pieces.couverture?.chemin);
 	const aEnvoyer = [fichierRegarde(detail), couverture].flatMap((un) => (un ? [{ type: 'video' as const, video: fiche.id, chemin: un.chemin }] : []));
@@ -110,6 +113,7 @@ export function EcranVideo({ detail, children }: { detail: VideoDetail; children
 	const outils = (
 		<>
 			<Menu nom={T.ETAPE} texte={nomEtape(fiche.etape, listes)} icone={ListChecks} sections={sections} />
+			<Bouton icone={Scissors} enCours={enCours} onClick={() => void monter(vue)}>{vue.montage ? OUVRIR_MONTAGE : MONTER}</Bouton>
 			<BoutonIcone icone={Smartphone} nom={ENVOYER} disabled={fichierRegarde(detail) === null} onClick={() => envoyer(aEnvoyer, fiche.id)} />
 			<div className="voisines">
 				<BoutonIcone icone={ChevronLeft} nom={T.PRECEDENTE} disabled={rang <= 0} onClick={() => voisine(-1)} />

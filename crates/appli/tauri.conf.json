@@ -14,6 +14,7 @@
 		"windows": [
 			{
 				"label": "main",
+				"create": false,
 				"title": "Régie",
 				"width": 1280,
 				"height": 800,
@@ -26,7 +27,7 @@
 				"hiddenTitle": true,
 				"trafficLightPosition": {
 					"x": 17,
-					"y": 30
+					"y": 22
 				},
 				"windowEffects": {
 					"effects": [

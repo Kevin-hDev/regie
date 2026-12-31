@@ -18,7 +18,8 @@ function basculer(parametre: string, choisies: string[], valeur: string) {
 
 /** Où l'on est, au-dessus, puis dedans. `videos` : celles de la vue, avant ce filtre. Vide quand tout est au même endroit, et avec plusieurs dossiers : lequel regarder se choisit dans le menu de gauche. */
 export function sectionsDossiers(videos: VideoVue[], sources: SourceVue[], ici: string | null): Section[] {
-	const seule = sources.length === 1 ? sources[0].id : null;
+	const dossiers = sources.filter(({ usage }) => usage === 'videos');
+	const seule = dossiers.length === 1 ? dossiers[0].id : null;
 	const entree = (lieu: string | null, texte: string) => ({ cle: lieu ?? 'tous', texte, coche: ici === lieu, faire: () => noterParametres({ dossier: lieu }) });
 	const nommer = (lieu: string) => cheminDe(lieu) || (sources.find(({ id }) => id === lieu)?.nom ?? lieu);
 	const audessus = ici === null ? [] : [...parents(videos, ici).filter((lieu) => lieu !== seule), ici];

@@ -1,5 +1,6 @@
 //! Trouver les dossiers qui sont une vidéo, à n'importe quel étage d'une source, sans imposer une façon de ranger.
 use super::releve::{lignee, Fichier, Releve};
+use crate::atelier::est_le_rangeur;
 use crate::reconnaitre::{compose, designe_une_piece, est_un_contenant, est_un_dossier_de_rushs, est_une_partie, est_une_periode, range_une_sorte};
 use regie_formats::Genre;
 use std::borrow::Cow;
@@ -79,12 +80,12 @@ impl<'a> Rangement<'a> {
     }
 
     fn contenants(&self, dossier: &str) -> impl Iterator<Item = &'a str> + '_ {
-        self.avec_medias(dossier).filter(|e| est_un_contenant(nom(e)))
+        self.avec_medias(dossier).filter(|e| est_un_contenant(nom(e)) || est_le_rangeur(nom(e)))
     }
 
     /// Des vidéos sont plus bas, chacune dans son dossier.
     fn est_un_rangement(&self, dossier: &str) -> bool {
-        if self.completes(dossier) > 1 || self.contenants(dossier).any(|c| self.est_un_rangement(c)) {
+        if est_le_rangeur(nom(dossier)) || self.completes(dossier) > 1 || self.contenants(dossier).any(|c| self.est_un_rangement(c)) {
             return true;
         }
         let autres = self.avec_medias(dossier).any(|e| !est_une_partie(nom(e)));
@@ -162,6 +163,11 @@ mod essais {
         }
         // Une vidéo oubliée à côté des dossiers ne les fait pas disparaître.
         assert_eq!(trouver(&["Cuisine/intro.mp4", "Cuisine/une/script.txt", "Cuisine/une/a.mp4", "Cuisine/deux/rushs/a.mp4"], &[]), ["Cuisine/deux", "Cuisine/une"]);
+    }
+
+    #[test]
+    fn le_dossier_de_regie_ne_fait_pas_de_son_projet_une_video() {
+        assert_eq!(trouver(&["Potager/script.txt", "Potager/Vidéos de Régie/Semis/film.mp4"], &[]), ["Potager/Vidéos de Régie/Semis"]);
     }
 
     #[test]

@@ -6,11 +6,11 @@ import { bancJoue, demarrage } from './bancJoue.ts';
 import { REFUS } from './motsDuMoteur.ts';
 import { capture, sansFauteGrave, suivreErreurs } from './regard.ts';
 
-const video = (rang: number, etape: VideoVue['etape'], retours_ouverts = 0): VideoVue => ({ id: `v${rang}`, titre: `Vidéo ${rang}`, source: 's', dossier: '', etape, fichier: 'present', mesures: null, affiche: null, retours_ouverts, sorties: [], manque: [], modifiee_le: '2026-01-01T00:00:00Z' });
+const video = (rang: number, etape: VideoVue['etape'], retours_ouverts = 0): VideoVue => ({ id: `v${rang}`, titre: `Vidéo ${rang}`, source: 's', dossier: '', etape, fichier: 'present', mesures: null, affiche: null, retours_ouverts, sorties: [], manque: [], montage: false, hors_montages: false, modifiee_le: '2026-01-01T00:00:00Z' });
 const EN_COURS = { type: 'en_cours', liste: 'l', etape: 'e' } as const;
 const VIDEOS = [video(1, { type: 'a_trier' }), video(2, EN_COURS, 2), video(3, EN_COURS, 1), video(4, { type: 'publiee' })];
 const TRAVAUX: Travail[] = [{ id: 't', genre: 'mesurer', video: 'v1', etat: { type: 'en_cours', part: 0.4 } }];
-const ATELIER = { fiche: { version: 1, id: 'a', revision: 1, listes: [], sources: [], comptes: [], lecons: [], cree_le: '' }, exemple: false, lieu: 'l', sources: [] };
+const ATELIER = { fiche: { version: 1, id: 'a', revision: 1, listes: [], sources: [], comptes: [], lecons: [], cree_le: '' }, exemple: false, lieu: 'l', sans_projet: { montre: 'Mes vidéos', choisi: false }, sources: [] };
 
 const banc = (page: Page, { atelier = ATELIER as object | null, videos = VIDEOS, travaux = TRAVAUX } = {}) =>
 	bancJoue(page, { demarrage: demarrage(atelier), videos, travaux, annuler: { id: 'x', le: '', quoi: 'Retour ajouté', video: null, par: 'utilisateur', annulable: false } });
@@ -21,7 +21,7 @@ test('la barre montre ses rubriques, leurs nombres et les travaux', async ({ pag
 	const erreurs = suivreErreurs(page);
 	await banc(page);
 	await page.goto('/');
-	await expect(barre(page).getByRole('link')).toHaveText(['Accueil', 'À trier1', 'À finir2', 'Prêtes', 'Toutes', 'Programmées', 'En ligne', 'Calendrier', 'Chiffres', 'Retours3', 'Automations', 'Idées', 'Musiques', 'Bruitages', 'Images', 'Boîte à outils', 'Ménage', 'Erreurs à ne plus refaire', 'Réglages']);
+	await expect(barre(page).getByRole('link')).toHaveText(['Accueil', 'À trier1', 'Montages', 'À finir2', 'Prêtes', 'Toutes', 'Programmées', 'En ligne', 'Calendrier', 'Chiffres', 'Retours3', 'Automations', 'Idées', 'Musiques', 'Bruitages', 'Voix', 'Images', 'Boîte à outils', 'Ménage', 'Erreurs à ne plus refaire', 'Réglages']);
 	await expect(barre(page).getByRole('list', { name: 'Travaux en cours' })).toContainText('40');
 	await expect(page.getByRole('heading', { name: 'Accueil' })).toBeVisible();
 	await capture(page, 'coquille-ouverte');
@@ -35,7 +35,7 @@ test('la barre montre ses rubriques, leurs nombres et les travaux', async ({ pag
 test('sans rien à trier ni travail, leurs places disparaissent', async ({ page }) => {
 	await banc(page, { videos: [], travaux: [] });
 	await page.goto('/');
-	await expect(barre(page).getByRole('link')).toHaveText(['Accueil', 'À finir', 'Prêtes', 'Toutes', 'Programmées', 'En ligne', 'Calendrier', 'Chiffres', 'Retours', 'Automations', 'Idées', 'Musiques', 'Bruitages', 'Images', 'Boîte à outils', 'Ménage', 'Erreurs à ne plus refaire', 'Réglages']);
+	await expect(barre(page).getByRole('link')).toHaveText(['Accueil', 'Montages', 'À finir', 'Prêtes', 'Toutes', 'Programmées', 'En ligne', 'Calendrier', 'Chiffres', 'Retours', 'Automations', 'Idées', 'Musiques', 'Bruitages', 'Voix', 'Images', 'Boîte à outils', 'Ménage', 'Erreurs à ne plus refaire', 'Réglages']);
 	await expect(page.getByRole('list', { name: 'Travaux en cours' })).toHaveCount(0);
 });
 

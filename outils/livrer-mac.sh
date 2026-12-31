@@ -15,4 +15,9 @@ if grep -rlaF -e "$HOME" -e "$PWD" "$appli"; then
 	exit 1
 fi
 codesign --verify --deep --strict "$appli"
+# Sans la phrase, macOS ferme l'appli dès que le micro s'ouvre ; sans le droit, le micro reste muet et rien ne le dit.
+if ! plutil -extract NSMicrophoneUsageDescription raw "$appli/Contents/Info.plist" >/dev/null || ! codesign -d --entitlements - --xml "$appli" 2>/dev/null | grep com.apple.security.device.audio-input >/dev/null; then
+	echo "L'appli ne peut pas se servir du micro : à ne pas distribuer." >&2
+	exit 1
+fi
 du -h target/release/bundle/dmg/*.dmg

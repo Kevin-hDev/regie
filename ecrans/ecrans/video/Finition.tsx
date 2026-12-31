@@ -1,8 +1,11 @@
 // La vidéo au centre, les volets à droite, la bande du temps en bas.
+import { Scissors } from 'lucide-react';
 import { useEffect, useId, useMemo, useState } from 'react';
+import { Bouton } from '../../composants/Bouton.tsx';
 import { Poignee } from '../../composants/Poignee.tsx';
 import { Bandeau, Message, Zone } from '../../composants/Zone.tsx';
-import { noterParametres } from '../../coquille/route.ts';
+import { noterPlace, placeNotee } from '../../coquille/onglets.ts';
+import { aller, lienMontage, noterParametres } from '../../coquille/route.ts';
 import type { EtatLecture } from '../../donnees/useLecture.ts';
 import { useBande } from '../../lecteur/bande.ts';
 import { Lecteur } from '../../lecteur/Lecteur.tsx';
@@ -13,6 +16,7 @@ import type { Id } from '../../plateforme/contrat/Id.ts';
 import type { Reseau } from '../../plateforme/contrat/Reseau.ts';
 import type { VideoDetail } from '../../plateforme/contrat/VideoDetail.ts';
 import { useMelange } from '../../son/useMelange.ts';
+import { MUSIQUE_AU_MONTAGE, OUVRIR_MONTAGE } from '../../textes/montage.ts';
 import { retourA } from '../../textes/retours.ts';
 import { horloge } from '../../textes/temps.ts';
 import * as T from '../../textes/video.ts';
@@ -28,8 +32,10 @@ import { Illisible } from './Illisible.tsx';
 import { VoletLegende } from './legende/VoletLegende.tsx';
 import { useMusique } from './musique/useMusique.ts';
 import { usePose } from './musique/usePose.ts';
+import { usePrise, type Prise } from './musique/usePrise.ts';
 import { VoletMusique } from './musique/VoletMusique.tsx';
 import { Onglets, estOnglet, premierOnglet, type Onglet } from './Onglets.tsx';
+import { ParolesDuMontage } from './paroles/ParolesDuMontage.tsx';
 import { VoletParoles } from './paroles/VoletParoles.tsx';
 import { Bande } from './pistes/Bande.tsx';
 import { useGestes } from './pistes/useGestes.ts';
@@ -43,6 +49,8 @@ import { useCopie } from './useCopie.ts';
 import './video.css';
 import './volets.css';
 
+/** La seconde de lecture, pour l'onglet qu'on quitte des yeux. */
+const INSTANT = 'instant';
 type Props = { detail: VideoDetail; etat: EtatLecture; reessayer: () => void; parametres: URLSearchParams };
 
 export function Finition({ detail, etat, reessayer, parametres }: Props) {
@@ -57,7 +65,8 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 	const [historique, setHistorique] = useState(false);
 	const [zones, setZones] = useState<Reseau | null>(null);
 
-	const musique = useMusique(detail, onglet === 'musique');
+	const [prises, setPrises] = useState<Prise[]>([]);
+	const musique = useMusique(detail, onglet === 'musique' || prises.length > 0);
 	const pose = usePose(fiche.id);
 	// Des pistes jouent par-dessus la version sans musique ; sans elle, on regarde ce qui est déjà posé.
 	const depart = musique.choix === 'ici' && musique.pistes.length > 0 ? fichierDepart(detail) : null;
@@ -71,7 +80,9 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 	const { mesures } = vue;
 	// Sans mesures, un fichier vidéo est supposé avoir une image.
 	const avecImage = !son && mesures?.largeur !== null;
-	const lecteur = useLecteur({ dureeConnue: mesures?.duree_s ?? null, imagesParS: mesures?.images_par_s, avecImage });
+	const lecteur = useLecteur({ dureeConnue: mesures?.duree_s ?? null, imagesParS: mesures?.images_par_s, avecImage, departS: placeNotee(INSTANT) });
+	// Tant que rien n'est chargé, le lecteur est à zéro : le noter perdrait la seconde à reprendre.
+	useEffect(() => lecteur.suivre(() => { if ((lecteur.element()?.readyState ?? 0) >= 2) noterPlace(INSTANT, lecteur.instant()); }), [lecteur]);
 	const lisible = adresse !== null && !lecteur.panne;
 	const images = useBande(lisible && !son ? adresse : null);
 	const retours = useRetours(fiche.id, fiche.retours, lecteur);
@@ -81,6 +92,7 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 	const adresses = useMemo((): ReadonlyMap<Id, string> => new Map([...morceaux.values()].flatMap(({ id, adresse: lue }) => (lue === null ? [] : [[id, plateforme.media(lue)]]))), [morceaux, plateforme]);
 	const melange = useMelange(lecteur, depart !== null && lisible ? { adresses, pistes: musique.pistes } : null);
 	const cadre = { dureeS: lecteur.dureeS, dureeDe: musique.dureeDe };
+	const prise = usePrise(musique, cadre, lecteur, prises, setPrises);
 	const gestes = useGestes(musique, cadre, lecteur.instant);
 	useTouches(lecteur, lisible ? { r: ecrire, ...(musique.pistes.length > 0 && { c: gestes.couper, Delete: gestes.supprimer, Backspace: gestes.supprimer }), ...(musique.choisi !== null && { Escape: musique.reculer }) } : {});
 
@@ -130,12 +142,14 @@ export function Finition({ detail, etat, reessayer, parametres }: Props) {
 			<aside className="inspecteur" aria-label={T.INSPECTEUR}>
 				<Onglets volet={volet} onglet={onglet} retours={vue.retours_ouverts} choisir={(nom) => { if (nom === 'musique') musique.choisir(null); choisirOnglet(nom); }} />
 				<div id={volet} className="volet defile" role="tabpanel" aria-label={T.ONGLETS[onglet]}>
-					{onglet === 'musique' && <VoletMusique musique={musique} pose={pose} cadre={cadre} lecteur={lecteur} supprimer={gestes.supprimer} etatMelange={melange.etat} reessayer={melange.reessayer} />}
+					{onglet === 'musique' && vue.montage && <Message icone={Scissors} texte={MUSIQUE_AU_MONTAGE} action={<Bouton genre="fort" onClick={() => aller(lienMontage(fiche.id))}>{OUVRIR_MONTAGE}</Bouton>} />}
+					{onglet === 'musique' && !vue.montage && <VoletMusique musique={musique} pose={pose} prise={prise} cadre={cadre} lecteur={lecteur} supprimer={gestes.supprimer} etatMelange={melange.etat} reessayer={melange.reessayer} />}
 					{onglet === 'couverture' && <VoletCouverture video={fiche.id} lecteur={lecteur} avecImage={lisible && avecImage && lecteur.pret} format={avecImage ? (mesures?.largeur && mesures.hauteur ? mesures.largeur / mesures.hauteur : lecteur.format) : null} posee={couverture} />}
 					{onglet === 'legende' && <VoletLegende detail={detail} />}
 					{onglet === 'retours' && <VoletRetours retours={retours} lisible={lisible} image={lisible && !son} />}
 					{onglet === 'controle' && <VoletControle detail={detail} ouvrirVolet={choisirOnglet} montrer={lisible ? montrer : null} zones={zones} poserZones={setZones} />}
 					{onglet === 'sorties' && <VoletSorties detail={detail} />}
+					{onglet === 'paroles' && <ParolesDuMontage video={fiche.id} />}
 					{onglet === 'paroles' && <VoletParoles video={fiche.id} lecteur={lecteur} lisible={lisible} vise={vise} />}
 					{onglet === 'script' && <VoletScript detail={detail} demande={parametres.get('fichier')} />}
 					{onglet === 'fichiers' && (fichiers.length === 0 && !enPlace ? <Bandeau texte={FICHIERS[vue.fichier === 'present' ? 'aucun' : vue.fichier].quoiFaire} /> : <VoletFichiers detail={detail} regarde={fichier?.chemin ?? null} />)}

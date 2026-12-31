@@ -17,8 +17,12 @@ mod corbeille;
 #[cfg(windows)]
 #[path = "corbeille_windows.rs"]
 mod corbeille;
-mod demarrage;
+/// Public pour l'essai de la vraie fenêtre (tests/export.rs), comme `menu_mac` et `quitter`.
+#[doc(hidden)]
+pub mod demarrage;
 mod depot;
+/// Public pour les essais de la vraie fenêtre (tests/cachee).
+pub mod fenetre;
 mod fermeture;
 #[cfg(target_os = "macos")]
 mod glisser;
@@ -29,7 +33,11 @@ mod glisser;
 #[path = "icone_windows.rs"]
 mod icone;
 mod langue;
-mod medias_fenetre;
+#[doc(hidden)]
+pub mod medias_fenetre;
+#[cfg(target_os = "macos")]
+#[doc(hidden)]
+pub mod menu_mac;
 mod mise_a_jour;
 mod navigateur;
 #[cfg(target_os = "macos")]
@@ -39,6 +47,8 @@ mod notifications;
 mod notifications;
 mod ordinateur;
 mod presence;
+#[doc(hidden)]
+pub mod quitter;
 #[cfg(target_os = "macos")]
 mod remplacer;
 #[cfg(windows)]
@@ -102,6 +112,12 @@ pub fn donnees() -> Option<PathBuf> {
     Some(dirs::data_dir()?.join(&contexte().config().identifier))
 }
 
+/// Ce que les écrans peuvent appeler. Public pour l'essai de la vraie fenêtre (tests/cachee).
+#[doc(hidden)]
+pub fn gestes() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    tauri::generate_handler![commandes::agir, commandes::choisir_dossier, commandes::choisir_fichiers, commandes::montrer, commandes::glisser, commandes::ouvrir_lien, commandes::connecter_instagram, commandes::fermer_connexion]
+}
+
 pub fn lancer(depart: Depart) -> tauri::Result<()> {
     regie_langues::parler(langue::de_l_ordinateur());
     let contexte = contexte();
@@ -109,10 +125,19 @@ pub fn lancer(depart: Depart) -> tauri::Result<()> {
     let mut appli = unique::garder(tauri::Builder::default(), &contexte.config().identifier)
         .plugin(tauri_plugin_dialog::init())
         .register_asynchronous_uri_scheme_protocol("regie", medias_fenetre::recevoir)
-        .invoke_handler(tauri::generate_handler![commandes::agir, commandes::choisir_dossier, commandes::choisir_fichiers, commandes::montrer, commandes::glisser, commandes::ouvrir_lien, commandes::connecter_instagram, commandes::fermer_connexion])
+        .invoke_handler(gestes())
         .setup(move |appli| {
+            // D'abord elle : `preparer` la suppose née.
+            fenetre::creer(appli.handle())?;
             demarrage::preparer(appli.handle(), depart);
+            // Après elle : le menu parle la langue que Régie vient de lire.
+            #[cfg(target_os = "macos")]
+            menu_mac::poser(appli.handle())?;
             Ok(())
+        })
+        .on_menu_event(|_appli, _choix| {
+            #[cfg(target_os = "macos")]
+            menu_mac::choisir(_appli, _choix.id.as_ref());
         })
         .on_window_event(|fenetre, evenement| match evenement {
             // La fenêtre de connexion montre des pages d'ailleurs : la fermer ne ferme pas Régie, y lâcher un fichier ne l'autorise pas.
@@ -143,7 +168,7 @@ pub fn lancer(depart: Depart) -> tauri::Result<()> {
             // Une icône cliquée, l'appli ouverte depuis le Finder : macOS ne lance pas de seconde Régie, il prévient la première.
             #[cfg(target_os = "macos")]
             RunEvent::Reopen { .. } => demarrage::ramener(appli),
-            // macOS quitte par Cmd+Q sans passer par la demande ci-dessus : dernier endroit où attendre.
+            // macOS quitte par le Dock ou en s'éteignant sans passer par la demande ci-dessus : dernier endroit où attendre.
             RunEvent::Exit => {
                 fermeture.lancer();
                 fermeture.attendre();

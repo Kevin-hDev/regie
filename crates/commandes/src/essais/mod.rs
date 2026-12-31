@@ -26,6 +26,8 @@ mod couverture;
 mod couvertures;
 mod creer_ailleurs;
 mod creer_video;
+mod dossier_de_sons;
+mod dossier_des_nouvelles;
 mod emplacement;
 mod dates_du_futur;
 mod detail;
@@ -62,6 +64,7 @@ mod metricool_liens;
 mod metricool_morceaux;
 #[cfg(unix)]
 mod mise_a_jour;
+mod montages;
 mod musique;
 mod nouvelles;
 mod onde;
@@ -79,6 +82,7 @@ mod pesee;
 mod pieges;
 mod places_ia;
 pub(crate) mod plateau;
+mod polices;
 mod porte_ia;
 mod pose;
 mod pose_formats;
@@ -89,12 +93,15 @@ mod pose_refus;
 mod poser;
 mod poser_pendant;
 mod preferences;
+mod prendre_sons;
 mod recherche;
 mod relecture;
 mod relecture_seule;
 mod retablir;
 mod sauvegardes;
 mod sauvegardes_retour;
+mod sons_retires;
+mod sons_trouves;
 mod sorties;
 mod sources;
 mod sources_fabriques;
@@ -183,7 +190,7 @@ impl Banc {
         crate::reglages::ecrire_reglages(&self.regie.lieux.donnees, &etat.reglages).unwrap();
         let atelier = etat.atelier(&self.regie.lieux.donnees).unwrap();
         let mut fiche = atelier.fiche.clone();
-        fiche.sources.push(Source { id, nom: relatif.into(), decoupe: Decoupe::Dossier, ignores: Vec::new() });
+        fiche.sources.push(Source { id, nom: relatif.into(), decoupe: Decoupe::Dossier, usage: Default::default(), ignores: Vec::new(), sons_retires: Vec::new() });
         inscrire(atelier, Entree::nouvelle("Source d'essai", None, Vec::new()), vec![Changement::Atelier(Box::new(fiche))]).unwrap();
     }
 
@@ -196,7 +203,7 @@ impl Banc {
                 let id = nouvel_id();
                 let fiche = Fiche {
                     version: VERSION_FICHE, id: id.clone(), revision: 1, titre: format!("Vidéo {i}"), source: Id::try_from("s".to_owned()).unwrap(),
-                    dossier: format!("v{i}"), pieces: Default::default(), ecartes: Default::default(), etape: Etape::ATrier, retours: Vec::new(), musique: Default::default(), legendes: Default::default(), controle: Default::default(), fabriques: Default::default(), lecons_vues: Default::default(), sorties: Default::default(), idee: None, accroche: None, creee_le: maintenant(), modifiee_le: maintenant(),
+                    dossier: format!("v{i}"), pieces: Default::default(), ecartes: Default::default(), etape: Etape::ATrier, retours: Vec::new(), musique: Default::default(), legendes: Default::default(), controle: Default::default(), fabriques: Default::default(), lecons_vues: Default::default(), sorties: Default::default(), idee: None, accroche: None, hors_montages: None, creee_le: maintenant(), modifiee_le: maintenant(),
                 };
                 fs::create_dir_all(self.chemin(&format!("videos/v{i}"))).unwrap();
                 fs::create_dir_all(atelier.racine.join("fiches")).unwrap();

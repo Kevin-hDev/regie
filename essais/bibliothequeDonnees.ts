@@ -89,7 +89,7 @@ export async function ouvrirRayon(page: Page, { rayon = 'musique', elements = ra
 		const teinte = Number(route.request().url().split('-').at(-1)) * 57;
 		return route.fulfill({ contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="160"><rect width="90" height="160" fill="hsl(${teinte} 35% 38%)"/><circle cx="45" cy="62" r="24" fill="hsl(${teinte} 45% 62%)"/></svg>` });
 	});
-	await page.goto(`/#/${adresse ?? { musique: 'musiques', bruitage: 'bruitages', image: 'images' }[rayon]}`);
+	await page.goto(`/#/${adresse ?? { musique: 'musiques', bruitage: 'bruitages', voix: 'voix', image: 'images' }[rayon]}`);
 	return joue;
 }
 

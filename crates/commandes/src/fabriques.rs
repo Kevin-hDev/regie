@@ -5,7 +5,7 @@ pub(crate) mod origine;
 use regie_langues::dit;
 use crate::cache::Cache;
 use crate::chemins::resoudre_dans;
-use crate::ecriture::{effacer_les_restes, nom_a_cote, pas, remettre_au_disque, retirer_temporaire};
+use crate::ecriture::{effacer, effacer_les_restes, nom_a_cote, pas, remettre_au_disque, retirer_temporaire};
 use crate::erreurs::{disque, refus};
 use crate::horloge::maintenant;
 use crate::identite::recopier;
@@ -20,7 +20,7 @@ use std::io::{self, ErrorKind, Read};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-const NOMS_MAX: u32 = 100;
+pub(crate) const NOMS_MAX: u32 = 100;
 /// La limite des disques courants, en octets sur le Mac et en caractères sous Windows : la plus dure des deux.
 const NOM_OCTETS: usize = 255;
 const MORCEAU: usize = 1024 * 1024;
@@ -33,6 +33,16 @@ pub(crate) const FINALE: Terminaison = Terminaison("finale", "mp4");
 /// D'un podcast : sous `.mp4`, l'ordinateur et Régie la prendraient pour une vidéo.
 pub(crate) const FINALE_SON: Terminaison = Terminaison("finale", "m4a");
 pub(crate) const COUVERTURE: Terminaison = Terminaison("couverture", "jpg");
+/// Le son d'un montage, exporté sans son image.
+pub(crate) const SON_M4A: Terminaison = Terminaison("son", "m4a");
+pub(crate) const SON_WAV: Terminaison = Terminaison("son", "wav");
+
+/// Le nom donné à un son exporté, d'après celui de son fichier ; rien s'il ne finit pas ainsi. Aucune fiche ne garde ces sons :
+/// leur nom est tout ce qui les reconnaît.
+pub(crate) fn nom_du_son(souche: &str) -> Option<&str> {
+    let sans_rang = souche.rsplit_once('-').filter(|(_, rang)| rang.parse::<u32>().is_ok()).map_or(souche, |(avant, _)| avant);
+    sans_rang.strip_suffix(SON_M4A.0)?.strip_suffix('-').filter(|nom| !nom.is_empty())
+}
 
 /// Un fichier en train de se faire, caché à côté de sa place. Lâché sans être installé, il disparaît.
 pub(crate) struct EnCours(PathBuf);
@@ -81,7 +91,7 @@ fn trace(place: &Path) -> Option<Trace> {
 }
 
 impl Fabrication<'_> {
-    fn dossier(&self) -> Result<PathBuf, Erreur> {
+    pub(crate) fn dossier(&self) -> Result<PathBuf, Erreur> {
         match couper(self.depart).0 {
             "" => Ok(self.racine.to_owned()),
             dossier => resoudre_dans(self.racine, dossier),
@@ -98,10 +108,8 @@ impl Fabrication<'_> {
     pub(crate) fn installer(&self, en_cours: EnCours, neuve: Neuve, cache: &Cache, arret: &AtomicBool, mut noter: impl FnMut(Fabrique) -> Result<(), Erreur>) -> Result<Fabrique, Erreur> {
         let dossier = self.dossier()?;
         let intacte = self.intacte(&dossier, arret)?;
-        let mut empreintes = self.ancienne.map(|a| a.empreintes.clone()).unwrap_or_default();
-        empreintes.retain(|e| *e != neuve.empreinte);
-        empreintes.push(neuve.empreinte.clone());
-        empreintes.drain(..empreintes.len().saturating_sub(FABRIQUE_VERSIONS));
+        let (mut empreintes, sous_titres) = self.ancienne.map(|a| (a.empreintes.clone(), a.sous_titres.clone())).unwrap_or_default();
+        ajouter_version(&mut empreintes, neuve.empreinte.clone());
         let parent = couper(self.depart).0;
         for (nom, remplace) in intacte.into_iter().map(|(nom, trace)| (nom, Some(trace))).chain((1..=NOMS_MAX).map(|rang| (self.nom(rang), None))) {
             let place = dossier.join(&nom);
@@ -109,7 +117,7 @@ impl Fabrication<'_> {
                 continue;
             }
             let chemin = if parent.is_empty() { nom } else { format!("{parent}/{nom}") };
-            let fabrique = Fabrique { chemin, empreintes: empreintes.clone(), depart: neuve.depart.clone(), reglages: neuve.reglages.clone(), element: neuve.element.clone(), le: maintenant() };
+            let fabrique = Fabrique { chemin, empreintes: empreintes.clone(), sous_titres: sous_titres.clone(), depart: neuve.depart.clone(), reglages: neuve.reglages.clone(), element: neuve.element.clone(), le: maintenant() };
             noter(fabrique.clone())?;
             if let Some(posee) = poser(en_cours.chemin(), &place, remplace).map_err(disque)? {
                 retenir_empreinte(cache, &place, posee, &neuve.empreinte);
@@ -119,7 +127,7 @@ impl Fabrication<'_> {
         Err(refus(CodeErreur::DemandeInvalide, dit!("Cent fichiers portent déjà ce nom à côté de la vidéo. Range-en quelques-uns ailleurs, puis recommence.")))
     }
 
-    fn nom(&self, rang: u32) -> String {
+    pub(crate) fn nom(&self, rang: u32) -> String {
         let Terminaison(quoi, extension) = self.terminaison;
         let fin = if rang == 1 { format!("-{quoi}.{extension}") } else { format!("-{quoi}-{rang}.{extension}") };
         let nom = couper(self.depart).1;
@@ -136,21 +144,34 @@ impl Fabrication<'_> {
         // Une fiche écrite par quelqu'un d'autre ne fait passer pour le nôtre ni la vidéo de départ, ni un fichier d'un autre nom.
         let est_des_notres = place.parent() == Some(dossier) && extension == Some(self.terminaison.1) && resoudre_dans(self.racine, self.depart).ok().as_ref() != Some(&place);
         let nom = place.file_name().and_then(|n| n.to_str()).filter(|n| est_des_notres && n.contains(&format!("-{}", self.terminaison.0)));
-        let (Some(nom), Some(avant)) = (nom, trace(&place)) else { return Ok(None) };
-        // Resté en ligne, le lire le téléchargerait : on ne sait pas si c'est le nôtre, donc on n'y touche pas.
-        if place.metadata().is_ok_and(|m| dans_le_nuage(&m)) {
-            return Ok(None);
-        }
-        match empreinte(&place, arret) {
-            Ok(lue) => Ok(ancienne.empreintes.contains(&lue).then(|| (nom.to_owned(), avant))),
-            Err(Echec::Arrete) => Err(Echec::Arrete.dire("")),
-            Err(_) => Ok(None),
-        }
+        let Some(nom) = nom else { return Ok(None) };
+        Ok(encore_la(&place, &ancienne.empreintes, arret)?.map(|avant| (nom.to_owned(), avant)))
+    }
+}
+
+/// La dernière à la fin.
+pub(crate) fn ajouter_version(versions: &mut Vec<String>, neuve: String) {
+    versions.retain(|e| *e != neuve);
+    versions.push(neuve);
+    versions.drain(..versions.len().saturating_sub(FABRIQUE_VERSIONS));
+}
+
+/// Ce qui est à cette place, si c'est encore l'une de ces versions.
+pub(crate) fn encore_la(place: &Path, versions: &[String], arret: &AtomicBool) -> Result<Option<Trace>, Erreur> {
+    let Some(avant) = trace(place) else { return Ok(None) };
+    // Resté en ligne, le lire le téléchargerait : on ne sait pas si c'est le nôtre, donc on n'y touche pas.
+    if place.metadata().is_ok_and(|m| dans_le_nuage(&m)) {
+        return Ok(None);
+    }
+    match empreinte(place, arret) {
+        Ok(lue) => Ok(versions.contains(&lue).then_some(avant)),
+        Err(Echec::Arrete) => Err(Echec::Arrete.dire("")),
+        Err(_) => Ok(None),
     }
 }
 
 /// Rien si la place a été prise, ou changée, par un autre programme entre-temps.
-fn poser(a_cote: &Path, place: &Path, remplace: Option<Trace>) -> io::Result<Option<Trace>> {
+pub(crate) fn poser(a_cote: &Path, place: &Path, remplace: Option<Trace>) -> io::Result<Option<Trace>> {
     let fichier = File::options().read(true).write(true).open(a_cote)?;
     if remplace.is_some() {
         recopier(place, &fichier)?;
@@ -174,6 +195,12 @@ fn poser(a_cote: &Path, place: &Path, remplace: Option<Trace>) -> io::Result<Opt
         Err(panne) if panne.kind() == ErrorKind::AlreadyExists => Ok(None),
         Err(panne) => Err(panne),
     }
+}
+
+/// Rien si ce n'est pas l'une de ces versions, ou si un autre programme la change entre-temps.
+pub(crate) fn retirer(place: &Path, versions: &[String], arret: &AtomicBool) -> Result<(), Erreur> {
+    let avant = encore_la(place, versions, arret)?;
+    if avant.is_some() && trace(place) == avant { effacer(place).map_err(disque) } else { Ok(()) }
 }
 
 /// Lue au fil de l'eau : une version finale peut peser plusieurs gigaoctets.

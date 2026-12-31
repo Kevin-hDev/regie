@@ -86,11 +86,37 @@ pub(crate) fn dupliquer(depart: &Depart, a_cote: &Path, mut suivre: impl FnMut(&
         octets += lus as u64;
         suivre(&morceau[..lus])?;
     }
-    let apres = Trace::new(&source.metadata().map_err(disque)?);
-    if apres != depart.trace || octets != depart.trace.octets {
+    intact(depart, &source.metadata().map_err(disque)?, octets)?;
+    remettre_au_disque(&copie).map_err(disque)
+}
+
+fn intact(depart: &Depart, apres: &fs::Metadata, octets: u64) -> Result<(), Erreur> {
+    if Trace::new(apres) != depart.trace || octets != depart.trace.octets {
         return Err(refus(CodeErreur::ChangeAilleurs, dit!("Un de ces fichiers a changé pendant la copie. Recommence quand son export est fini.")));
     }
-    remettre_au_disque(&copie).map_err(disque)
+    Ok(())
+}
+
+/// Au-delà, hors Mac, une copie du système ne se suivrait ni ne s'arrêterait assez vite.
+const D_UNE_TRAITE: u64 = 200 * 1024 * 1024;
+
+/// Comme `dupliquer`, mais par le système : sur Mac il clone, sans doubler la place. Il ne s'arrête pas en route.
+pub(crate) fn cloner(depart: &Depart, a_cote: &Path, suivre: impl FnMut(&[u8]) -> Result<(), Erreur>) -> Result<(), Erreur> {
+    if !cfg!(target_os = "macos") && depart.trace.octets > D_UNE_TRAITE {
+        return dupliquer(depart, a_cote, suivre);
+    }
+    let octets = fs::copy(&depart.chemin, a_cote).map_err(disque)?;
+    pas().map_err(disque)?;
+    intact(depart, &depart.chemin.metadata().map_err(disque)?, octets)?;
+    // La copie garde les droits de l'original, peut-être en lecture seule, et sa date : un temporaire ancien passerait pour un reste.
+    let mut droits = a_cote.metadata().map_err(disque)?.permissions();
+    #[cfg(unix)]
+    std::os::unix::fs::PermissionsExt::set_mode(&mut droits, 0o644);
+    #[cfg(not(unix))]
+    droits.set_readonly(false);
+    fs::set_permissions(a_cote, droits).map_err(disque)?;
+    let copie = File::options().write(true).open(a_cote).map_err(disque)?;
+    copie.set_modified(std::time::SystemTime::now()).and_then(|()| remettre_au_disque(&copie)).map_err(disque)
 }
 
 /// Donne à la copie le nom de l'original, ou le premier libre, et sa date. `pris` : les noms à laisser, même absents du dossier.
@@ -125,6 +151,16 @@ pub(crate) fn nommer_libre(a_cote: &Path, nom: &str, dossier: &Path, pris: impl 
 mod essais {
     use super::*;
     use std::time::{Duration, SystemTime};
+
+    #[test]
+    fn un_original_qui_change_pendant_le_clonage_est_refuse() {
+        let dossier = tempfile::tempdir().unwrap();
+        let chemin = dossier.path().join("a.mp4");
+        fs::write(&chemin, "a").unwrap();
+        let depart = departs(vec![chemin.clone()]).unwrap().remove(0);
+        fs::write(&chemin, "ab").unwrap();
+        assert!(cloner(&depart, &dossier.path().join(".x.regie-tmp"), |_| Ok(())).is_err());
+    }
 
     #[test]
     fn la_copie_ne_prend_la_date_d_origine_qu_avec_son_nom() {

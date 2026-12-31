@@ -9,8 +9,9 @@ import { MenuContextuel, pointDe, type Point } from '../../composants/MenuContex
 import { Poignee } from '../../composants/Poignee.tsx';
 import { Message, Zone } from '../../composants/Zone.tsx';
 import { Ecran } from '../../coquille/Ecran.tsx';
-import { aller, lienVideo, noterParametres, useRoute } from '../../coquille/route.ts';
+import { aller, lienMontage, lienVideo, noterParametres, useRoute } from '../../coquille/route.ts';
 import { useEtroit } from '../../coquille/useEtroit.ts';
+import { useGestesOnglets } from '../../coquille/useGestesOnglets.ts';
 import { lirePreference, noterPreference } from '../../donnees/preferences.ts';
 import { prochaine } from '../../donnees/sorties.ts';
 import { useDossier, useVideos } from '../../donnees/dossierChoisi.ts';
@@ -34,13 +35,16 @@ import { estDans, estSous, finDuChemin, lieuDe } from './dossiers.ts';
 import { filtrer, garder, lireFiltres, nombreDeFiltres, suivie, type Vue } from './filtres.ts';
 import { CarteVideo, LigneVideo } from './LigneVideo.tsx';
 import { sectionsMenu } from './menuVideo.ts';
+import { useDupliquer } from './useDupliquer.ts';
 import { MenuFiltres, MenuTri, effacerFiltres, sectionsDossiers } from './MenuFiltres.tsx';
+import { useMonter } from '../montage/useMonter.ts';
 import { BoutonNouvelle } from './NouvelleVideo.tsx';
 import { noterOrdre } from './ordre.ts';
 import { useChoix } from './useChoix.ts';
 import './videos.css';
+import { OUVRIR_MONTAGE } from '../../textes/montage.ts';
 
-const VUES: Record<Vue, string> = { 'a-trier': TITRES.aTrier, finir: TITRES.finir, pretes: TITRES.pretes, toutes: TITRES.toutes, programmees: TITRES.programmees, publiees: TITRES.publiees };
+const VUES: Record<Vue, string> = { montages: TITRES.montages, 'a-trier': TITRES.aTrier, finir: TITRES.finir, pretes: TITRES.pretes, toutes: TITRES.toutes, programmees: TITRES.programmees, publiees: TITRES.publiees };
 export type { Vue };
 export const estVue = (vue: string): vue is Vue => Object.hasOwn(VUES, vue);
 
@@ -75,10 +79,15 @@ export function Videos({ vue }: { vue: Vue }) {
 	const maintenant = useMaintenant();
 	const etroit = useEtroit();
 	const classement = useClassement(toutes ?? [], listes);
-	const ouvrir = (id: string) => {
+	const gestes = useGestesOnglets();
+	const ouvrir = (id: string, aCote = false) => {
 		noterOrdre(visibles.map((video) => video.id), vue);
-		aller(lienVideo(id, vue === 'programmees' ? 'sorties' : undefined));
+		const adresse = vue === 'montages' ? lienMontage(id) : lienVideo(id, vue === 'programmees' ? 'sorties' : undefined);
+		if (aCote) gestes.ouvrir(adresse, { choisir: false });
+		else aller(adresse);
 	};
+	const { monter } = useMonter();
+	const dupliquer = useDupliquer();
 	const filtre = nombreDeFiltres(filtres) > 0 || filtres.mots !== '';
 	// En colonnes, « À finir » montre aussi les prêtes et « En ligne », pour y glisser une vidéo, sans les compter.
 	const comptees = vue === 'finir' ? visibles.filter(garder('finir', listes)) : visibles;
@@ -95,6 +104,7 @@ export function Videos({ vue }: { vue: Vue }) {
 			<MenuTri vue={vue} tri={filtres.tri} />
 			<Capsule nom={AFFICHAGE} valeur={forme} choix={formes} quand={(suivante) => { noterPreference('videos-forme', suivante); setVoulue(suivante); choisir(null); }} />
 			{creable && !aucune && <BoutonNouvelle />}
+			{vue === 'montages' && visibles.length > 0 && <BoutonNouvelle montage />}
 		</>
 	);
 	const apercu = !etroit && forme !== 'colonnes' && regardee !== undefined;
@@ -114,19 +124,19 @@ export function Videos({ vue }: { vue: Vue }) {
 		<Ecran titre={VUES[vue]} sousTitre={toutes && virgules([nombreVideos(comptees.length - hors), hors > 0 && horsColonnes(hors)])} outils={outils} className="videos">
 			<div className="gauche">
 				{vue === 'a-trier' && partout.length > 0 && <ATrier ids={visibles.map(({ id }) => id)} selection={selection} choisir={choisir} dossier={filtres.dossier} dossiers={dossiers} listes={listes} classement={classement} />}
-				<Zone etat={lues.etat} vide={visibles.length === 0} reessayer={lues.reessayer} siVide={enAjout ? <Message icone={LoaderCircle} tourne texte={PREPARATION} /> : filtre ? <Message texte={VIDE_FILTRE} action={<Bouton onClick={effacerFiltres}>{RETIRER_FILTRES}</Bouton>} /> : creable && aucune ? <Message texte={dossier === null ? VIDE.toutes : dossierVide(dossier.nom)} action={<BoutonNouvelle genre="fort" />} /> : VIDE[vue]}>
+				<Zone etat={lues.etat} vide={visibles.length === 0} reessayer={lues.reessayer} siVide={enAjout ? <Message icone={LoaderCircle} tourne texte={PREPARATION} /> : filtre ? <Message texte={VIDE_FILTRE} action={<Bouton onClick={effacerFiltres}>{RETIRER_FILTRES}</Bouton>} /> : creable && aucune ? <Message texte={dossier === null ? VIDE.toutes : dossierVide(dossier.nom)} action={<BoutonNouvelle genre="fort" />} /> : vue === 'montages' ? <Message texte={VIDE.montages} action={<BoutonNouvelle genre="fort" montage />} /> : VIDE[vue]}>
 					{forme === 'colonnes'
 						? <Colonnes videos={visibles} listes={listes} selection={selection} choisir={choisir} choisi={regardee?.id ?? null} quandChoisi={regarder} ouvrir={ouvrir} classer={classement.classer} quandMenu={surMenu} />
 						: <Liste key={forme} nom={VUES[vue]} defile grille={forme === 'grille'} elements={visibles} cle={({ id }) => id} cases={vue === 'a-trier' || etroit ? 'toujours' : 'discretes'} ouvrirAuClic={etroit} {...commun}
 							rendu={(video) => (forme === 'grille' ? <CarteVideo video={video} listes={listes} lieu={nomLieu(video)} /> : vue === 'programmees' ? <LigneSortie sortie={prochaine(video)!} maintenant={maintenant} /> : <LigneVideo video={video} listes={listes} lieu={nomLieu(video)} />)} />}
 				</Zone>
-				{vue !== 'a-trier' && selection.size > 0 && <BarreSelection ids={[...selection]} listes={listes} programmees={vue === 'programmees'} classement={classement}
+				{vue !== 'a-trier' && selection.size > 0 && <BarreSelection ids={[...selection]} listes={listes} programmees={vue === 'programmees'} montages={vue === 'montages'} classement={classement}
 					toutChoisir={forme === 'colonnes' ? undefined : { toutes: selection.size === visibles.length, quand: (tout) => choisir(new Set(tout ? visibles.map(({ id }) => id) : [])) }} />}
 			</div>
-			{apercu && <Apercu video={regardee} listes={listes} ouvrir={ouvrir} classement={classement} />}
+			{apercu && <Apercu video={regardee} listes={listes} ouvrir={ouvrir} texte={vue === 'montages' ? OUVRIR_MONTAGE : undefined} classement={classement} sortir={vue === 'montages' && selection.size === 0} />}
 			{apercu && <Poignee nom={LARGEUR_APERCU} garde="apercu" variable="--apercu" zone=".apercu" vers="gauche" min={220} max={520} />}
 			{menu && visees.length > 0 && <MenuContextuel nom={visees.length === 1 ? visees[0].titre : choisies(visees.length)} point={menu.point} fermer={() => setMenu(null)} sections={sectionsMenu(visees, {
-				listes, classement, ouvrir,
+				listes, classement, ouvrir, monter, dupliquer,
 				dossier: forme === 'colonnes' ? null : { voisines: visibles.filter((video) => lieuDe(video) === lieuDe(visees[0])), choisir: (ids) => choisir(new Set([...selection, ...ids])) },
 			})} />}
 		</Ecran>

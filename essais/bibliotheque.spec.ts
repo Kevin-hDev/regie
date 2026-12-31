@@ -179,7 +179,7 @@ test('deux morceaux lancés l’un après l’autre : un seul joue', async ({ pa
 	for (const rang of [1, 4]) {
 		await lignes(page).nth(rang).click();
 		await page.keyboard.press('Space');
-		await expect.poll(() => page.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThan(0);
+		await expect.poll(() => page.evaluate(() => document.querySelector<HTMLAudioElement>('.ecoute audio')!.currentTime)).toBeGreaterThan(0);
 	}
 	expect(await page.evaluate(() => { const { ensemble, lances } = window as unknown as { ensemble: number; lances: Set<unknown> }; return [ensemble, lances.size]; })).toEqual([1, 2]);
 	// Passer au morceau suivant arrête le précédent, sans lancer le nouveau.

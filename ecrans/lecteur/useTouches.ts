@@ -5,7 +5,7 @@ import { VITESSES, type Lecteur } from './useLecteur.ts';
 
 export const SAISIES = 'input:not([type="range"]), textarea, dialog, [popover]:popover-open';
 /** Ceux-là se servent eux-mêmes des flèches : seules les lettres restent au lecteur. */
-const A_FLECHES = '[role="listbox"], [role="slider"], [role="tablist"], [role="radiogroup"], input[type="range"]';
+export const A_FLECHES = '[role="listbox"], [role="slider"], [role="tablist"], [role="radiogroup"], input[type="range"]';
 
 export function useTouches(lecteur: Lecteur, autres: Record<string, () => void> = {}): void {
 	const dernieres = useRef({ lecteur, autres });

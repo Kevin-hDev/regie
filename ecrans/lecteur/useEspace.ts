@@ -2,8 +2,8 @@
 import { useEffect, useRef, type RefObject } from 'react';
 
 /** Là où Espace garde son sens : on écrit, ou une fenêtre ou un menu est ouvert. */
-const ECRITS = 'textarea, input:not([type="range"], [type="checkbox"], [type="radio"], [type="button"], [type="file"]), [contenteditable]:not([contenteditable="false"])';
-const OUVERTS = 'dialog[open], [popover="auto"]:popover-open';
+export const ECRITS = 'textarea, input:not([type="range"], [type="checkbox"], [type="radio"], [type="button"], [type="file"]), [contenteditable]:not([contenteditable="false"])';
+export const OUVERTS = 'dialog[open], [popover="auto"]:popover-open';
 
 /** `lecture` : la zone qui se lit, quand elle peut être elle-même dans une fenêtre. */
 export function useEspace(basculer: () => void, lecture?: RefObject<Element | null>): void {

@@ -66,5 +66,5 @@ fn situer(lieu: &str, chemin: &Path, connues: &[Connue]) -> Result<Depot, Erreur
         return Ok(Depot::Dossier { nom, lieu });
     }
     let dossier = chemin.parent().and_then(Path::to_str).ok_or_else(fichier_introuvable)?.to_owned();
-    Ok(Depot::Ailleurs { nom, lieu, dossier, genre: genre(chemin) })
+    Ok(Depot::Ailleurs { nom, lieu, dossier, genre: genre(chemin), octets: infos.len() })
 }

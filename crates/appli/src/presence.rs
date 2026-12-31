@@ -47,6 +47,10 @@ pub(crate) fn garder(appli: &AppHandle) -> bool {
     }
     let Some(fenetre) = fenetre(appli) else { return false };
     crate::connexion::fermer(appli);
+    cacher(fenetre)
+}
+
+pub(crate) fn cacher(fenetre: WebviewWindow) -> bool {
     #[cfg(target_os = "macos")]
     if fenetre.is_fullscreen().unwrap_or(false) {
         return sortir_du_plein_ecran(fenetre);

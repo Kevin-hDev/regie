@@ -51,6 +51,7 @@ pub(super) fn preparer(etat: &Mutex<Etat>, donnees: &Path, cache: &Cache, video:
         let sources = etat.sources();
         let atelier = etat.atelier(donnees)?;
         let fiche = atelier.video(video)?.clone();
+        crate::musique::hors_montage(atelier, video)?;
         // Sa fiche partie, son titre l'est aussi : on ne peut pas dire lequel.
         let element = |id: &&Id| atelier.elements.par_id.get(*id).cloned().ok_or_else(|| refus(CodeErreur::Introuvable, dit!("Un morceau de cette musique n'est plus dans la bibliothèque. Remplace-le, puis recommence.")));
         let elements = entendus(&fiche.musique)?.iter().map(element).collect::<Result<Vec<_>, _>>()?;

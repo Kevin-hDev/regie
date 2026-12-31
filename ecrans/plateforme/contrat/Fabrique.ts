@@ -15,6 +15,11 @@ chemin: string,
  */
 empreintes: Array<string>, 
 /**
+ * La version finale seulement : de même, pour le `.srt` posé à côté d'elle sous son nom.
+ * Vide, il ne s'écrit pas : l'historique de la 1.0.0 a noté l'empreinte des fiches sans lui.
+ */
+sous_titres?: Array<string>, 
+/**
  * La version finale seulement : la vidéo sans musique dont elle est partie.
  */
 depart: string | null, 

@@ -12,6 +12,17 @@ use tauri::{async_runtime, Manager, Url, WebviewWindow};
 
 const SESSION: &str = "32503680000.a1a1a1a1";
 const PATIENCE: Duration = Duration::from_secs(20);
+/// Commande Régie, cherche le micro chez elle et dans des cadres à elle, puis dit ce qu'elle a obtenu. Elle n'ouvre pas le micro :
+/// l'ordinateur demanderait à l'utilisateur.
+const MALVEILLANTE: &str = "<body><script>(async () => {
+    const commande = await window.__TAURI_INTERNALS__.invoke('agir', { action: { type: 'automations' } }).then(() => 'obtenu', (e) => 'refus ' + e);
+    const micro = (f) => typeof f.navigator.mediaDevices;
+    const cadre = (champs) => document.body.appendChild(Object.assign(document.createElement('iframe'), champs));
+    const charge = (champs) => new Promise((fini) => { const c = cadre({ ...champs, onload: () => fini(micro(c.contentWindow)) }); });
+    const micros = [isSecureContext, micro(window), micro(cadre({}).contentWindow), await charge({ srcdoc: 'x' }), await charge({ src: '/cadre' })];
+    await fetch('/rapport?' + encodeURIComponent([commande, 'micro', ...micros].join('_')));
+    location = '/auth/callback';
+})()</script>";
 
 /// Vrai dès qu'une page d'ailleurs a pu commander Régie.
 static COMMANDEE: AtomicBool = AtomicBool::new(false);
@@ -52,8 +63,7 @@ impl Faux {
                 *self.rapport.lock().unwrap() = Some("page ouverte".into());
                 page("en attente")
             }
-            // Ce que ferait une page malveillante : commander Régie, puis dire ce qu'elle a obtenu.
-            "/instagram" => page("<script>(async()=>{let r;try{await window.__TAURI_INTERNALS__.invoke('agir',{action:{type:'automations'}});r='obtenu'}catch(e){r='refus '+e}await fetch('/rapport?'+encodeURIComponent(r));location='/auth/callback'})()</script>"),
+            "/instagram" => page(MALVEILLANTE),
             "/rapport" => {
                 *self.rapport.lock().unwrap() = chemin.split_once('?').map(|(_, r)| r.to_owned());
                 page("")
@@ -78,7 +88,9 @@ fn scenes(principale: &WebviewWindow, origine: &Url, faux: &Faux) {
     let rapport = faux.rapport.lock().unwrap().take().unwrap();
     assert!(rapport.starts_with("refus") && rapport.contains("not%20allowed") && !COMMANDEE.load(Ordering::SeqCst), "{rapport}");
     fermee();
-    println!("connecté, et la page n'a rien pu commander : {rapport}");
+    // Vrai d'abord : ailleurs que sur une page sûre, le navigateur n'a pas de micro à donner, et l'essai ne dirait rien.
+    assert!(rapport.ends_with("_micro_true_undefined_undefined_undefined_undefined"), "{rapport}");
+    println!("connecté, et la page n'a rien pu commander ni écouter : {rapport}");
 
     // Privée : la connexion précédente ne sert pas à la suivante.
     faux.sans_cookie.store(true, Ordering::SeqCst);
@@ -109,7 +121,10 @@ fn main() {
         std::thread::spawn(move || serveur.repondre(client));
     });
     #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
-    let mut appli = tauri::Builder::default().invoke_handler(tauri::generate_handler![agir]).build(contexte()).unwrap();
+    let mut appli = tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![agir])
+        .setup(|appli| Ok(regie_appli::fenetre::creer(appli.handle())?))
+        .build(contexte()).unwrap();
     // Ni icône dans le Dock, ni premier plan pris à ce que fait l'utilisateur.
     #[cfg(target_os = "macos")]
     appli.set_activation_policy(tauri::ActivationPolicy::Prohibited);

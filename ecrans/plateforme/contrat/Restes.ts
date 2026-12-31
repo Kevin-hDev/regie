@@ -9,6 +9,10 @@ export type Restes = {
  */
 cache: number, 
 /**
+ * Les copies des montages.
+ */
+copies: number, 
+/**
  * Ce qui permet d'annuler, et les versions d'avant des textes et des couvertures.
  */
 versions: number, };

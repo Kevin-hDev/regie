@@ -2,7 +2,7 @@
 use super::Travaux;
 use crate::journal::Ligne;
 use crate::programmes::arrete;
-use regie_formats::{Erreur, EtatTravail, Evenement, Id};
+use regie_formats::{CopieExport, Erreur, EtatTravail, Evenement, Id};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
@@ -19,6 +19,10 @@ impl<'t> Suivi<'t> {
         Self { travaux, id, arret }
     }
 
+    pub(crate) fn id(&self) -> &Id {
+        self.id
+    }
+
     /// Ce que le travail a fait, sous son identifiant : ni chemin, ni titre.
     pub(crate) fn noter(&self, evenement: &str, detail: String) {
         self.travaux.journal.noter(Ligne { op: self.id, evenement, action: None, detail: Some(detail) });
@@ -26,6 +30,13 @@ impl<'t> Suivi<'t> {
 
     pub(crate) fn continuer(&self) -> Result<(), Erreur> {
         if self.arret.load(Ordering::Relaxed) { Err(arrete()) } else { Ok(()) }
+    }
+
+    /// Ce que dira le travail fini de la copie d'un export.
+    pub(crate) fn copie(&self, copie: CopieExport) {
+        if let Some(place) = self.travaux.registre().place(self.id) {
+            place.travail.copie = Some(copie);
+        }
     }
 
     /// `part` de 0 à 1. Annoncée quatre fois par seconde au plus, et jamais en recul.

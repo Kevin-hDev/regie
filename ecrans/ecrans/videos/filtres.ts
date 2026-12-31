@@ -1,6 +1,6 @@
 // Ce que chaque vue garde, et l'ordre des vidéos. Les filtres vivent dans l'adresse, le tri aussi.
 import { lieu } from '../../langue/dire.ts';
-import { estADater, estAFinir, estSortie } from '../../donnees/etapes.ts';
+import { estADater, estAFinir, estDansMontages, estSortie } from '../../donnees/etapes.ts';
 import { estProgrammee, prochaine } from '../../donnees/sorties.ts';
 import { RECHERCHE_CARACTERES } from '../../plateforme/contrat/bornes.ts';
 import type { Etape } from '../../plateforme/contrat/Etape.ts';
@@ -10,12 +10,13 @@ import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
 import { contient } from '../../textes/francais.ts';
 import { estDans, lieuDe } from './dossiers.ts';
 
-export type Vue = 'a-trier' | 'finir' | 'pretes' | 'toutes' | 'programmees' | 'publiees';
+export type Vue = 'montages' | 'a-trier' | 'finir' | 'pretes' | 'toutes' | 'programmees' | 'publiees';
 export type Tri = 'date' | 'titre' | 'duree' | 'sortie' | 'dossier';
 export type Filtres = { mots: string; etapes: string[]; manque: Exigence[]; retours: boolean; /** Un lieu : voir dossiers.ts. */ dossier: string | null; tri: Tri };
 
 const GARDER: Record<Vue, (video: VideoVue, listes: ListeEtapes[]) => boolean> = {
 	'a-trier': ({ etape }) => etape.type === 'a_trier',
+	montages: estDansMontages,
 	finir: estAFinir,
 	pretes: estADater,
 	toutes: () => true,

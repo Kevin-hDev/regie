@@ -59,7 +59,7 @@ impl Studio {
         self.banc.regie.travaux.sur_place(GenreTravail::PoserMusique, |suivi| {
             pendant(suivi);
             let sortie = EnCours::nouveau(&self.banc.chemin("videos")).unwrap();
-            let posee = poser(&self.programmes, &Demande { depart, pistes, morceaux: &self.morceaux, provisoires: &provisoires, sortie: sortie.chemin() }, suivi)?;
+            let posee = poser(&self.programmes, &Demande { depart, pistes, morceaux: &self.morceaux, parle: &[], provisoires: &provisoires, sortie: sortie.chemin() }, suivi)?;
             let garde = self.banc.chemin(&format!("{}.mp4", nouvel_id()));
             fs::rename(sortie.chemin(), &garde).unwrap();
             Ok((posee, garde))
@@ -82,7 +82,7 @@ impl Studio {
 
 /// Un morceau entier, à 0 dB, sans fondu ni changement de vitesse.
 pub(super) fn partie(morceau: &Id, debut_s: f64) -> Partie {
-    Partie { id: nouvel_id(), morceau: morceau.clone(), debut_s, depart_s: 0.0, duree_s: None, vitesse: 1.0, garder_hauteur: true, volume: Volume::Constant(0.0), fondu_debut_s: 0.0, fondu_fin_s: 0.0 }
+    Partie { id: nouvel_id(), morceau: morceau.clone(), debut_s, depart_s: 0.0, duree_s: None, vitesse: 1.0, garder_hauteur: true, volume: Volume::Constant(0.0), fondu_debut_s: 0.0, fondu_fin_s: 0.0, baisse_db: None }
 }
 
 pub(super) fn piste(parties: Vec<Partie>) -> Piste {

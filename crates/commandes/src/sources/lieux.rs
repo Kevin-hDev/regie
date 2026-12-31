@@ -1,5 +1,6 @@
 //! Où une source peut être, et où chacune est sur cet ordinateur.
 use regie_langues::dit;
+use crate::emplacement::la_bas;
 use crate::atelier::{creer, est, est_un_atelier, Atelier, MES_VIDEOS};
 use crate::chemins::resoudre_dans;
 use crate::erreurs::{disque, refus};
@@ -80,7 +81,15 @@ pub(super) fn noter(etat: &mut Etat, donnees: &Path, source: &Id, racine: &Path)
     if emplacements.len() >= EMPLACEMENTS_MAX {
         emplacements.retain(|id, _| connues.contains(id));
     }
-    emplacements.insert(source.clone(), lieu.to_owned());
+    let avant = emplacements.insert(source.clone(), lieu.to_owned());
+    if let Some(avant) = avant.filter(|avant| avant != lieu) {
+        // Le dossier a changé de place : ce qui y était choisi pour les nouvelles vidéos aussi, même si l'ancien existe encore.
+        for choix in reglages.dossiers_des_nouvelles.values_mut().chain(reglages.nouvelles_sans_projet.as_mut()) {
+            if let Some(la) = la_bas(choix, Path::new(&avant), racine) {
+                *choix = la;
+            }
+        }
+    }
     ecrire_reglages(donnees, &reglages)?;
     etat.reglages = reglages;
     Ok(())
@@ -129,7 +138,7 @@ pub(super) fn source_de_l_atelier(etat: &mut Etat, donnees: &Path, dossier: &Pat
 
 /// Chaque sous-dossier y est une vidéo. Pas encore suivie.
 pub(super) fn neuve(nom: String) -> Source {
-    Source { id: nouvel_id(), nom, decoupe: Decoupe::Dossier, ignores: Vec::new() }
+    Source { id: nouvel_id(), nom, decoupe: Decoupe::Dossier, usage: Default::default(), ignores: Vec::new(), sons_retires: Vec::new() }
 }
 
 /// Une source de plus. Ce qu'elle contient déjà se découvre à la relecture suivante.

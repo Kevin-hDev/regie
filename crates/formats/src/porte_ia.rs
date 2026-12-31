@@ -5,7 +5,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use ts_rs::TS;
 
-pub const VERSION_PORTE_IA: u32 = 3;
+pub const VERSION_PORTE_IA: u32 = 4;
 
 /// Un guide par besoin. `Actions` : la forme exacte de chacune.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -18,6 +18,7 @@ pub enum GuideIa {
     Chiffres,
     Idees,
     Automations,
+    Montage,
     Actions,
 }
 
@@ -47,6 +48,10 @@ pub enum DemandeIa {
     LireAutomations {},
     LireChiffres {},
     Chercher { texte: String },
+    /// Le montage d'une vidéo, en entier ou ce qui touche à une fenêtre `de_s`, `a_s`.
+    LireMontage { video: Id, de_s: Option<f64>, a_s: Option<f64> },
+    /// Des images du montage, dessinées par la fenêtre de Régie : une planche s'il y en a plusieurs.
+    VoirMontage { video: Id, instants: Vec<f64> },
 
     // Écrire
     /// L'utilisateur répond quand il revient ; l'IA continue le reste.

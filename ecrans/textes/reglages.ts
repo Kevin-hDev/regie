@@ -4,7 +4,7 @@ import type { Auteur } from '../plateforme/contrat/Auteur.ts';
 import type { Bilan } from '../plateforme/contrat/Bilan.ts';
 import type { Exigence } from '../plateforme/contrat/Exigence.ts';
 
-export const DOSSIERS = dit('Mes dossiers de vidéos');
+export const DOSSIERS = dit('Mes dossiers');
 export const AUCUN_DOSSIER = dit('Aucun dossier. Ajoute celui qui contient tes vidéos.');
 export const ABSENT = dit('Absent de cet ordinateur');
 export const RETROUVER = dit('Le retrouver');
@@ -56,3 +56,10 @@ export const DEPLACER = dit('Le déplacer');
 export const deplace = (lieu: string): string => dit`Le dossier de Régie est maintenant ici : ${lieu}`;
 export const ILLISIBLES = dit("Fiches que Régie n'arrive pas à lire. Elles sont mises de côté, jamais effacées.");
 export const CONFLITS = dit('Copies en conflit laissées par ton service de synchronisation. Régie ne les mélange pas toute seule.');
+
+export const nouvellesDans = (dossier: string): string => dit`Nouvelles vidéos dans : ${dossier}`;
+export const nouvellesSansProjet = (dossier: string): string => dit`Nouvelles vidéos sans projet dans : ${dossier}`;
+export const CHANGER_DOSSIER = dit('Changer…');
+export const REMETTRE_DOSSIER = dit('Remettre');
+export const changerLesNouvelles = (projet: string | null): string => (projet === null ? dit('Changer le dossier des nouvelles vidéos sans projet') : dit`Changer le dossier des nouvelles vidéos de ${projet}`);
+export const remettreLesNouvelles = (projet: string | null): string => (projet === null ? dit('Remettre le dossier d’origine pour les vidéos sans projet') : dit`Remettre le dossier d’origine pour les vidéos de ${projet}`);

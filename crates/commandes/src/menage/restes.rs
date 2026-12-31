@@ -7,7 +7,9 @@ use crate::historique::tout_oublier;
 use crate::sources::relatif;
 use crate::textes::versions::est_une_version;
 use crate::Regie;
-use regie_formats::{Erreur, Evenement, Fait, MenageVu, Reste, Restes};
+use crate::erreurs::refus;
+use regie_formats::{CodeErreur, Erreur, Evenement, Fait, GenreTravail, MenageVu, Reste, Restes};
+use regie_langues::dit;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
@@ -42,13 +44,18 @@ pub(crate) fn voir(regie: &Regie) -> Result<MenageVu, Erreur> {
     for dossier in ["historique", "textes", "couvertures"] {
         versions += poids(&morceau(&racine, dossier, Sorte::Dossier)?);
     }
-    let restes = Restes { cache: poids(&regie.medias.cache.dossier), versions };
+    let restes = Restes { cache: poids(&regie.medias.cache.dossier), copies: poids(&regie.medias.copies.dossier), versions };
     Ok(MenageVu { bilan: regie.menage.bilan_de(&racine).as_ref().map(|b| b.montrer()), restes })
 }
 
 pub(crate) fn vider(regie: &Regie, reste: Reste) -> Result<Fait, Erreur> {
     match reste {
         Reste::Cache => regie.medias.cache.vider().map_err(disque)?,
+        // Une préparation en cours écrit et lit ces fichiers.
+        Reste::Copies if [GenreTravail::PreparerMontage, GenreTravail::Export, GenreTravail::ImagesMontage].into_iter().any(|genre| regie.travaux.en_route(genre)) => {
+            return Err(refus(CodeErreur::ChangeAilleurs, dit!("Un export ou une préparation est en cours. Attends la fin, puis recommence.")));
+        }
+        Reste::Copies => regie.medias.copies.vider().map_err(disque)?,
         Reste::Versions => {
             let mut etat = regie.etat()?;
             let racine = etat.atelier(&regie.lieux.donnees)?.racine.clone();

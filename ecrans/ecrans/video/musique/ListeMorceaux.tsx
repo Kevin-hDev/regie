@@ -3,7 +3,7 @@ import { lieu } from '../../../langue/dire.ts';
 import { Check, Music, Pause, Play, Plus } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { BoutonIcone } from '../../../composants/Bouton.tsx';
-import { chezLesVoisines } from '../../../composants/clavier.ts';
+import { chezLesVoisines, garderClavier } from '../../../composants/clavier.ts';
 import { Recherche } from '../../../composants/Champ.tsx';
 import { Infobulle } from '../../../composants/Infobulle.tsx';
 import { useLignes } from '../../../composants/useLignes.ts';
@@ -13,17 +13,21 @@ import type { Lecteur } from '../../../lecteur/useLecteur.ts';
 import { usePlateforme } from '../../../plateforme/contexte.tsx';
 import type { ElementVu } from '../../../plateforme/contrat/ElementVu.ts';
 import type { Id } from '../../../plateforme/contrat/Id.ts';
+import type { SonTrouve } from '../../../plateforme/contrat/SonTrouve.ts';
 import { useEcoute } from '../../../son/useEcoute.ts';
 import { contient, fr } from '../../../textes/francais.ts';
 import * as T from '../../../textes/musique.ts';
+import { useSonsTrouves } from '../../bibliotheque/useSonsTrouves.ts';
 import { horloge } from '../../../textes/temps.ts';
+import { SonsDeLaVideo } from './SonsDeLaVideo.tsx';
+import type { PriseVideo } from './usePrise.ts';
 
 type Props = {
-	lecteur: Lecteur; prendre: (morceau: Id) => void; nomDePrise: (titre: string) => string;
+	lecteur: Lecteur; prise: PriseVideo; nomDePrise: (titre: string) => string;
 	/** Le morceau en train d'être remplacé : il ne se met pas à sa propre place. */ sauf: Id | null; /** Ceux déjà cochés, quand on dit ce qu'on entend dans la vidéo. */ coches: Id[] | null;
 };
 
-export function ListeMorceaux({ lecteur, prendre, nomDePrise, sauf, coches }: Props) {
+export function ListeMorceaux({ lecteur, prise, nomDePrise, sauf, coches }: Props) {
 	const plateforme = usePlateforme();
 	const { donnees, etat: lecture, reessayer } = useLecture({ type: 'bibliotheque' });
 	const [mots, setMots] = useState('');
@@ -34,6 +38,13 @@ export function ListeMorceaux({ lecteur, prendre, nomDePrise, sauf, coches }: Pr
 	const sons = (donnees ?? []).filter(({ rayon }) => rayon !== 'image');
 	const visibles = sons.filter(({ titre, auteur }) => contient(`${titre} ${auteur ?? ''}`, mots)).sort((a, b) => a.titre.localeCompare(b.titre, lieu()));
 	const { total, lignes } = useLignes(zone, visibles.length, enVue);
+	const trouves = useSonsTrouves(null, mots);
+	const prendreTrouve = async (son: SonTrouve) => {
+		arreter();
+		const ligne = document.activeElement?.closest('li');
+		const rendre = ligne && garderClavier(ligne, chezLesVoisines(ligne, '.ligne-musique'));
+		if (await prise.prendreTrouve(son)) requestAnimationFrame(() => rendre?.());
+	};
 
 	// Un seul son à la fois : la vidéo qui part arrête le morceau, et l'inverse.
 	useEffect(() => { if (lecteur.lecture) arreter(); }, [lecteur.lecture]);
@@ -60,7 +71,7 @@ export function ListeMorceaux({ lecteur, prendre, nomDePrise, sauf, coches }: Pr
 		const joue = ecoute === id && etat.lecture;
 		const coche = coches?.includes(id) ?? false;
 		const souci = adresse === null ? T.SANS_FICHIER : ecoute === id && etat.panne ? T.ILLISIBLE : null;
-		const pris = () => { arreter(); prendre(id); };
+		const pris = () => { arreter(); prise.prendre(id); };
 		const prenable = id !== sauf && (adresse !== null || coches !== null);
 		return (
 			<>
@@ -89,7 +100,9 @@ export function ListeMorceaux({ lecteur, prendre, nomDePrise, sauf, coches }: Pr
 			<ul ref={zone} className="morceaux" aria-label={T.BIBLIOTHEQUE} style={{ height: total }} onKeyDown={surTouche} onBlur={() => setEnVue(null)}>
 				{lignes.map(({ rang, haut }) => visibles[rang] && <li key={visibles[rang].id} aria-setsize={visibles.length} aria-posinset={rang + 1} style={{ top: haut }} onFocus={() => setEnVue(rang)}>{ligne(visibles[rang])}</li>)}
 			</ul>
-			<Zone etat={lecture} vide={visibles.length === 0} siVide={sons.length === 0 ? T.VIDE : T.AUCUN} reessayer={reessayer}>{null}</Zone>
+			<Zone etat={lecture} vide={visibles.length === 0} siVide={trouves.sons.length === 0 && (sons.length === 0 ? T.VIDE : T.AUCUN)} reessayer={reessayer}>{null}</Zone>
+			<SonsDeLaVideo trouves={trouves} avantEcoute={lecteur.pause} silence={lecteur.lecture} quandPrendre={(son) => void prendreTrouve(son)}
+				gestes={(son) => <BoutonIcone className="prendre" icone={Plus} nom={nomDePrise(son.titre)} aria-busy={prise.enPrise(son) || undefined} onClick={() => void prendreTrouve(son)} />} />
 		</>
 	);
 }

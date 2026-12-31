@@ -32,7 +32,7 @@ export function changerZoom(sens: Sens): number {
 }
 
 /** Le clavier français donne « à » sur la touche du 0 : la touche physique compte aussi. */
-export function sensDuZoom({ key, code, metaKey, ctrlKey, altKey }: KeyboardEvent): Sens | null {
+export function sensDuZoom({ key, code, metaKey, ctrlKey, altKey }: Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'altKey'>): Sens | null {
 	if (!(metaKey || ctrlKey) || altKey) return null;
 	if (key === '+' || key === '=') return 1;
 	if (key === '-') return -1;

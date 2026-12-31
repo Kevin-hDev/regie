@@ -3,6 +3,9 @@ import type { ListeEtapes } from '../plateforme/contrat/ListeEtapes.ts';
 import type { VideoVue } from '../plateforme/contrat/VideoVue.ts';
 import { estAClasser, estProgrammee } from './sorties.ts';
 
+/** Retirée de « Montages », elle garde son montage : « Monter » ou un changement l'y remet. */
+export const estDansMontages = ({ montage, hors_montages }: VideoVue): boolean => montage && !hors_montages;
+
 export const estPrete = ({ etape }: VideoVue, listes: ListeEtapes[]): boolean =>
 	etape.type === 'en_cours' && listes.find(({ id }) => id === etape.liste)?.etapes.at(-1)?.id === etape.etape;
 

@@ -3,6 +3,7 @@ import { Zone } from './composants/Zone.tsx';
 import { AvisIa } from './coquille/AvisIa.tsx';
 import { Barriere } from './coquille/Barriere.tsx';
 import { Coquille } from './coquille/Coquille.tsx';
+import { useOnglets } from './coquille/onglets.ts';
 import { Raccourcis } from './coquille/Raccourcis.tsx';
 import { idVideo, useRoute, type Route } from './coquille/route.ts';
 import { SansBarre } from './coquille/SansBarre.tsx';
@@ -23,6 +24,9 @@ import { Reglages } from './ecrans/reglages/Reglages.tsx';
 import { categorieDe } from './ecrans/reglages/categories.ts';
 import { Retours } from './ecrans/retours/Retours.tsx';
 import { Video } from './ecrans/video/Video.tsx';
+import { Montage } from './ecrans/montage/Montage.tsx';
+import { AvisExport } from './ecrans/montage/export/AvisExport.tsx';
+import { SuiviExport } from './ecrans/montage/export/SuiviExport.tsx';
 import { FeuilleEnvoi } from './ecrans/envoi/FeuilleEnvoi.tsx';
 import { EcranMenage } from './ecrans/menage/EcranMenage.tsx';
 import { SuiviMetricool } from './ecrans/metricool/SuiviMetricool.tsx';
@@ -32,6 +36,8 @@ import { Videos, estVue } from './ecrans/videos/Videos.tsx';
 
 function EcranDe({ route: { chemin, parametres } }: { route: Route }) {
 	if (chemin.startsWith('video/')) return <Video id={idVideo(chemin)} parametres={parametres} />;
+	// La clé : d'un montage à l'autre, ce qu'on tenait ne suit pas.
+	if (chemin.startsWith('montage/')) return <Montage key={chemin} id={idVideo(chemin)} />;
 	if (chemin.startsWith('videos/')) {
 		const vue = chemin.slice('videos/'.length);
 		if (estVue(vue)) return <Videos key={vue} vue={vue} />;
@@ -54,6 +60,7 @@ function EcranDe({ route: { chemin, parametres } }: { route: Route }) {
 
 export function App() {
 	const route = useRoute();
+	const onglet = useOnglets().choisi;
 	const demarrage = useLecture({ type: 'demarrage' });
 	// D'ici, elle se relit même quand la barre est refermée. Le moteur, lui, ne redemande à GitHub qu'après une heure.
 	useLecture({ type: 'version' }, { relueMs: VERSION_RELUE_S * 1000 / 4 });
@@ -77,13 +84,15 @@ export function App() {
 		<>
 			<Coquille apresLancement={lancement.current} chemin={route.chemin}>
 				<SuiviMetricool>
-					<Barriere adresse={`${route.chemin}?${route.parametres}`}><EcranDe route={route} /></Barriere>
+					<Barriere key={onglet} adresse={`${route.chemin}?${route.parametres}`}><EcranDe route={route} /></Barriere>
 				</SuiviMetricool>
 			</Coquille>
 			<Raccourcis />
 			<AvisIa />
 			<Depot />
 			<FeuilleEnvoi />
+			<SuiviExport />
+			<AvisExport />
 		</>
 	);
 }

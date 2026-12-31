@@ -25,6 +25,8 @@ pub struct Proposition {
     pub videos: Vec<VideoProposee>,
     /// Vidéos et sons laissés de côté avec cette façon de lire.
     pub laisses: u32,
+    /// Les sons d'un dossier sans aucune vidéo, qui peut alors être un dossier de sons ; 0 sinon.
+    pub sons_seuls: u32,
     pub tronque: bool,
 }
 
@@ -37,7 +39,7 @@ pub enum Depot {
     Connu { nom: String, video: Option<Id> },
     Dossier { nom: String, lieu: String },
     /// `dossier` : le lieu de celui qui contient le fichier, prêt à être examiné puis ajouté.
-    Ailleurs { nom: String, lieu: String, dossier: String, genre: Genre },
+    Ailleurs { nom: String, lieu: String, dossier: String, genre: Genre, octets: u64 },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]

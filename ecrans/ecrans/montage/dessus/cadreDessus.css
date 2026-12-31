@@ -1,0 +1,12 @@
+/* Les cadres de ce qui est posé sur l'image, au-dessus de celui du plan. */
+.cadre-dessus { position: absolute; inset: 0; z-index: 3; pointer-events: none; touch-action: none; }
+.cadre:has(> .sans-copie) > .cadre-dessus, .cadre:fullscreen > .cadre-dessus { visibility: hidden; }
+.cadre-dessus > .boite { position: absolute; pointer-events: auto; cursor: move; }
+.cadre-dessus > .boite[data-choisi] { outline: var(--trait-point) solid var(--accent); }
+.boite > i { position: absolute; display: grid; place-items: center; width: var(--prise); height: var(--prise); margin: calc(var(--prise) / -2); }
+.boite > .coin::after { content: ''; width: 9px; height: 9px; border-radius: 50%; border: var(--trait-point) solid var(--accent); background: var(--blanc); }
+.boite > .coin:nth-of-type(1) { left: 0; top: 0; cursor: nwse-resize; }
+.boite > .coin:nth-of-type(2) { left: 100%; top: 0; cursor: nesw-resize; }
+.boite > .coin:nth-of-type(3) { left: 100%; top: 100%; cursor: nwse-resize; }
+.boite > .coin:nth-of-type(4) { left: 0; top: 100%; cursor: nesw-resize; }
+.boite > .tour { left: 50%; top: -18px; cursor: grab; border-radius: 50%; color: var(--blanc); filter: drop-shadow(0 0 2px #000); }

@@ -22,14 +22,14 @@ import './lancement.css';
 
 function PasDossier({ lieu, depart, retour, autre, continuer }: { lieu: string; depart: Source | null; retour: () => void; autre: () => void; continuer: (source: Source) => void }) {
 	const examen = useExamen(lieu, depart?.lieu === lieu ? depart : undefined);
-	const { pret, decoupe, ignores } = examen;
+	const { pret, decoupe, ignores, usage } = examen;
 	return (
 		<>
 			<ExamenSource examen={examen} />
 			<div className="pied">
 				<Bouton onClick={retour}>{RETOUR}</Bouton>
 				<Bouton onClick={autre}>{AUTRE_DOSSIER}</Bouton>
-				{pret && <Bouton genre="fort" onClick={() => continuer({ lieu, nom: pret.nom, decoupe, ignores })}>{CONTINUER}</Bouton>}
+				{pret && <Bouton genre="fort" onClick={() => continuer({ lieu, nom: pret.nom, decoupe, ignores, usage })}>{CONTINUER}</Bouton>}
 			</div>
 		</>
 	);
@@ -72,7 +72,8 @@ export function Lancement() {
 	const ou = emplacement ?? demarrage.donnees?.propose ?? '';
 	const commencer = async () => {
 		aller_(4);
-		aller(source ? 'videos/a-trier' : '');
+		// Un dossier de sons ne donne rien à trier.
+		aller(source?.usage === 'videos' ? 'videos/a-trier' : '');
 		try {
 			await agir({ type: 'choisir_atelier', lieu: ou, modele });
 		} catch (cause) {

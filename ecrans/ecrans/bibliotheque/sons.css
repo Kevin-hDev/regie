@@ -1,0 +1,19 @@
+/* Les lignes sont celles de la bibliothèque d'une vidéo (.morceaux, dans musique.css). */
+.sons-trouves { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e3); justify-items: start; padding: var(--e4) var(--e4) var(--e8); }
+.sons-trouves > :is(ul, .bandeau) { justify-self: stretch; }
+.sons-trouves h2 { display: flex; gap: var(--e3); padding: 0 var(--e6); }
+.sons-trouves > :is(p, .bouton) { margin-inline: var(--e6); }
+/* Alignée sur la liste d'au-dessus, fond et contenu ; dans le volet d'une vidéo, elle l'est déjà. */
+.bibliotheque .sons-trouves > ul { margin: 0; }
+.bibliotheque .sons-trouves li { padding-inline: var(--e4); }
+.gestes-son { display: flex; align-items: center; gap: var(--e2); }
+/* Choisie, comme dans la liste d'au-dessus : toute la ligne, boutons compris. Le volet d'une vidéo n'en choisit pas. */
+.bibliotheque .sons-trouves li { border-radius: var(--rayon); }
+.bibliotheque .sons-trouves li[data-vif] :is(.icone, .souci) { color: inherit; }
+.bibliotheque .sons-trouves li[data-vif] .ligne-musique:hover { background: none; }
+.volet-musique .sons-trouves { padding: 0; }
+.volet-musique .sons-trouves h2 { padding-inline: 0; }
+.volet-musique .sons-trouves > :is(p, .bouton) { margin-inline: 0; }
+/* Un nom de dossier long passe à la ligne : coupé, on ne saurait plus lequel on retire. */
+.fiche-element .gestes .retirer-dossier { height: auto; white-space: normal; text-align: left; }
+.fiche-element .gestes .retirer-dossier .coupe { white-space: normal; overflow-wrap: anywhere; }

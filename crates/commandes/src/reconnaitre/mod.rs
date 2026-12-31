@@ -2,12 +2,14 @@
 mod dossiers;
 mod genres;
 mod mots;
+mod sons;
 mod titres;
 
 pub(crate) use dossiers::{est_un_contenant, est_un_dossier_de_rushs, est_une_partie, est_une_periode, range_une_sorte};
 pub use genres::extensions;
 pub(crate) use genres::{affichable, genre};
 pub(crate) use mots::{compose, plier};
+pub(crate) use sons::rayon_propose;
 pub(crate) use titres::titre;
 
 use crate::outils::origine;

@@ -41,11 +41,11 @@ Au premier lancement, choisis le dossier de tes vidéos. Pour regarder avant de 
 
 ![Une vidéo ouverte : l'image, les retours à traiter, et le son sur la ligne de temps](docs/images/video.webp)
 
-Elle ne fait pas de montage et ne publie rien à ta place. Son thème est sombre au départ ; tu peux le passer en clair, ou lui faire suivre celui de l'ordinateur.
+Elle ne publie rien à ta place. Son thème est sombre au départ ; tu peux le passer en clair, ou lui faire suivre celui de l'ordinateur.
 
 ## Avec une IA
 
-Une IA installée sur ton ordinateur, comme Claude Code, peut faire dans Régie ce que tu y fais : trier les vidéos, écrire un script ou une légende, poser une musique, noter une date ou des chiffres. Cet accès est fermé tant que tu ne l'ouvres pas dans Réglages, « IA ». Ensuite, même quand Régie est fermée, elle se réveille sans fenêtre si ton IA l'appelle.
+Une IA installée sur ton ordinateur, comme Claude Code, peut faire dans Régie ce que tu y fais : trier les vidéos, écrire un script ou une légende, poser une musique, noter une date ou des chiffres. Elle peut aussi travailler un montage : le couper et le ranger, y poser des textes, des sous-titres, des transitions et des bruitages, en regarder des images, et l'exporter. Cet accès est fermé tant que tu ne l'ouvres pas dans Réglages, « IA ». Ensuite, même quand Régie est fermée, elle se réveille sans fenêtre si ton IA l'appelle.
 
 Au même endroit, douze cases disent ce que ton IA a le droit de faire : écrire des textes, mettre des fichiers à la corbeille, revenir à une sauvegarde, changer les réglages. Elles sont toutes cochées au départ. Quand tu en décoches une, Régie refuse le geste et dit pourquoi à l'IA, qui ne peut pas recocher la case elle-même. Ces cases règlent ce qui passe par Régie : une IA qui ouvre elle-même les fichiers de ton ordinateur n'est pas retenue par elles.
 

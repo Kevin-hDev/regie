@@ -162,12 +162,12 @@ test('la vidéo réécoutée pendant une correction : le texte tapé reste là, 
 	const { tenu, annoncer } = await ecoutee(page);
 	await bouton(page, 'Corriger la phrase de 0:00').click();
 	await saisie(page).fill('Mon texte à moi.');
-	tenu.paroles = { empeche: null, ecoute: ecoute(PHRASES.map((une) => ({ ...une, id: `n${une.id}` }))) };
+	tenu.paroles = { empeche: null, ecoute: ecoute(PHRASES.map((une) => ({ ...une, id: `n${une.id}` }))), du_montage: null };
 	await annoncer({ type: 'videos', videos: ['v1'] });
 	const reste = page.getByRole('group', { name: 'ce que tu avais écrit' });
 	await expect(reste).toContainText('Mon texte à moi.');
 	// Même quand la nouvelle écoute n'entend plus personne.
-	tenu.paroles = { empeche: null, ecoute: ecoute([]) };
+	tenu.paroles = { empeche: null, ecoute: ecoute([]), du_montage: null };
 	await annoncer({ type: 'videos', videos: ['v1'] });
 	await expect(lignes(page)).toHaveCount(0);
 	await expect(reste).toContainText('Mon texte à moi.');

@@ -34,6 +34,22 @@ Régie lit les dossiers là où ils sont, sans rien déplacer. Tu regardes d'abo
 { "type": "ajouter_source", "lieu": "/Volumes/Disque/Films/Cuisine", "nom": "Cuisine", "decoupe": "dossier", "ignores": ["rushs"] }
 ```
 
+`usage` dit ce que Régie fait du dossier. Tu le laisses de côté, ou tu mets « videos », pour des vidéos à suivre, podcasts compris. Tu mets « sons » pour un dossier de musiques, de bruitages ou de voix qui servent dans les vidéos : Régie n'en fait aucune vidéo, et les propose dans la bibliothèque (guide `finition`). Quand il n'y a que des sons, l'examen dit combien. Si rien ne montre à quoi ils servent, tu poses la question, parce que « videos » ferait une vidéo de chaque son.
+
+```json
+{ "type": "ajouter_source", "lieu": "/Volumes/Disque/Sons", "nom": "Sons", "decoupe": "fichier", "usage": "sons", "ignores": [] }
+```
+
+## Où naissent les nouvelles vidéos
+
+Dans un projet ajouté en « dossier », une nouvelle vidéo est rangée dans son sous-dossier « Vidéos de Régie », pour que la racine reste lisible. Si la personne en veut un autre, tu donnes l'identifiant du projet et le dossier, qui doit exister et que Régie lit (le projet lui-même compris) :
+
+```json
+{ "type": "choisir_dossier_des_nouvelles", "source": "s1", "lieu": "/Volumes/Disque/Films/Cuisine/Montages" }
+```
+
+`source` vaut `null` pour les vidéos sans projet. `lieu` à `null` revient au dossier d'origine. Les vidéos déjà là ne bougent pas.
+
 ## Mettre Régie dans un projet
 
 Régie a son propre dossier : ses notes, « Mes vidéos » et « Bibliothèque ». La personne peut le vouloir à côté de son travail. Tu donnes le dossier où le mettre, et il y arrive en entier, sous le même nom :
@@ -43,6 +59,14 @@ Régie a son propre dossier : ses notes, « Mes vidéos » et « Bibliothèque �
 ```
 
 Les dossiers de vidéos ajoutés ne bougent pas. Pour revenir en arrière, tu redonnes l'ancien endroit : ce déplacement n'est pas dans l'historique. Vers un autre disque, Régie refuse, et c'est à la personne de le faire à la main.
+
+## Ajouter une police
+
+L'utilisateur peut écrire les textes de ses montages dans ses propres polices. `lire_polices` donne celles que Régie a déjà. Tu en ajoutes une avec son fichier .ttf, .otf ou .woff2, que Régie copie chez elle ; `retirer_police` l'enlève, et ça s'annule :
+
+```json
+{ "type": "ajouter_police", "lieu": "/Volumes/Disque/Polices/jardin.ttf" }
+```
 
 ## Un fichier a disparu ou changé de place
 

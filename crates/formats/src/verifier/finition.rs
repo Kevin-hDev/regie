@@ -7,7 +7,7 @@ pub(super) fn entre(valeur: f64, min: f64, max: f64) -> bool {
     (min..=max).contains(&valeur)
 }
 
-fn volume(volume: &Volume) -> bool {
+pub(super) fn volume(volume: &Volume) -> bool {
     let sain = |db: f64| entre(db, VOLUME_MIN_DB, VOLUME_MAX_DB);
     match volume {
         Volume::Constant(db) => sain(*db),
@@ -18,7 +18,7 @@ fn volume(volume: &Volume) -> bool {
     }
 }
 
-fn partie(partie: &Partie) -> Result<(), Erreur> {
+pub(super) fn partie(partie: &Partie) -> Result<(), Erreur> {
     if !entre(partie.debut_s, 0.0, INSTANT_MAX_S) || !entre(partie.depart_s, 0.0, INSTANT_MAX_S) || !partie.duree_s.is_none_or(|d| entre(d, PARTIE_MIN_S, INSTANT_MAX_S)) {
         return Err(refus(dit!("Un morceau est placé hors de la vidéo, ou trop court.")));
     }
@@ -36,6 +36,10 @@ pub(super) fn pistes(pistes: &[Piste]) -> Result<(), Erreur> {
     if pistes.len() > PISTES_MAX || parties().count() > PARTIES_MAX {
         return Err(refus(&dit!("{PISTES_MAX} pistes et {PARTIES_MAX} morceaux au plus.")));
     }
+    // Elle se règle dans un montage : ici, rien ne l'entendrait.
+    if parties().any(|p| p.baisse_db.is_some()) {
+        return Err(refus(dit!("« Baisser sous la voix » se règle dans un montage.")));
+    }
     let mut vus = HashSet::new();
     if pistes.iter().any(|p| p.parties.is_empty()) || !pistes.iter().map(|p| &p.id).chain(parties().map(|p| &p.id)).all(|id| vus.insert(id)) {
         return Err(refus(dit!("Une piste est vide, ou deux morceaux portent le même identifiant.")));
@@ -44,8 +48,8 @@ pub(super) fn pistes(pistes: &[Piste]) -> Result<(), Erreur> {
 }
 
 pub(super) fn choix(choix: ChoixMusique, deja: &BTreeSet<Id>) -> Result<(), Erreur> {
-    if deja.len() > PARTIES_MAX {
-        return Err(refus(&dit!("{PARTIES_MAX} morceaux au plus.")));
+    if deja.len() > SONS_MONTAGE_MAX {
+        return Err(refus(&dit!("{SONS_MONTAGE_MAX} morceaux au plus.")));
     }
     if choix != ChoixMusique::DejaDedans && !deja.is_empty() {
         return Err(refus(dit!("Ces morceaux ne se notent que pour une vidéo qui a déjà sa musique.")));
@@ -72,11 +76,12 @@ pub(super) fn tient(fiche: &Fiche) -> bool {
     let pistes = &fiche.musique.pistes;
     let parties = || pistes.iter().flat_map(|p| &p.parties);
     let peu_de_points = parties().all(|p| matches!(&p.volume, Volume::Points(points) if points.len() <= POINTS_VOLUME_MAX) || matches!(p.volume, Volume::Constant(_)));
-    let courte = |f: &Fabrique| f.empreintes.len() <= FABRIQUE_VERSIONS && noms_courts(f.empreintes.iter().chain([&f.reglages, &f.le])) && chemins_courts(std::iter::once(&f.chemin).chain(&f.depart));
+    let courte = |f: &Fabrique| f.empreintes.len().max(f.sous_titres.len()) <= FABRIQUE_VERSIONS && noms_courts(f.empreintes.iter().chain(&f.sous_titres).chain([&f.reglages, &f.le])) && chemins_courts(std::iter::once(&f.chemin).chain(&f.depart));
     pistes.len() <= PISTES_MAX
         && parties().count() <= PARTIES_MAX
         && peu_de_points
-        && fiche.musique.deja.len() <= PARTIES_MAX
+        // Ceux qu'on entend dans une vidéo sortie d'un montage.
+        && fiche.musique.deja.len() <= SONS_MONTAGE_MAX
         && fiche.legendes.values().all(|l| l.chars().count() <= LEGENDE_CARACTERES)
         && fiche.fabriques.values().all(courte)
         && controle::tient(&fiche.controle)

@@ -62,3 +62,5 @@
 	.reglages-compte > li { grid-template-columns: minmax(0, 1fr) auto; }
 	.reglages-compte > li > .discret { grid-column: 1; grid-row: 2; }
 }
+.nouvelles { display: flex; flex-basis: 100%; flex-wrap: wrap; align-items: baseline; gap: var(--e2) var(--e4); }
+.nouvelles > span { overflow-wrap: anywhere; }

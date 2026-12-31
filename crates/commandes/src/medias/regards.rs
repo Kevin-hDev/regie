@@ -18,7 +18,7 @@ struct Regard {
     /// `None` : il est dans la file des mesures.
     prochain: Option<Instant>,
     en_ecriture: bool,
-    videos: BTreeSet<Id>,
+    videos: BTreeSet<Option<Id>>,
 }
 
 #[derive(Default)]
@@ -55,7 +55,7 @@ impl Regards {
     }
 
     /// Rend vrai si ce que montrent les écrans change.
-    pub(super) fn revoir(&mut self, chemin: &Path, trace: Trace, en_ecriture: bool, videos: BTreeSet<Id>) -> bool {
+    pub(super) fn revoir(&mut self, chemin: &Path, trace: Trace, en_ecriture: bool, videos: BTreeSet<Option<Id>>) -> bool {
         if !self.0.contains_key(chemin) && self.0.len() >= REGARDS_MAX {
             return false;
         }
@@ -73,7 +73,7 @@ impl Regards {
         change
     }
 
-    pub(super) fn oublier(&mut self, chemin: &Path) -> BTreeSet<Id> {
+    pub(super) fn oublier(&mut self, chemin: &Path) -> BTreeSet<Option<Id>> {
         self.0.remove(chemin).map(|r| r.videos).unwrap_or_default()
     }
 
@@ -82,7 +82,7 @@ impl Regards {
     }
 
     /// Ceux dont l'heure est venue ; ils n'ont plus de prochain regard tant qu'on n'en a pas redécidé.
-    pub(super) fn echus(&mut self) -> Vec<(PathBuf, Trace, bool, BTreeSet<Id>)> {
+    pub(super) fn echus(&mut self) -> Vec<(PathBuf, Trace, bool, BTreeSet<Option<Id>>)> {
         let maintenant = Instant::now();
         let echus = self.0.iter_mut().filter(|(_, r)| r.prochain.is_some_and(|p| p <= maintenant));
         echus.map(|(chemin, r)| {

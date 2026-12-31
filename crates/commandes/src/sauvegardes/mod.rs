@@ -42,6 +42,13 @@ fn ouvert(etat: &mut Etat, donnees: &Path) -> Result<Option<Ouvert>, Erreur> {
     Ok(Some(Ouvert { id: atelier.fiche.id.clone(), racine: atelier.racine.clone() }))
 }
 
+/// Le nom et le dossier de chacune, la plus récente d'abord. Aucune dans l'exemple.
+pub(crate) fn dossiers(etat: &mut Etat, donnees: &Path) -> Result<Vec<(String, PathBuf)>, Erreur> {
+    let Some(atelier) = ouvert(etat, donnees)? else { return Ok(Vec::new()) };
+    let dossier = morceau(donnees, &relatif(&atelier.id), Sorte::Dossier)?;
+    Ok(liste(&dossier)?.into_iter().map(|nom| (nom.clone(), dossier.join(nom))).collect())
+}
+
 fn dans_l_exemple() -> Erreur {
     refus(CodeErreur::DemandeInvalide, dit!("Tu es dans l'exemple. Quitte-le, puis occupe-toi de tes sauvegardes."))
 }

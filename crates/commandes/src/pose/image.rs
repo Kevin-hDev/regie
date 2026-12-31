@@ -18,6 +18,7 @@ pub(super) enum Regard {
 pub(super) struct Image {
     pub empreinte: String,
     pub duree_s: f64,
+    pub images: u64,
 }
 
 /// `duree_s` : une idée de la durée, pour borner l'attente.
@@ -69,7 +70,7 @@ impl Lecture {
         // Un fichier qui ne dit pas combien dure sa dernière image : autant que les autres.
         let fin = if self.fin > self.derniere { self.fin as f64 } else { self.derniere as f64 * self.images as f64 / (self.images as f64 - 1.0) };
         let duree_s = fin * self.base_s;
-        (self.images > 0 && duree_s.is_finite() && duree_s > 0.0).then(|| Image { empreinte: self.empreinte.finalize().iter().map(|o| format!("{o:02x}")).collect(), duree_s })
+        (self.images > 0 && duree_s.is_finite() && duree_s > 0.0).then(|| Image { empreinte: self.empreinte.finalize().iter().map(|o| format!("{o:02x}")).collect(), duree_s, images: self.images })
     }
 }
 
@@ -88,7 +89,7 @@ mod essais {
         let entete = "#format: frame checksums\n#tb 0: 1/100\n";
         // Rangées dans l'ordre où elles se décodent, pas dans celui où elles se voient.
         let image = lire(&format!("{entete}0, 0, 0, 4, 90, aa\n0, 4, 12, 4, 50, bb\n0, 8, 4, 4, 20, cc\n0, 12, 8, 4, 20, dd\n")).unwrap();
-        assert_eq!(image.duree_s, 0.16);
+        assert_eq!((image.duree_s, image.images), (0.16, 4));
         // Les mêmes images à d'autres instants ont la même empreinte ; une image changée, non.
         let empreinte = |lignes: &str| lire(&format!("{entete}{lignes}")).unwrap().empreinte;
         assert_eq!(empreinte("0, 0, 0, 4, 90, aa"), empreinte("0, 7, 7, 3, 90, aa"));

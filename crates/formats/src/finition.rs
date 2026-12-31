@@ -26,6 +26,10 @@ pub struct Fabrique {
     pub chemin: String,
     /// SHA-256 des versions que Régie y a écrites, la dernière à la fin.
     pub empreintes: Vec<String>,
+    /// La version finale seulement : de même, pour le `.srt` posé à côté d'elle sous son nom.
+    /// Vide, il ne s'écrit pas : l'historique de la 1.0.0 a noté l'empreinte des fiches sans lui.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sous_titres: Vec<String>,
     /// La version finale seulement : la vidéo sans musique dont elle est partie.
     #[serde(default)]
     pub depart: Option<String>,

@@ -7,9 +7,10 @@ mod garder;
 mod lire;
 mod modele;
 mod pendant;
+mod raccourcir;
 mod rechercher;
 mod reel;
-mod sous_titres;
+pub(super) mod sous_titres;
 
 use super::fabrique::attendre;
 use super::plateau::{media, programmes, script};
@@ -18,16 +19,19 @@ use crate::ModeleAttendu;
 use regie_formats::{EcouteVue, EtatTravail, Fait, OutilEcoute, Paroles, ParolesVues, Travail};
 
 const FILM: &str = "clips/film/film.mp4";
-const NOM: &str = "ggml-large-v3-turbo.bin";
+pub(super) const NOM: &str = "ggml-large-v3-turbo.bin";
 
-/// Note ses arguments et son numéro, dit son avancée, attend tant que `bloque` existe, puis rend `resultat.json`.
-const WHISPER: &str = r#"echo "$@" >> '{faux}/ecoutes'
+/// Note ses arguments et son numéro, dit son avancée, attend tant que `bloque` existe, puis rend `resultat.json`, ou `2.json` si la
+/// deuxième écoute a le sien. Le son reçu reste dans `entendu.wav`, et dans `2.wav`.
+pub(super) const WHISPER: &str = r#"echo "$@" >> '{faux}/ecoutes'
+rang=$(grep -c '' '{faux}/ecoutes')
 echo $$ > '{faux}/numero'
 echo 'whisper_print_progress_callback: progress =  15%' >&2
 while [ -e '{faux}/bloque' ]; do sleep 0.02; done
 [ -e '{faux}/echoue' ] && exit 11
 cp ecoute.wav '{faux}/entendu.wav'
-cp '{faux}/resultat.json' ecoute.json"#;
+cp ecoute.wav '{faux}/'$rang.wav
+if [ -e '{faux}/'$rang.json ]; then cp '{faux}/'$rang.json ecoute.json; else cp '{faux}/resultat.json' ecoute.json; fi"#;
 
 /// Reprend où le fichier s'arrête, et comme le vrai échoue s'il n'y a plus rien à envoyer. `coupe` : la connexion se perd après
 /// cent octets. `bloque` : elle s'endort là.
@@ -43,12 +47,12 @@ while [ -e '{faux}/bloque' ]; do sleep 0.02; done
 suite > '{faux}/bout'
 cat '{faux}/bout' >> "$sortie""#;
 
-fn contenu_du_modele() -> Vec<u8> {
+pub(super) fn contenu_du_modele() -> Vec<u8> {
     (0..5_000_u32).map(|i| (i * i % 251) as u8).collect()
 }
 
 /// Un modèle minuscule, à la place du vrai.
-fn attendu() -> ModeleAttendu {
+pub(super) fn attendu() -> ModeleAttendu {
     let contenu = contenu_du_modele();
     ModeleAttendu { octets: contenu.len() as u64, empreinte: crate::reperes::empreinte(&contenu), adresse: "https://exemple.invalid/modele.bin".into(), ..Default::default() }
 }
@@ -62,9 +66,9 @@ struct Scene {
 }
 
 /// Ce que whisper écrit : `(début, fin, jetons)` en millisecondes, chaque jeton avec ses propres instants.
-type Segment<'t> = (i64, i64, &'t [(&'t [u8], i64, i64)]);
+pub(super) type Segment<'t> = (i64, i64, &'t [(&'t [u8], i64, i64)]);
 
-fn resultat(langue: &str, segments: &[Segment<'_>]) -> Vec<u8> {
+pub(super) fn resultat(langue: &str, segments: &[Segment<'_>]) -> Vec<u8> {
     let texte = |octets: &[u8]| octets.iter().flat_map(|o| if matches!(o, b'"' | b'\\') { vec![b'\\', *o] } else { vec![*o] }).collect::<Vec<u8>>();
     let objet = |de: i64, a: i64, contenu: Vec<u8>, reste: Vec<u8>| [format!("{{\"offsets\":{{\"from\":{de},\"to\":{a}}},\"text\":\"").into_bytes(), contenu, b"\"".to_vec(), reste, b"}".to_vec()].concat();
     let segments: Vec<_> = segments.iter().map(|(de, a, jetons)| {

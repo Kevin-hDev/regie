@@ -5,9 +5,12 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 /** En deçà, c'est un clic. */
 const SEUIL = 5;
 
-export type Tirage<Objet> = { objet: Objet; x: number; y: number; /** La valeur de `data-cible` sous le pointeur. */ sur: string | null };
+export type Tirage<Objet> = { objet: Objet; x: number; y: number; /** La cible du moment : ce que rend `cibleDe`. */ sur: string | null };
 
-export function useTirer<Objet>(deposer: (objet: Objet, cible: string) => void): { tirage: Tirage<Objet> | null; prendre: (evenement: PointerEvent, objet: Objet) => void } {
+/** Par défaut, la valeur de `data-cible` sous le pointeur. */
+const sous = (x: number, y: number): string | null => document.elementFromPoint(x, y)?.closest('[data-cible]')?.getAttribute('data-cible') ?? null;
+
+export function useTirer<Objet>(deposer: (objet: Objet, cible: string) => void, cibleDe: (x: number, y: number, objet: Objet) => string | null = sous): { tirage: Tirage<Objet> | null; prendre: (evenement: PointerEvent, objet: Objet) => void } {
 	const [tirage, setTirage] = useState<Tirage<Objet> | null>(null);
 	const arreter = useRef(() => {});
 	useEffect(() => () => arreter.current(), []);
@@ -18,14 +21,13 @@ export function useTirer<Objet>(deposer: (objet: Objet, cible: string) => void):
 		const fin = new AbortController();
 		const { signal } = fin;
 		let parti = false;
-		const sous = (x: number, y: number) => document.elementFromPoint(x, y)?.closest('[data-cible]')?.getAttribute('data-cible') ?? null;
 		arreter.current = () => { fin.abort(); setTirage(null); };
 		addEventListener('pointermove', ({ clientX: x, clientY: y }) => {
 			parti ||= Math.hypot(x - depart.clientX, y - depart.clientY) > SEUIL;
-			if (parti) setTirage({ objet, x, y, sur: sous(x, y) });
+			if (parti) setTirage({ objet, x, y, sur: cibleDe(x, y, objet) });
 		}, { signal });
 		addEventListener('pointerup', ({ clientX, clientY }) => {
-			const cible = parti ? sous(clientX, clientY) : null;
+			const cible = parti ? cibleDe(clientX, clientY, objet) : null;
 			// Le clic qui suit un tirage ne doit rien choisir, ni suivre un lien.
 			if (parti) {
 				const avaler = (clic: Event) => { clic.stopPropagation(); clic.preventDefault(); };

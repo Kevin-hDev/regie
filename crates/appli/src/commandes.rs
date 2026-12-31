@@ -1,6 +1,7 @@
 //! La liste fermée de ce que les écrans peuvent appeler. Chaque travail part sur un fil à part.
 use regie_langues::dit;
 use crate::connexion;
+use crate::demarrage::relire;
 use regie_commandes::Regie;
 use regie_formats::{Action, Cible, CleFewchat, CodeErreur, Erreur, Genre, Reponse};
 use regie_formats::bornes::DEPOT_FICHIERS;
@@ -23,9 +24,16 @@ async fn a_part<T: Send + 'static>(travail: impl FnOnce() -> Result<T, Erreur> +
 }
 
 #[tauri::command]
-pub(crate) async fn agir(action: Action, regie: Porte<'_>) -> Result<Reponse, Erreur> {
+pub(crate) async fn agir(action: Action, appli: AppHandle, regie: Porte<'_>) -> Result<Reponse, Erreur> {
     let regie = regie.inner().clone();
-    a_part(move || regie.agir(action)).await
+    a_part(move || {
+        let reponse = regie.agir(action);
+        if regie.un_dossier_attend() {
+            relire(&appli);
+        }
+        reponse
+    })
+    .await
 }
 
 /// `None` si la personne renonce.

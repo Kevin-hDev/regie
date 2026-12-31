@@ -44,6 +44,11 @@ impl Travaux {
         self.liste().iter().any(|t| matches!(t.etat, EtatTravail::EnAttente | EtatTravail::EnCours { .. }))
     }
 
+    /// Un travail de ce genre attend ou avance.
+    pub(crate) fn en_route(&self, genre: GenreTravail) -> bool {
+        self.liste().iter().any(|t| t.genre == genre && matches!(t.etat, EtatTravail::EnAttente | EtatTravail::EnCours { .. }))
+    }
+
     /// Un travail d'un autre genre attend ou avance.
     pub(crate) fn autres_que(&self, genre: GenreTravail) -> bool {
         self.liste().iter().any(|t| t.genre != genre && matches!(t.etat, EtatTravail::EnAttente | EtatTravail::EnCours { .. }))
@@ -177,6 +182,13 @@ impl Travaux {
         };
         self.journal.noter(Ligne { op: &travail.id, evenement, action: None, detail: Some(crate::erreurs::remis().map_or_else(|| format!("{:?}", travail.genre), |remis| format!("{:?} {remis}", travail.genre))) });
         self.annonces.dire(Evenement::Travail { travail: travail.clone() });
+    }
+
+    /// L'état du travail une fois fini, ou quand `patience` est passée. `None` : il n'est plus dans la liste.
+    pub(crate) fn attendre_la_fin(&self, id: &Id, patience: Duration) -> Option<EtatTravail> {
+        let en_route = |registre: &mut Registre| registre.place(id).is_some_and(|p| matches!(p.travail.etat, EtatTravail::EnAttente | EtatTravail::EnCours { .. }));
+        let (mut registre, _) = self.change.wait_timeout_while(self.registre(), patience, en_route).unwrap_or_else(|e| e.into_inner());
+        registre.place(id).map(|p| p.travail.etat.clone())
     }
 
     /// Plus rien ne démarre, et `tout_arreter`.

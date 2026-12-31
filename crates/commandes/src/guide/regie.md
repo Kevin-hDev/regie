@@ -23,6 +23,7 @@ Régie ne fabrique pas les vidéos et ne les met pas en ligne. Les images, les v
 | Des vidéos à trier, un dossier à ajouter, un fichier disparu | `ranger` |
 | Un script à écrire, un retour à traiter, une nouvelle version à montrer | `avancer` |
 | Une musique, une couverture, une légende ou un contrôle qui manque | `finition` |
+| Des images, des vidéos et des sons à assembler, à regarder et à exporter | `montage` |
 | Une date à poser, une sortie à confirmer, un lien à noter | `sorties` |
 | Des vues à relever, un bilan à faire, Metricool à relire ou ses publications à relier | `chiffres` |
 | Une idée ou une accroche à noter, une vidéo à créer | `idees` |

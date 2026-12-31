@@ -18,12 +18,12 @@ pub(super) struct Bornee<'p> {
 }
 
 /// L'instant de la vidéo où la partie s'arrête : sa durée, la fin du morceau (`reste_s`, étiré), ou celle de la vidéo.
-pub(super) fn fin_de(debut_s: f64, duree_s: Option<f64>, reste_s: f64, video_s: f64) -> f64 {
+pub(crate) fn fin_de(debut_s: f64, duree_s: Option<f64>, reste_s: f64, video_s: f64) -> f64 {
     debut_s.max(video_s.min(debut_s + duree_s.unwrap_or(f64::INFINITY).min(reste_s.max(0.0))))
 }
 
 /// En dB. Droit entre deux points, constant avant le premier et après le dernier.
-fn volume_a(volume: &Volume, t: f64) -> f64 {
+pub(crate) fn volume_a(volume: &Volume, t: f64) -> f64 {
     let points = match volume {
         Volume::Constant(db) => return *db,
         Volume::Points(points) => points,

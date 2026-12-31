@@ -41,14 +41,15 @@ pub(crate) fn place<'a>(etape: &Etape, listes: &'a [ListeEtapes]) -> Option<(&'a
     Some((liste, liste.etapes.iter().position(|e| e.id == *etape)?))
 }
 
-fn remplie(fiche: &Fiche, exigence: Exigence, Constate { pose, ecrit, prete }: Constate) -> bool {
+fn remplie(fiche: &Fiche, exigence: Exigence, Constate { pose, ecrit, prete, montage }: Constate) -> bool {
     let a = |role| fiche.pieces.contains_key(&role);
     match exigence {
         Video => a(Role::Regarder) || a(Role::Finale),
         Script => a(Role::Script) && ecrit,
         Couverture => a(Role::Couverture),
         Legende => a(Role::Legende) || !fiche.legendes.is_empty(),
-        Musique => match fiche.musique.choix {
+        // La musique vit dans le montage.
+        Musique => montage || match fiche.musique.choix {
             ChoixMusique::Sans | ChoixMusique::DejaDedans | ChoixMusique::DansLeReseau => true,
             ChoixMusique::Ici => pose == EtatPose::AJour,
             ChoixMusique::AChoisir => false,
@@ -81,6 +82,7 @@ pub(crate) struct Constate {
     pub ecrit: bool,
     /// Rien à reprendre au contrôle.
     pub prete: bool,
+    pub montage: bool,
 }
 
 /// Rien hors d'une vidéo en cours : ce qui est à trier, publié ou abandonné ne réclame rien.

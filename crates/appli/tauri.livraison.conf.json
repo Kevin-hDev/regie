@@ -3,7 +3,15 @@
 	"bundle": {
 		"externalBin": ["programmes/ffmpeg", "programmes/ffprobe", "programmes/whisper-cli"],
 		"macOS": {
-			"minimumSystemVersion": "14.0"
+			"minimumSystemVersion": "14.0",
+			"entitlements": "droits-mac.plist",
+			"files": {
+				"Resources/en.lproj/InfoPlist.strings": "langues-mac/en.strings",
+				"Resources/es.lproj/InfoPlist.strings": "langues-mac/es.strings",
+				"Resources/it.lproj/InfoPlist.strings": "langues-mac/it.strings",
+				"Resources/ru.lproj/InfoPlist.strings": "langues-mac/ru.strings",
+				"Resources/zh-Hant.lproj/InfoPlist.strings": "langues-mac/zh-Hant.strings"
+			}
 		},
 		"windows": {
 			"nsis": {

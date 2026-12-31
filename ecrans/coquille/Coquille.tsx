@@ -6,7 +6,10 @@ import { Poignee } from '../composants/Poignee.tsx';
 import { lirePreference, noterPreference } from '../donnees/preferences.ts';
 import { Barre } from './Barre.tsx';
 import { BoutonsFenetre } from './BoutonsFenetre.tsx';
+import { hauteurNotee, noterHauteur, useHauteurs } from './defilement.ts';
 import { entrerDansEcran } from './entrer.ts';
+import { precedent, suivant, useOnglets } from './onglets.ts';
+import { RangeeOnglets } from './RangeeOnglets.tsx';
 import { lien } from './route.ts';
 import { useEtroit } from './useEtroit.ts';
 import { LARGEUR_BARRE, MONTRER, PRECEDENT, REGLAGE_BARRE, REPLIER, SUIVANT } from '../textes/coquille.ts';
@@ -16,6 +19,7 @@ const rubriqueOuverte = () => document.querySelector<HTMLElement>('.barre a[aria
 
 export function Coquille({ chemin, apresLancement, children }: { chemin: string; apresLancement: boolean; children: ReactNode }) {
 	const etroit = useEtroit();
+	const onglet = useOnglets().choisi;
 	const [garde, setGarde] = useState(() => lirePreference('barre') !== false);
 	const [tiroir, setTiroir] = useState(false);
 	const contenu = useRef<HTMLDivElement>(null);
@@ -30,8 +34,14 @@ export function Coquille({ chemin, apresLancement, children }: { chemin: string;
 	/** Un clic ou Entrée dans la barre : le focus ira dans l'écran demandé. */
 	const voulu = useRef(false);
 	const abandonner = useRef(() => {});
-	const entrer = () => { abandonner.current(); abandonner.current = entrerDansEcran(contenu.current!); };
+	const entrer = () => {
+		abandonner.current();
+		// Aller sur la ligne choisie d'une liste la ferait défiler : l'onglet retrouvé garde sa hauteur.
+		if (hauteurNotee()) contenu.current!.querySelector('main')?.focus({ preventScroll: true });
+		else abandonner.current = entrerDansEcran(contenu.current!);
+	};
 	const rester = () => { setTiroir(false); entrer(); };
+	useHauteurs(contenu, onglet);
 	useEffect(() => {
 		abandonner.current();
 		// ↑ et ↓ changent d'écran en laissant le focus dans la barre : le tiroir reste alors ouvert.
@@ -42,7 +52,7 @@ export function Coquille({ chemin, apresLancement, children }: { chemin: string;
 		else if (document.activeElement?.matches('.barre a:not([aria-current])')) rubriqueOuverte()?.focus();
 		premier.current = false;
 		voulu.current = false;
-	}, [chemin]);
+	}, [chemin, onglet]);
 	// Le tiroir passe devant l'écran : le clavier y va aussi.
 	useEffect(() => { if (tiroir) (rubriqueOuverte() ?? document.querySelector<HTMLElement>('.barre a'))?.focus(); }, [tiroir]);
 	const clicRubrique = (evenement: MouseEvent) => {
@@ -65,11 +75,12 @@ export function Coquille({ chemin, apresLancement, children }: { chemin: string;
 		<div className="appli" data-barre={!etroit && garde}>
 			<div className="fenetre" data-tauri-drag-region>
 				<BoutonIcone icone={PanelLeft} nom={ouverte ? REPLIER : MONTRER} aria-expanded={ouverte} onClick={basculer} />
-				<BoutonIcone icone={ArrowLeft} nom={PRECEDENT} onClick={() => history.back()} />
-				<BoutonIcone icone={ArrowRight} nom={SUIVANT} onClick={() => history.forward()} />
+				<BoutonIcone icone={ArrowLeft} nom={PRECEDENT} onClick={precedent} />
+				<BoutonIcone icone={ArrowRight} nom={SUIVANT} onClick={suivant} />
 			</div>
+			<RangeeOnglets />
 			{ouverte && <Barre chemin={chemin} flottante={etroit} quandFerme={rester} quandClic={clicRubrique} quandEntrer={rester} />}
-			<div className="corps" ref={contenu} onKeyDown={versLaBarre}>{children}</div>
+			<div className="corps" ref={contenu} onKeyDown={versLaBarre} onScrollCapture={noterHauteur}>{children}</div>
 			{/* Un repère de page autour de la poignée, sans boîte : le lecteur d'écran ne la trouve pas hors de tout repère. */}
 			{!etroit && garde && (
 				<section className="bord-barre" data-passe aria-label={REGLAGE_BARRE}>

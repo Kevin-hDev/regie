@@ -9,6 +9,7 @@ pub(crate) fn modifier(atelier: &mut Atelier, id: &Id, champ: ChampElement) -> R
     let nom = match connu(atelier, id)?.rayon {
         Rayon::Musique => dit!("Musique"),
         Rayon::Bruitage => dit!("Bruitage"),
+        Rayon::Voix => dit!("Voix"),
         Rayon::Image => dit!("Image"),
     };
     let change = match &champ {
@@ -30,7 +31,7 @@ pub(crate) fn modifier(atelier: &mut Atelier, id: &Id, champ: ChampElement) -> R
             ChampElement::Rayon { rayon } if (rayon == Rayon::Image) != (element.rayon == Rayon::Image) => {
                 return Err(refus(CodeErreur::DemandeInvalide, dit!("Un son ne se range pas avec les images, ni une image avec les sons.")));
             }
-            ChampElement::Rayon { rayon } => element.rayon = rayon,
+            ChampElement::Rayon { rayon } => (element.rayon, element.version) = (rayon, rayon.version()),
             ChampElement::Etiquettes { etiquettes } => element.etiquettes = etiquettes,
             ChampElement::Licence { licence } => element.licence = licence,
             ChampElement::ContentId { content_id } => element.content_id = content_id,

@@ -1,0 +1,19 @@
+/* Le volet de réglages d'un montage. */
+.volet-reglages { container-type: inline-size; display: flex; flex-direction: column; gap: var(--e5); padding: 0 var(--e6) var(--e6); }
+.volet-reglages > header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: var(--e3); min-height: 50px; margin-inline: calc(var(--e6) * -1); padding-inline: var(--e6); border-block-end: var(--trait) solid var(--filet); background: var(--volet); flex: none; }
+.volet-reglages > header > div { flex: 1; min-width: 0; }
+.volet-reglages > header h2 { font-size: inherit; font-weight: 600; }
+.volet-reglages > header p { font-size: var(--texte-petit); }
+.volet-reglages fieldset { display: grid; gap: var(--e3); min-width: 0; margin: 0; padding: 0; border: 0; }
+.volet-reglages .reglage { grid-template-columns: 8em minmax(0, 1fr) 4.5em; }
+.volet-reglages .ligne-menu { display: flex; align-items: center; justify-content: space-between; min-height: var(--commande); }
+/* Dans un volet étroit, un nom long passe à la ligne au lieu d'être coupé. */
+.volet-reglages .bouton:not(.exporter) { height: auto; min-height: var(--bouton-haut); }
+.volet-reglages .bouton:not(.exporter) > .coupe { white-space: normal; text-align: start; }
+.volet-reglages .boutons-ligne { display: flex; flex-wrap: wrap; gap: var(--e3); }
+.volet-reglages .boutons-ligne > .bouton { flex: 1 0 auto; }
+/* Étroit, le curseur passe sous son nom : à côté, il n'aurait plus assez de course pour viser juste. */
+@container (max-width: 20em) {
+	.volet-reglages .reglage { grid-template-columns: minmax(0, 1fr) auto; }
+	.volet-reglages .reglage > input { grid-column: 1 / -1; grid-row: 2; }
+}

@@ -3,15 +3,15 @@ import { test } from 'node:test';
 import type { Partie } from '../../../plateforme/contrat/Partie.ts';
 import type { Piste } from '../../../plateforme/contrat/Piste.ts';
 import { gainA } from '../../../son/mixage.ts';
-import { ajouter, basculerLeSon, couper, deplacer, dupliquer, etendueDe, modifier, remplacer, rogner, sansVides, supprimer, trouver, type Cadre, type Calcul, type Montage, type Resultat } from './montage.ts';
+import { ajouter, basculerLeSon, couper, deplacer, dupliquer, etendueDe, modifier, remplacer, rogner, sansVides, supprimer, trouver, type Cadre, type Calcul, type EtatPistes, type Resultat } from './montage.ts';
 import { tirer } from './tirer.ts';
 
 const cadre: Cadre = { dureeS: 60, dureeDe: () => 100 };
 const partie = (id: string, debut_s: number, duree_s: number | null = 10, reste: Partial<Partie> = {}): Partie =>
 	({ id, morceau: 'm', debut_s, depart_s: 0, duree_s, vitesse: 1, garder_hauteur: true, volume: -19, fondu_debut_s: 0, fondu_fin_s: 0, ...reste });
 const piste = (id: string, ...parties: Partie[]): Piste => ({ id, coupee: false, parties });
-const reussi = (resultat: Resultat): Montage => { assert.notEqual(typeof resultat, 'string', String(resultat)); return resultat as Montage; };
-const lue = (montage: Montage, id: string) => trouver(montage.pistes, id)!.partie;
+const reussi = (resultat: Resultat): EtatPistes => { assert.notEqual(typeof resultat, 'string', String(resultat)); return resultat as EtatPistes; };
+const lue = (montage: EtatPistes, id: string) => trouver(montage.pistes, id)!.partie;
 const places = ({ pistes }: { pistes: Piste[] }) => pistes.map(({ parties }) => parties.map(({ id, debut_s }) => `${id}@${debut_s}`).join(' '));
 const soixante = (): Piste[] => Array.from({ length: 6 }, (_, p) => piste(`p${p}`, ...Array.from({ length: 10 }, (_, n) => partie(`${p}-${n}`, n * 5, 5))));
 
@@ -74,6 +74,8 @@ test('un bout se tire dans le son d’origine, et s’arrête avant de recouvrir
 	assert.equal(lue(rogner(pistes, 'a', 'fin', 0, cadre), 'a').duree_s, 0.1);
 	assert.equal(lue(rogner(pistes, 'a', 'fin', 99, cadre), 'a').duree_s, 29.9);
 	assert.equal(lue(rogner(pistes, 'b', 'debut', 0, cadre), 'b').debut_s, 30, 'son départ est déjà au début du son');
+	// La vidéo finit à 60 : le début tiré ne raccourcit pas ce qui se cache après elle.
+	assert.equal(lue(rogner([piste('p', partie('a', 50, 30))], 'a', 'debut', 55, cadre), 'a').duree_s, 25);
 	const b = lue(rogner(pistes, 'b', 'fin', 99, cadre), 'b');
 	assert.equal(b.duree_s, null, 'jusqu’au bout de la vidéo');
 	const court: Cadre = { dureeS: 60, dureeDe: () => 12 };
@@ -111,6 +113,8 @@ test('la copie suit l’original, ou va au trait quand il n’y a plus de place'
 	const suite = reussi(dupliquer([piste('p', partie('a', 5))], 'a', 40, cadre));
 	assert.deepEqual(suite.pistes[0].parties.map(({ debut_s }) => debut_s), [5, 15]);
 	assert.notEqual(suite.choisi, 'a');
+	const prise = reussi(dupliquer([piste('p', partie('a', 5), partie('b', 20)), piste('q', partie('c', 0, 5))], 'a', 40, cadre));
+	assert.deepEqual(places(prise).map((une) => une.split(' ').length), [2, 2], 'la suite est prise : la copie va sur l’autre piste');
 	const ailleurs = reussi(dupliquer([piste('p', partie('a', 5, null))], 'a', 40, cadre));
 	assert.deepEqual(ailleurs.pistes.map(({ parties }) => parties[0].debut_s), [5, 40]);
 });

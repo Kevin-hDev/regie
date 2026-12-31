@@ -1,7 +1,7 @@
 //! L'image réduite d'un élément de la bibliothèque, transparence gardée. Celles qui manquent se tirent en un seul travail,
 //! annoncé une seule fois.
 use super::Medias;
-use crate::cache::cle;
+use crate::cache::{cle, Cache};
 use crate::programmes::{executer, Echec};
 use crate::sources::Trace;
 use crate::travaux::Suivi;
@@ -138,15 +138,21 @@ impl Medias {
     }
 
     pub(crate) fn tirer_vignette(&self, image: &Image, arret: &AtomicBool) -> Result<PathBuf, Echec> {
+        self.reduire_l_image(&self.cache, &image.cle(), image, "png", FILTRE, &["-c:v", "png"], arret)
+    }
+
+    /// Une image sous une autre forme, dans `cache`. `sortie_en` : le codec et ses réglages.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn reduire_l_image(&self, cache: &Cache, cle: &str, image: &Image, extension: &str, filtre: &str, sortie_en: &[&str], arret: &AtomicBool) -> Result<PathBuf, Echec> {
         let tirer = |entree: &str, sortie: &Path| {
             let mut commande = self.programmes.ffmpeg().map_err(|_| Echec::Absent)?;
             commande.args(lecteur(&image.chemin)).arg("-i").arg(&image.chemin);
-            commande.args(["-filter_complex", &format!("[{entree}]{FILTRE}"), "-frames:v", "1", "-c:v", "png", "-f", "image2pipe"]).arg(sortie);
+            commande.args(["-filter_complex", &format!("[{entree}]{filtre}"), "-frames:v", "1"]).args(sortie_en).args(["-f", "image2pipe"]).arg(sortie);
             executer(commande, DUREE_MAX, arret, |_| {})?;
             if sortie.metadata().is_ok_and(|m| m.len() > 0) { Ok(()) } else { Err(Echec::Refuse) }
         };
         let assemblee = de_la_famille_mp4(&image.chemin)?;
-        self.cache.fabriquer(&image.cle(), "png", |sortie| match assemblee.then(|| tirer("0:g:0", sortie)) {
+        cache.fabriquer(cle, extension, |sortie| match assemblee.then(|| tirer("0:g:0", sortie)) {
             None | Some(Err(Echec::Refuse)) => tirer("0:v:0", sortie),
             Some(issue) => issue,
         })

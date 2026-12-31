@@ -4,6 +4,11 @@
 .bibliotheque > .gauche { display: flex; flex-direction: column; min-height: 0; container-type: inline-size; }
 .bibliotheque .gauche > .liste.virtuelle, .bibliotheque .gauche > .grille.virtuelle { flex: 1 1 0; height: auto; }
 .bibliotheque .gauche > .message { flex: 1; }
+/* Avec la section, c'est la colonne entière qui défile : la liste d'abord, les sons trouvés ensuite. */
+.bibliotheque > .gauche.avec-trouves > * { flex: none; }
+/* La hauteur de la barre d'écoute : ce que le clavier atteint ne s'arrête pas dessous. */
+.bibliotheque > .gauche.avec-trouves { scroll-padding-bottom: calc(var(--bas-occupe) - var(--onglets-bas)); }
+.bibliotheque > .gauche.avec-trouves > .barre-ecoute { position: sticky; bottom: 0; margin-top: auto; background: var(--fond); }
 .barre-ecoute { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: center; gap: var(--e6); padding: var(--e3) var(--e8); border-top: var(--trait) solid var(--filet); }
 .barre-ecoute b { font-weight: 500; }
 

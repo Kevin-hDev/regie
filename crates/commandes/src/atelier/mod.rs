@@ -10,10 +10,12 @@ use crate::ecriture::{ecrire, est_temporaire};
 use crate::erreurs::{disque, refus, trop_recent, video_introuvable};
 use crate::fiches::{self, Rangees};
 use crate::horloge::{maintenant, nouvel_id};
+use crate::montages::{self, MontageResume};
 use crate::verrou::{self, Verrou};
 use crate::{etapes, historique};
 use regie_formats::bornes::ATELIER_OCTETS;
 use regie_formats::{Automation, CodeErreur, Element, Erreur, Fiche, FicheAtelier, Id, Idee, Modele, Question, VERSION_ATELIER};
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -29,6 +31,8 @@ pub(crate) struct Atelier {
     pub idees: Rangees<Idee>,
     pub questions: Rangees<Question>,
     pub automations: Rangees<Automation>,
+    /// Un résumé de chacun : la liste des vidéos, le ménage et la bibliothèque s'en servent à chaque passage.
+    pub montages: BTreeMap<Id, MontageResume>,
     _verrou: Verrou,
 }
 
@@ -85,9 +89,9 @@ pub(crate) fn choisir(lieu: &Path, donnees: &Path, modele: Modele) -> Result<Ate
     let racine = creer(lieu, DONNEES)?;
     let verrou = verrou::prendre(&racine)?;
     creer_les_visibles(lieu)?;
-    let fiche = FicheAtelier { version: VERSION_ATELIER, id: nouvel_id(), revision: 1, listes: etapes::listes(modele), sources: Vec::new(), comptes: Vec::new(), lecons: Vec::new(), cree_le: maintenant() };
+    let fiche = FicheAtelier { version: 1, id: nouvel_id(), revision: 1, listes: etapes::listes(modele), sources: Vec::new(), comptes: Vec::new(), lecons: Vec::new(), polices_retirees: Vec::new(), cree_le: maintenant() };
     ecrire(&morceau(&racine, PRINCIPAL, Sorte::Fichier)?, en_texte(&fiche)?.as_bytes()).map_err(disque)?;
-    Ok(Atelier { racine, donnees: donnees.into(), fiche, fiches: Rangees::default(), elements: Rangees::default(), idees: Rangees::default(), questions: Rangees::default(), automations: Rangees::default(), _verrou: verrou })
+    Ok(Atelier { racine, donnees: donnees.into(), fiche, fiches: Rangees::default(), elements: Rangees::default(), idees: Rangees::default(), questions: Rangees::default(), automations: Rangees::default(), montages: BTreeMap::new(), _verrou: verrou })
 }
 
 pub(crate) fn ouvrir(lieu: &Path, donnees: &Path) -> Result<Atelier, Erreur> {
@@ -96,7 +100,7 @@ pub(crate) fn ouvrir(lieu: &Path, donnees: &Path) -> Result<Atelier, Erreur> {
     let verrou = verrou::prendre(&racine)?;
     convertir::convertir(lieu, &racine)?;
     let fiche = lire_fiche_atelier(&racine)?;
-    let mut atelier = Atelier { racine, donnees: donnees.into(), fiche, fiches: Rangees::default(), elements: Rangees::default(), idees: Rangees::default(), questions: Rangees::default(), automations: Rangees::default(), _verrou: verrou };
+    let mut atelier = Atelier { racine, donnees: donnees.into(), fiche, fiches: Rangees::default(), elements: Rangees::default(), idees: Rangees::default(), questions: Rangees::default(), automations: Rangees::default(), montages: BTreeMap::new(), _verrou: verrou };
     atelier.relire()?;
     Ok(atelier)
 }
@@ -120,6 +124,7 @@ impl Atelier {
         self.idees = fiches::charger(&self.racine)?;
         self.questions = fiches::charger(&self.racine)?;
         self.automations = fiches::charger(&self.racine)?;
+        self.montages = montages::charger(&self.racine)?;
         Ok(())
     }
 

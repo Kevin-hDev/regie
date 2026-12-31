@@ -3,6 +3,7 @@ use regie_langues::LangueAppli;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::BTreeMap;
+use ts_rs::TS;
 
 pub const VERSION_REGLAGES: u32 = 1;
 
@@ -28,6 +29,12 @@ pub struct ReglagesOrdinateur {
     pub retour_ia: Option<RetourParIa>,
     #[serde(deserialize_with = "lisible")]
     pub nouvelles: NouvellesDites,
+    /// Projet par projet, le dossier que l'utilisateur a choisi pour ses nouvelles vidéos.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub dossiers_des_nouvelles: BTreeMap<Id, String>,
+    /// Le même choix pour les vidéos sans projet, à la place de « Mes vidéos ».
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nouvelles_sans_projet: Option<String>,
 }
 
 /// Ce que les notifications ont déjà dit : rien ne se redit au lancement suivant.
@@ -63,6 +70,16 @@ impl ReglagesOrdinateur {
 
 impl Default for ReglagesOrdinateur {
     fn default() -> Self {
-        Self { version: VERSION_REGLAGES, atelier: None, sources: BTreeMap::new(), exemple: None, porte_ia: false, langue: None, versions: Versions::default(), preferences: Preferences::default(), retour: None, retour_ia: None, nouvelles: NouvellesDites::default() }
+        Self { version: VERSION_REGLAGES, atelier: None, sources: BTreeMap::new(), exemple: None, porte_ia: false, langue: None, versions: Versions::default(), preferences: Preferences::default(), retour: None, retour_ia: None, nouvelles: NouvellesDites::default(), dossiers_des_nouvelles: BTreeMap::new(), nouvelles_sans_projet: None }
     }
+}
+
+/// Où naît une vidéo créée sans désigner de dossier.
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct OuNaissent {
+    /// Dans un projet, le chemin court relatif à lui ; sinon le chemin entier, ou « Mes vidéos ».
+    pub montre: String,
+    /// L'utilisateur a choisi ce dossier : il peut revenir à celui d'origine.
+    pub choisi: bool,
 }

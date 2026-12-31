@@ -181,7 +181,7 @@ mod essais {
         let chemin = banc.chemin("film.mp4");
         std::fs::write(&chemin, "x").unwrap();
         std::fs::File::options().write(true).open(&chemin).unwrap().set_modified(std::time::UNIX_EPOCH).unwrap();
-        let demande = Demande { trace: trace(&chemin).unwrap(), chemin, video: crate::horloge::nouvel_id(), affiche: false };
+        let demande = Demande { trace: trace(&chemin).unwrap(), chemin, video: Some(crate::horloge::nouvel_id()), affiche: false };
         medias.memoire().file.en_route = true;
         medias.memoire().file.demander(demande);
         drop(Lot { medias: Arc::clone(medias), mene: true });

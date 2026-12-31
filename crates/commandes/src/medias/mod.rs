@@ -1,5 +1,6 @@
 //! Les vidéos vues de près : adresses, mesures, affiches, copies de lecture. Jamais sous le verrou de l'état.
 mod affiche;
+pub(crate) mod bande;
 pub(crate) mod analyse;
 mod connues;
 mod contenu;
@@ -7,6 +8,7 @@ mod figes;
 mod file;
 mod jetons;
 mod lecture;
+pub(crate) mod legere;
 mod lot;
 mod mesurer;
 mod onde;
@@ -14,18 +16,19 @@ mod planche;
 mod regards;
 mod veille;
 mod vignette;
+pub(crate) mod wav;
 
 pub(crate) use affiche::COULEURS_JPEG;
 pub(crate) use analyse::{a_une_image, Analyse};
 pub(crate) use contenu::{empreinte_lue, empreinte_retenue, retenir_empreinte};
 pub(crate) use jetons::hasard;
 pub(crate) use lecture::{filtre, preparer, Avance, illisible};
-pub(crate) use mesurer::{couleurs_ordinaires, duree_des_pistes, mesurer, taille_vue, pcm_par_s};
+pub(crate) use mesurer::{couleurs_ordinaires, duree_des_pistes, mesurer, taille_vue, pcm_par_s, sonde, Sonde};
 pub(crate) use onde::onde;
 pub(crate) use vignette::{de_la_famille_mp4, lecteur, Image, POINTS_MAX};
 
 use crate::annonces::Annonces;
-use crate::cache::{cle, Cache};
+use crate::cache::{cle, Cache, COPIES_GARDEES, COPIES_OCTETS, HEURE};
 use crate::sources::{dans_le_nuage, Trace};
 use crate::travaux::Travaux;
 use crate::Programmes;
@@ -43,8 +46,10 @@ use vignette::Vignettes;
 pub(crate) struct Medias {
     jetons: Jetons,
     pub cache: Cache,
+    /// Celles des montages, à part : bien plus lourdes, et gardées plus longtemps.
+    pub copies: Cache,
     pub programmes: Programmes,
-    travaux: Arc<Travaux>,
+    pub(crate) travaux: Arc<Travaux>,
     annonces: Arc<Annonces>,
     memoire: Mutex<Memoire>,
     vignettes: Mutex<Vignettes>,
@@ -79,7 +84,8 @@ pub(crate) struct Demande {
     /// Réel : liens résolus.
     pub chemin: PathBuf,
     pub trace: Trace,
-    pub video: Id,
+    /// `None` : un son des dossiers reliés, qui n'est d'aucune vidéo.
+    pub video: Option<Id>,
     /// Vrai s'il faut en tirer une image, faute de couverture.
     pub affiche: bool,
 }
@@ -96,18 +102,24 @@ impl Medias {
     pub(crate) fn new(donnees: &Path, programmes: Programmes, travaux: Arc<Travaux>, annonces: Arc<Annonces>, cache_octets: u64) -> Self {
         // Une adresse ne vaut que pour un chemin réel : celui du cache doit l'être aussi.
         let donnees = dunce::canonicalize(donnees).unwrap_or_else(|_| donnees.to_owned());
-        let cache = Cache::new(donnees.join("cache"), cache_octets);
+        let cache = Cache::new(donnees.join("cache"), cache_octets, HEURE);
+        let copies = Cache::new(donnees.join("copies"), COPIES_OCTETS, COPIES_GARDEES);
         cache.menage();
+        copies.menage();
         let memoire = Memoire { connues: Connues::lire(donnees.join("mesures.json")), file: File::default(), regards: Regards::default(), veille: Veille::default() };
-        Self { jetons: Jetons::default(), cache, programmes, travaux, annonces, memoire: Mutex::new(memoire), vignettes: Mutex::default(), reveil: Condvar::new(), onde: Mutex::default() }
+        Self { jetons: Jetons::default(), cache, copies, programmes, travaux, annonces, memoire: Mutex::new(memoire), vignettes: Mutex::default(), reveil: Condvar::new(), onde: Mutex::default() }
+    }
+
+    pub(crate) fn annoncer(&self, evenement: Evenement) {
+        self.annonces.dire(evenement);
     }
 
     fn memoire(&self) -> MutexGuard<'_, Memoire> {
         self.memoire.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// `chemin` : réel, dans le cache.
-    fn adresse(&self, chemin: PathBuf) -> String {
+    /// `chemin` : réel, dans le cache ou les copies.
+    pub(crate) fn adresse(&self, chemin: PathBuf) -> String {
         self.jetons.adresse(chemin, None).0
     }
 
@@ -135,6 +147,7 @@ impl Medias {
             return None;
         }
         self.cache.servi(&chemin);
+        self.copies.servi(&chemin);
         Some(chemin)
     }
 

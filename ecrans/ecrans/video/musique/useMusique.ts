@@ -1,7 +1,8 @@
 // La musique d'une vidéo à l'écran : ce qui est posé, ce qu'on a en main pendant un geste, et son envoi au lâcher.
 import { hashKey, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useAvis } from '../../../composants/Avis.tsx';
+import { useFinDeGeste } from '../../../composants/useFinDeGeste.ts';
 import { cleDe } from '../../../donnees/cles.ts';
 import { useAnnulation } from '../../../donnees/useAnnulation.ts';
 import { useLecture } from '../../../donnees/useLecture.ts';
@@ -16,11 +17,11 @@ import type { MusiqueVue } from '../../../plateforme/contrat/MusiqueVue.ts';
 import type { VideoDetail } from '../../../plateforme/contrat/VideoDetail.ts';
 import { ErreurRegie, enErreur } from '../../../plateforme/plateforme.ts';
 import * as T from '../../../textes/musique.ts';
-import { sansVides, trouver, type Calcul, type Montage, type Resultat } from '../pistes/montage.ts';
+import { sansVides, trouver, type Calcul, type EtatPistes, type Resultat } from '../pistes/montage.ts';
 import { envoyer, suivre, voulue, type Geste } from './envois.ts';
 
 /** resultat : ce que calcul a donné, une fois, depuis ces pistes. glisse : tenu à la souris ou au doigt, seul son lâcher le finit. */
-type EnMain = { geste: GesteMusique; calcul: Calcul; depuis: Piste[]; resultat: Montage; glisse: boolean };
+type EnMain = { geste: GesteMusique; calcul: Calcul; depuis: Piste[]; resultat: EtatPistes; glisse: boolean };
 /** Sans tenir compte de l'ordre des champs : le moteur ne les range pas comme l'écran. */
 const memes = (a: unknown, b: unknown) => hashKey([a]) === hashKey([b]);
 
@@ -112,35 +113,13 @@ export function useMusique(recue: VideoDetail, avecBibliotheque: boolean) {
 		else faire(fini.geste, fini.calcul, null, fini);
 	};
 
-	const finir = useRef(() => {});
-	finir.current = () => { if (main.current !== null && !main.current.glisse) lacher(); };
-	useEffect(() => {
-		// Une touche tenue change un réglage dix fois : c'est un seul geste, fini quand elle remonte.
-		let tenue = false;
-		const appui = () => { tenue = true; };
-		const souris = () => { tenue = false; };
-		const change = () => { if (!tenue) finir.current(); };
-		const lache = () => { tenue = false; finir.current(); };
-		addEventListener('keydown', appui, true);
-		addEventListener('pointerdown', souris, true);
-		addEventListener('change', change);
-		addEventListener('keyup', lache, true);
-		addEventListener('blur', lache);
-		return () => {
-			removeEventListener('keydown', appui, true);
-			removeEventListener('pointerdown', souris, true);
-			removeEventListener('change', change);
-			removeEventListener('keyup', lache, true);
-			removeEventListener('blur', lache);
-			finir.current();
-		};
-	}, []);
+	useFinDeGeste(() => { if (main.current !== null && !main.current.glisse) lacher(); });
 
 	return {
 		choix: posee.choix, deja: posee.deja, /** Même celles d'une vidéo dont la musique est ailleurs : elles sont gardées. */ posees: posee.pistes, pistes, morceaux, vue,
 		titreDe: (morceau: Id) => morceaux.get(morceau)?.titre ?? T.INTROUVABLE,
 		dureeDe: (morceau: Id) => morceaux.get(morceau)?.mesures?.duree_s ?? Infinity,
-		choisi, choisir, reculer, remplace: remplace && choisi !== null, setRemplace, enGlisse: tenu?.glisse ?? false, essayer, abandonner, lacher, faire, choisirMusique,
+		choisi, choisir, reculer, remplace: remplace && choisi !== null, setRemplace, enGeste: tenu !== null, enGlisse: tenu?.glisse ?? false, essayer, abandonner, lacher, faire, choisirMusique,
 	};
 }
 export type MusiqueVideo = ReturnType<typeof useMusique>;

@@ -5,7 +5,7 @@ import { ouvrir } from './videoDonnees.ts';
 
 /** Ce qui se touche ou sort de l'écran, dans la barre du haut. */
 const genes = (page: Page) => page.evaluate(() => {
-	const elements = [...document.querySelectorAll<HTMLElement>('.fenetre button, .outils h1, .outils > button, .outils .titre button, .outils .voisines button, .outils .recherche, .outils [role="radiogroup"]')];
+	const elements = [...document.querySelectorAll<HTMLElement>('.fenetre button, .onglets-fenetre li, .onglets-fenetre > button, .outils h1, .outils > button, .outils .titre button, .outils .voisines button, .outils .recherche, .outils [role="radiogroup"]')];
 	const cadres = elements.map((element) => ({ nom: element.getAttribute('aria-label') ?? element.textContent ?? element.className, cadre: element.getBoundingClientRect() }));
 	const sortis = cadres.filter(({ cadre }) => cadre.width < 20 || cadre.left < 0 || cadre.right > innerWidth).map(({ nom }) => `${nom} : coupé`);
 	const colles = cadres.flatMap((un, rang) => cadres.slice(rang + 1)

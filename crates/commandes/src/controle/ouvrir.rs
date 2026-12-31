@@ -36,15 +36,15 @@ pub(super) struct Releve {
 
 impl Releve {
     pub(super) fn lire(etat: &Mutex<Etat>, donnees: &Path, cache: &Cache, video: &Id) -> Result<Self, Erreur> {
-        let (fiche, regles, sources) = {
+        let (fiche, montees, regles, sources) = {
             let mut etat = etat::ouvrir(etat)?;
             let sources = etat.sources();
             let atelier = etat.atelier(donnees)?;
             let fiche = atelier.video(video)?;
-            (fiche.clone(), Regles::de(atelier, [fiche]), sources)
+            (fiche.clone(), pose::fiche::traces(atelier.montages.get_key_value(video)), Regles::de(atelier, [fiche]), sources)
         };
         let racine = sources.racine(&fiche.source).ok();
-        let pose = pose::fiche::etat(&fiche, racine.as_deref(), cache, Lecture::Entiere);
+        let pose = pose::fiche::etat(&fiche, montees.get(video).map(String::as_str), racine.as_deref(), cache, Lecture::Entiere);
         Ok(Self { regles, fiche, racine, pose })
     }
 
@@ -84,7 +84,7 @@ pub(super) fn regarder(regie: &Regie, examen: Examen<'_>, mesurer: bool) -> Vu {
         Ok(la) => la,
         Err(etat) => return Vu::sans(etat),
     };
-    let demande = Demande { chemin: chemin.clone(), trace, video: examen.fiche.id.clone(), affiche: false };
+    let demande = Demande { chemin: chemin.clone(), trace, video: Some(examen.fiche.id.clone()), affiche: false };
     let connu = regie.medias.connaitre(vec![demande]).pop().unwrap_or_default();
     if connu.en_ecriture {
         return Vu::sans(EtatFichier::EnEcriture);

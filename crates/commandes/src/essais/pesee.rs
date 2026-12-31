@@ -16,7 +16,7 @@ fn id(texte: String) -> Id {
 
 fn musique(pistes: usize, parties: usize, points: usize) -> Musique {
     let volume = Volume::Points((0..points).map(|i| PointVolume { t: 12.345 + i as f64, db: -12.345 }).collect());
-    let partie = |_| Partie { id: nouvel_id(), morceau: id("a".repeat(40)), debut_s: 12.345, depart_s: 12.345, duree_s: Some(12.345), vitesse: 1.05, garder_hauteur: true, volume: volume.clone(), fondu_debut_s: 1.255, fondu_fin_s: 1.255 };
+    let partie = |_| Partie { id: nouvel_id(), morceau: id("a".repeat(40)), debut_s: 12.345, depart_s: 12.345, duree_s: Some(12.345), vitesse: 1.05, garder_hauteur: true, volume: volume.clone(), fondu_debut_s: 1.255, fondu_fin_s: 1.255, baisse_db: None };
     let mut reste: Vec<Partie> = (0..parties).map(partie).collect();
     let mut rangees: Vec<Piste> = (0..pistes).map(|_| Piste { id: nouvel_id(), coupee: false, parties: reste.pop().into_iter().collect() }).collect();
     rangees[0].parties.append(&mut reste);
@@ -30,7 +30,7 @@ fn fiche(retours: usize, texte: &str, reponse: &str, musique: Musique, legendes:
     Fiche {
         version: VERSION_FICHE, id: nouvel_id(), revision: 1, titre: "Une vidéo au nom assez long pour tenir sur deux lignes".into(), source: nouvel_id(), dossier: "2026/12/2026-12-25-une-video-au-nom-assez-long".into(),
         pieces: ROLES.map(piece).into(), ecartes: Default::default(), etape: Etape::Publiee, retours: (0..retours).map(retour).collect(), musique,
-        legendes: RESEAUX[..legendes].iter().map(|r| (reseau(r), legende.into())).collect(), controle: Default::default(), fabriques: Default::default(), lecons_vues: Default::default(), sorties: Default::default(), idee: None, accroche: None, creee_le: maintenant(), modifiee_le: maintenant(),
+        legendes: RESEAUX[..legendes].iter().map(|r| (reseau(r), legende.into())).collect(), controle: Default::default(), fabriques: Default::default(), lecons_vues: Default::default(), sorties: Default::default(), idee: None, accroche: None, hors_montages: None, creee_le: maintenant(), modifiee_le: maintenant(),
     }
 }
 
@@ -62,7 +62,7 @@ fn une_fiche_et_un_element_pleins_se_relisent() {
         (pleine.titre, pleine.dossier, pleine.creee_le, pleine.modifiee_le) = (court.clone(), chemin.clone(), court.clone(), court.clone());
         pleine.retours.iter_mut().for_each(|r| r.cree_le.clone_from(&court));
         pleine.pieces.values_mut().for_each(|p| (p.chemin, p.repere.bouts) = (chemin.clone(), court.clone()));
-        let fabrique = Fabrique { chemin: chemin.clone(), empreintes: vec![court.clone(); FABRIQUE_VERSIONS], depart: Some(chemin.clone()), reglages: court.clone(), element: Some(id("a".repeat(40))), le: court.clone() };
+        let fabrique = Fabrique { chemin: chemin.clone(), empreintes: vec![court.clone(); FABRIQUE_VERSIONS], sous_titres: vec![court.clone(); FABRIQUE_VERSIONS], depart: Some(chemin.clone()), reglages: court.clone(), element: Some(id("a".repeat(40))), le: court.clone() };
         pleine.fabriques = ROLES.map(|role| (role, fabrique.clone())).into();
         pleine.verifier().unwrap();
 

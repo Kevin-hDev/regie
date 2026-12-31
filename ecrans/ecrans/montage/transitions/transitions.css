@@ -1,0 +1,19 @@
+/* Les vignettes du volet, par famille. */
+.famille-passages { display: grid; gap: var(--e3); margin-bottom: var(--e5); }
+.grille-passages { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: var(--e3); align-items: start; }
+.passage { display: grid; gap: var(--e2); min-width: 0; font-size: var(--texte-petit); line-height: 1.25; border-radius: var(--rayon); overflow-wrap: anywhere; }
+.passage:disabled { opacity: .45; }
+.passage canvas { width: 100%; aspect-ratio: 1; border-radius: var(--rayon); }
+
+.pistes-montage .jointure-place { position: absolute; top: 50%; width: 0; height: 0; z-index: 5; }
+.pistes-montage .jointure { position: absolute; width: 22px; height: 22px; margin: -11px; display: grid; place-items: center; border-radius: 6px; background: var(--feuille); color: var(--encre); box-shadow: 0 0 0 1px var(--filet-fort), 0 1px 4px rgb(0 0 0 / .35); }
+.pistes-montage .jointure[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--accent); }
+.pistes-montage .jointure .icone { width: 14px; height: 14px; }
+
+/* Un volet de plus : « Exporter » reste au pied de la colonne, qui défile dessous ; basse, elle se resserre. Plus précis que montage.css, chargé après. */
+.montage .rail-ajouts { scroll-padding-bottom: 56px; }
+.montage .rail-ajouts .exporter { position: sticky; bottom: 0; flex-shrink: 0; background: var(--fond); }
+@media (max-height: 560px) {
+	.montage .rail-ajouts { gap: 0; padding-block: var(--e1); }
+	.montage .rail-ajouts button { padding-block: var(--e1); }
+}

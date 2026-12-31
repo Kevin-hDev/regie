@@ -14,12 +14,12 @@ const ENTRE_DEUX_ANNONCES: Duration = Duration::from_millis(500);
 pub(super) struct Veille {
     pub active: bool,
     pub fermee: bool,
-    a_dire: BTreeSet<Id>,
+    a_dire: BTreeSet<Option<Id>>,
     dit: Option<Instant>,
 }
 
 impl Veille {
-    pub(super) fn annoncer(&mut self, videos: BTreeSet<Id>) {
+    pub(super) fn annoncer(&mut self, videos: BTreeSet<Option<Id>>) {
         self.a_dire.extend(videos);
     }
 
@@ -66,8 +66,13 @@ impl Medias {
                 std::mem::take(&mut memoire.veille.a_dire)
             });
             drop(memoire);
-            if let Some(videos) = annonce {
-                self.annonces.dire(Evenement::Videos { videos: Some(videos.into_iter().collect()) });
+            if let Some(mut videos) = annonce {
+                if videos.remove(&None) {
+                    self.annonces.dire(Evenement::Bibliotheque);
+                }
+                if !videos.is_empty() {
+                    self.annonces.dire(Evenement::Videos { videos: Some(videos.into_iter().flatten().collect()) });
+                }
             }
             for (chemin, vue, en_ecriture, videos) in echus {
                 self.revoir(&chemin, vue, en_ecriture, videos);
@@ -77,7 +82,7 @@ impl Medias {
     }
 
     /// Bouge-t-il encore ? Sans lancer de programme tant qu'il bouge.
-    fn revoir(&self, chemin: &Path, vue: Trace, en_ecriture: bool, videos: BTreeSet<Id>) {
+    fn revoir(&self, chemin: &Path, vue: Trace, en_ecriture: bool, videos: BTreeSet<Option<Id>>) {
         let trace = chemin.metadata().ok().filter(|m| m.is_file()).map(|m| Trace::new(&m));
         let mut memoire = self.memoire();
         let change = match trace {
@@ -119,7 +124,7 @@ mod essais {
         {
             let mut memoire = medias.memoire();
             memoire.file.en_pause = true;
-            memoire.regards.revoir(&chemin, vue, false, BTreeSet::from([crate::horloge::nouvel_id()]));
+            memoire.regards.revoir(&chemin, vue, false, BTreeSet::from([Some(crate::horloge::nouvel_id())]));
         }
         medias.veiller();
         let debut = Instant::now();

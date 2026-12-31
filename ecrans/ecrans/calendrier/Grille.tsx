@@ -20,7 +20,12 @@ export function Grille({ sorties, jour, periode, maintenant, montrer, poser, pla
 	const zone = useRef<HTMLDivElement>(null);
 	const jours = joursAffiches(jour, periode);
 	const aujourdhui = cleJour(maintenant);
-	const parJour = useMemo(() => Map.groupBy(sorties, ({ le }) => cleJour(le)), [sorties]);
+	// `Map.groupBy` manque au Safari d'un macOS 14 jamais mis à jour.
+	const parJour = useMemo(() => {
+		const rangees = new Map<Jour, Sortie[]>();
+		for (const sortie of sorties) rangees.set(cleJour(sortie.le), [...(rangees.get(cleJour(sortie.le)) ?? []), sortie]);
+		return rangees;
+	}, [sorties]);
 	const [choisi, setChoisi] = useState<Jour | null>(null);
 	const enVue = [choisi, aujourdhui, jour].find((un) => un !== null && jours.includes(un) && (periode === 'semaine' || un === choisi || memeMois(un, jour))) ?? jour;
 	/** Où le clavier doit aller dès que l'écran le montre : un jour, ou la sortie qu'on vient d'y mettre. */

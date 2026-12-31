@@ -6,6 +6,7 @@ use crate::autorisations::Autorisations;
 use crate::chemins::{dedans, resoudre};
 use crate::erreurs::refus;
 use crate::exemple::Place;
+use crate::sources::Sons;
 use crate::{historique, sauvegardes};
 use regie_formats::{CodeErreur, Erreur, Evenement, Fiche, Id, ReglagesOrdinateur};
 use std::collections::BTreeMap;
@@ -17,6 +18,7 @@ pub(crate) struct Etat {
     pub autorisations: Autorisations,
     pub reglages: ReglagesOrdinateur,
     pub atelier: Option<Atelier>,
+    pub sons: Sons,
     /// Le message de la dernière sauvegarde du jour, si elle a échoué.
     pub sauvegarde_ratee: Option<String>,
     /// Annoncés une fois le verrou de l'état rendu.
@@ -53,6 +55,11 @@ impl Sources {
         });
         let lieu = lieu.and_then(|l| dunce::canonicalize(l).ok()).filter(|l| l.is_dir());
         lieu.ok_or_else(|| refus(CodeErreur::SourceAbsente, dit!("Le dossier de cette vidéo n'est pas là. Branche le disque, ou désigne à nouveau le dossier.")))
+    }
+
+    /// Une de ces places est-elle dans un projet ?
+    pub(crate) fn contiennent(&self, places: &[(&Path, u64)]) -> bool {
+        self.lieux.keys().any(|id| self.racine(id).is_ok_and(|racine| places.iter().any(|(place, _)| place.starts_with(&racine))))
     }
 
     pub(crate) fn fichier(&self, fiche: &Fiche, relatif: &str) -> Result<PathBuf, Erreur> {

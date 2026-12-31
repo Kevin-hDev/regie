@@ -303,3 +303,13 @@ fn sur_un_disque_exfat_l_exemple_se_fabrique_puis_s_efface() {
     let gardes: Vec<_> = gardes.filter(|e| e.file_type().is_file() && !e.file_name().to_string_lossy().starts_with("._")).collect();
     assert!(gardes.len() == 1 && fs::read(gardes[0].path()).unwrap() == "à moi".as_bytes(), "{gardes:?}");
 }
+
+/// Un export dans un dossier de l'exemple y laisse sa note : elle est à Régie.
+#[test]
+fn la_note_des_copies_ne_fait_pas_garder_l_exemple() {
+    let banc = Banc::nu();
+    banc.essayer().unwrap();
+    fs::write(banc.chemin("ordi/exemple/Regie/Données de Régie/copies.json"), r#"{"version":1,"copies":[]}"#).unwrap();
+    assert!(banc.quitter().atelier.is_none());
+    assert!(!banc.chemin("ordi/exemple").exists() && gardes(&banc).is_empty());
+}

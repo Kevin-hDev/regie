@@ -12,6 +12,7 @@ type MotsRayon = { titre: string; nombre: (nombre: number) => string; rechercher
 export const RAYONS: Record<Rayon, MotsRayon> = {
 	musique: { titre: TITRES.musiques, nombre: (nombre) => (nombre === 0 ? dit('aucun morceau') : dit`${nombre} {0#morceau|morceaux}`), rechercher: dit('Rechercher une musique'), vide: dit("Aucune musique pour l'instant. Ajoute un fichier, ou dépose-le sur la fenêtre."), choisi: dit('Musique choisie') },
 	bruitage: { titre: TITRES.bruitages, nombre: (nombre) => (nombre === 0 ? dit('aucun bruitage') : dit`${nombre} {0#bruitage|bruitages}`), rechercher: dit('Rechercher un bruitage'), vide: dit("Aucun bruitage pour l'instant. Ajoute un fichier, ou dépose-le sur la fenêtre."), choisi: dit('Bruitage choisi') },
+	voix: { titre: TITRES.voix, nombre: (nombre) => (nombre === 0 ? dit('aucune voix') : dit`${nombre} voix`), rechercher: dit('Rechercher une voix'), vide: dit("Aucune voix pour l'instant. Ajoute un fichier, ou dépose-le sur la fenêtre."), choisi: dit('Voix choisie') },
 	image: { titre: TITRES.images, nombre: (nombre) => (nombre === 0 ? dit('aucune image') : dit`${nombre} {0#image|images}`), rechercher: dit('Rechercher une image'), vide: dit("Aucune image pour l'instant. Ajoute un fichier, ou dépose-le sur la fenêtre."), choisi: dit('Image choisie') },
 };
 
@@ -54,6 +55,7 @@ export const nombreVideos = (nombre: number): string => dit`${nombre} {0#vidéo|
 const AJOUTES: Record<Rayon, (nombre: number) => string> = {
 	musique: (nombre) => dit`${nombre} {0#musique ajoutée|musiques ajoutées}.`,
 	bruitage: (nombre) => dit`${nombre} {0#bruitage ajouté|bruitages ajoutés}.`,
+	voix: (nombre) => dit`${nombre} voix {0#ajoutée|ajoutées}.`,
 	image: (nombre) => dit`${nombre} {0#image ajoutée|images ajoutées}.`,
 };
 const DEJA = (nombre: number): string => (nombre === 1 ? dit('1 fichier y était déjà.') : dit`${nombre} fichiers y étaient déjà.`);
@@ -77,6 +79,7 @@ export const NOTES = { titre: dit('Titre changé.'), auteur: dit('Auteur noté.'
 export const NON_NOTE = dit('Pas noté');
 export const NON_NOTEE = dit('Pas notée');
 export const SANS_AUTEUR = dit('Auteur pas noté');
+export const POUR_NOTER = dit('Ajoute-le pour noter son auteur et sa licence.');
 export const EXEMPLE_LIEN = 'https://…';
 const LU_LE = dit('Texte lu par Régie le');
 export const DETAILS = { duree: dit('Durée'), dimensions: dit('Dimensions'), contentId: dit('Content ID'), licence: dit('Licence'), fin: dit('Dernier jour'), luLe: LU_LE, source: dit('Source'), rayon: dit('Rubrique'), ajoute: dit('Ajouté le') };
@@ -158,6 +161,7 @@ export const licencesARenouveler = (rayon: Rayon, nombre: number): string => {
 	switch (rayon) {
 		case 'musique': return dit`${nombre} {0#musique|musiques} dans tes vidéos, avec une licence expirée ou qui finit bientôt`;
 		case 'bruitage': return dit`${nombre} {0#bruitage|bruitages} dans tes vidéos, avec une licence expirée ou qui finit bientôt`;
+		case 'voix': return dit`${nombre} voix dans tes vidéos, avec une licence expirée ou qui finit bientôt`;
 		case 'image': return dit`${nombre} {0#image|images} dans tes vidéos, avec une licence expirée ou qui finit bientôt`;
 	}
 };

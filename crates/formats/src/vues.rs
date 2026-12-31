@@ -1,5 +1,5 @@
 //! Ce que les écrans reçoivent. Calculé à la demande, jamais écrit sur le disque.
-use crate::{Controle, Decoupe, Exigence, Fiche, FicheAtelier, GenreIdee, Id, ListeEtapes, Modele, MusiqueVue, Rayon, Role, SortieVue};
+use crate::{Controle, Decoupe, Exigence, Fiche, FicheAtelier, GenreIdee, Id, ListeEtapes, Modele, MusiqueVue, Rayon, Role, SortieVue, UsageSource, OuNaissent};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -9,11 +9,15 @@ pub struct SourceVue {
     pub id: Id,
     pub nom: String,
     pub decoupe: Decoupe,
+    pub usage: UsageSource,
     /// L'emplacement à montrer, ou null si elle n'est pas sur cet ordinateur.
     pub lieu: Option<String>,
     /// Faux quand le disque est débranché.
     pub presente: bool,
     pub videos: u32,
+    /// Ceux qui y ont été trouvés, déjà dans la bibliothèque ou non ; null tant que ce dossier n'est pas lu.
+    pub sons: Option<u32>,
+    pub nouvelles: OuNaissent,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
@@ -24,6 +28,7 @@ pub struct AtelierVu {
     pub exemple: bool,
     pub lieu: String,
     pub sources: Vec<SourceVue>,
+    pub sans_projet: OuNaissent,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
@@ -113,6 +118,10 @@ pub struct VideoVue {
     pub manque: Vec<Manquant>,
     pub sorties: Vec<SortieVue>,
     pub modifiee_le: String,
+    /// Elle a un montage, lisible ou non.
+    pub montage: bool,
+    /// L'utilisateur l'a retirée de « Montages » : son montage est gardé, « Monter » l'y remet.
+    pub hors_montages: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

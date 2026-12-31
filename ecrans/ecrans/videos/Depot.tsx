@@ -15,29 +15,31 @@ import { REESSAYER } from '../../textes/etats.ts';
 import { fr } from '../../textes/francais.ts';
 import { AJOUT_RATE, PLUS_TARD, videosAjoutees } from '../../textes/lancement.ts';
 import { AJOUTER } from '../../textes/reglages.ts';
+import { sonsAjoutes } from '../../textes/sons.ts';
 import { AILLEURS, AJOUTER_DOSSIER, AJOUTER_SON_DOSSIER, COPIER, DEJA_SUIVI, DEPOSEE, EXAMEN_DEPOT, OUVRIR_COURT, etAutres } from '../../textes/videos.ts';
 import { useAjouter } from '../bibliotheque/ajout.ts';
 import { FichiersRefuses } from '../bibliotheque/Ajouter.tsx';
 import { rayonDe } from '../bibliotheque/rayons.ts';
+import { pourLeMontage } from '../montage/depot.ts';
 import { pourLaCouverture } from '../video/couverture/depot.ts';
 import { ajouterAuxOutils } from '../outils/liste.ts';
 import { ajouterSource, oublierAjout, useAjout } from '../lancement/attente.ts';
 import { ExamenSource, useExamen } from '../lancement/ExamenSource.tsx';
 
 /** La fenêtre d'ajout d'un dossier, avec ce que Régie y trouve. */
-function AjoutDossier({ lieu, quandFerme }: { lieu: string; quandFerme: () => void }) {
+export function AjoutDossier({ lieu, quandFerme }: { lieu: string; quandFerme: () => void }) {
 	const examen = useExamen(lieu);
 	const { agir, enCours } = useAction();
 	const dire = useAvis();
 	const [erreur, setErreur] = useState<string | null>(null);
-	const { pret, decoupe, ignores } = examen;
+	const { pret, decoupe, ignores, usage } = examen;
 	const ajouter = async () => {
 		setErreur(null);
 		try {
-			const bilan = await agir({ type: 'ajouter_source', lieu, nom: pret!.nom, decoupe, ignores });
+			const bilan = await agir({ type: 'ajouter_source', lieu, nom: pret!.nom, decoupe, ignores, usage });
 			// Un autre dossier choisi dans le menu cacherait ces vidéos.
-			choisirDossier(null);
-			dire(videosAjoutees(bilan.ajoutees));
+			if (usage === 'videos') choisirDossier(null);
+			dire(usage === 'sons' ? sonsAjoutes(pret!.sons_seuls) : videosAjoutees(bilan.ajoutees));
 			quandFerme();
 		} catch (cause) {
 			setErreur(enErreur(cause).message);
@@ -92,11 +94,11 @@ export function Depot() {
 	const examen = useRef(0);
 
 	useEffect(() => plateforme.quandDepot((lieux) => {
-		// Le seul endroit qui décide : la boîte à outils ou la bibliothèque quand on la regarde, la couverture quand son volet est ouvert, les vidéos partout ailleurs.
+		// Le seul endroit qui décide : la boîte à outils ou la bibliothèque quand on la regarde, la couverture quand son volet est ouvert, le montage ouvert, les vidéos partout ailleurs.
 		if (lireRoute(location.hash).chemin === 'outils') return void ajouterAuxOutils(lieux.map((lieu) => ({ type: 'lieu', lieu })), dire);
 		const rayon = rayonDe(lireRoute(location.hash).chemin);
 		if (rayon !== undefined) return void ajouterElements(rayon, lieux);
-		if (pourLaCouverture(lieux)) return;
+		if (pourLaCouverture(lieux) || pourLeMontage(lieux)) return;
 		const celui = ++examen.current;
 		setTombes('examen');
 		plateforme.agir({ type: 'examiner_depot', lieux }).then((trouves) => {

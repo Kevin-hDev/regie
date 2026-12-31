@@ -5,6 +5,7 @@ use super::ajouter::trop_de_videos;
 use super::dossier_video::DossierVideo;
 use super::endroit;
 use super::lieux::{dossier_de_l_atelier, source_de_l_atelier, suivre};
+use super::nouvelles;
 use super::proposition::Unite;
 use super::rapprocher::nouvelle;
 use super::reperes::Reperes;
@@ -14,6 +15,7 @@ use crate::erreurs::{disque, ranger_plus_tard, refus};
 use crate::etat::Etat;
 use crate::historique::{en_suspens, inscrire, Changement, Entree};
 use crate::idees;
+use crate::montages;
 use crate::noms::nettoyer;
 use crate::reperes::repere;
 use regie_formats::bornes::VIDEOS_MAX;
@@ -35,10 +37,11 @@ pub(crate) struct Projet {
     pub lieu: Option<String>,
     /// Les six places de Régie, aussi dans un dossier qui n'est pas le sien.
     pub places: bool,
+    pub montage: bool,
 }
 
 pub(crate) fn creer(etat: &mut Etat, donnees: &Path, projet: Projet) -> Result<VideoCreee, Erreur> {
-    let Projet { titre, liste, idee, accroche, source, lieu, places } = projet;
+    let Projet { titre, liste, idee, accroche, source, lieu, places, montage } = projet;
     let atelier = etat.atelier(donnees)?;
     let premiere = atelier.fiche.listes.iter().find(|l| l.id == liste).and_then(|l| l.etapes.first());
     let etape = premiere.map(|e| Etape::EnCours { liste, etape: e.id.clone() }).ok_or_else(|| refus(CodeErreur::Introuvable, dit!("Cette liste d'étapes n'existe plus.")))?;
@@ -47,12 +50,20 @@ pub(crate) fn creer(etat: &mut Etat, donnees: &Path, projet: Projet) -> Result<V
     if atelier.fiches.par_id.len() >= VIDEOS_MAX {
         return Err(trop_de_videos());
     }
+    let lieu = match lieu {
+        Some(lieu) => Some(lieu),
+        None => nouvelles::choisi(etat, donnees, source.as_ref())?,
+    };
     // Dans un dossier à lui, l'utilisateur a peut-être déjà ses habitudes : les places de Régie n'y vont que s'il les demande.
     let places = places || source.is_none() && lieu.is_none();
     let (dedans, place): (&[&str], _) = if places { (&D_UNE_VIDEO, format!("{}/{SCRIPT}", atelier::SCRIPT)) } else { (&[], SCRIPT.into()) };
     let (source, racine, dans) = match lieu {
         Some(lieu) => endroit::trouver(etat, donnees, &lieu)?,
-        None => ou(etat, donnees, source).map(|(source, racine)| (source, racine, String::new()))?,
+        None => {
+            let (source, racine) = ou(etat, donnees, source)?;
+            let dans = nouvelles::rangeur(etat.atelier(donnees)?, &source, &racine)?;
+            (source, racine, dans)
+        }
     };
 
     let atelier = etat.atelier(donnees)?;
@@ -70,7 +81,11 @@ pub(crate) fn creer(etat: &mut Etat, donnees: &Path, projet: Projet) -> Result<V
         let pieces = BTreeMap::from([(Role::Script, Piece { chemin, repere, choisi: true })]);
         let fiche = Fiche { etape, idee, accroche, pieces, ..nouvelle(&source.id, &unite, &mut Reperes::new(racine)) };
         let video = fiche.id.clone();
-        let action = inscrire(atelier, Entree::nouvelle(dit!("Vidéo créée"), None, Vec::new()), vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))])?;
+        let mut changements = vec![Changement::Fiche(video.clone(), Some(Box::new(fiche)))];
+        if montage {
+            changements.push(Changement::Montage(video.clone(), Some(Box::new(montages::vide(video.clone())))));
+        }
+        let action = inscrire(atelier, Entree::nouvelle(dit!("Vidéo créée"), None, Vec::new()), changements)?;
         // Une fiche de plus est toujours une action.
         action.map(|action| VideoCreee { video, action }).ok_or_else(|| disque(ErrorKind::Other.into()))
     });
@@ -84,7 +99,7 @@ pub(crate) fn creer(etat: &mut Etat, donnees: &Path, projet: Projet) -> Result<V
 }
 
 /// La source, et son emplacement réel.
-fn ou(etat: &mut Etat, donnees: &Path, voulue: Option<Id>) -> Result<(Source, PathBuf), Erreur> {
+pub(super) fn ou(etat: &mut Etat, donnees: &Path, voulue: Option<Id>) -> Result<(Source, PathBuf), Erreur> {
     let trouvee = match voulue {
         Some(id) => {
             let source = etat.atelier(donnees)?.fiche.sources.iter().find(|s| s.id == id).cloned();
@@ -102,7 +117,7 @@ fn ou(etat: &mut Etat, donnees: &Path, voulue: Option<Id>) -> Result<(Source, Pa
 }
 
 pub(super) fn par_dossier(source: &Source) -> Result<(), Erreur> {
-    if source.decoupe != Decoupe::Dossier {
+    if source.decoupe != Decoupe::Dossier || source.de_sons() {
         return Err(refus(CodeErreur::DemandeInvalide, dit!("Choisis un dossier où chaque sous-dossier est une vidéo.")));
     }
     Ok(())

@@ -8,7 +8,7 @@ use crate::chemins::pour_le_systeme;
 use crate::erreurs::{fichier_introuvable, refus};
 use crate::etat::Racines;
 use crate::sources::{dans_le_nuage, Trace};
-use crate::{cibles, fiches, Regie};
+use crate::{cibles, fiches, montages, Regie};
 use regie_formats::{Cible, CodeErreur, Erreur, Fiche, GenreTravail, Jetes, RefusJeter, VERSION_FICHE};
 use std::path::{Path, PathBuf};
 
@@ -20,7 +20,7 @@ fn a_change() -> Erreur {
     refus(CodeErreur::ChangeAilleurs, dit!("Ce fichier a changé depuis la recherche. Relance-la avant de le jeter."))
 }
 
-/// Ce que disent les fiches du disque, relues : un autre ordinateur a pu y passer. Une seule illisible, et on ne sait plus rien.
+/// Ce que disent les fiches et les montages du disque, relus : un autre ordinateur a pu y passer. Un seul illisible, et on ne sait plus rien.
 fn sur_le_disque(regie: &Regie, racines: &mut Racines) -> Result<Proteges, Erreur> {
     let (racine, memoire_entiere) = {
         let mut etat = regie.etat()?;
@@ -32,7 +32,13 @@ fn sur_le_disque(regie: &Regie, racines: &mut Racines) -> Result<Proteges, Erreu
     if !memoire_entiere || !entieres {
         return Err(refus(CodeErreur::FichierIllisible, dit!("Une fiche de vidéo ne se lit pas : Régie ne sait plus quels fichiers elle utilise. Répare-la avant de jeter quoi que ce soit.")));
     }
-    Ok(Proteges::new(cites(lues.par_id.values()), racines))
+    let montes = montages::charger(&racine)?;
+    // Un montage d'une Régie plus récente refuse aussi : il peut désigner des fichiers d'une façon que celle-ci ne lit pas.
+    // Celui d'une vidéo retirée ne protège rien : ce qu'il désigne se jette déjà quand il se lit.
+    if let Some(fiche) = lues.par_id.values().find(|f| montes.contains_key(&f.id) && montages::modifiables(&racine, &f.id).is_err()) {
+        return Err(refus(CodeErreur::FichierIllisible, &dit!("Régie ne peut pas lire en entier le montage de « {} », et ne sait pas s'il se sert de ce fichier. Ouvre ce montage pour voir quoi faire.", fiche.titre)));
+    }
+    Ok(Proteges::new(cites(&lues.par_id, &montes), racines))
 }
 
 /// Le chemin réel du fichier, s'il est encore celui que la recherche a lu. Un lien à sa place ne compte pas.
@@ -62,7 +68,11 @@ fn un(regie: &Regie, racine: &Path, cible: &Cible, sur_disque: &Proteges, racine
     let (trouve, autres) = regie.menage.bilan_de(racine).as_ref().and_then(|b| b.trouver(cible)).ok_or_else(pas_dans_la_liste)?;
     let reel = present(regie, &trouve)?;
     let Cible::Source { source, chemin } = cible else { return Err(pas_dans_la_liste()) };
-    let en_memoire = cites(regie.etat()?.atelier(&regie.lieux.donnees)?.fiches.par_id.values());
+    let en_memoire = {
+        let mut etat = regie.etat()?;
+        let atelier = etat.atelier(&regie.lieux.donnees)?;
+        cites(&atelier.fiches.par_id, &atelier.montages)
+    };
     let en_memoire = Proteges::new(en_memoire, racines);
     let fichier = identite(&reel).ok_or_else(a_change)?;
     if let Some(titre) = en_memoire.titre(source, chemin, &reel, &fichier).or_else(|| sur_disque.titre(source, chemin, &reel, &fichier)) {

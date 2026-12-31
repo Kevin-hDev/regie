@@ -61,7 +61,7 @@ export function Details({ detail: { vu, element }, taille, ouvert, ouvrir }: Pro
 				{son && (
 					<>
 						<dt>{T.DETAILS.rayon}</dt>
-						<dd><Menu nom={T.DETAILS.rayon} texte={T.RAYONS[element.rayon].titre} sections={[{ unSeul: true, entrees: (['musique', 'bruitage'] as const).map((cle) => ({ cle, texte: T.RAYONS[cle].titre, coche: cle === element.rayon, faire: () => { if (cle !== element.rayon) void rayon.modifier({ type: 'rayon', rayon: cle }); } })) }]} /></dd>
+						<dd><Menu nom={T.DETAILS.rayon} texte={T.RAYONS[element.rayon].titre} sections={[{ unSeul: true, entrees: (['musique', 'bruitage', 'voix'] as const).map((cle) => ({ cle, texte: T.RAYONS[cle].titre, coche: cle === element.rayon, faire: () => { if (cle !== element.rayon) void rayon.modifier({ type: 'rayon', rayon: cle }); } })) }]} /></dd>
 					</>
 				)}
 				<dt>{fr(T.DETAILS.ajoute)}</dt><dd>{jour(element.cree_le)}</dd>

@@ -57,7 +57,7 @@ export function Bande({ detail, lecteur, reperes, marques, musique, adresses, ca
 			)}
 			<PisteVoix key={fichier.chemin} video={fiche.id} fichier={fichier} nom={musique.choix === 'deja_dedans' ? T.PISTE_SON : T.PISTE_VOIX} sansSon={vue.mesures !== null && vue.mesures.codec_son === null} lecteur={lecteur} coupee={voix.coupee} couper={voix.couper} />
 			{musique.pistes.length > 0
-				? <PistesMusique musique={musique} adresses={adresses} cadre={cadre} lecteur={lecteur} montrer={montrerPartie} />
+				? <PistesMusique musique={{ ...musique, titreDe: (morceau) => musique.morceaux.get(morceau)?.titre ?? null }} adresses={adresses} cadre={cadre} lecteur={lecteur} montrer={montrerPartie} />
 				: <Piste nom={T.ONGLETS.musique} className="musique">{railVide('musique', RAIL[musique.choix])}</Piste>}
 			<Piste nom={T.PISTE_COUVERTURE} className="couverture">
 				{couverture === null ? railVide('couverture', T.SANS_COUVERTURE) : <Infobulle texte={T.OUVRIR_COUVERTURE}><button type="button" className="couverture-posee" aria-label={T.OUVRIR_COUVERTURE} onClick={() => ouvrirVolet('couverture')}><img src={couverture} alt="" /></button></Infobulle>}

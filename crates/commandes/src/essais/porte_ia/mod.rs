@@ -8,12 +8,19 @@ mod degats;
 mod dossier;
 mod droits;
 mod ecritures;
+mod editeur;
+mod export_dossier;
 mod interrupteur;
 mod lectures;
 mod lots;
+mod montage;
+mod montage_habille;
+mod montage_page;
 #[cfg(unix)]
 mod metricool;
 mod reprises;
+mod sons;
+mod styles_prets;
 
 use super::*;
 use regie_formats::{AdressePorte, Evenement, PorteIaVue, RetourIa, VERSION_PORTE_IA};

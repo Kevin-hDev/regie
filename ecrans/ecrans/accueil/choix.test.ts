@@ -8,7 +8,7 @@ import { QUESTION_POSEE } from '../../textes/questions.ts';
 import { aFinir, ceQuiManque, faitParLIa, pretes, recentes, resumeManques } from './choix.ts';
 
 const manque = (quoi: Exigence, maintenant = true) => ({ quoi, etape: 'x', maintenant });
-const video = (id: string, etape: VideoVue['etape'], suite: Partial<VideoVue> = {}): VideoVue => ({ id, titre: id, source: 's', dossier: '', etape, fichier: 'present', mesures: null, affiche: null, retours_ouverts: 0, sorties: [], manque: [], modifiee_le: '2026-06-01T08:00:00Z', ...suite });
+const video = (id: string, etape: VideoVue['etape'], suite: Partial<VideoVue> = {}): VideoVue => ({ id, titre: id, source: 's', dossier: '', etape, fichier: 'present', mesures: null, affiche: null, retours_ouverts: 0, sorties: [], manque: [], montage: false, hors_montages: false, modifiee_le: '2026-06-01T08:00:00Z', ...suite });
 const a = (liste: string, etape: string) => ({ type: 'en_cours' as const, liste, etape });
 const liste = (id: string, ...etapes: string[]): ListeEtapes => ({ id, nom: id, etapes: etapes.map((une) => ({ id: une, nom: une, exigences: [] })) });
 

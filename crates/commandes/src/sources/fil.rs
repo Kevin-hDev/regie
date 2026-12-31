@@ -10,13 +10,13 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::time::SystemTime;
 
-type Noms<'n> = HashSet<Cow<'n, str>>;
+pub(crate) type Noms<'n> = HashSet<Cow<'n, str>>;
 
 /// Un fichier que sa fiche ne trouve plus à son chemin.
-struct Perdu<'f> {
-    fiche: usize,
-    chemin: &'f str,
-    repere: &'f Repere,
+pub(crate) struct Perdu<'f> {
+    pub fiche: usize,
+    pub chemin: &'f str,
+    pub repere: &'f Repere,
 }
 
 /// La fiche et le chemin qu'elle a noté, puis le fichier qui y répond.
@@ -24,7 +24,7 @@ type Retrouve<'f, 't> = ((usize, &'f str), &'t Fichier);
 
 /// Un repère ne désigne un fichier que s'il n'y en a qu'un sur le disque, et que personne d'autre ne le réclame. Une copie dans un
 /// dossier laissé de côté ne compte pas : une vidéo rangée ailleurs perdrait sa fiche, et en recevrait une neuve.
-fn par_repere<'f, 't>(perdus: &[Perdu<'f>], terrain: &Terrain<'t>, reperes: &mut Reperes, pris: &Noms<'_>, ignore: impl Fn(&str) -> bool) -> HashMap<(usize, &'f str), &'t Fichier> {
+pub(crate) fn par_repere<'f, 't>(perdus: &[Perdu<'f>], terrain: &Terrain<'t>, reperes: &mut Reperes, pris: &Noms<'_>, ignore: impl Fn(&str) -> bool) -> HashMap<(usize, &'f str), &'t Fichier> {
     let mut reclames: HashMap<&str, Vec<Retrouve<'f, 't>>> = HashMap::new();
     // Tous les fichiers vides se ressemblent, et un repère inconnu ne ressemble à rien.
     let cherches = || perdus.iter().filter(|p| p.repere.octets > 0 && !p.repere.bouts.is_empty());

@@ -1,8 +1,10 @@
 //! Servir les médias par plages d'octets : la même réponse dans la fenêtre et au banc. Sans Tauri.
 //! Ne reçoit qu'un chemin déjà rendu par `Regie::media` : rien ici ne fabrique un chemin depuis une demande.
+mod envoi;
 pub mod plage;
 mod programmes;
 
+pub use envoi::{envoi, repondre, Envoi};
 pub use programmes::{curl, trouver, trouver_installe};
 
 use std::fs::{self, File};
@@ -107,6 +109,9 @@ pub fn genre(chemin: &Path) -> &'static str {
         Some("png") => "image/png",
         Some("webp") => "image/webp",
         Some("gif") => "image/gif",
+        Some("ttf") => "font/ttf",
+        Some("otf") => "font/otf",
+        Some("woff2") => "font/woff2",
         _ => "application/octet-stream",
     }
 }

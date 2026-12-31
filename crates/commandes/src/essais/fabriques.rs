@@ -30,7 +30,7 @@ impl Atelier {
     }
 
     fn cache(&self) -> Cache {
-        Cache::new(self.dossier.path().join("cache"), 1 << 20)
+        Cache::new(self.dossier.path().join("cache"), 1 << 20, crate::cache::HEURE)
     }
 
     /// `avant_de_poser` : ce qu'un autre programme fait entre la fiche écrite et le fichier posé.
@@ -176,9 +176,12 @@ fn les_versions_retenues_les_noms_longs_et_les_noms_pris_sont_bornes() {
     atelier.simple("un");
     if let Some(fiche) = atelier.fiche.as_mut() {
         fiche.empreintes.splice(0..0, (0..FABRIQUE_VERSIONS).map(|i| format!("{i}")));
+        fiche.sous_titres.push("srt".into());
     }
     let deux = atelier.simple("deux");
     assert_eq!((deux.empreintes.len(), deux.empreintes.last()), (FABRIQUE_VERSIONS, Some(&empreinte(b"deux"))));
+    // Une musique posée refait la vidéo sans son `.srt` : il reste à Régie.
+    assert_eq!(deux.sous_titres, ["srt"]);
     // Refaite à l'identique : une seule fois dans la liste, à la fin.
     assert_eq!(atelier.simple("un").empreintes.iter().filter(|e| **e == empreinte(b"un")).count(), 1);
 
@@ -208,7 +211,7 @@ fn les_versions_retenues_les_noms_longs_et_les_noms_pris_sont_bornes() {
 #[test]
 fn les_reglages_disent_ce_qui_change_le_son_et_rien_d_autre() {
     let id = |nom: &str| Id::try_from(nom.to_owned()).unwrap();
-    let partie = Partie { id: id("p"), morceau: id("m"), debut_s: 0.1, depart_s: 0.0, duree_s: None, vitesse: 0.9, garder_hauteur: true, volume: Volume::Constant(-19.0), fondu_debut_s: 0.0, fondu_fin_s: 2.0 };
+    let partie = Partie { id: id("p"), morceau: id("m"), debut_s: 0.1, depart_s: 0.0, duree_s: None, vitesse: 0.9, garder_hauteur: true, volume: Volume::Constant(-19.0), fondu_debut_s: 0.0, fondu_fin_s: 2.0, baisse_db: None };
     let piste = |id_piste: &str, coupee: bool, partie: Partie| Piste { id: id(id_piste), coupee, parties: vec![partie] };
     let repere = Repere { octets: 12, bouts: "ab".into() };
     let empreinte_de = |pistes: &[Piste]| reglages(&repere, pistes);

@@ -1,11 +1,11 @@
 //! `reglages.json` : ce qui ne vaut que pour cet ordinateur.
 use crate::chemins::lire_borne;
 use crate::ecriture::ecrire;
-use crate::erreurs::{disque, trop_recent};
+use crate::erreurs::{disque, refus, trop_recent};
 use regie_formats::bornes::FICHE_OCTETS;
 use crate::Regie;
-use regie_formats::{Erreur, Evenement, ReglagesOrdinateur, VERSION_REGLAGES};
-use regie_langues::LangueAppli;
+use regie_formats::{CodeErreur, Erreur, Evenement, ReglagesOrdinateur, VERSION_REGLAGES};
+use regie_langues::{dit, LangueAppli};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
@@ -45,6 +45,10 @@ pub(crate) fn changer_langue(regie: &Regie, langue: LangueAppli) -> Result<Langu
         // La même : l'annoncer rechargerait les écrans pour rien.
         if etat.reglages.langue == Some(langue) {
             return Ok(langue);
+        }
+        // Les écrans se rechargent : les images d'un export repartiraient de la première.
+        if regie.exporte() {
+            return Err(refus(CodeErreur::Occupe, dit!("Un export est en cours. Change la langue quand il sera fini.")));
         }
         let voulus = ReglagesOrdinateur { langue: Some(langue), ..etat.reglages.clone() };
         ecrire_reglages(&regie.lieux.donnees, &voulus)?;

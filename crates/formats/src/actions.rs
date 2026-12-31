@@ -1,4 +1,4 @@
-use crate::{ChampElement, Chiffres, ChoixMusique, Cible, CleFewchat, Compte, Consigne, ContenuAutomation, Decoupe, DepartCouverture, Etape, EtatRetour, FormatSousTitres, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Outil, Passage, Piste, Point, Preference, Rayon, Reseau, Reste, Role, Sujet, Verdict};
+use crate::{AjoutMontage, ChampElement, ChangementMontage, Chiffres, ChoixMusique, Cible, CleFewchat, Compte, Consigne, ContenuAutomation, Decoupe, DepartCouverture, Etape, EtatRetour, FormatExport, FormatSousTitres, GesteMontage, GesteMusique, Id, Langue, ListeEtapes, Modele, Note, Outil, Passage, Piste, Point, Preference, QualiteExport, Rayon, Reseau, Reste, Role, SonDesigne, Sujet, TailleExport, UsageSource, Verdict};
 use regie_langues::LangueAppli;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -40,11 +40,18 @@ pub enum Action {
         /// Les dossiers que l'utilisateur laisse dehors, relatifs à la source, avec tout ce qu'ils contiennent.
         #[serde(default)]
         ignores: Vec<String>,
+        /// `sons` : rien n'y devient une vidéo, tout se retrouve dans `sons_trouves`.
+        #[serde(default)]
+        #[ts(as = "Option<UsageSource>", optional)]
+        usage: UsageSource,
     },
     /// La même source, à un autre endroit de cet ordinateur.
     RetrouverSource { source: Id, lieu: String },
     /// Retire la source et ses fiches ; aucun fichier de l'utilisateur n'est touché.
     RetirerSource { source: Id },
+    /// Le dossier où naissent les nouvelles vidéos du dossier `source` (null : celles sans projet). `lieu` null rend le
+    /// choix d'origine : « Vidéos de Régie » dans le projet, « Mes vidéos » sans projet.
+    ChoisirDossierDesNouvelles { source: Option<Id>, lieu: Option<String> },
     /// Regarde ce qui a bougé dans les dossiers.
     RelireSources {},
     ExaminerDepot { lieux: Vec<String> },
@@ -80,6 +87,21 @@ pub enum Action {
     Element { element: Id },
     /// Copie des sons ou des images dans l'atelier. Un fichier déjà là est reconnu.
     AjouterElements { rayon: Rayon, lieux: Vec<String> },
+    /// Les sons des dossiers reliés qui ne sont pas encore dans la bibliothèque, par pages de `SONS_PAGE` à partir de `depuis`.
+    SonsTrouves {
+        #[serde(default)]
+        rayon: Option<Rayon>,
+        #[serde(default)]
+        recherche: String,
+        #[serde(default)]
+        depuis: u32,
+    },
+    /// Copie dans la bibliothèque des sons que `sons_trouves` a montrés. Les originaux ne bougent pas.
+    PrendreSons { rayon: Rayon, sons: Vec<SonDesigne> },
+    /// Sort des sons de `sons_trouves` sans toucher à leur fichier. Un `chemin` de sous-dossier les vise tous.
+    RetirerSonsTrouves { sons: Vec<SonDesigne> },
+    /// Remet tous les sons retirés de ce dossier.
+    RendreSonsTrouves { source: Id },
     ModifierElement { element: Id, champ: ChampElement },
     /// Refusé tant qu'une vidéo s'en sert. Le fichier reste dans l'atelier : l'annulation le retrouve.
     RetirerElements { elements: Vec<Id> },
@@ -210,7 +232,69 @@ pub enum Action {
         lieu: Option<String>,
         #[serde(default)]
         places: bool,
+        /// Avec un montage vide, prêt à recevoir des fichiers.
+        #[serde(default)]
+        #[ts(as = "Option<bool>", optional)]
+        montage: bool,
     },
+    /// Une autre vidéo, « Titre (copie) », à la première étape : le script, les légendes, le montage et les fichiers de son dossier
+    /// dont il se sert. La version finale, la couverture, les sorties et les retours restent à la première.
+    DupliquerVideo { video: Id },
+
+    // Le montage
+    /// La vidéo devient le premier plan, et la musique posée par Régie passe dans le montage. Ses fichiers ne bougent pas.
+    Monter { video: Id },
+    /// Elles quittent la page « Montages » et gardent leur montage : `Monter`, ou un changement au montage, les y remet.
+    RetirerMontages { videos: Vec<Id> },
+    LireMontage { video: Id },
+    /// Tous ou aucun. `revision` : celle qu'on a lue ; dépassée, l'action est refusée. `aimant` : les sons suivent leur image.
+    ChangerMontage { video: Id, revision: u64, geste: GesteMontage, aimant: bool, changements: Vec<ChangementMontage> },
+    /// Un montage qui ne se lit plus : celui de la dernière sauvegarde, sinon il repart de la vidéo. Le cassé reste à côté.
+    ReprendreMontage { video: Id },
+    /// Fait ce qui manque pour le lire : copies légères, sons, vignettes, puis copies pleine taille. Un seul par montage.
+    PreparerMontage { video: Id },
+    /// Ajoute des fichiers au montage. Hors des dossiers de Régie, copiés à côté de la vidéo si `copier`, refusés sinon.
+    /// `a_s` : posés à cet instant ; sinon seulement rangés dans le montage. `remplace` : ce média retrouve son fichier.
+    AjouterAuMontage { video: Id, ajouts: Vec<AjoutMontage>, copier: bool, a_s: Option<f64>, remplace: Option<Id> },
+    /// Écoute les plans et les voix du montage, et en fait ses sous-titres. Ceux d'avant s'en vont, sauf, si `garder_corrigees`, les
+    /// phrases que l'utilisateur a corrigées.
+    EcrireSousTitres { video: Id, garder_corrigees: bool },
+    /// Fabrique la vidéo telle que le montage la montre, à côté de celle de départ. Un seul export à la fois, et la fenêtre de
+    /// Régie reste ouverte : c'est elle qui dessine les images. `nom` : sans extension, « -finale » s'y ajoute. `srt` : ses
+    /// sous-titres aussi, dans un fichier du même nom à côté d'elle, si le montage en a. `format` : `m4a` ou `wav` n'écrit que le
+    /// son, sous « -son », sans la fenêtre ; `taille`, `images_par_s`, `qualite` et `srt` ne servent alors à rien. `dossier` : en
+    /// plus, une copie (et son `.srt`) dans ce dossier choisi par l'utilisateur, sans rien y remplacer.
+    ExporterMontage {
+        video: Id,
+        nom: String,
+        taille: TailleExport,
+        images_par_s: u32,
+        qualite: QualiteExport,
+        #[serde(default)]
+        #[ts(as = "Option<bool>", optional)]
+        srt: bool,
+        #[serde(default)]
+        #[ts(as = "Option<FormatExport>", optional)]
+        format: FormatExport,
+        #[serde(default)]
+        #[ts(optional)]
+        dossier: Option<String>,
+    },
+    /// La fenêtre se met à dessiner, depuis la première image. `secours` : elle enverra des images entières, que FFmpeg codera.
+    CommencerExport { travail: Id, secours: bool },
+    /// Toutes les images sont parties, ou `panne` dit pourquoi elles s'arrêtent là.
+    FinirExport { travail: Id, images: u32, panne: Option<String> },
+    /// Le micro va s'ouvrir. Une seule prise à la fois : la précédente, si elle attend encore, est abandonnée.
+    CommencerPrise { video: Id },
+    /// Tout est envoyé : la prise entre en « Voix » dans la bibliothèque, et se pose à `a_s`. `remplace` : le son du montage dont
+    /// elle prend la place ; son fichier reste. Raté ou arrêté, on recommence avec la même prise, ou on l'abandonne.
+    FinirPrise { prise: Id, video: Id, a_s: f64, remplace: Option<Id> },
+    AbandonnerPrise { prise: Id },
+    LireBruitagesLivres {},
+    LirePolices {},
+    /// Copie ce fichier chez Régie. Déjà là, sous un autre nom même, elle n'est pas copiée deux fois.
+    AjouterPolice { lieu: String },
+    RetirerPolice { cle: Id },
 
     // La boîte à outils
     ExaminerFichier { fichier: Cible },

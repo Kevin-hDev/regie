@@ -6,11 +6,11 @@ import type { Id } from '../plateforme/contrat/Id.ts';
 import type { Travail } from '../plateforme/contrat/Travail.ts';
 import { enErreur } from '../plateforme/plateforme.ts';
 import { aSonTour } from './envois.ts';
-import { ajouterTravail, tourne } from './relecture.ts';
+import { noterTravail, tourne } from './relecture.ts';
 import { useAction } from './useAction.ts';
 import { useLecture } from './useLecture.ts';
 
-type Demande = Extract<Action, { type: 'ecouter' | 'telecharger_modele' | 'choisir_modele' | 'chercher_menage' | 'mettre_a_jour' }>;
+type Demande = Extract<Action, { type: 'ecouter' | 'telecharger_modele' | 'choisir_modele' | 'chercher_menage' | 'mettre_a_jour' | 'preparer_montage' | 'ajouter_au_montage' | 'ecrire_sous_titres' }>;
 
 /** video null : un travail qui ne concerne aucune vidéo. */
 export function useTravail(genre: Travail['genre'], video: Id | null) {
@@ -32,8 +32,7 @@ export function useTravail(genre: Travail['genre'], video: Id | null) {
 			setRefus(null);
 			aSonTour(video, () => agir(demande)).then((parti) => {
 				setLance(parti.id);
-				// Son annonce arrive par un autre chemin, avant ou après cette réponse : la plus récente est la bonne.
-				client.setQueryData<Travail[]>(['travaux'], (avant) => (avant?.some(({ id }) => id === parti.id) ? avant : avant && ajouterTravail(avant, parti)));
+				noterTravail(client, parti);
 			}).catch(refuse);
 		},
 		/** null : rien à arrêter. */

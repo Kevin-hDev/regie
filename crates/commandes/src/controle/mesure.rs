@@ -45,7 +45,7 @@ pub(crate) fn analyser(regie: &Regie, video: Id) -> Result<Travail, Erreur> {
     }
     let en_route = |t: &Travail| t.genre == GenreTravail::Analyser && t.video.as_ref() == Some(&video) && matches!(t.etat, EtatTravail::EnAttente | EtatTravail::EnCours { .. });
     let en_route = regie.travaux.liste().into_iter().rfind(en_route);
-    Ok(en_route.unwrap_or_else(|| Travail { id: nouvel_id(), genre: GenreTravail::Analyser, video: Some(video), etat: EtatTravail::Fini { adresse: None } }))
+    Ok(en_route.unwrap_or_else(|| Travail { id: nouvel_id(), genre: GenreTravail::Analyser, video: Some(video), etat: EtatTravail::Fini { adresse: None }, copie: None }))
 }
 
 /// Rien si ce fichier est déjà mesuré, en train de l'être, ou si sa mesure a été arrêtée ou ratée.

@@ -77,7 +77,7 @@ test('clic droit : sur une vidéo seule, sur les cochées, ou pour choisir tout 
 	const demandes = await ouvrir(page);
 	await cocher(page, 0);
 	await lignes(page).nth(5).click({ button: 'right' });
-	await expect(page.getByRole('menuitem', { name: 'Ouvrir' })).toBeVisible();
+	await expect(page.getByRole('menuitem', { name: 'Ouvrir', exact: true })).toBeVisible();
 	await capture(page, 'tri-clic-droit');
 	await sansFauteGrave(page);
 	await page.getByRole('menuitem', { name: /^Choisir les 3 vidéos/ }).click();

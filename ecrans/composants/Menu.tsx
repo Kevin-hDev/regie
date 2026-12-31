@@ -8,11 +8,11 @@ import { Infobulle } from './Infobulle.tsx';
 export type { Entree, Section };
 type Props = {
 	nom: string; texte?: string; /** Un logo, devant le texte. */ avant?: ReactNode; icone?: LucideIcon; sections: Section[]; actif?: boolean;
-	/** Un bouton d'une autre allure, posé dans un dessin. */ classe?: string; style?: CSSProperties; /** Son nom au survol et au clavier. */ bulle?: boolean; /** En plus d'ouvrir le menu. */ auClic?: () => void;
+	/** Un bouton d'une autre allure, posé dans un dessin. */ classe?: string; style?: CSSProperties; /** Son nom au survol et au clavier. */ bulle?: boolean; /** En plus d'ouvrir le menu. */ auClic?: () => void; /** Une recherche au-dessus des choix. */ entete?: ReactNode;
 };
 
 /** Un bouton qui ouvre des choix. coche absente : une action ; présente : un choix, seul (unSeul) ou combinable. */
-export function Menu({ nom, texte, avant, icone: Icone, sections, actif = false, classe, style, bulle = false, auClic }: Props) {
+export function Menu({ nom, texte, avant, icone: Icone, sections, actif = false, classe, style, bulle = false, auClic, entete }: Props) {
 	const id = useId();
 	const bouton = useRef<HTMLButtonElement>(null);
 	const couche = useRef<HTMLDivElement>(null);
@@ -26,7 +26,7 @@ export function Menu({ nom, texte, avant, icone: Icone, sections, actif = false,
 	return (
 		<>
 			{bulle ? <Infobulle texte={nom}>{declencheur}</Infobulle> : declencheur}
-			<CoucheMenu couche={couche} id={id} nom={nom} sections={sections} ancre={() => bouton.current} quandBascule={setOuvert} quandChoisi={() => bouton.current?.focus()} />
+			<CoucheMenu couche={couche} id={id} nom={nom} sections={sections} ancre={() => bouton.current} quandBascule={setOuvert} quandChoisi={() => bouton.current?.focus()} entete={entete} />
 		</>
 	);
 }

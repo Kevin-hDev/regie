@@ -1,0 +1,53 @@
+/* La disposition : ajouter à gauche, lecteur au centre, réglages à droite, pistes en bas. */
+.montage { --rail-ajouts: minmax(72px, max-content); --ajouts: min(252px, 38vw); grid-row: 1 / -1; display: grid; grid-template-columns: var(--rail-ajouts) var(--ajouts) minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; overflow: auto; user-select: none; }
+.montage > .bandeau { grid-row: 1; grid-column: 1 / -1; }
+.montage > :is(.rail-ajouts, .ajouts, .lecteur, .volet-reglages) { grid-row: 2; min-height: 0; }
+.montage > .volet-reglages { width: min(var(--inspecteur), 28vw); border-inline-start: var(--trait) solid var(--filet); background: var(--volet); }
+.montage > .lecteur { grid-column: 3; min-height: 200px; }
+.montage > .pistes-vides { grid-row: 3; grid-column: 1 / -1; }
+.rail-ajouts { display: flex; flex-direction: column; gap: var(--e2); padding: var(--e4) var(--e2); border-inline-end: var(--trait) solid var(--filet); overflow: auto; }
+.rail-ajouts button { display: grid; justify-items: center; gap: var(--e1); padding: var(--e3) 0; border-radius: var(--rayon); font-size: var(--texte-mini); font-weight: 500; color: var(--encre-2); }
+.rail-ajouts button:hover { background: var(--survol); }
+/* Collé en bas : avec ses cinq entrées, la colonne d'une petite fenêtre défile et l'emportait hors de l'écran. */
+.rail-ajouts .exporter { margin-top: auto; flex: none; position: sticky; bottom: 0; background: var(--fond); }
+.rail-ajouts .exporter[aria-disabled] { opacity: .45; }
+.rail-ajouts .rondeau { width: var(--icone); height: var(--icone); }
+.rail-ajouts button[aria-current] { background: var(--choisi); color: var(--encre-forte); }
+.ajouts { border-inline-end: var(--trait) solid var(--filet); min-width: 0; }
+.panneau { height: 100%; display: flex; flex-direction: column; gap: var(--e4); padding: var(--e5); min-height: 0; }
+.panneau > .defile { flex: 1; min-height: 0; }
+.panneau > :is(.recherche, .capsule, .tete-volet) { flex: none; }
+.tete-volet { display: flex; align-items: center; gap: var(--e2); }
+.tete-volet > .recherche { flex: 1; min-width: 0; }
+.grille-medias { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e4); }
+.media { display: grid; gap: var(--e2); width: 100%; min-width: 0; font-size: var(--texte-petit); text-align: start; border-radius: var(--rayon); }
+.media > .image { position: relative; display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border-radius: var(--rayon); background: var(--vide-image); color: var(--encre-2); }
+.media[aria-pressed='true'] > .image { outline: 2px solid var(--accent); outline-offset: -2px; }
+.media img { width: 100%; height: 100%; object-fit: cover; }
+.media > .image:has(.manque) > .icone { display: none; }
+.media .vignette-bande { display: block; flex: none; max-width: none; background-repeat: no-repeat; }
+.media .duree { position: absolute; left: var(--e2); bottom: var(--e2); padding: 0 var(--e2); border-radius: 4px; background: var(--voile-image); color: var(--blanc); font-size: var(--texte-mini); }
+.media .coche { position: absolute; right: var(--e2); top: var(--e2); width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-fort); color: var(--blanc); }
+.media .coche > .icone { width: 12px; stroke-width: 3; }
+.grille-medias > li { position: relative; min-width: 0; }
+/* « Poser au trait » : sur l'image, au survol, au clavier, et sur celle qu'on a choisie. */
+.grille-medias .poser { position: absolute; right: var(--e2); bottom: calc(var(--texte-petit) * 1.5 + var(--e2) + var(--e2)); background: var(--accent-fort); color: var(--blanc); opacity: 0; }
+.grille-medias .poser:hover { background: var(--accent-fort-survol); color: var(--blanc); }
+.grille-medias > li:is(:hover, :focus-within) .poser, .media[aria-pressed='true'] + .poser { opacity: 1; }
+.media .manque { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--e1); padding: var(--e2); background: var(--voile-image); color: var(--blanc); text-align: center; }
+.son-liste { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--e2); min-height: var(--ligne-liste); }
+.son-liste > p { display: grid; min-width: 0; }
+.son-liste > p > .coupe { white-space: normal; }
+.tete-fournis { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e2); padding-block: var(--e2); background: var(--volet); }
+.zone-depot { border: 1.5px dashed var(--filet-fort); border-radius: var(--rayon-moyen); }
+.ajouts > .zone-depot { height: calc(100% - 2 * var(--e5)); margin: var(--e5); overflow: auto; }
+.ajouts > .zone-depot > .message { min-height: 100%; padding: var(--e4); }
+.pistes-vides { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--e2); height: min(236px, 30dvh); padding: var(--e3) var(--e4) var(--e4); border-block-start: var(--trait) solid var(--filet); background: var(--pistes); }
+.pistes-vides > p { font-size: var(--texte-petit); color: var(--encre-2); }
+.pistes-vides > .zone-depot { display: grid; place-content: center; padding: var(--e4); color: var(--encre-2); text-align: center; text-wrap: balance; overflow: auto; }
+.cadre > canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+/* Le nom le plus long y tient, quelle que soit la langue. */
+@media (max-width: 700px) { .montage { --rail-ajouts: minmax(56px, max-content); } }
+/* La place d'un seul volet : l'autre se cache, et le lecteur ne bouge pas. */
+.montage[data-devant='ajouts'] > .volet-reglages, .montage[data-devant='reglages'] > .ajouts { display: none; }
+.montage[data-devant='reglages'] > .volet-reglages { grid-column: 2; width: auto; border-inline: 0 var(--trait) solid var(--filet); }

@@ -7,7 +7,7 @@ use regie_formats::{CodeErreur, EtatFichier, Evenement, GenreTravail, Langue, Sa
 #[test]
 fn ecoutee_une_video_a_ses_phrases_et_rien_ne_traine() {
     let scene = Scene::prete();
-    assert_eq!(scene.vues(), ParolesVues { empeche: None, ecoute: None });
+    assert_eq!(scene.vues(), ParolesVues { empeche: None, ecoute: None, du_montage: None });
     let recu = scene.banc.ecouter();
     let travail = scene.ecouter().unwrap();
     assert_eq!((travail.genre, travail.video.as_ref()), (GenreTravail::Ecoute, Some(&scene.id)));

@@ -2,7 +2,7 @@
 use super::credit::credit;
 use crate::horloge::maintenant;
 use regie_formats::bornes::EXPIRATION_JOURS;
-use regie_formats::{Alerte, ContentId, Element, Licence, LicenceNotee, Reglee};
+use regie_formats::{Alerte, ContentId, Element, Licence, LicenceNotee, Rayon, Reglee};
 use time::format_description::well_known::Iso8601;
 use time::Date;
 
@@ -23,6 +23,7 @@ pub(crate) fn alertes(element: &Element, la: bool, aujourd_hui: Option<Date>) ->
         alertes.push(Alerte::FichierAbsent);
     }
     match &element.licence {
+        None if element.rayon == Rayon::Voix => {}
         None => alertes.push(Alerte::LicenceACompleter),
         Some(notee) => de_la_licence(element, notee, aujourd_hui, &mut alertes),
     }

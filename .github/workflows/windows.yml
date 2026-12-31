@@ -63,6 +63,8 @@ jobs:
       - name: Fabriquer l'écoute
         run: outils/programmes/fabriquer.sh "$RUNNER_TEMP/fabrique"
       - run: npm ci
+      # L'essai de la fenêtre lit un fichier des écrans construits.
+      - run: npm run build
       - run: npm test
         id: ecrans
         continue-on-error: true

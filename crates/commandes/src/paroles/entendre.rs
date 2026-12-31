@@ -1,5 +1,6 @@
-//! D'une vidéo à ses phrases : FFmpeg en tire le son, whisper l'écoute. Les deux fichiers de passage ne restent jamais.
+//! D'un fichier à ses phrases : FFmpeg en tire le son, whisper l'écoute. Les deux fichiers de passage ne restent jamais.
 use regie_langues::dit;
+use super::instants::decaler;
 use super::lire::{lire, Entendu};
 use super::son::{extraire, OCTETS_PAR_S};
 use crate::chemins::lire_borne;
@@ -7,10 +8,10 @@ use crate::ecriture::{effacer, retirer_temporaire};
 use crate::erreurs::{disque, refus};
 use crate::medias::Medias;
 use crate::modele_ecoute::Modele;
-use crate::pose::place;
+use crate::pose::{place, Avancee};
 use crate::programmes::{arrete, executer_en_guettant, whisper_absent, Echec};
-use crate::travaux::Suivi;
 use regie_formats::{CodeErreur, Erreur, Langue};
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -23,7 +24,7 @@ fn ratee() -> &'static str {
     dit!("L'écoute n'a pas abouti. Recommence. Si elle échoue encore, efface le modèle dans Réglages, puis télécharge-le à nouveau.")
 }
 
-/// Trente fois la durée de la vidéo : un ordinateur sans carte graphique écoute plus lentement qu'on ne parle.
+/// Trente fois la durée écoutée : un ordinateur sans carte graphique écoute plus lentement qu'on ne parle.
 fn duree_max(duree_s: f64) -> Duration {
     Duration::from_secs_f64(1800.0 + 30.0 * duree_s)
 }
@@ -50,19 +51,21 @@ impl Drop for Passage {
     }
 }
 
-pub(super) fn entendre(medias: &Medias, modele: &Modele, video: &Path, duree_s: f64, langue: Option<Langue>, suivi: &Suivi<'_>) -> Result<Entendu, Erreur> {
+/// `plage` : ce qu'on écoute du fichier. Les instants rendus sont ceux du fichier.
+pub(crate) fn entendre(medias: &Medias, modele: &Modele, fichier: &Path, plage: &Range<f64>, langue: Option<Langue>, etape: Avancee<'_>) -> Result<Entendu, Erreur> {
+    let (duree_s, arret) = (plage.end - plage.start, etape.suivi.arret);
     let place = modele.pret()?;
     let (Some(dossier), Some(nom)) = (place.parent(), place.file_name()) else { return Err(refus(CodeErreur::Interne, ratee())) };
     // D'abord : ce qu'une écoute coupée a laissé s'efface là, et rend sa place.
     let passage = Passage::ouvrir(dossier)?;
     place::verifier(&[(dossier, (duree_s * OCTETS_PAR_S) as u64)])?;
-    let silences = extraire(&medias.programmes, video, duree_s, &passage.son, suivi.arret).map_err(|e| e.dire(dit!("Le son de cette vidéo ne se lit pas : il est abîmé, ou pas fini d'écrire. Vérifie-la dans un autre lecteur.")))?;
+    let silences = extraire(&medias.programmes, fichier, plage, &passage.son, arret).map_err(|e| e.dire(dit!("Le son de cette vidéo ne se lit pas : il est abîmé, ou pas fini d'écrire. Vérifie-la dans un autre lecteur.")))?;
     let mut commande = medias.programmes.whisper()?;
     // Des noms seuls, depuis leur dossier : sous Windows, un accent dans le nom du compte se perdrait en route.
     commande.current_dir(dossier).arg("-m").arg(nom).args(["-l", langue.map_or("auto", Langue::code), "-f", SON, "-ojf", "-of", RESULTAT, "-np", "-pp"]);
-    let ecoutee = executer_en_guettant(commande, duree_max(duree_s), suivi.arret, &mut |plaintes| {
+    let ecoutee = executer_en_guettant(commande, duree_max(duree_s), arret, &mut |plaintes| {
         if let Some(part) = avancee(plaintes) {
-            suivi.avancer(part);
+            etape.avancer(part);
         }
         Ok(())
     });
@@ -74,7 +77,9 @@ pub(super) fn entendre(medias: &Medias, modele: &Modele, video: &Path, duree_s: 
         Echec::Refuse => refus(CodeErreur::FichierIllisible, ratee()),
     })?;
     let octets = lire_borne(&passage.resultat, RESULTAT_OCTETS).map_err(|_| refus(CodeErreur::FichierIllisible, ratee()))?;
-    lire(&octets, &silences, duree_s).ok_or_else(|| refus(CodeErreur::FichierIllisible, ratee()))
+    let mut entendu = lire(&octets, &silences, duree_s).ok_or_else(|| refus(CodeErreur::FichierIllisible, ratee()))?;
+    entendu.phrases.iter_mut().for_each(|phrase| decaler(phrase, plage.start));
+    Ok(entendu)
 }
 
 /// La dernière ligne `progress =  15%`.

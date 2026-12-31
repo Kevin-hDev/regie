@@ -6,16 +6,17 @@ import { useLecture } from '../donnees/useLecture.ts';
 import type { Id } from '../plateforme/contrat/Id.ts';
 import { DOSSIER, TOUS_LES_DOSSIERS, nomDeDossier } from '../textes/coquille.ts';
 import { ACCUEIL } from './rubriques.ts';
-import { aller, lien, noterParametres } from './route.ts';
+import { aller, lien, noterParametres, surUneVideo } from './route.ts';
 
 export function ChoixDossier({ chemin }: { chemin: string }) {
-	const sources = useLecture({ type: 'demarrage' }).donnees?.atelier?.sources ?? [];
+	// Un dossier de sons n'a pas de vidéos à montrer.
+	const sources = (useLecture({ type: 'demarrage' }).donnees?.atelier?.sources ?? []).filter(({ usage }) => usage === 'videos');
 	const dossier = useDossier();
 	if (sources.length < 2) return null;
 	const choisir = (id: Id | null) => {
 		choisirDossier(id);
 		// La vidéo ouverte n'est peut-être pas dans ce dossier, et le filtre de la page parle d'un endroit de l'ancien.
-		if (chemin.startsWith('video/')) aller(lien(ACCUEIL.chemin));
+		if (surUneVideo(chemin)) aller(lien(ACCUEIL.chemin));
 		else noterParametres({ dossier: null });
 	};
 	const entree = (id: Id | null, texte: string) => ({ cle: id ?? 'tous', texte, coche: id === (dossier?.id ?? null), faire: () => choisir(id) });

@@ -3,7 +3,7 @@ use regie_formats::bornes::{IA_LECTURE_S, IA_LIGNE_OCTETS, IA_SALUT_OCTETS};
 use std::io::{self, BufRead, BufReader, ErrorKind, Read, Write};
 use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread;
@@ -12,6 +12,14 @@ use std::time::{Duration, Instant};
 /// Une demande déjà comprise se finit ; au-delà, la fermeture n'attend plus.
 const ARRET_MAX: Duration = Duration::from_secs(2);
 const PAUSE: Duration = Duration::from_secs(1);
+/// Les réponses attendues à la fois ; au-delà, la demande est répondue sans attendre.
+const ATTENTES_MAX: usize = 4;
+
+/// La ligne à rendre, ou de quoi l'obtenir sans garder la porte à d'autres : `true`, elle peut attendre.
+pub(crate) enum Rendu {
+    Ligne(Vec<u8>),
+    Attente(Box<dyn FnOnce(bool) -> Option<Vec<u8>> + Send>),
+}
 
 #[derive(Default)]
 struct Arret {
@@ -34,8 +42,8 @@ pub(crate) struct Ecoute {
 }
 
 impl Ecoute {
-    /// `prouver` reçoit le salut, `repondre` la demande ; chacun rend la ligne à envoyer. `None` : la connexion se ferme sans un mot.
-    pub(crate) fn ouvrir(prouver: impl Fn(&[u8]) -> Option<Vec<u8>> + Send + 'static, repondre: impl Fn(&[u8]) -> Option<Vec<u8>> + Send + 'static) -> io::Result<Self> {
+    /// `prouver` reçoit le salut, `repondre` la demande ; chacun dit quoi envoyer. `None` : la connexion se ferme sans un mot.
+    pub(crate) fn ouvrir(prouver: impl Fn(&[u8]) -> Option<Vec<u8>> + Send + 'static, repondre: impl Fn(&[u8]) -> Option<Rendu> + Send + 'static) -> io::Result<Self> {
         let porte = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
         let port = porte.local_addr()?.port();
         let arret = Arc::<Arret>::default();
@@ -68,7 +76,8 @@ impl Ecoute {
     }
 }
 
-fn servir(porte: &TcpListener, arret: &Arret, prouver: impl Fn(&[u8]) -> Option<Vec<u8>>, repondre: impl Fn(&[u8]) -> Option<Vec<u8>>) {
+fn servir(porte: &TcpListener, arret: &Arret, prouver: impl Fn(&[u8]) -> Option<Vec<u8>>, repondre: impl Fn(&[u8]) -> Option<Rendu>) {
+    let attentes = Arc::<AtomicUsize>::default();
     loop {
         let flux = porte.accept();
         if arret.demande.load(SeqCst) {
@@ -76,7 +85,7 @@ fn servir(porte: &TcpListener, arret: &Arret, prouver: impl Fn(&[u8]) -> Option<
         }
         match flux {
             // Une demande qui fait paniquer ne ferme pas la porte aux suivantes. Une connexion ratée ne regarde qu'elle.
-            Ok((flux, _)) => match catch_unwind(AssertUnwindSafe(|| traiter(&flux, arret, &prouver, &repondre))) {
+            Ok((flux, _)) => match catch_unwind(AssertUnwindSafe(|| traiter(&flux, arret, &attentes, &prouver, &repondre))) {
                 Ok(Ok(())) => {}
                 Ok(Err(panne)) => eprintln!("porte des IA, connexion perdue : {:?}", panne.kind()),
                 Err(_) => eprintln!("porte des IA, demande abandonnée"),
@@ -90,7 +99,7 @@ fn servir(porte: &TcpListener, arret: &Arret, prouver: impl Fn(&[u8]) -> Option<
     }
 }
 
-fn traiter(flux: &TcpStream, arret: &Arret, prouver: impl Fn(&[u8]) -> Option<Vec<u8>>, repondre: impl Fn(&[u8]) -> Option<Vec<u8>>) -> io::Result<()> {
+fn traiter(flux: &TcpStream, arret: &Arret, attentes: &Arc<AtomicUsize>, prouver: impl Fn(&[u8]) -> Option<Vec<u8>>, repondre: impl Fn(&[u8]) -> Option<Rendu>) -> io::Result<()> {
     *arret.attendue() = Some(flux.try_clone()?);
     // Relu une fois la connexion rangée : un arrêt venu juste avant ne l'a pas vue.
     // Se taire ou raccrocher avant d'avoir montré un jeton n'est pas une panne : un inconnu en remplirait les traces.
@@ -98,11 +107,40 @@ fn traiter(flux: &TcpStream, arret: &Arret, prouver: impl Fn(&[u8]) -> Option<Ve
     *arret.attendue() = None;
     match ligne {
         Some(ligne) if !arret.demande.load(SeqCst) => match repondre(&ligne) {
-            Some(reponse) => AvantEcheance::dans(flux).write_all(&reponse),
+            Some(Rendu::Ligne(reponse)) => ecrire(flux, &reponse),
+            Some(Rendu::Attente(attendre)) => differer(flux, attentes, attendre),
             None => Ok(()),
         },
         _ => Ok(()),
     }
+}
+
+fn ecrire(flux: &TcpStream, reponse: &[u8]) -> io::Result<()> {
+    AvantEcheance::dans(flux).write_all(reponse)
+}
+
+/// Sur son propre fil : la porte reprend les autres demandes pendant ce temps.
+fn differer(flux: &TcpStream, attentes: &Arc<AtomicUsize>, attendre: Box<dyn FnOnce(bool) -> Option<Vec<u8>> + Send>) -> io::Result<()> {
+    /// Rendue même si l'attente panique.
+    struct Place(Arc<AtomicUsize>);
+    impl Drop for Place {
+        fn drop(&mut self) {
+            self.0.fetch_sub(1, SeqCst);
+        }
+    }
+    let prises = attentes.fetch_add(1, SeqCst);
+    let place = Place(Arc::clone(attentes));
+    if prises >= ATTENTES_MAX {
+        return attendre(false).map_or(Ok(()), |reponse| ecrire(flux, &reponse));
+    }
+    let flux = flux.try_clone()?;
+    thread::Builder::new().name("porte-ia-attente".into()).spawn(move || {
+        let _place = place;
+        if let Some(Err(panne)) = attendre(true).map(|reponse| ecrire(&flux, &reponse)) {
+            eprintln!("porte des IA, connexion perdue : {:?}", panne.kind());
+        }
+    })?;
+    Ok(())
 }
 
 /// La demande, qui ne vient qu'une fois la preuve rendue.

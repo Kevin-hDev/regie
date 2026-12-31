@@ -36,6 +36,11 @@ pub(crate) fn reglages(depart: &Repere, pistes: &[Piste]) -> String {
     crate::reperes::empreinte(serde_json::json!([crate::pose::RECETTE, depart.octets, depart.bouts, entendues]).to_string().as_bytes())
 }
 
+/// Pour une vidéo montée : `trace` dit tout de son montage.
+pub(crate) fn reglages_du_montage(trace: &str) -> String {
+    crate::reperes::empreinte(serde_json::json!(["montage", crate::pose::RECETTE, trace]).to_string().as_bytes())
+}
+
 /// `source` : son dossier résolu, ou rien si elle est débranchée. `reglages` : ceux du moment, ou rien si la vidéo de départ manque.
 /// La première lecture entière d'un fichier que ce Régie n'a pas posé lui-même le parcourt ; les suivantes, non.
 pub(crate) fn etat_pose(fabrique: &Fabrique, source: Option<&Path>, reglages: Option<&str>, cache: &Cache, lecture: Lecture) -> EtatPose {

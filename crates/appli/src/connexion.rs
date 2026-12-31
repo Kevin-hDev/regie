@@ -9,6 +9,9 @@ use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBui
 
 const FENETRE: &str = "fewchat";
 const TAILLE: (f64, f64) = (520.0, 760.0);
+/// Le Mac donne à toutes les fenêtres de Régie le micro qu'il lui a accordé pour les prises de voix, et wry répond oui sans demander.
+const SANS_MICRO: &str = "delete Navigator.prototype.mediaDevices;";
+
 fn pas_ouverte() -> &'static str {
     dit!("La fenêtre de connexion n'a pas pu s'ouvrir. Connecte-toi avec le mot de passe.")
 }
@@ -68,6 +71,7 @@ pub async fn demander(principale: &WebviewWindow, origine: Url, montree: bool) -
         // Rien d'Instagram ne reste dans Régie une fois la fenêtre fermée.
         .incognito(true)
         .on_download(|_, _| false)
+        .initialization_script_for_all_frames(SANS_MICRO)
         .on_navigation(move |adresse| permise(&site, adresse))
         .on_page_load(move |fenetre, page| {
             fenetre.set_title(&titre(page.url())).unwrap_or_else(|cause| eprintln!("titre non changé : {cause}"));

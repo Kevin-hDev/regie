@@ -1,0 +1,10 @@
+/* Chaque phrase : son instant, ses mots, et ses deux outils au survol ou au clavier. */
+.phrases-montage { list-style: none; margin: 0; padding: 0; }
+.phrases-montage li { display: flex; align-items: flex-start; border-radius: var(--rayon); }
+.phrases-montage li:hover { background: var(--survol); }
+.phrases-montage li[data-choisi] { background: var(--choisi); }
+.phrase-montage { display: grid; grid-template-columns: 3em minmax(0, 1fr); gap: var(--e2); flex: 1; min-width: 0; padding: var(--e3); text-align: start; line-height: 1.35; }
+.phrase-montage .instant { color: var(--accent-texte); }
+.phrases-montage .actions { display: flex; flex: none; opacity: 0; }
+.phrases-montage li:is(:hover, :focus-within, [data-choisi]) .actions { opacity: 1; }
+.phrases-montage .champ { flex: 1; padding: var(--e2); }

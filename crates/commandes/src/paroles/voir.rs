@@ -13,7 +13,7 @@ pub(crate) fn voir(regie: &Regie, video: &Id) -> Result<ParolesVues, Erreur> {
         Err(etat) => (Some(SansEcoute::FichierAbsent { etat }), None),
         Ok((chemin, trace)) => {
             let aujourd_hui = repere(&chemin).ok();
-            let connu = regie.medias.connaitre(vec![Demande { chemin, trace, video: video.clone(), affiche: false }]).pop().unwrap_or_default();
+            let connu = regie.medias.connaitre(vec![Demande { chemin, trace, video: Some(video.clone()), affiche: false }]).pop().unwrap_or_default();
             let empeche = match connu.mesures {
                 _ if connu.en_ecriture => Some(SansEcoute::FichierAbsent { etat: EtatFichier::EnEcriture }),
                 Some(mesures) if muette(&mesures) => Some(SansEcoute::SansSon),
@@ -24,5 +24,5 @@ pub(crate) fn voir(regie: &Regie, video: &Id) -> Result<ParolesVues, Erreur> {
         }
     };
     let ecoute = gardees.map(|p| EcouteVue { d_avant: aujourd_hui.is_some_and(|r| r != p.repere), langue: p.langue, ecoutees_le: p.ecoutees_le, phrases: p.phrases });
-    Ok(ParolesVues { empeche, ecoute })
+    Ok(ParolesVues { empeche, ecoute, du_montage: None })
 }

@@ -16,7 +16,7 @@ const A_TRIER: &str = "À trier";
 const EN_LIGNE: &str = "En ligne";
 const ABANDONNEE: &str = "Abandonnée";
 /// Dans une ligne, guillemets et retours à la ligne comptent double. Le reste de la réponse tient dans les mille octets laissés.
-const TEXTE_MAX: usize = IA_LIGNE_OCTETS / 2 - 1_000;
+pub(super) const TEXTE_MAX: usize = IA_LIGNE_OCTETS / 2 - 1_000;
 
 /// La réponse d'une autre action : impossible, chacune porte le nom de la sienne.
 pub(super) fn imprevue() -> Erreur {
@@ -163,8 +163,10 @@ pub(super) fn texte(regie: &Regie, video: Id, chemin: String) -> Result<Value, E
 
 pub(super) fn paroles(regie: &Regie, video: Id) -> Result<Value, Erreur> {
     let Reponse::Paroles(vues) = regie.agir(Action::Paroles { video })? else { return Err(imprevue()) };
-    let phrases = vues.ecoute.map(|e| e.phrases.iter().map(|p| json!({ "debut_s": p.debut_s, "fin_s": p.fin_s, "texte": p.texte() })).collect::<Vec<_>>());
-    Ok(json!({ "phrases": phrases }))
+    let du_montage = vues.du_montage.is_some();
+    let phrases = vues.du_montage.or(vues.ecoute.map(|e| e.phrases));
+    let phrases = phrases.map(|p| p.iter().map(|p| json!({ "debut_s": p.debut_s, "fin_s": p.fin_s, "texte": p.texte() })).collect::<Vec<_>>());
+    Ok(json!({ "phrases": phrases, "du_montage": du_montage }))
 }
 
 pub(super) fn erreurs(regie: &Regie) -> Result<Value, Erreur> {

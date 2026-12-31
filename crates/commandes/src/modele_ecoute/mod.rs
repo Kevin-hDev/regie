@@ -98,7 +98,7 @@ impl Modele {
 
 /// Un travail lancé entre le refus et l'effacement ne trouve plus son modèle, et le dit : rien de faux ne s'écrit.
 pub(crate) fn effacer(regie: &Regie) -> Result<Fait, Erreur> {
-    let s_en_sert = |t: &Travail| matches!(t.genre, GenreTravail::Ecoute | GenreTravail::Telechargement) && matches!(t.etat, EtatTravail::EnAttente | EtatTravail::EnCours { .. });
+    let s_en_sert = |t: &Travail| matches!(t.genre, GenreTravail::Ecoute | GenreTravail::SousTitres | GenreTravail::Telechargement) && matches!(t.etat, EtatTravail::EnAttente | EtatTravail::EnCours { .. });
     if regie.travaux.liste().iter().any(s_en_sert) {
         return Err(refus(CodeErreur::Occupe, dit!("Une écoute ou un téléchargement est en cours. Arrête-le, puis efface le modèle.")));
     }

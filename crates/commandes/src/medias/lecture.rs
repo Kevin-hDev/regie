@@ -52,7 +52,7 @@ pub(crate) fn preparer(regie: &Regie, video: Id, relatif: &str) -> Result<Travai
     if let Some(prete) = medias.cache.trouver(&cle, "mp4") {
         medias.cache.servi(&prete);
         let etat = EtatTravail::Fini { adresse: Some(medias.adresse(prete)) };
-        return Ok(Travail { id: nouvel_id(), genre: GenreTravail::CopieDeLecture, video: Some(video), etat });
+        return Ok(Travail { id: nouvel_id(), genre: GenreTravail::CopieDeLecture, video: Some(video), etat, copie: None });
     }
     // Un programme absent se dit tout de suite, pas dans un travail qui échoue plus tard.
     medias.programmes.ffmpeg().and(medias.programmes.ffprobe())?;

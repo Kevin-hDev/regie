@@ -2,3 +2,4 @@
 .progres::-webkit-progress-bar { background: var(--rail); }
 .progres::-webkit-progress-value { background: var(--accent); }
 .progres::-moz-progress-bar { background: var(--accent); }
+.rondeau { flex: none; width: var(--icone-petite); height: var(--icone-petite); border-radius: var(--rond); background: conic-gradient(var(--accent) calc(var(--part) * 100%), var(--rail) 0); mask: radial-gradient(closest-side, transparent 58%, #000 62%); }

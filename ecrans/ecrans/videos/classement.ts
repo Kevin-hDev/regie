@@ -10,10 +10,19 @@ import type { Etape } from '../../plateforme/contrat/Etape.ts';
 import type { Id } from '../../plateforme/contrat/Id.ts';
 import type { ListeEtapes } from '../../plateforme/contrat/ListeEtapes.ts';
 import type { VideoVue } from '../../plateforme/contrat/VideoVue.ts';
+import { estDansMontages } from '../../donnees/etapes.ts';
 import { enErreur } from '../../plateforme/plateforme.ts';
-import { ETAPES_FIXES, PIECES, classees, nomEtape, retirees } from '../../textes/videos.ts';
+import { RETIRER_DE_MONTAGES, retireesDeMontages } from '../../textes/montage.ts';
+import { ETAPES_FIXES, PIECES, RETIRER, classees, nomEtape, retirees } from '../../textes/videos.ts';
 import { cleEtape } from './filtres.ts';
 import { enjambes } from './manques.ts';
+
+/** Les gestes qui enlèvent, au bas de chaque menu d'une vidéo. */
+export const sectionRetraits = (videos: VideoVue[], { retirer, sortir }: Pick<ReturnType<typeof useClassement>, 'retirer' | 'sortir'>): Section => {
+	const ids = videos.map(({ id }) => id);
+	const deMontages = videos.every(estDansMontages) ? [{ cle: 'sortir', texte: RETIRER_DE_MONTAGES, faire: () => void sortir(ids) }] : [];
+	return { entrees: [...deMontages, { cle: 'retirer', texte: RETIRER, faire: () => void retirer(ids) }] };
+};
 
 export function useClassement(videos: VideoVue[], listes: ListeEtapes[]) {
 	const client = useQueryClient();
@@ -43,7 +52,14 @@ export function useClassement(videos: VideoVue[], listes: ListeEtapes[]) {
 			direErreur(cause);
 		}
 	};
-	return { classer, retirer, enCours };
+	const sortir = async (ids: Id[]) => {
+		try {
+			direAvecAnnuler(retireesDeMontages(ids.length), await agir({ type: 'retirer_montages', videos: ids }));
+		} catch (cause) {
+			direErreur(cause);
+		}
+	};
+	return { classer, retirer, sortir, enCours };
 }
 
 type Options = { fins?: Exclude<Etape['type'], 'en_cours'>[]; actuelle?: Etape };

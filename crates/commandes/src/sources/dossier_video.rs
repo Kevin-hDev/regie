@@ -21,9 +21,16 @@ pub(super) struct DossierVideo {
 impl DossierVideo {
     /// `dans` : relatif à la source, vide pour elle-même. `nom` : déjà nettoyé. `dedans` : ses sous-dossiers.
     pub(super) fn creer(atelier: &Atelier, source: &Source, racine: &Path, dans: &str, nom: &str, dedans: &[&str]) -> io::Result<Self> {
-        let nom = dossier_libre(atelier, source, racine, dans, nom)?;
-        let place = racine.join(&nom);
-        let mut cree = Self { nom, crees: vec![place.clone()] };
+        let mut cree = Self { nom: String::new(), crees: Vec::new() };
+        // Le dossier qui range les nouvelles vidéos peut manquer encore : il repart avec le reste si la création échoue.
+        if !dans.is_empty() && !racine.join(dans).is_dir() {
+            pas()?;
+            fs::create_dir(racine.join(dans))?;
+            cree.crees.push(racine.join(dans));
+        }
+        cree.nom = dossier_libre(atelier, source, racine, dans, nom)?;
+        let place = racine.join(&cree.nom);
+        cree.crees.push(place.clone());
         for sous_dossier in dedans {
             pas()?;
             fs::create_dir(place.join(sous_dossier))?;

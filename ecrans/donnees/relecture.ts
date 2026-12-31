@@ -16,6 +16,14 @@ export const tourne = ({ etat }: Travail): boolean => etat.type === 'en_attente'
 export const ajouterTravail = (travaux: Travail[], travail: Travail): Travail[] =>
 	[...travaux.filter(({ id }) => id !== travail.id), travail].slice(-TRAVAUX_MAX);
 
+/** Lancé d'ici : son annonce arrive par un autre chemin, avant ou après cette réponse, et la plus récente est la bonne. */
+export const noterTravail = (client: QueryClient, parti: Travail): void => {
+	client.setQueryData<Travail[]>(['travaux'], (avant) => (avant?.some(({ id }) => id === parti.id) ? avant : avant && ajouterTravail(avant, parti)));
+};
+
+/** Celui qui tourne pour cette vidéo, d'où qu'il ait été lancé. */
+export const exportEnCours = (travaux: Travail[] | undefined, video: Id): Travail | undefined => travaux?.find((un) => un.genre === 'export' && un.video === video && tourne(un));
+
 /** Rust vient de confirmer : relire 2 000 vidéos avant de le montrer se sentirait. La relecture suit et fait foi. */
 function poser(client: QueryClient, ids: Id[], changer: (video: VideoVue) => VideoVue): void {
 	const liste = client.getQueryState(['videos']);
@@ -52,7 +60,7 @@ export function relire(client: QueryClient, evenement: Evenement): void {
 			for (const id of evenement.videos) invalider('video', id);
 			return;
 		case 'atelier':
-			for (const cle of ['demarrage', 'videos', 'video', 'historique', 'rechercher', 'lecons', 'idees', 'questions', 'chiffres', 'automations', 'metricool', ...BIBLIOTHEQUE]) invalider(cle);
+			for (const cle of ['demarrage', 'videos', 'video', 'historique', 'rechercher', 'lecons', 'idees', 'questions', 'chiffres', 'automations', 'metricool', 'lire_polices', ...BIBLIOTHEQUE]) invalider(cle);
 			return;
 		case 'bibliotheque':
 			// La vidéo ouverte montre les titres, les crédits et les alertes de ses morceaux ; la recherche trouve les éléments.

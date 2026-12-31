@@ -1,6 +1,6 @@
 //! Ce que les écrans reçoivent de la bibliothèque. Calculé à la demande, jamais écrit sur le disque.
 use crate::{Element, Id, Licence, Mesures, Rayon};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use ts_rs::TS;
 
@@ -85,6 +85,57 @@ pub struct AjoutElements {
     pub refuses: Vec<Refuse>,
 }
 
+/// Un son d'un dossier relié : `chemin` est celui de `sons_trouves`, relatif à sa source.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct SonDesigne {
+    pub source: Id,
+    pub chemin: String,
+}
+
+/// Un son vu dans un dossier relié, et pas encore dans la bibliothèque.
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct SonTrouve {
+    pub source: Id,
+    /// Relatif à la source.
+    pub chemin: String,
+    pub titre: String,
+    /// Le nom du dossier où il est.
+    pub dossier: String,
+    /// Celui que Régie propose, d'après les noms et la taille.
+    pub rayon: Rayon,
+    pub octets: u64,
+    /// null tant qu'il n'est pas mesuré, ou s'il ne peut pas l'être.
+    pub mesures: Option<Mesures>,
+    /// Adresse de média ; null s'il est resté en ligne, ou si son disque est débranché.
+    pub adresse: Option<String>,
+}
+
+/// Une page de `SONS_PAGE` au plus.
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct SonsTrouves {
+    pub sons: Vec<SonTrouve>,
+    /// Combien répondent à la demande, toutes pages comprises.
+    pub total: u32,
+    /// Il y en a plus que `SONS_TROUVES_MAX` : les autres ne se montrent pas.
+    pub tronque: bool,
+    /// Un dossier n'a pas encore été lu.
+    pub en_lecture: bool,
+    /// Les dossiers où l'utilisateur a retiré des sons de la liste.
+    pub retires: Vec<SonsRetires>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct SonsRetires {
+    pub source: Id,
+    pub nom: String,
+    pub sons: u32,
+}
+
 /// Où en est la version finale par rapport aux réglages de la musique.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
@@ -111,4 +162,15 @@ pub struct MusiqueVue {
     /// La vidéo sans musique, sur laquelle on pose ; null s'il n'y en a pas.
     pub depart: Option<String>,
     pub pose: EtatPose,
+}
+
+/// Un bruitage livré avec Régie. Il n'est dans la bibliothèque qu'une fois posé dans un montage.
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct BruitageLivre {
+    pub cle: String,
+    pub nom: String,
+    pub famille: String,
+    pub duree_s: f64,
+    pub adresse: String,
 }

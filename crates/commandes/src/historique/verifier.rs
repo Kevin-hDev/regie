@@ -7,11 +7,12 @@ use crate::chemins::{poids, resoudre};
 use crate::couvertures;
 use crate::etat::Sources;
 use crate::fiches::{self, Rangee};
+use crate::montages;
 use crate::paroles::{self, place, trace};
 use crate::reperes::empreinte;
 use crate::textes::{self, est_texte, versions};
 use regie_formats::bornes::{ELEMENTS_OCTETS, FICHES_OCTETS, IDEES_OCTETS, TEXTE_OCTETS};
-use regie_formats::{Automation, Element, Fiche, FicheAtelier, Id, Idee, Paroles, Question, VERSION_ATELIER, VERSION_PAROLES};
+use regie_formats::{Automation, Element, Fiche, FicheAtelier, Id, Idee, Montage, Paroles, Question, VERSION_ATELIER, VERSION_MONTAGE, VERSION_PAROLES};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -19,7 +20,7 @@ use std::path::{Path, PathBuf};
 pub(super) struct Relu {
     /// Ce qu'on peut encore relire. Au-delà, une action plus ancienne attend que celles d'après soient annulées.
     pub reste: u64,
-    /// Par chemin dans l'atelier. `None` : illisible, donc jamais annulable.
+    /// Par chemin dans l'atelier, montages compris. `None` : illisible, donc jamais annulable.
     fiches: BTreeMap<String, Option<Option<String>>>,
     atelier: Option<Option<String>>,
     /// Par vidéo : ses corrections, l'une après l'autre, regardent le même fichier.
@@ -53,6 +54,18 @@ impl Relu {
             paroles::modifiables(&atelier.racine, video).ok()
         };
         paroles.entry(video.clone()).or_insert_with(relire).as_ref().map(Option::as_ref)
+    }
+
+    /// La vidéo n'a pas à être là : une création rétablie rend la fiche et le montage ensemble.
+    fn montage(&mut self, atelier: &Path, video: &Id, avant: Option<&Montage>, apres: &Option<String>) -> bool {
+        let Self { reste, fiches, .. } = self;
+        let chemin = montages::chemin(video);
+        let relire = || {
+            *reste = reste.checked_sub(poids(atelier, &chemin).unwrap_or(0))?;
+            montages::modifiables(atelier, video).ok()?.as_ref().map(montages::trace).transpose().ok()
+        };
+        let a_sa_place = avant.is_none_or(|m| m.video == *video && m.version <= VERSION_MONTAGE && m.verifier().is_ok());
+        a_sa_place && fiches.entry(chemin.clone()).or_insert_with(relire).as_ref() == Some(apres)
     }
 }
 
@@ -120,5 +133,6 @@ pub(super) fn annulable(atelier: &Atelier, sources: &Sources, entree: &Entree, r
             a_leur_place && relu.paroles(atelier, video).is_some_and(|p| p.map(trace).transpose().is_ok_and(|t| t == *apres))
         }
         Defaire::Phrase { video, ecoutee_le, rang, avant, apres } => relu.paroles(atelier, video).flatten().is_some_and(|p| place(p, ecoutee_le, *rang, apres.as_ref(), avant.as_ref()).is_some()),
+        Defaire::Montage { video, avant, apres } => relu.montage(&atelier.racine, video, avant.as_deref(), apres),
     })
 }

@@ -1,6 +1,6 @@
 /* Toutes les valeurs d'apparence de Régie. Aucune couleur ni taille ne s'écrit ailleurs. */
 /* impeccable-disable-next-line overused-font -- Inter est le choix de la conception (§ 4) : San Francisco est interdite hors d'Apple. */
-@font-face { font-family: 'Inter Regie'; src: url('/polices/InterVariable.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Inter Regie'; src: url('/polices/inter.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 
 :root {
 	color-scheme: dark;
@@ -118,7 +118,11 @@
 	/* Les trois boutons de la fenêtre, leurs deux écarts, et l'air avant le titre. */
 	--commandes: calc(3 * var(--commande) + 2 * var(--e1) + var(--e5));
 	--outils: calc(52px * var(--zoom));
+	--rangee: calc(36px * var(--zoom));
 	--commande: calc(28px * var(--zoom));
+	--onglet-min: calc(112px * var(--zoom));
+	--onglet-max: calc(240px * var(--zoom));
+	--onglet-pied: calc(10px * var(--zoom));
 	--bouton-haut: calc(26px * var(--zoom));
 	--bouton-dans-champ: calc(26px * var(--zoom));
 	--capsule-haut: calc(30px * var(--zoom));
@@ -183,6 +187,7 @@
 		--texte-mini: calc(13px * var(--zoom));
 		--texte-titre: calc(19px * var(--zoom));
 		--ligne-barre: calc(44px * var(--zoom));
+		--rangee: calc(48px * var(--zoom));
 		--commande: calc(44px * var(--zoom));
 		--bouton-haut: calc(44px * var(--zoom));
 		--bouton-dans-champ: calc(44px * var(--zoom));

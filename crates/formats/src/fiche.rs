@@ -77,6 +77,9 @@ pub struct Fiche {
     pub idee: Option<Id>,
     #[serde(default)]
     pub accroche: Option<Id>,
+    /// L'empreinte de son montage quand l'utilisateur l'a retirée de « Montages » : retouché depuis, il y revient tout seul.
+    #[serde(default)]
+    pub hors_montages: Option<String>,
     pub creee_le: String,
     pub modifiee_le: String,
 }

@@ -1,6 +1,10 @@
 // Les parties de l'image que les boutons d'un réseau recouvrent, dessinées par-dessus elle.
 import { RESEAUX } from '../../../plateforme/contrat/reseaux.ts';
 import type { Reseau } from '../../../plateforme/contrat/Reseau.ts';
+import './controle.css';
+
+/** Ceux dont Régie sait où sont les boutons. */
+export const CONNUS = RESEAUX.filter(({ zones }) => zones.length > 0);
 
 export const zonesDe = (reseau: Reseau) => RESEAUX.find((connu) => connu.reseau === reseau)?.zones ?? [];
 

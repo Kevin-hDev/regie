@@ -4,6 +4,7 @@ import { dit } from '../langue/dire.ts';
 export const TITRES = {
 	accueil: dit('Accueil'),
 	aTrier: dit('À trier'),
+	montages: dit('Montages'),
 	finir: dit('À finir'),
 	pretes: dit('Prêtes'),
 	toutes: dit('Toutes'),
@@ -16,6 +17,7 @@ export const TITRES = {
 	automations: dit('Automations'),
 	musiques: dit('Musiques'),
 	bruitages: dit('Bruitages'),
+	voix: dit('Voix'),
 	images: dit('Images'),
 	outils: dit('Boîte à outils'),
 	menage: dit('Ménage'),

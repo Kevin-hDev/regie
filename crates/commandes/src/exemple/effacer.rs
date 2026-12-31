@@ -1,7 +1,7 @@
 //! La seule fonction de Régie qui efface un dossier. Elle ne prend pas de chemin, ne suit aucun lien, et met à part ce que Régie n'a pas écrit.
 use regie_langues::dit;
 use super::place::{vrai_dossier, Marque, Place, Pose, Trouve, MARQUE};
-use crate::atelier::{DONNEES, MES_VIDEOS, PRINCIPAL, SANS_IMPORTANCE};
+use crate::atelier::{COPIES, DONNEES, MES_VIDEOS, PRINCIPAL, SANS_IMPORTANCE};
 use crate::chemins::lire_borne;
 use crate::ecriture::{effacer as effacer_fichier, effacer_dossier, est_temporaire};
 use crate::erreurs::{disque, refus};
@@ -47,7 +47,7 @@ fn ecrit_dans_l_atelier(chemin: &Path, relatif: &str) -> io::Result<bool> {
             lu => Ok(empreinte(&lu?) == annoncee),
         };
     }
-    if relatif == PRINCIPAL || est_une_version(relatif) {
+    if relatif == PRINCIPAL || relatif == COPIES || est_une_version(relatif) {
         return Ok(true);
     }
     let id = relatif.rsplit('/').next().and_then(|nom| Id::try_from(nom.strip_suffix(".json")?.to_owned()).ok());

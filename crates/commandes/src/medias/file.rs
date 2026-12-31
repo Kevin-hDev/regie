@@ -7,7 +7,7 @@ use std::path::PathBuf;
 const FILE_MAX: usize = 10_000;
 
 pub(super) struct Attente {
-    pub videos: BTreeSet<Id>,
+    pub videos: BTreeSet<Option<Id>>,
     pub affiche: bool,
 }
 
@@ -34,7 +34,7 @@ impl File {
         }
     }
 
-    pub(super) fn ajouter(&mut self, chemin: PathBuf, videos: BTreeSet<Id>, affiche: bool) {
+    pub(super) fn ajouter(&mut self, chemin: PathBuf, videos: BTreeSet<Option<Id>>, affiche: bool) {
         self.ordre.push_back(chemin.clone());
         self.attendus.insert(chemin, Attente { videos, affiche });
     }

@@ -5,7 +5,7 @@ use std::io::{self, Read, Seek, SeekFrom};
 const SEGMENTS_MAX: usize = 4096;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) enum Format {
+pub(crate) enum Format {
     Jpeg,
     Png,
     Webp,
@@ -13,7 +13,7 @@ pub(super) enum Format {
 
 impl Format {
     /// Le lecteur de FFmpeg, imposé : le choisir d'après le contenu ouvrirait la porte à tous les autres.
-    pub(super) fn lecteur(self) -> &'static str {
+    pub(crate) fn lecteur(self) -> &'static str {
         match self {
             Self::Jpeg => "jpeg_pipe",
             Self::Png => "png_pipe",
@@ -23,7 +23,7 @@ impl Format {
 }
 
 #[derive(Debug, PartialEq)]
-pub(super) struct Entete {
+pub(crate) struct Entete {
     pub format: Format,
     /// Avant d'être redressée.
     pub largeur: u32,
@@ -31,7 +31,7 @@ pub(super) struct Entete {
 }
 
 /// `None` : ce n'est pas une de ces images.
-pub(super) fn lire(fichier: &mut (impl Read + Seek)) -> io::Result<Option<Entete>> {
+pub(crate) fn lire(fichier: &mut (impl Read + Seek)) -> io::Result<Option<Entete>> {
     let mut debut = Vec::new();
     fichier.by_ref().take(30).read_to_end(&mut debut)?;
     let (format, taille) = if debut.starts_with(&[0xff, 0xd8]) {

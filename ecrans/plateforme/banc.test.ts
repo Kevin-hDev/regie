@@ -36,4 +36,5 @@ test('les gestes de la machine sont notés au banc et les médias restent sur la
 	await banc.montrer(cible);
 	assert.deepEqual(recu, [['/geste', { geste: 'montrer', cible }]]);
 	assert.equal(banc.media('m/abc'), '/m/abc');
+	assert.equal(banc.adresseExport('t1'), '/export/t1');
 });

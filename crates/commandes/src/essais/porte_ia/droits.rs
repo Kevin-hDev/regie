@@ -6,12 +6,12 @@ use regie_formats::DroitIa;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 impl Porte {
-    fn refuser(&self, droits: &[DroitIa]) {
+    pub(super) fn refuser(&self, droits: &[DroitIa]) {
         self.ok(json!({ "type": "changer_preference", "preference": { "nom": "refus_ia", "valeur": droits } }));
     }
 
     /// Ce que rend une seule action d'IA : ses données, ou la phrase du refus.
-    fn une(&self, action: Value) -> Result<Value, String> {
+    pub(super) fn une(&self, action: Value) -> Result<Value, String> {
         let lot = self.lire(agir("Essai", vec![action]));
         let faite = &lot["actions"][0];
         faite["refus"].as_str().map_or_else(|| Ok(faite["donnees"].clone()), |refus| Err(refus.into()))
@@ -59,6 +59,33 @@ fn chaque_case_decochee_ferme_ses_actions_et_elles_seules() {
     }
     let phrase = porte.une(essais[8].1.clone());
     assert!(phrase.is_ok(), "rouvert avec la case : {phrase:?}");
+}
+
+#[test]
+fn un_montage_suit_les_cases_videos_et_fabriquer() {
+    let banc = Banc::pret();
+    let video = banc.poser_fiches(1).remove(0);
+    let porte = Porte::ouverte(banc);
+    let changer = json!({ "type": "changer_montage", "video": video, "revision": 1, "geste": "silence", "aimant": true, "changements": [{ "quoi": "plans_muets", "muets": true }] });
+    let exporter = json!({ "type": "exporter_montage", "video": video, "nom": "semis", "taille": "720p", "images_par_s": 30, "qualite": "legere" });
+    let sur = |quoi: &str| json!({ "type": quoi, "video": video });
+    for ferme in [DroitIa::Videos, DroitIa::Fabriquer] {
+        porte.refuser(&[ferme]);
+        porte.une(sur("lire_montage")).unwrap();
+        for (droit, demande) in [(DroitIa::Videos, sur("monter")), (DroitIa::Fabriquer, changer.clone()), (DroitIa::Fabriquer, sur("reprendre_montage")), (DroitIa::Fabriquer, exporter.clone())] {
+            assert_eq!(porte.une(demande.clone()).is_err_and(|p| p.contains("ne laisse pas son IA")), droit == ferme, "{ferme:?} fermé : {demande}");
+        }
+    }
+}
+
+/// Une IA qui répondrait à la place de la fenêtre remettrait à zéro ce qu'elle dessine.
+#[test]
+fn seule_la_fenetre_dessine_un_export() {
+    let porte = Porte::ouverte(Banc::pret());
+    for demande in [json!({ "type": "commencer_export", "travail": "t", "secours": false }), json!({ "type": "finir_export", "travail": "t", "images": 1, "panne": null })] {
+        let phrase = porte.une(demande).unwrap_err();
+        assert!(phrase.contains("Seule la fenêtre de Régie dessine"), "{phrase}");
+    }
 }
 
 #[test]

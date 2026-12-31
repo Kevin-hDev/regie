@@ -30,7 +30,7 @@ fn pas_le_modele() -> &'static str {
 pub(crate) fn telecharger(regie: &Regie) -> Result<Travail, Erreur> {
     let modele = &regie.modele;
     if modele.pret().is_ok() {
-        return Ok(Travail { id: nouvel_id(), genre: GenreTravail::Telechargement, video: None, etat: EtatTravail::Fini { adresse: None } });
+        return Ok(Travail { id: nouvel_id(), genre: GenreTravail::Telechargement, video: None, etat: EtatTravail::Fini { adresse: None }, copie: None });
     }
     if octets(&modele.partiel()) != modele.attendu.octets {
         modele.medias.programmes.curl()?;

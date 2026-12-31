@@ -257,7 +257,7 @@ fn un_depot_dit_ou_tombe_chaque_fichier() {
     let Reponse::ExaminerDepot(trouves) = banc.ok(json!({ "type": "examiner_depot", "lieux": lieux })) else { unreachable!() };
     let attendu = json!([
         { "type": "connu", "nom": "film.mp4", "video": id }, { "type": "connu", "nom": "film.txt", "video": id }, { "type": "connu", "nom": "film.mp4", "video": null },
-        { "type": "dossier", "nom": "ailleurs", "lieu": lieux[3] }, { "type": "ailleurs", "nom": "photo.HEIC", "lieu": lieux[4], "dossier": lieux[3], "genre": "image" },
+        { "type": "dossier", "nom": "ailleurs", "lieu": lieux[3] }, { "type": "ailleurs", "nom": "photo.HEIC", "lieu": lieux[4], "dossier": lieux[3], "genre": "image", "octets": 1 },
     ]);
     assert_eq!(serde_json::to_value(trouves).unwrap(), attendu);
 }

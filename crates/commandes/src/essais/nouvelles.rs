@@ -57,7 +57,7 @@ impl Scene {
         let (id, debut) = (nouvel_id(), Instant::now());
         let etats = [(0, EtatTravail::EnAttente), (0, EtatTravail::EnCours { part: 0.0 }), (s / 2, EtatTravail::EnCours { part: 0.5 }), (s, fin)];
         for (a, etat) in etats {
-            let travail = Travail { id: id.clone(), genre, video: video.cloned(), etat };
+            let travail = Travail { id: id.clone(), genre, video: video.cloned(), etat, copie: None };
             self.nouvelles.entendre_a(&Evenement::Travail { travail }, debut + Duration::from_secs(a));
         }
     }
@@ -264,7 +264,7 @@ fn un_texte_long_ou_sur_plusieurs_lignes_se_coupe() {
 #[test]
 fn chaque_travail_porte_le_nom_que_montrent_les_ecrans() {
     use GenreTravail::*;
-    let tous = [Mesurer, CopieDeLecture, Copie, PoserMusique, Couverture, Analyser, Onde, Planche, Ecoute, Telechargement, Transformation, Menage, Jeter, Envoi, ClaudeCode, Automations, ConnexionFewchat, ConnexionMetricool, Metricool, MiseAJour];
+    let tous = [Mesurer, CopieDeLecture, PreparerMontage, AjouterAuMontage, Export, ImagesMontage, Copie, PoserMusique, Couverture, Analyser, Onde, Planche, Ecoute, SousTitres, Telechargement, Transformation, Menage, Jeter, Envoi, ClaudeCode, Automations, ConnexionFewchat, ConnexionMetricool, Metricool, MiseAJour];
     let ecrans = include_str!("../../../../ecrans/textes/coquille.ts");
     let ligne = ecrans.lines().find(|l| l.starts_with("export const GENRES")).unwrap();
     assert_eq!(ligne.matches("dit('").count(), tous.len());

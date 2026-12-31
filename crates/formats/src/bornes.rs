@@ -53,6 +53,10 @@ pub const JOURNAL_OCTETS: u64 = 5 * 1024 * 1024;
 pub const INSTANT_MAX_S: f64 = 43_200.0;
 
 pub const ELEMENTS_MAX: usize = 5_000;
+/// Les sons des dossiers reliés que Régie retient, tous dossiers ensemble.
+pub const SONS_TROUVES_MAX: usize = 5_000;
+/// Ceux qu'une page montre, et mesure.
+pub const SONS_PAGE: usize = 200;
 /// Un son ou une image de la bibliothèque.
 pub const ELEMENT_FICHIER_OCTETS: u64 = 2 * 1024 * 1024 * 1024;
 /// Sa fiche : cinquante réclamations de 2 000 caractères y tiennent.
@@ -117,6 +121,80 @@ pub const VOLUME_MAX_DB: f64 = 10.0;
 pub const FONDU_MAX_S: f64 = 10.0;
 pub const VITESSE_MIN: f64 = 0.7;
 pub const VITESSE_MAX: f64 = 1.2;
+
+/// Un montage plein, plans et sons aux volumes pleins de points, y tient, et deux heures de paroles en sous-titres avec lui.
+pub const MONTAGE_OCTETS: u64 = 8 * 1024 * 1024;
+pub const MONTAGE_MAX_S: f64 = 7_200.0;
+pub const PLANS_MAX: usize = 500;
+pub const SONS_MONTAGE_MAX: usize = 300;
+pub const MEDIAS_MAX: usize = 200;
+/// Quatre heures : au-delà, le son décodé dépasserait 4 Go, que son format ne sait pas dire.
+pub const MEDIA_MAX_S: f64 = 14_400.0;
+/// D'un seul geste.
+pub const CHANGEMENTS_MAX: usize = 1_000;
+/// Les images par seconde qu'un montage peut avoir.
+pub const CADENCES: [u32; 5] = [24, 25, 30, 50, 60];
+/// Une photo posée sur la piste Vidéo.
+pub const PHOTO_S: f64 = 3.0;
+pub const ZOOM_PLAN_MIN: f64 = 0.1;
+pub const ZOOM_PLAN_MAX: f64 = 10.0;
+/// En cadres, à partir du centre.
+pub const DECALAGE_PLAN_MAX: f64 = 2.0;
+/// En degrés, dans un sens ou dans l'autre.
+pub const ROTATION_PLAN_MAX: f64 = 360.0;
+/// Ce qu'on enlève au plus d'un bord, puis de deux bords opposés, en part de l'image.
+pub const COUPE_MAX: f64 = 0.9;
+pub const COUPES_OPPOSEES_MAX: f64 = 0.95;
+pub const VITESSE_PLAN_MIN: f64 = 0.5;
+pub const VITESSE_PLAN_MAX: f64 = 2.0;
+/// L'image grossit au plus d'autant ; à 1, elle garde sa taille.
+pub const MOUVEMENT_MAX: f64 = 2.0;
+pub const TRANSITION_MIN_S: f64 = 0.1;
+pub const TRANSITION_MAX_S: f64 = 2.0;
+/// L'arrivée et le départ d'un texte ou d'une image.
+pub const ANIMATION_S: f64 = 0.3;
+/// Le petit côté du cadre, en points : l'unité des tailles de texte.
+pub const PETIT_COTE: f64 = 1_080.0;
+pub const TEXTES_MAX: usize = 500;
+/// Images et vidéos sans son posées par-dessus les plans.
+pub const IMAGES_DESSUS_MAX: usize = 200;
+pub const TEXTE_MONTAGE_CARACTERES: usize = 500;
+pub const TAILLE_TEXTE_MIN: f64 = 10.0;
+pub const TAILLE_TEXTE_MAX: f64 = 400.0;
+/// En part de la taille du texte.
+pub const CONTOUR_TEXTE_MAX: f64 = 0.3;
+pub const INTERLETTRAGE_MIN: f64 = -0.1;
+pub const INTERLETTRAGE_MAX: f64 = 0.5;
+/// Le flou d'une ombre, et de combien elle se décale.
+pub const OMBRE_TEXTE_MAX: f64 = 0.5;
+pub const ARRONDI_FOND: f64 = 0.18;
+pub const ARRONDI_FOND_MAX: f64 = 1.0;
+pub const MARGE_FOND: f64 = 0.4;
+pub const MARGE_FOND_MAX: f64 = 1.0;
+/// En part de la largeur du cadre.
+pub const LARGEUR_DESSUS_MIN: f64 = 0.02;
+pub const LARGEUR_DESSUS_MAX: f64 = 4.0;
+/// Tous médias du montage ensemble.
+pub const SOUS_TITRES_MAX: usize = 5_000;
+pub const SOUS_TITRE_CARACTERES: usize = 300;
+/// Des sous-titres montrent toute la phrase, ou de un à autant de mots à la fois.
+pub const MOTS_AFFICHES_MAX: u32 = 6;
+/// De combien une musique baisse sous la voix.
+pub const BAISSE_MIN_DB: f64 = 3.0;
+pub const BAISSE_MAX_DB: f64 = 24.0;
+pub const BAISSE_DEPART_DB: f64 = 10.0;
+/// Celui de toute vidéo que Régie fabrique, en bits par seconde.
+pub const DEBIT_SON: u32 = 256_000;
+/// Un export en WAV : 48 000 Hz, deux voies de 16 bits.
+pub const DEBIT_WAV: u32 = 48_000 * 2 * 16;
+/// Les images d'un montage qu'une IA voit d'un coup, et la bande de leur planche où s'écrit l'instant de chacune.
+pub const IMAGES_MONTAGE_MAX: usize = 12;
+pub const IMAGES_BANDE_PX: u32 = 48;
+/// Un morceau de la vidéo que la fenêtre fabrique.
+pub const ENVOI_OCTETS: usize = 4 * 1024 * 1024;
+/// Ce que la fenêtre dit d'un export raté, pour les traces.
+pub const PANNE_CARACTERES: usize = 500;
+
 pub const LEGENDE_CARACTERES: usize = 5_000;
 /// Les paroles d'une vidéo : douze heures de parole en demandent 10 Mo.
 pub const PAROLES_OCTETS: u64 = 16 * 1024 * 1024;
@@ -190,3 +268,13 @@ pub const IA_VERSIONS_PAR_TEXTE: usize = VERSIONS_PAR_TEXTE / 2;
 pub const IA_ACTIONS_LOT: usize = ACTIONS_ANNULABLES;
 /// Une connexion muette rend la place.
 pub const IA_LECTURE_S: u64 = 5;
+/// Le temps qu'une IA attend une image ; le relais en laisse le double.
+pub const IA_IMAGE_S: u64 = 30;
+
+/// Une prise de voix : trente minutes, et ce que la page envoie en tout.
+pub const PRISE_S: u32 = 1_800;
+pub const PRISE_OCTETS: u64 = 500 * 1024 * 1024;
+/// Les polices de l'utilisateur. Deux fois plus peuvent avoir été retirées, leur fichier restant pour que ça s'annule : toutes
+/// ensemble, elles tiennent dans une sauvegarde.
+pub const POLICE_OCTETS: u64 = 30 * 1024 * 1024;
+pub const POLICES_MAX: usize = 100;

@@ -17,7 +17,7 @@ const BILAN: MenageVu['bilan'] = {
 	oublies: [trouve('entretien complet.mov', 'video', { octets: 1_600_000_000 })],
 	incompletes: ['Rushs'], tronque: true,
 };
-const VU: MenageVu = { bilan: BILAN, restes: { cache: 1_200_000_000, versions: 80_000_000 } };
+const VU: MenageVu = { bilan: BILAN, restes: { cache: 1_200_000_000, copies: 3_200_000_000, versions: 80_000_000 } };
 const caseDe = (page: Page, nom: string) => page.getByRole('checkbox', { name: `${nom}, Rushs / Décembre` });
 const barre = (page: Page) => page.getByRole('toolbar', { name: 'Fichiers choisis' });
 const PROJET = "Un projet de montage peut encore s'en servir";
@@ -30,7 +30,7 @@ async function ouvrir(page: Page, reponses: Parameters<typeof banc>[1] = {}, ref
 
 test('avant la première recherche, puis la recherche qui avance et s’arrête', async ({ page }) => {
 	const erreurs = suivreErreurs(page);
-	const joue = await ouvrir(page, { menage: { bilan: null, restes: { cache: 0, versions: 0 } } });
+	const joue = await ouvrir(page, { menage: { bilan: null, restes: { cache: 0, copies: 0, versions: 0 } } });
 	await expect(page.getByText('Régie compare tes fichiers entre eux. Elle ne jette rien sans toi.')).toBeVisible();
 	await capture(page, 'menage-avant');
 	await sansFauteGrave(page);
@@ -129,6 +129,9 @@ test('vider les versions demande deux clics, et le premier s’oublie si on part
 	await bouton(page, 'Vider les images et les mesures').click();
 	await expect(page.getByText('Le reste sert en ce moment.')).toBeVisible();
 	await expect.poll(() => vides().at(-1)).toEqual({ type: 'vider_reste', reste: 'cache' });
+	await expect(page.getByText('Copies des vidéos montées : 3,2 Go. Elles se refont quand tu ouvres le montage.')).toBeVisible();
+	await bouton(page, 'Vider les copies des vidéos montées').click();
+	await expect.poll(() => vides().at(-1)).toEqual({ type: 'vider_reste', reste: 'copies' });
 });
 
 test('les états : en attente, en panne, rien trouvé ; la largeur étroite', async ({ page }) => {

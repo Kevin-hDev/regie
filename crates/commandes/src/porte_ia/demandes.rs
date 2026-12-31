@@ -1,16 +1,19 @@
 //! Une demande d'IA, de la ligne reçue à la ligne rendue. Tout ce qui arrive est hostile jusqu'à ce que le jeton soit reconnu.
-use super::{a_faire, ecritures, lectures, lots, prendre};
+use super::ecoute::Rendu;
+use super::{a_faire, ecritures, lectures, lots, montage, prendre};
 use crate::auteur::au_nom_de_l_ia;
 use crate::erreurs::{detail, refus, remis};
 use crate::horloge::{maintenant, nouvel_id};
 use crate::guide;
-use crate::journal::{nom_de, Ligne};
+use crate::journal::{nom_de, Journal, Ligne};
 use crate::reperes::empreinte;
+use crate::montages::export::voir_images;
 use crate::Regie;
 use regie_formats::bornes::IA_LIGNE_OCTETS;
 use regie_formats::{CodeErreur, DemandeIa, Erreur, Evenement, LettreIa, PreuveIa, RetourIa, SalutIa, VERSION_PORTE_IA};
 use serde::Serialize;
 use serde_json::Value;
+use std::sync::Arc;
 use std::time::Instant;
 
 const AUTRE_VERSION: &str = "Cette IA est branchée à une autre version de Régie. Relance-la, puis recommence.";
@@ -25,7 +28,7 @@ pub(super) fn prouver(jeton: &str, salut: &[u8]) -> Option<Vec<u8>> {
 /// `attendue` : l'empreinte du jeton. Comparer des empreintes ne dit pas, par le temps mis, combien de signes étaient justes.
 /// `porte` : le numéro de celle par où elle est entrée.
 /// `None` : personne que Régie connaisse, donc pas un mot.
-pub(super) fn repondre(regie: &Regie, attendue: &str, porte: u64, ligne: &[u8]) -> Option<Vec<u8>> {
+pub(super) fn repondre(regie: &Regie, attendue: &str, porte: u64, ligne: &[u8]) -> Option<Rendu> {
     let lettre: LettreIa<Value> = serde_json::from_slice(ligne).ok()?;
     if empreinte(lettre.jeton.as_bytes()) != attendue {
         return None;
@@ -33,9 +36,11 @@ pub(super) fn repondre(regie: &Regie, attendue: &str, porte: u64, ligne: &[u8]) 
     *prendre(&regie.porte_ia.derniere_le) = Some(maintenant());
     *prendre(&regie.porte_ia.passage) = Some(Instant::now());
     regie.annonces.dire(Evenement::PorteIa);
-    let resultat = if lettre.version == VERSION_PORTE_IA { servir(regie, porte, lettre.demande) } else { Err(refus(CodeErreur::DemandeInvalide, AUTRE_VERSION)) };
-    let retour = resultat.map_or_else(|refus| RetourIa::Refus(refus.message), RetourIa::Donnees);
-    en_ligne(&retour)
+    if lettre.version == VERSION_PORTE_IA { servir(regie, porte, lettre.demande) } else { rendre(Err(refus(CodeErreur::DemandeInvalide, AUTRE_VERSION))).map(Rendu::Ligne) }
+}
+
+fn rendre(resultat: Result<Value, Erreur>) -> Option<Vec<u8>> {
+    en_ligne(&resultat.map_or_else(|refus| RetourIa::Refus(refus.message), RetourIa::Donnees))
 }
 
 fn en_ligne(donnees: &impl Serialize) -> Option<Vec<u8>> {
@@ -44,19 +49,41 @@ fn en_ligne(donnees: &impl Serialize) -> Option<Vec<u8>> {
     Some(octets)
 }
 
-fn servir(regie: &Regie, porte: u64, demande: Value) -> Result<Value, Erreur> {
-    let demande: DemandeIa = serde_json::from_value(demande).map_err(|_| refus(CodeErreur::DemandeInvalide, PAS_COMPRISE))?;
+fn servir(regie: &Regie, porte: u64, demande: Value) -> Option<Rendu> {
+    let lue = serde_json::from_value::<DemandeIa>(demande).map_err(|_| refus(CodeErreur::DemandeInvalide, PAS_COMPRISE)).and_then(|d| d.verifier().map(|()| d));
+    let demande = match lue {
+        Ok(demande) => demande,
+        Err(refus) => return rendre(Err(refus)).map(Rendu::Ligne),
+    };
     let nom = nom_de(&demande);
     let conseil = a_la_place(&demande);
     detail();
     remis();
-    let resultat = aiguiller(regie, porte, demande).and_then(|donnees| tenir(donnees, conseil));
-    let detail = match &resultat {
+    let journal = Arc::clone(&regie.journal);
+    let conclure = move |resultat: Result<Value, Erreur>| {
+        let resultat = resultat.and_then(|donnees| tenir(donnees, conseil));
+        noter(&journal, &nom, &resultat);
+        rendre(resultat)
+    };
+    match demande {
+        // Une image se fait attendre : la réponse part plus tard, sans tenir la porte.
+        DemandeIa::VoirMontage { video, instants } => {
+            let _ia = au_nom_de_l_ia(None);
+            match voir_images(regie, video, &instants) {
+                Ok(attendre) => Some(Rendu::Attente(Box::new(move |patienter| conclure(attendre(patienter))))),
+                Err(refus) => conclure(Err(refus)).map(Rendu::Ligne),
+            }
+        }
+        demande => conclure(aiguiller(regie, porte, demande)).map(Rendu::Ligne),
+    }
+}
+
+fn noter(journal: &Journal, nom: &str, resultat: &Result<Value, Erreur>) {
+    let detail = match resultat {
         Ok(_) => remis(),
         Err(e) => Some(format!("{:?} {:?}", e.code, detail())),
     };
-    regie.journal.noter(Ligne { op: &nouvel_id(), evenement: if resultat.is_ok() { "ia_servie" } else { "ia_refusee" }, action: Some(&nom), detail });
-    resultat
+    journal.noter(Ligne { op: &nouvel_id(), evenement: if resultat.is_ok() { "ia_servie" } else { "ia_refusee" }, action: Some(nom), detail });
 }
 
 /// Chaque demande vers la seule chose qu'elle permet.
@@ -76,6 +103,8 @@ fn aiguiller(regie: &Regie, porte: u64, demande: DemandeIa) -> Result<Value, Err
         DemandeIa::LireAutomations {} => return lectures::automations(regie),
         DemandeIa::LireChiffres {} => return lectures::chiffres(regie),
         DemandeIa::Chercher { texte } => return lectures::chercher(regie, texte),
+        DemandeIa::LireMontage { video, de_s, a_s } => return montage::lire(regie, video, de_s, a_s),
+        DemandeIa::VoirMontage { .. } => return Err(refus(CodeErreur::Interne, PAS_COMPRISE)),
         DemandeIa::CreerVideo { titre, idee } => ecritures::creer(regie, titre, idee),
         DemandeIa::Agir { quoi, actions } => return lots::agir(regie, porte, &quoi, actions),
         DemandeIa::ChangerEtape { videos, etape } => ecritures::etape(regie, videos, &etape),
@@ -99,6 +128,7 @@ fn a_la_place(demande: &DemandeIa) -> &'static str {
         DemandeIa::LireRetours { .. } => "Demande ceux d'une seule vidéo.",
         DemandeIa::LireChiffres {} => "Demande les vidéos une par une avec lire_video.",
         DemandeIa::Chercher { .. } => "Cherche quelque chose de plus précis.",
+        DemandeIa::LireMontage { .. } => "Demande une fenêtre plus courte avec de_s et a_s.",
         _ => "Cherche le passage voulu avec chercher.",
     }
 }

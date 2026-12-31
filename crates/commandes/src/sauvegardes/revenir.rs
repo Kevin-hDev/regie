@@ -13,8 +13,8 @@ use crate::fiches::{ids, Rangee};
 use crate::reconnaitre::compose;
 use crate::reglages::ecrire_reglages;
 use crate::Regie;
-use regie_formats::bornes::ATELIER_OCTETS;
-use regie_formats::{Auteur, Automation, CodeErreur, Demarrage, Element, Erreur, Evenement, Fiche, Id, Idee, MotifSauvegarde, Question, ReglagesOrdinateur, RetourEnCours, RetourParIa, VERSION_ATELIER};
+use regie_formats::bornes::{ATELIER_OCTETS, MONTAGE_OCTETS};
+use regie_formats::{Auteur, Automation, CodeErreur, Demarrage, Element, Erreur, Evenement, Fiche, Id, Idee, MotifSauvegarde, Question, ReglagesOrdinateur, RetourEnCours, RetourParIa, VERSION_ATELIER, VERSION_MONTAGE};
 use regie_langues::dit;
 use std::collections::BTreeSet;
 use std::io::ErrorKind;
@@ -133,7 +133,7 @@ fn versions_connues(racine: &Path) -> Result<(), Erreur> {
         (T::DOSSIER, T::VERSION, T::OCTETS)
     }
     let mut a_lire = vec![(PRINCIPAL.to_owned(), VERSION_ATELIER, ATELIER_OCTETS)];
-    for (dossier, version, octets) in [de::<Fiche>(), de::<Element>(), de::<Idee>(), de::<Question>(), de::<Automation>()] {
+    for (dossier, version, octets) in [de::<Fiche>(), de::<Element>(), de::<Idee>(), de::<Question>(), de::<Automation>(), ("montages", VERSION_MONTAGE, MONTAGE_OCTETS)] {
         a_lire.extend(ids(racine, dossier, ".json")?.into_iter().map(|id| (format!("{dossier}/{id}.json"), version, octets)));
     }
     for (chemin, version, octets) in a_lire {

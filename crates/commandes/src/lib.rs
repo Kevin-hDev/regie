@@ -7,6 +7,7 @@ mod automations;
 mod autorisations;
 mod bibliotheque;
 mod branchements;
+mod bruitages_livres;
 mod cache;
 mod chemins;
 mod cibles;
@@ -44,12 +45,14 @@ mod menage;
 mod metricool;
 mod mise_a_jour;
 mod modele_ecoute;
+mod montages;
 mod musique;
 mod noms;
 mod nouvelles;
 mod ordinateur;
 mod outils;
 mod paroles;
+mod polices;
 mod porte_ia;
 mod pose;
 mod preferences;
@@ -87,6 +90,7 @@ use menage::Menage;
 pub use menage::{Corbeille, PanneCorbeille};
 use modele_ecoute::Modele;
 pub use mise_a_jour::Installateur;
+pub use montages::export::statut_de_l_envoi;
 pub use modele_ecoute::ModeleAttendu;
 pub use nouvelles::{Nouvelle, Nouvelles};
 pub use ordinateur::Ordinateur;
@@ -129,6 +133,10 @@ pub struct Regie {
     annonces: Arc<Annonces>,
     travaux: Arc<Travaux>,
     medias: Arc<Medias>,
+    export: Arc<montages::export::Reception>,
+    prises: Arc<montages::prise::Prises>,
+    /// Les images qu'une IA demande : à part, pour avancer pendant un export.
+    vues: Arc<montages::export::Reception>,
     analyses: Arc<Analyses>,
     modele: Arc<Modele>,
     outils: Arc<outils::Outils>,
@@ -165,15 +173,20 @@ impl Regie {
             journal.noter(Ligne { op: &horloge::nouvel_id(), evenement: "reglages_illisibles", action: None, detail: None });
         }
         mise_a_jour::ranger(&lieux.donnees);
+        for provisoires in [montages::export::provisoires, montages::prise::provisoires] {
+            ecriture::vider_les_provisoires(&provisoires(&lieux.donnees));
+        }
+        // Le fil n'est pas attendu : ni l'ouverture ni la fermeture ne dépendent d'un disque absent.
+        drop(montages::export::restes::nettoyer(&lieux.donnees));
         exemple::reprendre(&lieux.donnees, &mut reglages, &journal);
         let cache_octets = reglages.preferences.cache_octets();
-        let etat = Etat { ferme: false, autorisations: Default::default(), reglages, atelier: None, sauvegarde_ratee: None, annonces: Vec::new() };
+        let etat = Etat { ferme: false, autorisations: Default::default(), reglages, atelier: None, sons: Default::default(), sauvegarde_ratee: None, annonces: Vec::new() };
         let annonces = Arc::new(Annonces::default());
         let travaux = Arc::new(Travaux::new(Arc::clone(&annonces), Arc::clone(&journal)));
         let medias = Arc::new(Medias::new(&lieux.donnees, programmes, Arc::clone(&travaux), Arc::clone(&annonces), cache_octets));
         let modele = Arc::new(Modele::new(ModeleAttendu::default(), &lieux.donnees, Arc::clone(&medias), Arc::clone(&annonces)));
         let envois = Arc::new(Envois::new(Arc::clone(&annonces), Duration::from_secs(ENVOI_S)));
-        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, analyses: Arc::default(), modele, outils: Arc::default(), relecture: Default::default(), menage: Arc::default(), corbeille: None, coffre: None, navigateur: None, ordinateur: None, metricool: Mutex::default(), sauvegardes: Mutex::default(), envois, reseau: None, porte_ia: Default::default(), versions: Default::default(), installateur: None })
+        Ok(Self { lieux, version_appli: version_appli.into(), journal, etat: Arc::new(Mutex::new(etat)), exemple: Mutex::default(), annonces, travaux, medias, export: Arc::default(), prises: Arc::default(), vues: Arc::default(), analyses: Arc::default(), modele, outils: Arc::default(), relecture: Default::default(), menage: Arc::default(), corbeille: None, coffre: None, navigateur: None, ordinateur: None, metricool: Mutex::default(), sauvegardes: Mutex::default(), envois, reseau: None, porte_ia: Default::default(), versions: Default::default(), installateur: None })
     }
 
     /// Une fois l'oreille posée : rouvre la porte des IA si l'utilisateur l'a laissée ouverte.
@@ -189,6 +202,11 @@ impl Regie {
     /// L'utilisateur revient dans Régie : ce qui a bougé dans ses dossiers se voit sans rien demander.
     pub fn relire_seule(&self) {
         sources::relire_seule(self);
+    }
+
+    /// À demander après une action : vrai, il faut `relire_seule`.
+    pub fn un_dossier_attend(&self) -> bool {
+        sources::un_dossier_attend(self)
     }
 
     fn etat(&self) -> Result<MutexGuard<'_, Etat>, Erreur> {
@@ -225,6 +243,25 @@ impl Regie {
     /// Le fichier derrière une adresse de média, ou un refus.
     pub fn media(&self, adresse: &str) -> Result<PathBuf, Erreur> {
         self.medias.fichier(adresse).ok_or_else(|| erreurs::refus(CodeErreur::Introuvable, dit!("Ce média n'est plus disponible. Rouvre la vidéo.")))
+    }
+
+    /// Un morceau de la vidéo que la page fabrique : sa place dans le fichier, et l'image déjà dessinée. Vide, il dit seulement que la
+    /// page est là. En secours, une image entière et son rang.
+    pub fn recevoir_export(&self, travail: &str, place: u64, image: u32, octets: &[u8]) -> Result<(), Erreur> {
+        match self.export.recevoir(travail, place, image, octets) {
+            Err(e) if e.code == CodeErreur::Introuvable => self.vues.recevoir(travail, place, image, octets),
+            recu => recu,
+        }
+    }
+
+    /// Un morceau de ce que le micro rend, à sa place dans la prise.
+    pub fn recevoir_prise(&self, prise: &str, place: u64, octets: &[u8]) -> Result<(), Erreur> {
+        self.prises.recevoir(prise, place, octets)
+    }
+
+    /// Fermer Régie le ferait perdre.
+    pub fn exporte(&self) -> bool {
+        self.travaux.en_route(regie_formats::GenreTravail::Export)
     }
 
     /// Le chemin réel de ce que l'utilisateur veut montrer ou glisser dehors.
@@ -273,6 +310,7 @@ impl Regie {
         if !self.travaux.fermer(echeance) {
             self.journal.noter(Ligne { op: &horloge::nouvel_id(), evenement: "travaux_abandonnes", action: None, detail: None });
         }
+        self.prises.vider();
         self.medias.fermer(echeance);
         etat().atelier = None;
         if !deja {

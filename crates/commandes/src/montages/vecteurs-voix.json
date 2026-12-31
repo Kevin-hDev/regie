@@ -1,0 +1,11 @@
+{
+	"version": 1,
+	"cas": [
+		{ "nom": "un silence de 0,3 s ne coupe pas", "parle": [[1, 2], [2.3, 3]], "volume": 0, "vitesse": 1, "passages": [[1, 3]] },
+		{ "nom": "un silence de 0,6 s coupe", "parle": [[1, 2], [2.6, 3]], "volume": 0, "vitesse": 1, "passages": [[1, 2], [2.6, 3]] },
+		{ "nom": "une demi-seconde pile coupe aussi", "parle": [[1, 2], [2.5, 3]], "volume": 0, "vitesse": 1, "passages": [[1, 2], [2.5, 3]] },
+		{ "nom": "le volume du son compte : à -12 dB moins 20, on n'entend plus parler", "parle": [[1, 2]], "volume": -20, "vitesse": 1, "passages": [] },
+		{ "nom": "à -12 dB moins 17, on parle encore", "parle": [[1, 2]], "volume": -17, "vitesse": 1, "passages": [[1, 2]] },
+		{ "nom": "les niveaux sont ceux du son à sa vitesse, le départ se compte dans le média", "parle": [[1, 2]], "volume": 0, "vitesse": 1.2, "depart_s": 0.6, "passages": [[0.5, 1.5]] }
+	]
+}

@@ -34,15 +34,24 @@ fn connus<'i>(atelier: &Atelier, neufs: impl Iterator<Item = &'i Id>) -> Result<
     for id in neufs {
         match atelier.elements.par_id.get(id) {
             None => return Err(refus(CodeErreur::Introuvable, dit!("Ce morceau n'est plus dans la bibliothèque. Ajoute-le de nouveau, puis recommence."))),
-            Some(element) if element.rayon == Rayon::Image => return Err(refus(CodeErreur::DemandeInvalide, dit!("Une image ne s'écoute pas. Choisis une musique ou un bruitage."))),
+            Some(element) if element.rayon == Rayon::Image => return Err(refus(CodeErreur::DemandeInvalide, dit!("Une image ne s'écoute pas. Choisis une musique, un bruitage ou une voix."))),
             Some(_) => {}
         }
     }
     Ok(())
 }
 
+/// Un montage porte sa musique : la fiche n'a plus rien à en dire.
+pub(crate) fn hors_montage(atelier: &Atelier, video: &Id) -> Result<(), Erreur> {
+    if atelier.montages.contains_key(video) {
+        return Err(refus(CodeErreur::DemandeInvalide, dit!("La musique de cette vidéo se règle dans son montage.")));
+    }
+    Ok(())
+}
+
 pub(crate) fn choisir(atelier: &mut Atelier, video: &Id, choix: ChoixMusique, deja: BTreeSet<Id>) -> Result<Fait, Erreur> {
     let avant = &atelier.video(video)?.musique;
+    hors_montage(atelier, video)?;
     if choix == ChoixMusique::Ici && avant.pistes.is_empty() {
         return Err(refus(CodeErreur::DemandeInvalide, dit!("Aucun morceau n'est encore choisi pour cette vidéo. Ajoutes-en un.")));
     }
@@ -53,6 +62,7 @@ pub(crate) fn choisir(atelier: &mut Atelier, video: &Id, choix: ChoixMusique, de
 
 pub(crate) fn changer(atelier: &mut Atelier, video: &Id, pistes: Vec<Piste>, geste: GesteMusique) -> Result<Fait, Erreur> {
     let avant = &atelier.video(video)?.musique;
+    hors_montage(atelier, video)?;
     if avant.choix == ChoixMusique::DejaDedans {
         return Err(refus(CodeErreur::DemandeInvalide, dit!("Cette vidéo a déjà sa musique : une seconde se mélangerait à elle. Dis d'abord qu'elle n'en a pas.")));
     }

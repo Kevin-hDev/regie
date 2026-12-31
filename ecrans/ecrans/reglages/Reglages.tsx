@@ -35,7 +35,7 @@ function Contenu({ categorie, demarrage, atelier }: { categorie: Categorie; dema
 	switch (categorie) {
 		case 'general': return <><Langue /><DemarrageFermeture /><Notifications /><SemaineHeure /></>;
 		case 'apparence': return <><ChoixTheme /><TailleTexte /></>;
-		case 'dossiers': return <><Dossiers sources={atelier.sources} /><DossierRegie demarrage={demarrage} /><Sauvegardes exemple={atelier.exemple} ratee={demarrage.sauvegarde_ratee} /><PlaceDisque /></>;
+		case 'dossiers': return <><Dossiers sources={atelier.sources} atelier={atelier.lieu} /><DossierRegie demarrage={demarrage} /><Sauvegardes exemple={atelier.exemple} ratee={demarrage.sauvegarde_ratee} /><PlaceDisque /></>;
 		case 'comptes': return <><Comptes comptes={atelier.fiche.comptes} /><ZonesReseaux /></>;
 		case 'videos': return <><Etapes listes={atelier.fiche.listes} vide={demarrage.modeles.find(({ modele }) => modele === 'vide')?.liste} /><Ecoute /></>;
 		case 'connexions': return <Connexions />;

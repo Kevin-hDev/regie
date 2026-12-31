@@ -108,7 +108,8 @@ fn fermer_pendant_une_copie_vers_l_atelier_l_arrete_et_ne_laisse_rien() {
     std::thread::scope(|fils| {
         let copie = fils.spawn(|| copier(&banc, &["bureau/long.mp4"]));
         while !matches!(recu.recv().unwrap(), regie_formats::Evenement::Travail { travail } if matches!(travail.etat, EtatTravail::EnCours { part } if part > 0.0)) {}
-        assert_eq!(noms(&banc).len(), 1);
+        // Compté sans être lu : lire un fichier qui grossit dure autant que sa copie.
+        assert_eq!(fs::read_dir(banc.chemin("Regie/Mes vidéos")).unwrap().count(), 1);
         let debut = std::time::Instant::now();
         banc.regie.fermer();
         assert!(debut.elapsed().as_secs() < 5);

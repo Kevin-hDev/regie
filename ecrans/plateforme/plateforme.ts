@@ -7,6 +7,7 @@ import type { CodeErreur } from './contrat/CodeErreur.ts';
 import type { Erreur } from './contrat/Erreur.ts';
 import type { Evenement } from './contrat/Evenement.ts';
 import type { Genre } from './contrat/Genre.ts';
+import type { Id } from './contrat/Id.ts';
 import type { Reponse } from './contrat/Reponse.ts';
 
 export type Donnees<T extends Action['type']> = Extract<Reponse, { type: T }>['donnees'];
@@ -16,6 +17,8 @@ export interface Plateforme {
 	agir<T extends Action['type']>(action: Extract<Action, { type: T }>): Promise<Donnees<T>>;
 	ecouter(oreille: (evenement: Evenement) => void): () => void;
 	media(adresse: string): string;
+	/** Où envoyer les images d'un export. */
+	adresseExport(travail: Id): string;
 	/** Un `lieu` déjà autorisé, ou null si la personne renonce. */
 	choisirDossier(): Promise<string | null>;
 	/** Des `lieux` déjà autorisés ; vide si la personne renonce. `autre` : tous les fichiers. */

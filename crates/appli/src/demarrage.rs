@@ -5,8 +5,9 @@ use crate::mise_a_jour::{self, Suite};
 use crate::notifications::Notifications;
 use crate::ordinateur::CetOrdinateur;
 use crate::presence::{self, Presence};
+use crate::quitter::ApresExport;
 use crate::sommeil::{self, SansFenetre};
-use crate::{theme, veilleur, Depart};
+use crate::{quitter, theme, veilleur, Depart};
 use regie_commandes::{Lieux, Nouvelles, Programmes, Regie};
 use regie_formats::{CodeErreur, Erreur, Evenement};
 use std::sync::Arc;
@@ -46,6 +47,7 @@ pub(crate) fn ramener(appli: &AppHandle) {
     if appli.try_state::<Fermeture>().is_none_or(|fermeture| fermeture.lancee()) {
         return;
     }
+    quitter::oublier(appli);
     sommeil::finir(appli);
     if let Err(cause) = fenetre.unminimize().and_then(|()| afficher(&fenetre)).and_then(|()| fenetre.set_focus()) {
         eprintln!("fenêtre non ramenée : {cause}");
@@ -55,13 +57,15 @@ pub(crate) fn ramener(appli: &AppHandle) {
 }
 
 /// La fenêtre disparaît tout de suite, Régie finit de se fermer derrière. Faux : il n'y a plus rien à attendre.
-pub(crate) fn congedier(appli: &AppHandle) -> bool {
+pub fn congedier(appli: &AppHandle) -> bool {
     crate::connexion::fermer(appli);
     let Some(fermeture) = appli.try_state::<Fermeture>().filter(|f| !f.faite()) else { return false };
-    if let Some(Err(cause)) = appli.get_webview_window(crate::PRINCIPALE).map(|fenetre| fenetre.hide()) {
-        eprintln!("fenêtre non masquée : {cause}");
+    if let Some(fenetre) = appli.get_webview_window(crate::PRINCIPALE) {
+        presence::cacher(fenetre);
     }
-    fermeture.lancer();
+    if !quitter::attendre_l_export(appli) {
+        fermeture.lancer();
+    }
     true
 }
 
@@ -99,19 +103,7 @@ fn ouvrir(appli: &AppHandle, depart: Depart) -> Result<(), Erreur> {
     if let Some(installateur) = mise_a_jour::installateur(appli) {
         regie = regie.avec_installateur(installateur);
     }
-    let regie = Arc::new(regie);
-    appli.manage(Nouvelles::default());
-    let ici = appli.clone();
-    regie.ecouter(Box::new(move |evenement| {
-        ici.state::<Nouvelles>().entendre(&evenement);
-        if evenement == Evenement::Preferences {
-            presence::suivre(&ici);
-            theme::suivre(&ici);
-        }
-        annoncer(&ici, evenement);
-    }));
-    appli.manage(Suite::default());
-    let (a_fermer, sortie, filet) = (regie.clone(), appli.clone(), appli.clone());
+    let (sortie, filet) = (appli.clone(), appli.clone());
     let quitter = move || {
         sortie.state::<Suite>().lancer();
         sortie.exit(0);
@@ -120,12 +112,8 @@ fn ouvrir(appli: &AppHandle, depart: Depart) -> Result<(), Erreur> {
         filet.state::<Suite>().lancer();
         std::process::exit(0);
     };
-    let fermeture = Fermeture::preparer(DELAI, move || a_fermer.fermer(), quitter, forcer)
-        .map_err(a_l_etroit)?;
-    // Une fois la fermeture prête : elle seule referme cette porte.
-    regie.reprendre_porte_ia();
-    appli.manage(regie.clone());
-    appli.manage(fermeture);
+    appli.manage(Suite::default());
+    let regie = installer(appli, regie, quitter, forcer)?;
     appli.manage(SansFenetre::new(depart == Depart::Ia));
     appli.manage(Presence::default());
     presence::suivre(appli);
@@ -136,6 +124,31 @@ fn ouvrir(appli: &AppHandle, depart: Depart) -> Result<(), Erreur> {
         Depart::Ordinateur if presence::reste(appli) => Ok(()),
         _ => montrer(appli),
     }
+}
+
+/// Régie dans l'appli : ce qu'elle annonce va aux écrans, et elle se ferme proprement avant que le programme sorte.
+pub fn installer(appli: &AppHandle, regie: Regie, sortir: impl FnOnce() + Send + 'static, forcer: impl FnOnce() + Send + 'static) -> Result<Arc<Regie>, Erreur> {
+    let regie = Arc::new(regie);
+    appli.manage(Nouvelles::default());
+    appli.manage(ApresExport::default());
+    let ici = appli.clone();
+    regie.ecouter(Box::new(move |evenement| {
+        ici.state::<Nouvelles>().entendre(&evenement);
+        if evenement == Evenement::Preferences {
+            presence::suivre(&ici);
+            theme::suivre(&ici);
+        }
+        // Les écrans d'abord : fermée, Régie n'annonce plus rien.
+        annoncer(&ici, evenement.clone());
+        quitter::suivre(&ici, &evenement);
+    }));
+    let a_fermer = regie.clone();
+    let fermeture = Fermeture::preparer(DELAI, move || a_fermer.fermer(), sortir, forcer).map_err(a_l_etroit)?;
+    appli.manage(fermeture);
+    // Une fois la fermeture prête : elle seule referme cette porte.
+    regie.reprendre_porte_ia();
+    appli.manage(regie.clone());
+    Ok(regie)
 }
 
 /// L'utilisateur ouvre Régie ou y revient, souvent du Finder : ce qui a bougé dans ses dossiers se voit seul.
