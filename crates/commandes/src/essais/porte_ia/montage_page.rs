@@ -83,9 +83,11 @@ impl Porte {
     pub(super) fn voir(&self, video: &Id, instants: &[f64]) -> Value {
         std::thread::scope(|fils| {
             let page = fils.spawn(|| self.jouer(GenreTravail::ImagesMontage));
-            let rendu = self.lire(voir(video, instants));
+            // Sur une machine lente, l'image arrive après l'attente : comme une IA, on la redemande.
+            let demander = || self.demander(voir(video, instants));
+            let rendu = (0..20).map(|_| demander()).find(|lu| !lu.as_ref().is_err_and(|refus| refus.contains("n'est pas prête")));
             page.join().unwrap();
-            rendu
+            rendu.unwrap().unwrap()
         })
     }
 }
