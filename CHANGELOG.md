@@ -6,6 +6,8 @@ What changes in Régie from one version to the next, newest first. The layout fo
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-31
+
 ### Added
 
 - “Remove from Edits”, on the Edits page and in the menu of a video: the video leaves the page, keeps its stage, and its edit is kept. Opening the edit again, or changing it, brings the video back. An assistant can do it too.
