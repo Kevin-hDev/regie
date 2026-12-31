@@ -84,14 +84,14 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: |
-          cargo test --locked -p regie-appli vraie_corbeille -- --ignored
+          cargo test --locked -p regie-appli --lib vraie_corbeille -- --ignored
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $volume = (Get-Volume -DriveLetter ($env:TEMP[0])).UniqueId -replace '^.*(\{.+\}).*$', '$1'
           $cle = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\BitBucket\Volume\$volume"
           New-Item -Path $cle -Force | Out-Null
           Set-ItemProperty -Path $cle -Name MaxCapacity -Value 1 -Type DWord
           Set-ItemProperty -Path $cle -Name NukeOnDelete -Value 0 -Type DWord
-          cargo test --locked -p regie-appli trop_gros_pour_la_corbeille -- --ignored --nocapture
+          cargo test --locked -p regie-appli --lib trop_gros_pour_la_corbeille -- --ignored --nocapture
           exit $LASTEXITCODE
       - name: Fabriquer l'installateur
         run: npx --no-install tauri build --config crates/appli/tauri.livraison.conf.json --bundles nsis -- --locked

@@ -2,10 +2,14 @@
 use super::preparer::Atelier;
 use super::*;
 use crate::essais::fabrique::attendre;
-use crate::essais::plateau::{ffmpeg_retenu, media, programmes, script, FFPROBE};
-use crate::Programmes;
-use regie_formats::{EtatTravail, GenreTravail, Travail};
+use crate::essais::plateau::{media, programmes};
+#[cfg(unix)]
+use crate::{essais::plateau::{ffmpeg_retenu, script, FFPROBE}, Programmes};
+use regie_formats::{EtatTravail, GenreTravail};
+#[cfg(unix)]
+use regie_formats::Travail;
 use std::fs;
+#[cfg(unix)]
 use std::path::Path;
 
 /// Un montage, trois fichiers d'ailleurs, et FFprobe qui attend au troisième tant que `bloque` existe : le moment d'intervenir.
@@ -24,6 +28,7 @@ fn retenu() -> (Atelier, Travail, tempfile::TempDir) {
     (atelier, travail, dossier)
 }
 
+#[cfg(unix)]
 fn lacher(dossier: &Path) {
     fs::remove_file(dossier.join("bloque")).unwrap();
 }

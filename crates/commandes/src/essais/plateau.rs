@@ -142,3 +142,17 @@ impl Banc {
         recu
     }
 }
+
+/// `(début, fin, lignes)`, relus du fichier comme le ferait un lecteur.
+pub(in crate::essais) fn relire(srt: &str) -> Vec<(f64, f64, Vec<&str>)> {
+    let instant = |texte: &str| {
+        let nombres: Vec<f64> = texte.split([':', ',']).map(|n| n.parse().unwrap()).collect();
+        nombres[0] * 3600.0 + nombres[1] * 60.0 + nombres[2] + nombres[3] / 1000.0
+    };
+    srt.split("\n\n").filter(|b| !b.is_empty()).enumerate().map(|(rang, bloc)| {
+        let mut lignes = bloc.lines();
+        assert_eq!(lignes.next(), Some((rang + 1).to_string().as_str()));
+        let (de, a) = lignes.next().unwrap().split_once(" --> ").unwrap();
+        (instant(de), instant(a), lignes.collect())
+    }).collect()
+}

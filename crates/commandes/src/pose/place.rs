@@ -93,7 +93,6 @@ pub(crate) mod essai {
     use std::cell::Cell;
     thread_local! { pub(super) static LIBRE: Cell<Option<u64>> = const { Cell::new(None) }; }
 
-    #[cfg(unix)]
     pub(crate) fn place_libre(octets: Option<u64>) {
         LIBRE.set(octets);
     }
