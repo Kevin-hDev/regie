@@ -71,7 +71,7 @@ fn preparer(regie: &Regie, video: &Id, nom: &str, taille: TailleExport, images_p
 }
 
 /// Sur le fil de l'essai : les coupures et la place d'essai ne valent que sur le leur.
-#[cfg(test)]
+#[cfg(all(test, unix))]
 pub(crate) fn sur_place(regie: &Regie, video: &Id, nom: &str) -> Result<(), Erreur> {
     let export = preparer(regie, video, nom, TailleExport::P720, 30, QualiteExport::Legere, true)?;
     regie.travaux.sur_place(GenreTravail::Export, |suivi| export.faire(suivi))

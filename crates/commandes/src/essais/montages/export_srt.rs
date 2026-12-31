@@ -3,7 +3,7 @@ use super::export_page::FINI;
 use super::export_son::{atelier, SILENCE};
 use super::preparer::Atelier;
 use super::*;
-use crate::essais::paroles::sous_titres::relire;
+use crate::essais::plateau::relire;
 use regie_formats::{EtatTravail, Role};
 
 /// Deux silences : un quart de seconde, puis une demi-seconde.

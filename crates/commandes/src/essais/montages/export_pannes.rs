@@ -1,10 +1,15 @@
 //! Un export qui s'arrête en route, à chaque étape : ni version à moitié, ni reste, et le montage intact.
-use super::export_page::{avant, dessin, rien_n_a_change, FINI};
+use super::export_page::{avant, dessin, rien_n_a_change};
 use super::preparer::Atelier;
 use super::*;
-use crate::essais::fabrique::attendre;
-use crate::essais::plateau::{fabriquer, ffmpeg_retenu, programmes};
-use regie_formats::{CodeErreur, EtatTravail};
+use crate::essais::plateau::{fabriquer, programmes};
+#[cfg(unix)]
+use super::export_page::FINI;
+#[cfg(unix)]
+use crate::essais::{fabrique::attendre, plateau::ffmpeg_retenu};
+#[cfg(unix)]
+use regie_formats::CodeErreur;
+use regie_formats::EtatTravail;
 use std::time::Duration;
 
 fn echec(fin: EtatTravail) -> String {

@@ -5,6 +5,7 @@ use super::export_son::{atelier, ranger, SILENCE};
 use super::preparer::Atelier;
 use super::sons_d_abord::sons_seuls;
 use super::*;
+#[cfg(unix)]
 use crate::essais::fabrique::attendre;
 use crate::essais::plateau::programmes;
 use crate::essais::studio::{db, ecouter, note};

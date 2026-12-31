@@ -9,6 +9,7 @@ use crate::essais::plateau::programmes;
 use crate::montages::prise::{finir_sur_place, lancer, preparer};
 use crate::pose::place_libre;
 use regie_formats::{CodeErreur, EtatTravail};
+#[cfg(unix)]
 use std::fs;
 use std::time::Instant;
 

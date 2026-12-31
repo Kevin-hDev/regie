@@ -1,7 +1,7 @@
 //! De la voix au fichier `.srt` : un montage écouté, sous-titré, exporté, puis relu contre le son de la vidéo exportée.
 use super::entendre::{Dictee, FINI};
 use super::*;
-use crate::essais::paroles::sous_titres::relire;
+use crate::essais::plateau::relire;
 use crate::essais::plateau::fabriquer;
 use crate::essais::studio::{ecouter, note, F};
 use regie_formats::Travail;

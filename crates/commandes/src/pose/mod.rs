@@ -14,7 +14,7 @@ mod preparer;
 mod son;
 mod travail;
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 pub(crate) use place::essai::place_libre;
 
 #[cfg(test)]

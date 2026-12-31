@@ -1,4 +1,5 @@
 //! Des phrases aux sous-titres : où ça se coupe, combien de temps ça reste, et ce que le fichier en dit.
+use crate::essais::plateau::relire;
 use crate::paroles::en_sous_titres;
 use regie_formats::bornes::{SOUS_TITRE_LIGNES, SOUS_TITRE_LIGNE_CARACTERES, SOUS_TITRE_LIGNE_MIN, SOUS_TITRE_MAX_S, SOUS_TITRE_MIN_S};
 use regie_formats::{FormatSousTitres, Id, MotDit, Phrase};
@@ -15,20 +16,6 @@ fn phrase(debut_s: f64, pas: f64, texte: &str) -> Phrase {
         }
     }
     Phrase { id: Id::try_from("p".to_owned()).unwrap(), debut_s, fin_s: ici, mots, corrigee: false }
-}
-
-/// `(début, fin, lignes)`, relus du fichier comme le ferait un lecteur.
-pub(in crate::essais) fn relire(srt: &str) -> Vec<(f64, f64, Vec<&str>)> {
-    let instant = |texte: &str| {
-        let nombres: Vec<f64> = texte.split([':', ',']).map(|n| n.parse().unwrap()).collect();
-        nombres[0] * 3600.0 + nombres[1] * 60.0 + nombres[2] + nombres[3] / 1000.0
-    };
-    srt.split("\n\n").filter(|b| !b.is_empty()).enumerate().map(|(rang, bloc)| {
-        let mut lignes = bloc.lines();
-        assert_eq!(lignes.next(), Some((rang + 1).to_string().as_str()));
-        let (de, a) = lignes.next().unwrap().split_once(" --> ").unwrap();
-        (instant(de), instant(a), lignes.collect())
-    }).collect()
 }
 
 fn titres(phrases: &[Phrase]) -> Vec<(f64, f64, Vec<String>)> {
