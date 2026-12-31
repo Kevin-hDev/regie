@@ -4,7 +4,8 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 use tauri::{App, AppHandle, Manager, RunEvent, WebviewWindow};
 
-pub const PATIENCE: Duration = Duration::from_secs(20);
+/// Large : un export d'essai dure 8 s sur un Mac libre, bien plus sur une machine chargée.
+pub const PATIENCE: Duration = Duration::from_secs(180);
 
 /// Levé, la page peut agir, comme dans l'appli ; sinon elle ne trouve pas Régie.
 pub static BRANCHEE: AtomicBool = AtomicBool::new(false);
@@ -40,7 +41,7 @@ pub fn jouer(preparer: impl FnOnce(&App), scenes: impl FnOnce(&WebviewWindow) + 
     preparer(&appli);
     let poignee: AppHandle = appli.handle().clone();
     std::thread::spawn(|| {
-        std::thread::sleep(10 * PATIENCE);
+        std::thread::sleep(5 * PATIENCE);
         eprintln!("la fenêtre ne répond plus");
         std::process::exit(1);
     });

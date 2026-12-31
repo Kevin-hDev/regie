@@ -124,6 +124,8 @@ fn la_page_ne_lit_tel_quel_que_le_h264_ordinaire_et_le_hevc_sur_mac() {
         ("tardive.mp4", "-c:v libx264 -pix_fmt yuv420p -output_ts_offset 0.5", false, false),
     ];
     for (nom, encodage, ailleurs, sur_mac) in cas {
+        // Le FFmpeg livré, seul présent aux essais de Windows, lit le HEVC et ne sait pas le fabriquer.
+        if cfg!(windows) && nom == "d.mp4" { continue }
         let sortie = dossier.path().join(nom);
         fabriquer(&sortie, &format!("-f lavfi -i testsrc2=s=64x64:r=5:d=0.4 {encodage}"));
         let sonde = crate::medias::sonde(&programmes(), &sortie, &AtomicBool::new(false)).unwrap();

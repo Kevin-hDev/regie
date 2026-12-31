@@ -69,7 +69,8 @@ fn reussir(nom: &str, regie: &Regie, film: &Film, travail: &Id, depart: Instant)
 
 pub fn scenes(fenetre: &WebviewWindow, regie: &Regie, dossier: &Path, ouverte: Instant) {
     let film = filmer(regie, dossier, "semis", &format!("-f lavfi -i testsrc2=s=1080x1920:r=30:d={} -vf ", IMAGES / 30));
-    assert_eq!(demander(fenetre, "document.visibilityState").as_deref(), Some("\"hidden\""));
+    // Sous Windows, une page que personne ne voit se dit visible : elle ne s'endort pas.
+    assert_eq!(demander(fenetre, "document.visibilityState").as_deref(), Some(if cfg!(windows) { "\"visible\"" } else { "\"hidden\"" }));
     // Avant l'attente, qui compte depuis l'ouverture : elle ne l'allonge pas.
     habille::scene(fenetre, regie, dossier);
     tour::scene(regie, dossier);
