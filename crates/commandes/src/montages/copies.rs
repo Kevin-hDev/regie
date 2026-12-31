@@ -3,7 +3,7 @@ use super::garder::modifiables;
 use super::prets::{nommer_la_copie, son, vitesses, Situe};
 use super::vue::Ouvert;
 use crate::etat::{ouvrir, Etat};
-use crate::medias::{illisible, legere, sonde, wav, Image, Medias, Sonde};
+use crate::medias::{bande, illisible, legere, sonde, wav, Image, Medias, Sonde};
 use crate::pose::Avancee;
 use crate::programmes::Echec;
 use crate::travaux::Suivi;
@@ -62,7 +62,7 @@ fn preparer_le_leger(medias: &Medias, montage: &Montage, media: &MediaMontage, s
             medias.ecrire_le_son(&cle, chemin, &filtres, trames, arret)?;
         }
     }
-    if let Some((cle, legere)) = manque("bande 1", "jpg").zip(medias.copies.trouver(&nommer_la_copie("legere 1", situe), "mp4")) {
+    if let Some((cle, legere)) = manque(bande::RECETTE, "jpg").zip(medias.copies.trouver(&nommer_la_copie("legere 1", situe), "mp4")) {
         medias.tirer_la_bande(&cle, &legere, &media.mesures, arret)?;
     }
     Ok(())

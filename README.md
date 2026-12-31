@@ -33,6 +33,7 @@ The first time you open it, choose the folder your videos are in. To look around
 
 - **See where each video stands.** The stages are yours, and you decide what a video needs before it moves to the next one.
 - **Finish a video.** Add music, set the volume and the fades, choose the cover, write the caption. The final version is a new file, next to yours.
+- **Edit a video.** Cut and arrange your shots, then add text, subtitles written from the voice, transitions, music and sound effects. Régie exports it to MP4 without touching your files.
 - **Check it before you publish.** Régie measures the video: a frozen picture, sound that's too quiet, a size or length the network won't accept. It also draws TikTok's or Instagram's buttons over the picture, so you can see which text they'll hide.
 - **Read what's said.** It listens to your videos on your computer, lets you correct the sentences and turns them into subtitles. The listening model downloads once and weighs 1.6 GB.
 - **Keep your music and its licenses.** The screenshot or invoice that proves your rights stays with the track. If someone files a claim, you export them together.
@@ -42,6 +43,8 @@ The first time you open it, choose the folder your videos are in. To look around
 - **Compress, convert or turn a video vertical**, or send files to your phone over Wi-Fi by scanning a code.
 
 ![An open video: the picture, the notes to address, and the sound on the timeline](docs/images/video.en.webp)
+
+![An edit open: the text styles, the video, and its shots on the timeline](docs/images/montage.en.webp)
 
 It never publishes anything for you. The theme starts out dark; you can switch it to light, or have it follow your computer.
 
