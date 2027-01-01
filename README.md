@@ -33,12 +33,13 @@ The first time you open it, choose the folder your videos are in. To look around
 
 - **See where each video stands.** The stages are yours, and you decide what a video needs before it moves to the next one.
 - **Finish a video.** Add music, set the volume and the fades, choose the cover, write the caption. The final version is a new file, next to yours.
-- **Edit a video.** Cut and arrange your shots, then add text, subtitles written from the voice, transitions, music and sound effects. Régie exports it to MP4 without touching your files.
+- **Work on several videos at once.** Each one opens in its own tab, even when they come from different folders, and your tabs come back when you reopen Régie.
 - **Check it before you publish.** Régie measures the video: a frozen picture, sound that's too quiet, a size or length the network won't accept. It also draws TikTok's or Instagram's buttons over the picture, so you can see which text they'll hide.
 - **Read what's said.** It listens to your videos on your computer, lets you correct the sentences and turns them into subtitles. The listening model downloads once and weighs 1.6 GB.
-- **Keep your music and its licenses.** The screenshot or invoice that proves your rights stays with the track. If someone files a claim, you export them together.
+- **Keep your music and its licenses.** The screenshot or invoice that proves your rights stays with the track. If someone files a claim, you export them together. Régie also lists the music, voices and sound effects it finds in your folders.
 - **Note your ideas, release dates and stats.** Enter the views yourself, or connect your Metricool account: Régie reads your videos' dates, links and stats there, and changes nothing.
 - **See your automatic replies.** Someone comments a word and gets your link in a private message: the list shows each word, the message that goes out and the link. Your AI fills it in, with Fewchat, ManyChat or another tool, or Régie reads your Fewchat itself. It only shows them; it doesn't create or stop any.
+- **Edit a video.** Cut and arrange your shots, then add text, subtitles written from the voice, transitions, music and sound effects. Régie exports it to MP4 without touching your files.
 - **Go back.** What you change can be undone from the history. Régie also copies its notes once a day, and you can go back to one of those backups. Your videos and music aren't copied.
 - **Compress, convert or turn a video vertical**, or send files to your phone over Wi-Fi by scanning a code.
 

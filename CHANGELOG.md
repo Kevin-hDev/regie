@@ -6,22 +6,9 @@ What changes in Régie from one version to the next, newest first. The layout fo
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-31
+## [1.1.0] - 2027-01-02
 
 ### Added
-
-**Edit a video in Régie**
-
-- An “Edits” page, with “New edit” there and “Edit” on a video. Drop in your files, then move, shorten, split or duplicate each shot under the player, and zoom from the whole edit down to a single frame. Every action has its key, listed under “?”.
-- Frame, turn or crop a shot, right on the picture if you like, and see the parts TikTok, Instagram or YouTube cover with their buttons. Slow it down or speed it up, from 0.5× to 2×, with or without its original pitch. Add a slow zoom, and set its light, contrast and saturation.
-- Text over the picture, in 37 ready-made styles, and images or videos laid over your shots.
-- Subtitles written from the voice, on your computer, in 27 styles: one click changes them all. Correct a line, remove it, or choose how many words show at a time.
-- 60 fonts, 51 transitions and 179 sound effects come with Régie, sorted by family. You can add your own fonts.
-- Volume, fades and speed for each sound, and your own voice recorded over the edit with your microphone.
-- Select several items by dragging a box around them, then move, copy or delete them together. One undo brings them all back.
-- Export to MP4 in 720p, 1080p or 4K, or only the sound in M4A or WAV. The subtitles can go in an SRT file next to it. You can send a copy to a folder you choose, and an export never replaces a file of yours.
-- “Duplicate” starts a new video from one you already have. “Remove from Edits” takes a video off the page and keeps its edit.
-- The disk cleanup shows how much the copies made for editing take, and lets you clear them. They're made again when you open the edit.
 
 **Work on several videos at once**
 
@@ -40,6 +27,19 @@ What changes in Régie from one version to the next, newest first. The layout fo
 **Settings**
 
 - “My folders” lets you choose where new videos go, for each project and for videos without one.
+
+**Edit a video in Régie**
+
+- An “Edits” page, with “New edit” there and “Edit” on a video. Drop in your files, then move, shorten, split or duplicate each shot under the player, and zoom from the whole edit down to a single frame. Every action has its key, listed under “?”.
+- Frame, turn or crop a shot, right on the picture if you like, and see the parts TikTok, Instagram or YouTube cover with their buttons. Slow it down or speed it up, from 0.5× to 2×, with or without its original pitch. Add a slow zoom, and set its light, contrast and saturation.
+- Text over the picture, in 37 ready-made styles, and images or videos laid over your shots.
+- Subtitles written from the voice, on your computer, in 27 styles: one click changes them all. Correct a line, remove it, or choose how many words show at a time.
+- 60 fonts, 51 transitions and 179 sound effects come with Régie, sorted by family. You can add your own fonts.
+- Volume, fades and speed for each sound, and your own voice recorded over the edit with your microphone.
+- Select several items by dragging a box around them, then move, copy or delete them together. One undo brings them all back.
+- Export to MP4 in 720p, 1080p or 4K, or only the sound in M4A or WAV. The subtitles can go in an SRT file next to it. You can send a copy to a folder you choose, and an export never replaces a file of yours.
+- “Duplicate” starts a new video from one you already have. “Remove from Edits” takes a video off the page and keeps its edit.
+- The disk cleanup shows how much the copies made for editing take, and lets you clear them. They're made again when you open the edit.
 
 ### Changed
 
