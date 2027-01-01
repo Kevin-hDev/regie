@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Régie</title>
+<meta name="description" content="A free app for Mac and Windows. It organizes your video production and shows what each video is missing, and your AI works on it with you.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Régie: manage your videos with your AI, from script to release">
+<meta property="og:description" content="A free app for Mac and Windows. It organizes your video production and shows what each video is missing, and your AI works on it with you.">
+<meta property="og:url" content="https://kevin-hdev.github.io/regie/">
+<meta property="og:image" content="https://kevin-hdev.github.io/regie/en/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<script>
+const connues = ["fr","en","es","it","ru","zh-Hant"];
+let choisie = null;
+try { choisie = localStorage.getItem('langue'); } catch (refus) { console.info('Langue choisie illisible', refus.name); }
+const voulues = [choisie ?? '', ...navigator.languages].map((une) => (une.startsWith('zh') ? 'zh-Hant' : une.split('-')[0]));
+location.replace((voulues.find((une) => connues.includes(une)) ?? 'en') + '/' + location.hash);
+</script>
+</head>
+<body><ul><li><a href="fr/" lang="fr">Français</a></li><li><a href="en/" lang="en">English</a></li><li><a href="es/" lang="es">Español</a></li><li><a href="it/" lang="it">Italiano</a></li><li><a href="ru/" lang="ru">Русский</a></li><li><a href="zh-Hant/" lang="zh-Hant">繁體中文</a></li></ul></body>
+</html>

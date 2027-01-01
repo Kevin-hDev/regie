@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Régie：從腳本到發布，和你的 AI 一起管理影片</title>
+<meta name="description" content="Mac 和 Windows 的免費 App。它幫你管理影片製作，告訴你每部影片還缺什麼，你的 AI 也能在裡面和你一起做。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Régie：從腳本到發布，和你的 AI 一起管理影片">
+<meta property="og:description" content="Mac 和 Windows 的免費 App。它幫你管理影片製作，告訴你每部影片還缺什麼，你的 AI 也能在裡面和你一起做。">
+<meta property="og:url" content="https://kevin-hdev.github.io/regie/zh-Hant/">
+<meta property="og:image" content="https://kevin-hdev.github.io/regie/zh-Hant/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="fr" href="https://kevin-hdev.github.io/regie/fr/">
+<link rel="alternate" hreflang="en" href="https://kevin-hdev.github.io/regie/en/">
+<link rel="alternate" hreflang="es" href="https://kevin-hdev.github.io/regie/es/">
+<link rel="alternate" hreflang="it" href="https://kevin-hdev.github.io/regie/it/">
+<link rel="alternate" hreflang="ru" href="https://kevin-hdev.github.io/regie/ru/">
+<link rel="alternate" hreflang="zh-Hant" href="https://kevin-hdev.github.io/regie/zh-Hant/">
+<link rel="alternate" hreflang="x-default" href="https://kevin-hdev.github.io/regie/">
+<link rel="icon" href="../icone.svg" type="image/svg+xml">
+<link rel="preload" href="../polices/SofiaSansExtraCondensed.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/base.css">
+<link rel="stylesheet" href="../styles/montage.css">
+<link rel="stylesheet" href="../styles/onglets.css">
+<link rel="stylesheet" href="../styles/production.css">
+<link rel="stylesheet" href="../styles/appli.css">
+<link rel="stylesheet" href="../styles/calme.css">
+<script>document.documentElement.classList.add('avec-script');</script>
+</head>
+<body>
+<a class="saut" href="#contenu">跳到主要內容</a>
+<div class="piece" aria-hidden="true"></div>
+
+<!-- Logos : Simple Icons (CC0) ; celui de Windows vient de la version 11, retiré ensuite. Chaque marque reste à son propriétaire. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo-tiktok" viewBox="0 0 24 24"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></symbol><symbol id="logo-instagram" viewBox="0 0 24 24"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></symbol><symbol id="logo-youtube" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></symbol><symbol id="logo-claude" viewBox="0 0 24 24"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></symbol><symbol id="logo-github" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol><symbol id="logo-huggingface" viewBox="0 0 24 24"><path d="M12.025 1.13c-5.77 0-10.449 4.647-10.449 10.378 0 1.112.178 2.181.503 3.185.064-.222.203-.444.416-.577a.96.96 0 0 1 .524-.15c.293 0 .584.124.84.284.278.173.48.408.71.694.226.282.458.611.684.951v-.014c.017-.324.106-.622.264-.874s.403-.487.762-.543c.3-.047.596.06.787.203s.31.313.4.467c.15.257.212.468.233.542.01.026.653 1.552 1.657 2.54.616.605 1.01 1.223 1.082 1.912.055.537-.096 1.059-.38 1.572.637.121 1.294.187 1.967.187.657 0 1.298-.063 1.921-.178-.287-.517-.44-1.041-.384-1.581.07-.69.465-1.307 1.081-1.913 1.004-.987 1.647-2.513 1.657-2.539.021-.074.083-.285.233-.542.09-.154.208-.323.4-.467a1.08 1.08 0 0 1 .787-.203c.359.056.604.29.762.543s.247.55.265.874v.015c.225-.34.457-.67.683-.952.23-.286.432-.52.71-.694.257-.16.547-.284.84-.285a.97.97 0 0 1 .524.151c.228.143.373.388.43.625l.006.04a10.3 10.3 0 0 0 .534-3.273c0-5.731-4.678-10.378-10.449-10.378M8.327 6.583a1.5 1.5 0 0 1 .713.174 1.487 1.487 0 0 1 .617 2.013c-.183.343-.762-.214-1.102-.094-.38.134-.532.914-.917.71a1.487 1.487 0 0 1 .69-2.803m7.486 0a1.487 1.487 0 0 1 .689 2.803c-.385.204-.536-.576-.916-.71-.34-.12-.92.437-1.103.094a1.487 1.487 0 0 1 .617-2.013 1.5 1.5 0 0 1 .713-.174m-10.68 1.55a.96.96 0 1 1 0 1.921.96.96 0 0 1 0-1.92m13.838 0a.96.96 0 1 1 0 1.92.96.96 0 0 1 0-1.92M8.489 11.458c.588.01 1.965 1.157 3.572 1.164 1.607-.007 2.984-1.155 3.572-1.164.196-.003.305.12.305.454 0 .886-.424 2.328-1.563 3.202-.22-.756-1.396-1.366-1.63-1.32q-.011.001-.02.006l-.044.026-.01.008-.03.024q-.018.017-.035.036l-.032.04a1 1 0 0 0-.058.09l-.014.025q-.049.088-.11.19a1 1 0 0 1-.083.116 1.2 1.2 0 0 1-.173.18q-.035.029-.075.058a1.3 1.3 0 0 1-.251-.243 1 1 0 0 1-.076-.107c-.124-.193-.177-.363-.337-.444-.034-.016-.104-.008-.2.022q-.094.03-.216.087-.06.028-.125.063l-.13.074q-.067.04-.136.086a3 3 0 0 0-.135.096 3 3 0 0 0-.26.219 2 2 0 0 0-.12.121 2 2 0 0 0-.106.128l-.002.002a2 2 0 0 0-.09.132l-.001.001a1.2 1.2 0 0 0-.105.212q-.013.036-.024.073c-1.139-.875-1.563-2.317-1.563-3.203 0-.334.109-.457.305-.454m.836 10.354c.824-1.19.766-2.082-.365-3.194-1.13-1.112-1.789-2.738-1.789-2.738s-.246-.945-.806-.858-.97 1.499.202 2.362c1.173.864-.233 1.45-.685.64-.45-.812-1.683-2.896-2.322-3.295s-1.089-.175-.938.647 2.822 2.813 2.562 3.244-1.176-.506-1.176-.506-2.866-2.567-3.49-1.898.473 1.23 2.037 2.16c1.564.932 1.686 1.178 1.464 1.53s-3.675-2.511-4-1.297c-.323 1.214 3.524 1.567 3.287 2.405-.238.839-2.71-1.587-3.216-.642-.506.946 3.49 2.056 3.522 2.064 1.29.33 4.568 1.028 5.713-.624m5.349 0c-.824-1.19-.766-2.082.365-3.194 1.13-1.112 1.789-2.738 1.789-2.738s.246-.945.806-.858.97 1.499-.202 2.362c-1.173.864.233 1.45.685.64.451-.812 1.683-2.896 2.322-3.295s1.089-.175.938.647-2.822 2.813-2.562 3.244 1.176-.506 1.176-.506 2.866-2.567 3.49-1.898-.473 1.23-2.037 2.16c-1.564.932-1.686 1.178-1.464 1.53s3.675-2.511 4-1.297c.323 1.214-3.524 1.567-3.287 2.405.238.839 2.71-1.587 3.216-.642.506.946-3.49 2.056-3.522 2.064-1.29.33-4.568 1.028-5.713-.624"/></symbol><symbol id="logo-apple" viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol><symbol id="logo-windows" viewBox="-1.5 -1.5 27 27"><path d="M0,0H11.377V11.372H0ZM12.623,0H24V11.372H12.623ZM0,12.623H11.377V24H0Zm12.623,0H24V24H12.623"/></symbol></svg>
+<main id="contenu">
+<section class="plan haut" id="regie" data-nom="Régie" data-couleur="tomates" data-passage="fondu">
+	<header class="cadre barre">
+		<a class="marque" href="#regie"><img src="../icone.svg" alt="" width="40" height="40">Régie</a>
+		<nav aria-label="連結"><a href="https://github.com/Kevin-hDev/regie"><svg class="logo" aria-hidden="true"><use href="#logo-github"/></svg><span class="nom">GitHub</span></a><a href="#installer">安裝</a>
+			<details class="langues"><summary aria-label="語言">繁體中文</summary><ul><li><a href="../fr/" lang="fr" hreflang="fr">Français</a></li><li><a href="../en/" lang="en" hreflang="en">English</a></li><li><a href="../es/" lang="es" hreflang="es">Español</a></li><li><a href="../it/" lang="it" hreflang="it">Italiano</a></li><li><a href="../ru/" lang="ru" hreflang="ru">Русский</a></li><li><a href="../zh-Hant/" lang="zh-Hant" hreflang="zh-Hant" aria-current="true">繁體中文</a></li></ul></details></nav>
+	</header>
+	<div class="cadre affiche">
+		<div class="propos">
+			<h1><span class="insecable">和你的 AI</span> <span class="insecable">一起管理影片，</span><span class="insecable">從腳本</span><span class="insecable">到發布。</span></h1>
+			<p>Régie 把你的影片製作全部集中在同一個地方。它告訴你每部影片還缺什麼，再由你的 AI 和你一起處理。</p>
+			<a class="bouton" id="prendre" href="#installer">下載 Régie</a>
+			<p class="note" id="note">免費，不用註冊帳號。</p>
+		</div>
+		<div class="projection">
+			<div class="film"><video id="film" data-fin="26.1" src="film-large.mp4" poster="film-large.webp" width="1920" height="1200" muted loop playsinline controls preload="none" aria-label="App 的無聲示範影片：處理一則修改意見、套用一段音樂、改一個日期，再看一部已發布影片的數據。"></video></div>
+			<ol class="conducteur" aria-label="影片章節">
+				<li><button data-debut="0" data-couleur="tomates" data-passage="fondu">處理修改意見</button></li>
+				<li><button data-debut="9.6" data-couleur="arrosage" data-passage="glisser">套用音樂</button></li>
+				<li><button data-debut="17.7" data-couleur="radis" data-passage="volet">更改日期</button></li>
+				<li><button data-debut="21.8" data-couleur="basilic" data-passage="cercle">查看數據</button></li>
+			</ol>
+		</div>
+	</div>
+</section>
+
+<section class="plan production" id="production" data-nom="製作" data-couleur="vacances" data-passage="zoom">
+	<div class="cadre">
+		<div class="chapeau"><h2><span class="insecable">每部影片</span><span class="insecable">都告訴你</span><span class="insecable">還缺什麼</span></h2><p>讓 Régie 知道你的影片放在哪個資料夾。它會從點子一路追蹤到發布，不搬移、不改名，階段由你自己定。</p></div>
+		<div class="chaine" role="group" aria-label="製作中的四部影片，每個階段一部">
+			<h3>待完成</h3><h3>已就緒</h3><h3>已排程</h3><h3>已發布</h3>
+			<ul class="manques" aria-label="待完成的影片還缺什麼"></ul>
+		</div>
+	</div>
+</section>
+
+<section class="plan ia" id="ia" data-nom="你的 AI" data-couleur="radis" data-passage="cercle">
+	<div class="cadre">
+		<div>
+			<h2><span class="insecable">你的 AI</span> <span class="insecable">幫你推進</span><span class="insecable">影片製作</span></h2>
+			<p><svg class="logo" aria-hidden="true"><use href="#logo-claude"/></svg>Claude Code，或你電腦上安裝的其他 AI，可以整理影片、撰寫說明文字、套用音樂、修改剪輯、記下日期。Régie 關著的時候它也能工作：它改了你影片的哪些地方，歷史記錄裡都看得到；一次做的一百項更動，按一下就能全部復原。</p>
+			<p>需要你拿主意的時候，它會留一個問題給你，接著做下一部影片。</p>
+			<h3>它能碰什麼，由你決定</h3>
+			<p>AI 存取權在你開啟之前都是關閉的；開啟後，由十二個核取方塊決定它可以做什麼。一開始全部都已勾選。這裡列出其中六個，「垃圾桶」那項沒勾：改一個方塊試試，再看它的紀錄。</p>
+			<ul class="cases"></ul>
+			<p class="note">它不能自己重新勾選。這些方塊只管透過 Régie 做的事，管不到你的 AI 自己在你電腦上打開的東西。</p>
+		</div>
+		<div class="journal"><h3>你的 AI 剛剛做了什麼</h3><ol></ol></div>
+	</div>
+</section>
+
+<section class="plan controle" id="controle" data-nom="檢查" data-couleur="arrosage" data-passage="glisser">
+	<div class="cadre">
+		<div class="telephone"><video src="images/arrosage.mp4" poster="images/arrosage.webp" width="540" height="960" muted loop playsinline preload="none" aria-label="一部短影片，上面標出平台按鈕佔掉的位置。"></video><div class="zones" aria-hidden="true"></div></div>
+		<div>
+			<h2>看看 <span id="reseau">TikTok</span> <span class="insecable">會遮住</span><span class="insecable">哪裡</span></h2>
+			<p>在直式影片上，Régie 會畫出 TikTok、Instagram 和 YouTube 按鈕的位置。發布前就能看出哪些字會被遮住。</p>
+			<div class="reseaux choix" role="group" aria-label="平台"></div>
+			<h3>它也會提醒你</h3>
+			<ul><li>聲音太小</li><li>尺寸或長度不符合平台要求</li><li>忘了放說明文字、封面或音樂</li><li>你記下的錯誤，例如畫面卡住不動</li></ul>
+			<p>想看實際效果，用手機掃描 QR 碼，影片就會透過你的 Wi-Fi 在手機上打開。</p>
+		</div>
+	</div>
+</section>
+
+<section class="plan sortir" id="sortir" data-nom="發布" data-couleur="basilic" data-passage="glisser">
+	<div class="cadre">
+		<div class="chapeau"><h2><span class="insecable">什麼時候發布、</span><span class="insecable">成效如何，</span><span class="insecable">都看得到</span></h2><p>把影片拖到另一天，就能在 Régie 裡改日期。如果已經在別處排程，那邊也要一起改：Régie 不會替你發布，要由你自己來，或用你選的工具。之後的觀看次數可以手動記下、由你的 AI 記下，或在連接 Metricool 後從那裡讀取。</p></div>
+		<ol class="semaine"></ol>
+		<p class="annonce" aria-live="off">兩部影片正在等待發布日。拖曳影片，或用鍵盤的方向鍵移動。</p>
+	</div>
+</section>
+
+<section class="plan onglets" id="onglets" data-nom="分頁" data-couleur="tomates" data-passage="cercle">
+	<div class="cadre">
+		<div class="propos">
+			<h2><span class="insecable">同時打開</span><span class="insecable">好幾部影片</span></h2>
+			<p>每部影片有自己的分頁，就算來自不同資料夾也一樣。下次打開 Régie 時，分頁都還在。</p>
+			<div class="phrases">
+				<p class="devant"><strong>25 天收成櫻桃蘿蔔。</strong>一部影片，旁邊就是它的音樂、封面、說明文字和你的修改意見。</p>
+				<p><strong>音樂。</strong>授權 12 天後到期、出處不完整、少了證明：都直接寫在那首音樂旁邊。</p>
+				<p><strong>音效。</strong>Régie 也會找出你資料夾裡的聲音。只有你加入的，它才會複製。</p>
+				<p><strong>別再犯的錯。</strong>記在這裡的錯，會列入每部影片發布前的檢查。</p>
+			</div>
+		</div>
+		<div class="navigateur">
+			<div role="tablist" aria-label="Régie 裡打開的分頁">
+				<button role="tab" id="onglet-video" aria-controls="page-video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>25 天收成櫻桃蘿蔔</span></button>
+				<button role="tab" id="onglet-musiques" aria-controls="page-musiques"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3"/></svg><span>音樂</span></button>
+				<button role="tab" id="onglet-bruitages" aria-controls="page-bruitages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298zM16 9a5 5 0 0 1 0 6M19.364 18.364a9 9 0 0 0 0-12.728"/></svg><span>音效</span></button>
+				<button role="tab" id="onglet-erreurs" aria-controls="page-erreurs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1zM12 8v4M12 16h.01"/></svg><span>別再犯的錯</span></button>
+			</div>
+			<div class="pages">
+				<div role="tabpanel" id="page-video" aria-labelledby="onglet-video" class="devant"><picture><source media="(max-width: 760px)" srcset="images/onglet-video-haut.webp" width="960" height="1010"><img src="images/onglet-video-large.webp" width="1760" height="1035" loading="lazy" alt="一部已就緒影片的頁面：影片、已經選好的音樂和時間軸。"></picture></div>
+				<div role="tabpanel" id="page-musiques" aria-labelledby="onglet-musiques"><picture><source media="(max-width: 760px)" srcset="images/onglet-musiques-haut.webp" width="960" height="1010"><img src="images/onglet-musiques-large.webp" width="1760" height="1035" loading="lazy" alt="音樂頁面：一項授權 12 天後到期、一筆出處不完整、還缺一份證明。"></picture></div>
+				<div role="tabpanel" id="page-bruitages" aria-labelledby="onglet-bruitages"><picture><source media="(max-width: 760px)" srcset="images/onglet-bruitages-haut.webp" width="960" height="1010"><img src="images/onglet-bruitages-large.webp" width="1760" height="1035" loading="lazy" alt="音效頁面：一個已加入的聲音，另有六個在資料夾裡找到的。"></picture></div>
+				<div role="tabpanel" id="page-erreurs" aria-labelledby="onglet-erreurs"><picture><source media="(max-width: 760px)" srcset="images/onglet-erreurs-haut.webp" width="960" height="1010"><img src="images/onglet-erreurs-large.webp" width="1760" height="1035" loading="lazy" alt="「別再犯的錯」頁面：記下四個錯誤，沒有一個再犯。"></picture></div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<section class="plan retoucher" id="retoucher" data-nom="微調" data-couleur="radis" data-passage="volet">
+	<div class="cadre">
+		<div class="propos">
+			<h2><span class="insecable">還要修一下？</span><span class="insecable">剪輯工具</span><span class="insecable">就在裡面</span></h2>
+			<p>分割片段，放上文字、轉場和聲音：短影片在這裡就能從頭剪到尾。Régie 會聽影片，寫出<span class="insecable">字幕</span>。匯出時另存新檔，原始檔不會被修改。</p>
+			<p>App 內建 51 種轉場、37 種文字樣式、27 種<span class="insecable">字幕</span>樣式和 179 個音效。</p>
+			<p>比較複雜的剪輯，就繼續用你原本的軟體。不管影片在哪裡剪，Régie 都能追蹤。</p>
+		</div>
+		<div class="projection">
+			<div class="film"><video id="editeur" data-fin="13.2" src="editeur-large.mp4" poster="editeur-large.webp" width="1920" height="1200" muted loop playsinline controls preload="none" aria-label="剪輯工具的無聲示範影片：加一個轉場、輸入一段文字、剪掉一小段影片，然後匯出。"></video></div>
+			<ol class="conducteur" aria-label="剪輯工具影片章節">
+				<li><button data-debut="0">加入轉場</button></li>
+				<li><button data-debut="3.7">輸入文字</button></li>
+				<li><button data-debut="7.2">分割</button></li>
+				<li><button data-debut="10.3">匯出</button></li>
+			</ol>
+		</div>
+	</div>
+</section>
+
+<section class="plan chez-toi" id="chez-toi" data-nom="隱私" data-couleur="arrosage" data-passage="zoom">
+	<div class="cadre">
+		<div>
+			<h2><span class="insecable">你的影片</span><span class="insecable">留在</span><span class="insecable">你的電腦上</span></h2>
+			<p>Régie 不需要帳號，也沒有伺服器，不會傳出任何統計資料。它只在四種情況下連上網路，每一種你都可以拒絕。如果你開啟 AI 存取權，它讀到的內容會傳給提供這個 AI 的公司。</p>
+			<p>你記在 Régie 裡的內容，每天會在你的電腦上備份一次，方便回到之前的狀態。</p>
+		</div>
+		<dl>
+			<div><dt><span class="tuile github"><svg class="logo" aria-hidden="true"><use href="#logo-github"/></svg></span>GitHub</dt><dd>檢查有沒有新版本；你要安裝時才下載</dd></div>
+			<div><dt><span class="tuile huggingface"><svg class="logo" aria-hidden="true"><use href="#logo-huggingface"/></svg></span>Hugging Face</dt><dd>下載聽寫影片用的模型，1.6 GB，只需下載一次。之後的聽寫都在你的電腦上進行。</dd></div>
+			<div><dt><img class="tuile" src="../images/metricool.png" alt="" width="192" height="192">Metricool</dt><dd>連接後才會讀取你的日期、連結和數據</dd></div>
+			<div><dt><img class="tuile" src="../images/fewchat.svg" alt="" width="1024" height="1024">Fewchat</dt><dd>連接後才會讀取你的自動回覆</dd></div>
+		</dl>
+	</div>
+</section>
+
+<section class="plan installer" id="installer" data-nom="安裝" data-couleur="vacances" data-passage="glisser">
+	<div class="cadre">
+		<h2>安裝步驟（含警告畫面）</h2>
+		<p>第一次打開時，電腦會跳出警告，因為 Régie 沒有用付費帳號簽署。照下面的步驟做就可以了。</p>
+		<div class="systemes">
+			<article data-systeme="mac">
+				<h3><svg class="logo" aria-hidden="true"><use href="#logo-apple"/></svg>Mac</h3>
+				<p>Apple 晶片，macOS 14 或更新版本</p>
+				<ol>
+					<li>打開下載的檔案，把 Régie 拖到「應用程式」。</li>
+					<li>打開 Régie。macOS 會擋下來，這是正常的。</li>
+					<li>前往「系統設定」的「隱私權與安全性」，按「強制打開」。這個按鈕一小時後會消失：如果不見了，再打開一次 Régie。</li>
+				</ol>
+				<a class="bouton" href="https://github.com/Kevin-hDev/regie/releases/download/v1.1.0/Regie_1.1.0_macos_aarch64.dmg"><svg class="logo" aria-hidden="true"><use href="#logo-apple"/></svg>下載 Mac 版</a><span class="note">51 MB</span>
+			</article>
+			<article data-systeme="windows">
+				<h3><svg class="logo" aria-hidden="true"><use href="#logo-windows"/></svg>Windows</h3>
+				<p>Windows 10 或 11，64 位元</p>
+				<ol>
+					<li>打開下載的檔案。</li>
+					<li>按「其他資訊」。</li>
+					<li>按「仍要執行」。</li>
+				</ol>
+				<a class="bouton" href="https://github.com/Kevin-hDev/regie/releases/download/v1.1.0/Regie_1.1.0_windows_x64-setup.exe"><svg class="logo" aria-hidden="true"><use href="#logo-windows"/></svg>下載 Windows 版</a><span class="note">47 MB</span>
+			</article>
+		</div>
+	</div>
+</section>
+
+<section class="plan questions" id="questions" data-nom="常見問題" data-couleur="clair" data-passage="fondu">
+	<div class="cadre">
+		<h2>下載之前</h2>
+		<div>
+			<details open><summary>它能取代我的剪輯軟體嗎？</summary><p>不能。Régie 管的是剪輯以外的一切：每部影片缺什麼、文字、音樂、日期、數據。它的剪輯工具用來做小修改和簡單剪輯。你想在哪裡剪都行，之後交給 Régie。</p></details>
+			<details><summary>它會幫我發布嗎？</summary><p>不會。它幫你記住發布日期。發布要由你自己來，或用你選的工具。</p></details>
+			<details><summary>可以不給它看我的檔案，先試試看嗎？</summary><p>可以。第一次啟動時選範例專案：裡面有七部園藝小影片和一份腳本，就是本頁最上方影片裡的那些。在 App 裡，這些影片畫面上的文字是法文。</p></details>
+			<details><summary>它支援哪些語言？</summary><p>法文、英文、西班牙文、義大利文、俄文和繁體中文。它會跟著你電腦的語言。</p></details>
+			<details><summary>為什麼免費？</summary><p>它是自由軟體，採用 MIT 授權。程式碼是公開的：你可以閱讀、修改、分享。</p></details>
+		</div>
+	</div>
+	<footer class="cadre">
+		<p>Régie 1.1.0. <a href="https://github.com/Kevin-hDev/regie"><svg class="logo" aria-hidden="true"><use href="#logo-github"/></svg>GitHub 上的程式碼與授權</a>.</p>
+		<p>Régie 與 TikTok、Instagram、YouTube、Claude、Metricool、Fewchat、Hugging Face、GitHub、Apple、Microsoft 無任何隸屬關係，也未獲其認可；這些商標屬於各自的擁有者。</p>
+	</footer>
+</section>
+
+</main>
+
+<nav class="ligne" aria-label="頁面各段落">
+	<button data-pause="joue" aria-label="暫停動畫"></button>
+	<div class="ruban"><ol></ol><div class="tete"></div></div>
+</nav>
+<script src="page.js"></script>
+</body>
+</html>

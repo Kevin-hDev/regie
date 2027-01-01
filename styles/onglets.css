@@ -1,0 +1,33 @@
+/* La barre d'onglets de l'appli, posée sur ses vraies pages : l'onglet ouvert se fond dans la page du dessous. */
+.onglets .cadre { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); align-items: center; gap: clamp(28px, 4vw, 72px); }
+/* Le titre d'abord dans la page ; à l'écran, la fenêtre passe à gauche. */
+.onglets .propos { order: 1; }
+.navigateur { --barre: #1a1c1c; --page: #161616; overflow: clip; border-radius: var(--rayon); background: var(--barre); box-shadow: var(--ombre); }
+.navigateur [role='tablist'] { display: none; gap: 2px; padding: 7px 10px 0 18%; }
+.avec-script .navigateur [role='tablist'] { display: flex; }
+.navigateur [role='tab'] { position: relative; display: flex; align-items: center; gap: 9px; flex: 1 1 auto; min-width: 0; height: 44px; padding-inline: 14px; border: 0; border-radius: 11px 11px 0 0; background: none; color: #b9bdbb; font: 500 .875rem/1 'Appli', sans-serif; cursor: pointer; }
+.navigateur [role='tab'] svg { flex: none; width: 17px; height: 17px; }
+.navigateur [role='tab'] span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.navigateur [role='tab']:hover { color: #fff; background: rgb(255 255 255 / .07); }
+.navigateur [role='tab'][aria-selected='true'] { background: var(--page); color: #fff; }
+.navigateur [role='tab']:focus-visible { outline: 3px solid var(--vacances); outline-offset: -3px; }
+.pages, .phrases { display: grid; }
+.avec-script .pages > *, .avec-script .phrases > * { grid-area: 1 / 1; visibility: hidden; opacity: 0; }
+.avec-script .pages > .devant, .avec-script .phrases > .devant { visibility: visible; opacity: 1; transition: opacity .22s var(--entree); }
+.pages img { width: 100%; }
+.phrases { gap: 14px; width: 100%; padding-top: 16px; border-top: 1px solid rgb(16 38 28 / .35); }
+
+/* Plus étroit, la fenêtre prend toute la largeur : sinon les titres des onglets ne se lisent plus. */
+@media (max-width: 1100px) {
+	.onglets .cadre { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+	.onglets .propos { order: 0; }
+	.navigateur [role='tab'] { gap: 7px; padding-inline: 9px; }
+}
+@media (max-width: 760px) {
+	.navigateur [role='tablist'] { padding-inline: 6px; }
+	.navigateur [role='tab'] { flex: 0 0 44px; justify-content: center; padding-inline: 9px; }
+	.navigateur [role='tab'][aria-selected='true'] { flex: 1 1 auto; justify-content: flex-start; }
+	/* Toujours lu par un lecteur d'écran : seul le dessin reste. */
+	.navigateur [role='tab'][aria-selected='false'] span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+}
+@media (prefers-reduced-motion: reduce) { .avec-script .pages > .devant, .avec-script .phrases > .devant { transition: none; } }

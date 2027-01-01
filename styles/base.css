@@ -1,0 +1,91 @@
+/* « Dans une régie, ce sont les écrans qui éclairent la pièce » : chaque partie prend la couleur d'une vidéo de l'exemple. */
+@font-face { font-family: 'Titre'; src: url('../polices/SofiaSansExtraCondensed.woff2') format('woff2'); font-weight: 1 1000; font-display: swap; }
+@font-face { font-family: 'Texte'; src: url('../polices/SofiaSans.woff2') format('woff2'); font-weight: 1 1000; font-display: swap; }
+
+/* Les polices de l'appli, pour ce qui se passe dans les vidéos et dans ses fenêtres. */
+@font-face { font-family: 'Appli'; src: url('../polices/Inter.woff2') format('woff2'); font-weight: 500 800; font-display: swap; }
+@font-face { font-family: 'Machine'; src: url('../polices/JetBrainsMono.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+
+:root {
+	--tomates: #ffc061;
+	--arrosage: #8fcdea;
+	--radis: #ff9fba;
+	--basilic: #9ad486;
+	--vacances: #ffd54a;
+	--menthe: #1e5b43;
+	--encre: #10261c;
+	--clair: #eaf6e4;
+	--marge: clamp(20px, 3.4vw, 56px);
+	--partie: clamp(56px, 6.6vw, 104px);
+	--rayon: 14px;
+	--nuit: #111614;
+	--ligne: 48px;
+	--entree: cubic-bezier(.23, 1, .32, 1);
+	--passage: cubic-bezier(.77, 0, .175, 1);
+	--ombre: 0 34px 60px -28px rgb(16 38 28 / .6);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-bottom: calc(var(--ligne) + 28px); scrollbar-color: var(--encre) transparent; -webkit-text-size-adjust: 100%; }
+body { margin: 0; padding-bottom: var(--ligne); background: var(--clair); color: var(--encre); font: 400 1.125rem/1.5 'Texte', sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ol, ul, dl, dd { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+img, video { display: block; max-width: 100%; height: auto; }
+a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+h1, h2 { font-family: 'Titre', 'Arial Narrow', sans-serif; font-weight: 800; line-height: .9; letter-spacing: -.01em; text-wrap: balance; }
+h2 { font-size: calc(var(--titre) * clamp(3rem, 6.2vw, 5.75rem)); }
+:root { --titre: 1; }
+/* Un caractère chinois est large et remplit toute sa ligne : à la taille des lettres étroites du titre, les lignes se touchent. */
+:lang(zh-Hant) { --titre: .74; }
+:is(h1, h2):lang(zh-Hant) { line-height: 1.16; letter-spacing: 0; }
+h3 { font-size: 1.25rem; font-weight: 750; line-height: 1.25; }
+p { max-width: 62ch; text-wrap: pretty; }
+::selection { background: var(--encre); color: var(--vacances); }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 4px; }
+
+.cadre { width: min(100%, 1500px); margin-inline: auto; padding-inline: var(--marge); }
+section > .cadre:first-child:not(.barre) { padding-block: var(--partie); }
+.saut { position: absolute; left: var(--marge); top: -100px; z-index: 2; padding: 10px 16px; background: var(--encre); color: var(--clair); }
+.saut:focus { top: 12px; }
+.saut:focus-visible { outline-color: var(--encre); }
+
+.bouton { display: inline-flex; align-items: center; min-height: 52px; padding: 10px 22px; border-radius: 12px; background: var(--encre); color: #fff; font-weight: 700; line-height: 1.2; text-decoration: none; transition: background-color .16s, transform .16s cubic-bezier(.23, 1, .32, 1); }
+.bouton:hover { background: #000; }
+.bouton:active { transform: scale(.97); }
+.bouton:focus-visible { outline-color: var(--encre); border-radius: 12px; }
+.note { font-size: 1rem; }
+/* Un logo se lit avec le nom qui le suit : même couleur, même ligne. */
+.logo { display: inline-block; width: 1.05em; height: 1.05em; margin-right: .42em; vertical-align: -.17em; fill: currentColor; }
+#reseau { white-space: nowrap; }
+#reseau .logo { width: .78em; height: .78em; margin-right: .16em; vertical-align: -.06em; }
+
+
+button { font: inherit; color: inherit; }
+.insecable { white-space: nowrap; }
+.chapeau { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: end; gap: 20px clamp(32px, 6vw, 104px); margin-bottom: clamp(28px, 3vw, 46px); }
+
+/* La pièce : le mur de couleur derrière toute la page. Sans script, chaque partie garde la sienne. */
+.piece, .piece i { position: fixed; inset: 0; z-index: -1; }
+.piece i { position: absolute; z-index: auto; }
+.piece { overflow: clip; }
+.plan { background: var(--mur); }
+.avec-script .plan { background: none; }
+/* Sans script, ces démonstrations seraient des cadres vides. */
+:root:not(.avec-script) :is(.chaine, .semaine, .annonce, .journal) { display: none; }
+.plan[data-couleur='radis'] { --mur: var(--radis); }
+.plan[data-couleur='tomates'] { --mur: var(--tomates); }
+.plan[data-couleur='vacances'] { --mur: var(--vacances); }
+.plan[data-couleur='arrosage'] { --mur: var(--arrosage); }
+.plan[data-couleur='basilic'] { --mur: var(--basilic); }
+
+/* Des choix côte à côte : un seul est actif. */
+.choix { display: flex; flex-wrap: wrap; gap: 8px; }
+.choix button { min-height: 44px; padding: 8px 18px; border: 2px solid var(--encre); border-radius: 10px; background: none; font-weight: 700; cursor: pointer; transition: transform .16s var(--entree); }
+.choix button:hover { background: rgb(16 38 28 / .1); }
+.choix button:active { transform: scale(.96); }
+.choix [aria-pressed='true'], .choix [aria-pressed='true']:hover { background: var(--encre); color: #fff; }
+
+@media (max-width: 1000px) { .chapeau { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { body { font-size: 1.0625rem; } .bouton { justify-content: center; } .choix { gap: 6px; } .choix button { padding-inline: 10px; font-size: 1rem; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .bouton, .choix button { transition: none; } }

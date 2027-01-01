@@ -1,0 +1,31 @@
+/* Les parties de lecture : rien n'y bouge, on y prend ses renseignements. */
+.chez-toi .cadre > div { display: grid; align-content: start; gap: 22px; }
+/* Partie courte : elle s'arrête plus bas, sinon la tête de lecture serait déjà sur la suivante. */
+.chez-toi { scroll-margin-top: 20svh; }
+.chez-toi .cadre { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 104px); }
+.chez-toi dl > div { display: grid; align-items: center; grid-template-columns: 12.5rem 1fr; gap: 20px; padding-block: 18px; border-top: 1px solid rgb(16 38 28 / .35); }
+.chez-toi dt { display: flex; align-items: center; gap: 12px; font-weight: 750; }
+.tuile { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; }
+.tuile .logo { width: 24px; height: 24px; margin: 0; }
+.tuile.github { background: var(--encre); color: #fff; }
+.tuile.huggingface { background: #ffd21e; }
+
+.installer h2 + p { margin-top: 22px; }
+.systemes { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 6vw, 104px); margin-top: clamp(36px, 5vw, 64px); }
+.systemes article { display: flex; flex-wrap: wrap; align-items: center; align-content: start; gap: 6px 16px; }
+.systemes h3 { width: 100%; font-size: 1.75rem; line-height: 1.1; }
+.systemes article > p, .systemes ol { width: 100%; }
+.systemes ol { display: grid; gap: 12px; margin-block: 20px 26px; padding-left: 1.4em; list-style: decimal; }
+.systemes li { padding-left: 6px; max-width: 58ch; }
+.systemes li::marker { font-weight: 750; }
+
+.questions .cadre:first-child { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 104px); }
+.questions details { border-top: 1px solid rgb(16 38 28 / .35); }
+.questions summary { padding-block: 18px; font-size: 1.25rem; font-weight: 700; cursor: pointer; }
+.questions details p { padding-bottom: 24px; }
+footer { display: grid; gap: 8px; padding-block: 28px 44px; font-size: 1rem; }
+footer a { display: inline-block; padding-block: 10px; }
+
+
+@media (max-width: 1000px) { .chez-toi .cadre, .questions .cadre:first-child { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .systemes { grid-template-columns: minmax(0, 1fr); } .chez-toi dl > div { grid-template-columns: 1fr; gap: 10px; } }

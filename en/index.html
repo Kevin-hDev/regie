@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Régie: manage your videos with your AI, from script to release</title>
+<meta name="description" content="A free app for Mac and Windows. It organizes your video production and shows what each video is missing, and your AI works on it with you.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Régie: manage your videos with your AI, from script to release">
+<meta property="og:description" content="A free app for Mac and Windows. It organizes your video production and shows what each video is missing, and your AI works on it with you.">
+<meta property="og:url" content="https://kevin-hdev.github.io/regie/en/">
+<meta property="og:image" content="https://kevin-hdev.github.io/regie/en/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="fr" href="https://kevin-hdev.github.io/regie/fr/">
+<link rel="alternate" hreflang="en" href="https://kevin-hdev.github.io/regie/en/">
+<link rel="alternate" hreflang="es" href="https://kevin-hdev.github.io/regie/es/">
+<link rel="alternate" hreflang="it" href="https://kevin-hdev.github.io/regie/it/">
+<link rel="alternate" hreflang="ru" href="https://kevin-hdev.github.io/regie/ru/">
+<link rel="alternate" hreflang="zh-Hant" href="https://kevin-hdev.github.io/regie/zh-Hant/">
+<link rel="alternate" hreflang="x-default" href="https://kevin-hdev.github.io/regie/">
+<link rel="icon" href="../icone.svg" type="image/svg+xml">
+<link rel="preload" href="../polices/SofiaSansExtraCondensed.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles/base.css">
+<link rel="stylesheet" href="../styles/montage.css">
+<link rel="stylesheet" href="../styles/onglets.css">
+<link rel="stylesheet" href="../styles/production.css">
+<link rel="stylesheet" href="../styles/appli.css">
+<link rel="stylesheet" href="../styles/calme.css">
+<script>document.documentElement.classList.add('avec-script');</script>
+</head>
+<body>
+<a class="saut" href="#contenu">Skip to content</a>
+<div class="piece" aria-hidden="true"></div>
+
+<!-- Logos : Simple Icons (CC0) ; celui de Windows vient de la version 11, retiré ensuite. Chaque marque reste à son propriétaire. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo-tiktok" viewBox="0 0 24 24"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></symbol><symbol id="logo-instagram" viewBox="0 0 24 24"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></symbol><symbol id="logo-youtube" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></symbol><symbol id="logo-claude" viewBox="0 0 24 24"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></symbol><symbol id="logo-github" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol><symbol id="logo-huggingface" viewBox="0 0 24 24"><path d="M12.025 1.13c-5.77 0-10.449 4.647-10.449 10.378 0 1.112.178 2.181.503 3.185.064-.222.203-.444.416-.577a.96.96 0 0 1 .524-.15c.293 0 .584.124.84.284.278.173.48.408.71.694.226.282.458.611.684.951v-.014c.017-.324.106-.622.264-.874s.403-.487.762-.543c.3-.047.596.06.787.203s.31.313.4.467c.15.257.212.468.233.542.01.026.653 1.552 1.657 2.54.616.605 1.01 1.223 1.082 1.912.055.537-.096 1.059-.38 1.572.637.121 1.294.187 1.967.187.657 0 1.298-.063 1.921-.178-.287-.517-.44-1.041-.384-1.581.07-.69.465-1.307 1.081-1.913 1.004-.987 1.647-2.513 1.657-2.539.021-.074.083-.285.233-.542.09-.154.208-.323.4-.467a1.08 1.08 0 0 1 .787-.203c.359.056.604.29.762.543s.247.55.265.874v.015c.225-.34.457-.67.683-.952.23-.286.432-.52.71-.694.257-.16.547-.284.84-.285a.97.97 0 0 1 .524.151c.228.143.373.388.43.625l.006.04a10.3 10.3 0 0 0 .534-3.273c0-5.731-4.678-10.378-10.449-10.378M8.327 6.583a1.5 1.5 0 0 1 .713.174 1.487 1.487 0 0 1 .617 2.013c-.183.343-.762-.214-1.102-.094-.38.134-.532.914-.917.71a1.487 1.487 0 0 1 .69-2.803m7.486 0a1.487 1.487 0 0 1 .689 2.803c-.385.204-.536-.576-.916-.71-.34-.12-.92.437-1.103.094a1.487 1.487 0 0 1 .617-2.013 1.5 1.5 0 0 1 .713-.174m-10.68 1.55a.96.96 0 1 1 0 1.921.96.96 0 0 1 0-1.92m13.838 0a.96.96 0 1 1 0 1.92.96.96 0 0 1 0-1.92M8.489 11.458c.588.01 1.965 1.157 3.572 1.164 1.607-.007 2.984-1.155 3.572-1.164.196-.003.305.12.305.454 0 .886-.424 2.328-1.563 3.202-.22-.756-1.396-1.366-1.63-1.32q-.011.001-.02.006l-.044.026-.01.008-.03.024q-.018.017-.035.036l-.032.04a1 1 0 0 0-.058.09l-.014.025q-.049.088-.11.19a1 1 0 0 1-.083.116 1.2 1.2 0 0 1-.173.18q-.035.029-.075.058a1.3 1.3 0 0 1-.251-.243 1 1 0 0 1-.076-.107c-.124-.193-.177-.363-.337-.444-.034-.016-.104-.008-.2.022q-.094.03-.216.087-.06.028-.125.063l-.13.074q-.067.04-.136.086a3 3 0 0 0-.135.096 3 3 0 0 0-.26.219 2 2 0 0 0-.12.121 2 2 0 0 0-.106.128l-.002.002a2 2 0 0 0-.09.132l-.001.001a1.2 1.2 0 0 0-.105.212q-.013.036-.024.073c-1.139-.875-1.563-2.317-1.563-3.203 0-.334.109-.457.305-.454m.836 10.354c.824-1.19.766-2.082-.365-3.194-1.13-1.112-1.789-2.738-1.789-2.738s-.246-.945-.806-.858-.97 1.499.202 2.362c1.173.864-.233 1.45-.685.64-.45-.812-1.683-2.896-2.322-3.295s-1.089-.175-.938.647 2.822 2.813 2.562 3.244-1.176-.506-1.176-.506-2.866-2.567-3.49-1.898.473 1.23 2.037 2.16c1.564.932 1.686 1.178 1.464 1.53s-3.675-2.511-4-1.297c-.323 1.214 3.524 1.567 3.287 2.405-.238.839-2.71-1.587-3.216-.642-.506.946 3.49 2.056 3.522 2.064 1.29.33 4.568 1.028 5.713-.624m5.349 0c-.824-1.19-.766-2.082.365-3.194 1.13-1.112 1.789-2.738 1.789-2.738s.246-.945.806-.858.97 1.499-.202 2.362c-1.173.864.233 1.45.685.64.451-.812 1.683-2.896 2.322-3.295s1.089-.175.938.647-2.822 2.813-2.562 3.244 1.176-.506 1.176-.506 2.866-2.567 3.49-1.898-.473 1.23-2.037 2.16c-1.564.932-1.686 1.178-1.464 1.53s3.675-2.511 4-1.297c.323 1.214-3.524 1.567-3.287 2.405.238.839 2.71-1.587 3.216-.642.506.946-3.49 2.056-3.522 2.064-1.29.33-4.568 1.028-5.713-.624"/></symbol><symbol id="logo-apple" viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol><symbol id="logo-windows" viewBox="-1.5 -1.5 27 27"><path d="M0,0H11.377V11.372H0ZM12.623,0H24V11.372H12.623ZM0,12.623H11.377V24H0Zm12.623,0H24V24H12.623"/></symbol></svg>
+<main id="contenu">
+<section class="plan haut" id="regie" data-nom="Régie" data-couleur="tomates" data-passage="fondu">
+	<header class="cadre barre">
+		<a class="marque" href="#regie"><img src="../icone.svg" alt="" width="40" height="40">Régie</a>
+		<nav aria-label="Links"><a href="https://github.com/Kevin-hDev/regie"><svg class="logo" aria-hidden="true"><use href="#logo-github"/></svg><span class="nom">GitHub</span></a><a href="#installer">Install</a>
+			<details class="langues"><summary aria-label="Language">English</summary><ul><li><a href="../fr/" lang="fr" hreflang="fr">Français</a></li><li><a href="../en/" lang="en" hreflang="en" aria-current="true">English</a></li><li><a href="../es/" lang="es" hreflang="es">Español</a></li><li><a href="../it/" lang="it" hreflang="it">Italiano</a></li><li><a href="../ru/" lang="ru" hreflang="ru">Русский</a></li><li><a href="../zh-Hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li></ul></details></nav>
+	</header>
+	<div class="cadre affiche">
+		<div class="propos">
+			<h1>Manage your videos with <span class="insecable">your AI,</span> <span class="insecable">from script</span> <span class="insecable">to release.</span></h1>
+			<p>Régie keeps your whole production in one place. It shows what each video is missing, and your AI helps you take care of it.</p>
+			<a class="bouton" id="prendre" href="#installer">Download Régie</a>
+			<p class="note" id="note">Free, no account needed.</p>
+		</div>
+		<div class="projection">
+			<div class="film"><video id="film" data-fin="26.1" src="film-large.mp4" poster="film-large.webp" width="1920" height="1200" muted loop playsinline controls preload="none" aria-label="Silent video of the app: a note gets addressed, music gets added, a date gets moved, then the stats of a published video appear."></video></div>
+			<ol class="conducteur" aria-label="Video chapters">
+				<li><button data-debut="0" data-couleur="tomates" data-passage="fondu">Address a note</button></li>
+				<li><button data-debut="9.6" data-couleur="arrosage" data-passage="glisser">Add music</button></li>
+				<li><button data-debut="17.7" data-couleur="radis" data-passage="volet">Change a date</button></li>
+				<li><button data-debut="21.8" data-couleur="basilic" data-passage="cercle">Read the stats</button></li>
+			</ol>
+		</div>
+	</div>
+</section>
+
+<section class="plan production" id="production" data-nom="Production" data-couleur="vacances" data-passage="zoom">
+	<div class="cadre">
+		<div class="chapeau"><h2>Every video tells you what it’s missing</h2><p>Show Régie the folder where your videos are. It tracks them from idea to published without moving or renaming them, and you set the stages.</p></div>
+		<div class="chaine" role="group" aria-label="Four videos in progress, one per stage">
+			<h3>To finish</h3><h3>Ready</h3><h3>Scheduled</h3><h3>Published</h3>
+			<ul class="manques" aria-label="What the unfinished video is missing"></ul>
+		</div>
+	</div>
+</section>
+
+<section class="plan ia" id="ia" data-nom="Your AI" data-couleur="radis" data-passage="cercle">
+	<div class="cadre">
+		<div>
+			<h2>Your AI keeps production moving</h2>
+			<p><svg class="logo" aria-hidden="true"><use href="#logo-claude"/></svg>Claude Code, or another AI installed on your computer, organizes your videos, writes captions, adds music, touches up an edit and logs dates. It can work while Régie is closed: History shows you what it changed on your videos, and a hundred changes made at once can be undone in one click.</p>
+			<p>When a call is yours to make, it leaves you a question and moves on to the next video.</p>
+			<h3>You decide what it can touch</h3>
+			<p>Access stays closed until you open it, then twelve boxes set what your AI is allowed to do. They’re all checked to start with. Here are six, with Trash unchecked: check or uncheck one and watch the AI’s log.</p>
+			<ul class="cases"></ul>
+			<p class="note">It can’t check a box again on its own. These boxes control what goes through Régie, not what your AI opens by itself on your computer.</p>
+		</div>
+		<div class="journal"><h3>What your AI just did</h3><ol></ol></div>
+	</div>
+</section>
+
+<section class="plan controle" id="controle" data-nom="Check" data-couleur="arrosage" data-passage="glisser">
+	<div class="cadre">
+		<div class="telephone"><video src="images/arrosage.mp4" poster="images/arrosage.webp" width="540" height="960" muted loop playsinline preload="none" aria-label="A short video, overlaid with the space the platform’s buttons take up."></video><div class="zones" aria-hidden="true"></div></div>
+		<div>
+			<h2>See what <span id="reseau">TikTok</span> will cover up</h2>
+			<p>On a vertical video, Régie draws where the TikTok, Instagram and YouTube buttons go. You can spot the text they’ll cover before you post.</p>
+			<div class="reseaux choix" role="group" aria-label="Platform"></div>
+			<h3>It also flags</h3>
+			<ul><li>audio that’s too quiet</li><li>a size or length that doesn’t fit the platform</li><li>a forgotten caption, cover or music track</li><li>mistakes you’ve logged, like a frozen frame</li></ul>
+			<p>To see how your video really looks, scan a code with your phone: it opens there over your Wi-Fi.</p>
+		</div>
+	</div>
+</section>
+
+<section class="plan sortir" id="sortir" data-nom="Release" data-couleur="basilic" data-passage="glisser">
+	<div class="cadre">
+		<div class="chapeau"><h2>See what’s coming out, and how it does</h2><p>Drag a video to another day to change its date in Régie. If it’s already scheduled somewhere else, change it there too: Régie doesn’t post anything, so you publish it yourself or with whatever tool you like. After that, you or your AI can log its views, or Régie can read them from Metricool if you connect it.</p></div>
+		<ol class="semaine"></ol>
+		<p class="annonce" aria-live="off">Two videos are waiting for their day. Drag them, or use your keyboard’s arrow keys.</p>
+	</div>
+</section>
+
+<section class="plan onglets" id="onglets" data-nom="Tabs" data-couleur="tomates" data-passage="cercle">
+	<div class="cadre">
+		<div class="propos">
+			<h2>Several videos open at once</h2>
+			<p>Every video gets its own tab, even when they come from different folders. They’re still there the next time you open the app.</p>
+			<div class="phrases">
+				<p class="devant"><strong>Radishes in 25 days.</strong> One video, with its music, cover, caption and your notes right beside it.</p>
+				<p><strong>Music.</strong> A license that expires in 12 days, an incomplete credit, missing proof: it says so right by the track.</p>
+				<p><strong>Sound effects.</strong> Régie also finds the sounds sitting in your folders. It only copies the ones you add.</p>
+				<p><strong>Mistakes not to repeat.</strong> A mistake logged here shows up in every video’s check, before you post.</p>
+			</div>
+		</div>
+		<div class="navigateur">
+			<div role="tablist" aria-label="Tabs open in Régie">
+				<button role="tab" id="onglet-video" aria-controls="page-video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>Radishes in 25 days</span></button>
+				<button role="tab" id="onglet-musiques" aria-controls="page-musiques"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3"/></svg><span>Music</span></button>
+				<button role="tab" id="onglet-bruitages" aria-controls="page-bruitages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298zM16 9a5 5 0 0 1 0 6M19.364 18.364a9 9 0 0 0 0-12.728"/></svg><span>Sound effects</span></button>
+				<button role="tab" id="onglet-erreurs" aria-controls="page-erreurs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1zM12 8v4M12 16h.01"/></svg><span>Mistakes not to repeat</span></button>
+			</div>
+			<div class="pages">
+				<div role="tabpanel" id="page-video" aria-labelledby="onglet-video" class="devant"><picture><source media="(max-width: 760px)" srcset="images/onglet-video-haut.webp" width="960" height="1010"><img src="images/onglet-video-large.webp" width="1760" height="1035" loading="lazy" alt="The page for a video that’s ready: the video, its music already picked and its timeline."></picture></div>
+				<div role="tabpanel" id="page-musiques" aria-labelledby="onglet-musiques"><picture><source media="(max-width: 760px)" srcset="images/onglet-musiques-haut.webp" width="960" height="1010"><img src="images/onglet-musiques-large.webp" width="1760" height="1035" loading="lazy" alt="The Music page: a license expires in 12 days, a credit is incomplete, proof is missing."></picture></div>
+				<div role="tabpanel" id="page-bruitages" aria-labelledby="onglet-bruitages"><picture><source media="(max-width: 760px)" srcset="images/onglet-bruitages-haut.webp" width="960" height="1010"><img src="images/onglet-bruitages-large.webp" width="1760" height="1035" loading="lazy" alt="The Sound effects page: one sound already added, and six more found in your folders."></picture></div>
+				<div role="tabpanel" id="page-erreurs" aria-labelledby="onglet-erreurs"><picture><source media="(max-width: 760px)" srcset="images/onglet-erreurs-haut.webp" width="960" height="1010"><img src="images/onglet-erreurs-large.webp" width="1760" height="1035" loading="lazy" alt="The Mistakes not to repeat page: four mistakes logged, and none has happened again."></picture></div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<section class="plan retoucher" id="retoucher" data-nom="Touch up" data-couleur="radis" data-passage="volet">
+	<div class="cadre">
+		<div class="propos">
+			<h2>Need a quick fix? The editor’s built in</h2>
+			<p>Cut, add text, transitions and sounds: you can edit a short video here from start to finish. Régie writes the <span class="insecable">subtitles</span> by listening to the video. Exporting creates a new file, and your original stays untouched.</p>
+			<p>The app comes with 51 transitions, 37 text styles, 27 <span class="insecable">subtitle</span> styles and 179 sound effects.</p>
+			<p>For a big edit, stick with your own software. Régie tracks the video no matter where it was edited.</p>
+		</div>
+		<div class="projection">
+			<div class="film"><video id="editeur" data-fin="13.2" src="editeur-large.mp4" poster="editeur-large.webp" width="1920" height="1200" muted loop playsinline controls preload="none" aria-label="Silent video of the editor: a transition gets added, text gets written, a bit of video gets removed, then the video is exported."></video></div>
+			<ol class="conducteur" aria-label="Editor video chapters">
+				<li><button data-debut="0">Add a transition</button></li>
+				<li><button data-debut="3.7">Add text</button></li>
+				<li><button data-debut="7.2">Cut</button></li>
+				<li><button data-debut="10.3">Export</button></li>
+			</ol>
+		</div>
+	</div>
+</section>
+
+<section class="plan chez-toi" id="chez-toi" data-nom="Privacy" data-couleur="arrosage" data-passage="zoom">
+	<div class="cadre">
+		<div>
+			<h2>Your videos stay with you</h2>
+			<p>Régie has no accounts and no servers, and it sends no usage data. It goes online in four cases, and you can turn down every one. If you give your AI access, what it reads goes to its provider.</p>
+			<p>What you enter in Régie is backed up once a day on your computer, so you can go back to an earlier copy.</p>
+		</div>
+		<dl>
+			<div><dt><span class="tuile github"><svg class="logo" aria-hidden="true"><use href="#logo-github"/></svg></span>GitHub</dt><dd>to check for a new version, and download it if you choose to install it</dd></div>
+			<div><dt><span class="tuile huggingface"><svg class="logo" aria-hidden="true"><use href="#logo-huggingface"/></svg></span>Hugging Face</dt><dd>to download the model that listens to your videos, just once (1.6 GB). After that, it runs on your computer.</dd></div>
+			<div><dt><img class="tuile" src="../images/metricool.png" alt="" width="192" height="192">Metricool</dt><dd>if you connect it, to read your dates, links and stats</dd></div>
+			<div><dt><img class="tuile" src="../images/fewchat.svg" alt="" width="1024" height="1024">Fewchat</dt><dd>if you connect it, to read your automatic replies</dd></div>
+		</dl>
+	</div>
+</section>
+
+<section class="plan installer" id="installer" data-nom="Install" data-couleur="vacances" data-passage="glisser">
+	<div class="cadre">
+		<h2>Install it, warning and all</h2>
+		<p>Your computer will show a warning the first time you open Régie, because it isn’t signed with a paid account. Here’s where to click.</p>
+		<div class="systemes">
+			<article data-systeme="mac">
+				<h3><svg class="logo" aria-hidden="true"><use href="#logo-apple"/></svg>On Mac</h3>
+				<p>Apple silicon, macOS 14 or later</p>
+				<ol>
+					<li>Open the downloaded file and drag Régie into Applications.</li>
+					<li>Open Régie. macOS blocks it, and that’s normal.</li>
+					<li>Go to System Settings, Privacy &amp; Security, then click “Open Anyway.” The button goes away after an hour: if it’s gone, open Régie again.</li>
+				</ol>
+				<a class="bouton" href="https://github.com/Kevin-hDev/regie/releases/download/v1.1.0/Regie_1.1.0_macos_aarch64.dmg"><svg class="logo" aria-hidden="true"><use href="#logo-apple"/></svg>Download for Mac</a><span class="note">51 MB</span>
+			</article>
+			<article data-systeme="windows">
+				<h3><svg class="logo" aria-hidden="true"><use href="#logo-windows"/></svg>On Windows</h3>
+				<p>Windows 10 or 11, 64-bit</p>
+				<ol>
+					<li>Open the downloaded file.</li>
+					<li>Click “More info.”</li>
+					<li>Click “Run anyway.”</li>
+				</ol>
+				<a class="bouton" href="https://github.com/Kevin-hDev/regie/releases/download/v1.1.0/Regie_1.1.0_windows_x64-setup.exe"><svg class="logo" aria-hidden="true"><use href="#logo-windows"/></svg>Download for Windows</a><span class="note">47 MB</span>
+			</article>
+		</div>
+	</div>
+</section>
+
+<section class="plan questions" id="questions" data-nom="Questions" data-couleur="clair" data-passage="fondu">
+	<div class="cadre">
+		<h2>Before you download</h2>
+		<div>
+			<details open><summary>Does it replace my editing software?</summary><p>No. Régie handles everything around the edit: what each video is missing, the text, the music, the dates and the stats. Its editor is for touch-ups and simple edits. Edit wherever you like, and Régie takes it from there.</p></details>
+			<details><summary>Does it post for me?</summary><p>No. It keeps track of your release dates. You post your videos yourself, or with whatever tool you like.</p></details>
+			<details><summary>Can I look around without showing it my files?</summary><p>Yes. Pick the example project the first time you open Régie: seven short gardening videos and one script. They’re the ones in the video at the top of this page. In the app, the on-screen text in those videos is in French.</p></details>
+			<details><summary>What languages does it speak?</summary><p>English, French, Spanish, Italian, Russian and Traditional Chinese. It uses your computer’s language.</p></details>
+			<details><summary>Why is it free?</summary><p>It’s open-source software, under the MIT license. The code is public: you can read it, change it and share it.</p></details>
+		</div>
+	</div>
+	<footer class="cadre">
+		<p>Régie 1.1.0. <a href="https://github.com/Kevin-hDev/regie"><svg class="logo" aria-hidden="true"><use href="#logo-github"/></svg>Code and licenses on GitHub</a>.</p>
+		<p>Régie isn’t affiliated with or endorsed by TikTok, Instagram, YouTube, Claude, Metricool, Fewchat, Hugging Face, GitHub, Apple or Microsoft, which remain trademarks of their owners.</p>
+	</footer>
+</section>
+
+</main>
+
+<nav class="ligne" aria-label="Sections of this page">
+	<button data-pause="joue" aria-label="Pause animations"></button>
+	<div class="ruban"><ol></ol><div class="tete"></div></div>
+</nav>
+<script src="page.js"></script>
+</body>
+</html>

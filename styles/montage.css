@@ -1,0 +1,49 @@
+/* La barre du haut, l’éditeur, et la ligne de temps de la page. */
+.barre { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-block: 12px; }
+.barre nav { display: flex; gap: clamp(16px, 2.4vw, 36px); }
+.barre nav a { padding-block: 10px; font-weight: 600; text-decoration: none; }
+.barre nav a:hover { text-decoration: underline; }
+.barre nav { align-items: center; }
+/* Sur un téléphone, seul le logo tient ; un lecteur d'écran lit toujours le nom. */
+@media (max-width: 480px) { .barre .nom { position: absolute; clip-path: inset(50%); } }
+.langues { position: relative; }
+.langues summary { display: flex; align-items: center; gap: 8px; padding-block: 10px; font-weight: 600; list-style: none; cursor: pointer; }
+.langues summary::-webkit-details-marker { display: none; }
+.langues summary::after { content: ''; width: 7px; height: 7px; margin-top: -4px; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.langues[open] summary::after { margin-top: 4px; transform: rotate(225deg); }
+.langues ul { position: absolute; top: 100%; right: 0; z-index: 30; min-width: 176px; margin: 0; padding: 6px; border-radius: var(--rayon); background: #fff; box-shadow: 0 2px 6px rgb(16 38 28 / .16), 0 18px 40px rgb(16 38 28 / .22); list-style: none; }
+.barre .langues a { display: block; padding: 10px 14px; border-radius: 9px; }
+.barre .langues a:hover { background: rgb(16 38 28 / .08); text-decoration: none; }
+.barre .langues [aria-current] { background: var(--encre); color: #fff; }
+.marque { display: flex; align-items: center; gap: 8px; font-size: 1.375rem; font-weight: 800; text-decoration: none; }
+
+.retoucher .cadre { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); align-items: center; gap: clamp(28px, 4vw, 72px); }
+.propos { display: grid; justify-items: start; gap: 18px; }
+.propos p { max-width: 46ch; }
+.propos .note { margin-top: -6px; }
+
+.tete { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.tete::before { content: ''; position: absolute; inset: -4px auto -4px -1px; width: 2px; background: #fff; }
+.tete::after { content: ''; position: absolute; left: -7px; top: -6px; border: 7px solid transparent; border-top: 9px solid #fff; }
+
+/* La ligne de temps de la page, toujours sous la main. */
+.ligne { position: fixed; inset: auto 0 0; z-index: 5; display: none; gap: 6px; height: var(--ligne); padding: 5px 8px; border-top: 1px solid rgb(255 255 255 / .14); background: var(--nuit); }
+.avec-script .ligne { display: flex; }
+.ligne [data-pause] { flex: none; width: 44px; border: 0; border-radius: 6px; background: rgb(255 255 255 / .1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'%3E%3Cpath d='M5 3h4v14H5zM11 3h4v14h-4z'/%3E%3C/svg%3E") center / 16px no-repeat; cursor: pointer; }
+.ligne [data-pause='arret'] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'%3E%3Cpath d='M5 2.5v15l12-7.5z'/%3E%3C/svg%3E"); }
+.ligne [data-pause]:hover { background-color: rgb(255 255 255 / .22); }
+.ligne [data-pause]:focus-visible { outline: 3px solid var(--vacances); outline-offset: 0; }
+.ruban { position: relative; flex: 1; min-width: 0; }
+.ruban ol { display: flex; height: 100%; gap: 2px; }
+.ruban li { flex: 1 1 0; min-width: 0; }
+.ruban a { display: flex; align-items: center; height: 100%; padding-inline: 9px; overflow: clip; border-radius: 5px; background: var(--couleur); color: var(--encre); font-size: .9375rem; font-weight: 700; text-decoration: none; white-space: nowrap; opacity: .62; transition: opacity .25s; }
+.ruban a[aria-current], .ruban a:hover { opacity: 1; }
+.ruban a:focus-visible { outline: 3px solid #fff; outline-offset: -3px; opacity: 1; border-radius: 5px; }
+.ruban a span { overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 1280px) { .ruban a { padding-inline: 6px; } }
+@media (max-width: 1120px) { .ruban a { padding-inline: 0; } .ruban a span { display: none; } }
+@media (max-width: 760px) {
+	.retoucher .cadre { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+}
+@media (prefers-reduced-motion: reduce) { .ruban a { transition: none; } }
