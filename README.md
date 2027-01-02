@@ -1,6 +1,6 @@
 # Régie
 
-English · [Français](README.fr.md)
+English · [Français](README.fr.md) · [Website](https://kevin-hdev.github.io/regie/)
 
 Régie keeps track of your short videos, from the first script to the day they come out. You show it the folder your videos are in: it lists them with their script, cover, caption and music, and tells you what each one still needs before you publish it.
 

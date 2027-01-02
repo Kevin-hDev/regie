@@ -1,6 +1,6 @@
 # Régie
 
-[English](README.md) · Français
+[English](README.md) · Français · [Le site](https://kevin-hdev.github.io/regie/fr/)
 
 Régie suit tes vidéos courtes, du premier script jusqu'au jour où elles sortent. Tu lui montres le dossier où sont tes vidéos : elle les affiche avec leur script, leur couverture, leur légende et leur musique, et dit ce qui manque à chacune avant de la publier.
 
